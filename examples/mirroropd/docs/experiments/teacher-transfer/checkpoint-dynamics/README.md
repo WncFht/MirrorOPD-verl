@@ -692,7 +692,7 @@ python -m examples.mirroropd.research.studies.absorption_dynamics.metric_synthes
 
 ## 已保存 rollout 的状态对照
 
-[交互报告](latent-state.html)以完整训练 student rollout 建立固定参考空间，比较 E100、E102、E109 的训练阶段和 initial／teacher 回答。代码位于 [research/studies/latent_state](../../../../research/studies/latent_state/README.md)，运行证据位于 `examples/mirroropd/research-evidence/latent-state/state-training-reference-e100-e102-e109/`。以下主结果替代六来源 pooled 首版；旧结果和协议单独保留，簇编号及数值不能混用。
+本地生成的交互报告 `latent-state.html` 以完整训练 student rollout 建立固定参考空间，比较 E100、E102、E109 的训练阶段和 initial／teacher 回答。代码位于 [research/studies/latent_state](../../../../research/studies/latent_state/README.md)，运行证据位于 `examples/mirroropd/research-evidence/latent-state/state-training-reference-e100-e102-e109/`。以下主结果替代六来源 pooled 首版；旧结果和协议单独保留，簇编号及数值不能混用。
 
 ### 实际设置与参考构造
 
@@ -750,7 +750,7 @@ RKL 来自 128 道训练 held-out Math 题，每题由 initial／teacher 各生�
 | E102 |                              39.85% |                              34.72% |             0.181 ± 0.015 |                0.162 ± 0.016 |        0.108 ± 0.022 |
 | E109 |                               8.69% |                              51.02% |             0.714 ± 0.044 |                0.194 ± 0.021 |        0.103 ± 0.017 |
 
-JS 单位为 bits；标准差描述抽样波动，不是总体置信区间。RKL 来自原有固定 bank 评估，状态指标来自所选回答的测试 prompt，二者统计单位不同。完整 K=50／100／200 表、独立 pair 地图和平均回答长度见[旧 pooled 报告](latent-state-pooled.html)，复算入口与字段约定见[状态分析模块](../../../../research/studies/latent_state/README.md)。
+JS 单位为 bits；标准差描述抽样波动，不是总体置信区间。RKL 来自原有固定 bank 评估，状态指标来自所选回答的测试 prompt，二者统计单位不同。完整 K=50／100／200 表、独立 pair 地图和平均回答长度见本地生成的旧 pooled 报告 `latent-state-pooled.html`，复算入口与字段约定见[状态分析模块](../../../../research/studies/latent_state/README.md)。
 
 E100 的等预算 JS 接近 teacher 拆半基线；K100 的 initial／末段／teacher 分别为 0.241／0.245／0.242，没有状态占用明显偏离的证据。E102 的 K50 和 K100 仍有部分分布差异，但 K200 的末段 JS 为 0.383，teacher 基线为 0.381；增加簇数放大了有限样本误差，不能直接把更高 JS 解释为吸收更差。E102 的 initial 平均回答长 1744 tokens，teacher 为 3679，四个训练阶段约 5038–5561，长度也是状态分布比较的混杂因素。
 

@@ -7,6 +7,7 @@
 | 沿训练调用链检查数据与实现       | [执行源码路线](../../architecture/代码走读.md)、[hidden/head 接入](../../architecture/full-vocab.md) |
 | 理解分块 VJP、backend 与数值精度 | [算子走读](../../architecture/full-kl-kernel-walkthrough.md)                                         |
 | 比较速度、显存与容量             | [性能专题](../../performance/full-vocab/README.md)                                                   |
+| 诊断同权重概率失配与 prefix ESS  | [TIM 与共同算子实验](../train-inference/README.md)                                                   |
 | 核对数值、模型和分布式验证       | [验证矩阵](validation.md)                                                                            |
 | 选择训练预设                     | [训练配方](../../../settings/训练设置.md)                                                            |
 | 设计 sampled+full-KL baseline    | [Baseline 扩展](baseline.md)，尚未接入训练                                                           |

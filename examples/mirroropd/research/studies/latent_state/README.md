@@ -1,6 +1,6 @@
 # Rollout 状态几何
 
-复用已保存的回答，由每个 pair 的固定 teacher 编码 prefix，比较训练阶段与 initial／teacher 回答的状态分布。主协议使用全部训练 student rollout 建立固定参考空间，构造接近 One-Shot OPD 的 full-data reference。[^paper] 模块没有生成回答的入口。运行产物放在仓库 `runs/`；[交互报告](../../../docs/experiments/teacher-transfer/checkpoint-dynamics/latent-state.html)和 PNG／PDF 位于所属实验专题，旧的[六来源 pooled 首版](../../../docs/experiments/teacher-transfer/checkpoint-dynamics/latent-state-pooled.html)保留作方法对照。
+复用已保存的回答，由每个 pair 的固定 teacher 编码 prefix，比较训练阶段与 initial／teacher 回答的状态分布。主协议使用全部训练 student rollout 建立固定参考空间，构造接近 One-Shot OPD 的 full-data reference。[^paper] 模块没有生成回答的入口。运行产物放在仓库 `runs/`；交互报告 `latent-state.html` 和 PNG／PDF 生成到[所属实验专题](../../../docs/experiments/teacher-transfer/checkpoint-dynamics/README.md)，旧的六来源 pooled 首版 `latent-state-pooled.html` 保留作方法对照。
 
 ## 参考与查询
 

@@ -1,0 +1,72 @@
+{
+  "model.layers.0.input_layernorm": {
+    "hf_vs_vllm_eager": {
+      "elements": 2097152,
+      "mismatch": 0.0,
+      "abs_max": 0.0,
+      "rms": 0.0
+    },
+    "hf_vs_vllm_compiled": {
+      "elements": 2097152,
+      "mismatch": 0.26917171478271484,
+      "abs_max": 0.03125,
+      "rms": 0.0003003605525009334
+    }
+  },
+  "model.layers.0.self_attn.q_norm": {
+    "hf_vs_vllm_eager": {
+      "elements": 131072,
+      "mismatch": 0.0,
+      "abs_max": 0.0,
+      "rms": 0.0
+    },
+    "hf_vs_vllm_compiled": {
+      "elements": 131072,
+      "mismatch": 0.2579803466796875,
+      "abs_max": 0.125,
+      "rms": 0.004639861639589071
+    }
+  },
+  "model.layers.0.self_attn.k_norm": {
+    "hf_vs_vllm_eager": {
+      "elements": 131072,
+      "mismatch": 0.0,
+      "abs_max": 0.0,
+      "rms": 0.0
+    },
+    "hf_vs_vllm_compiled": {
+      "elements": 131072,
+      "mismatch": 0.2572021484375,
+      "abs_max": 2.0,
+      "rms": 0.04605243727564812
+    }
+  },
+  "model.layers.0.post_attention_layernorm": {
+    "hf_vs_vllm_eager": {
+      "elements": 2097152,
+      "mismatch": 0.0,
+      "abs_max": 0.0,
+      "rms": 0.0
+    },
+    "hf_vs_vllm_compiled": {
+      "elements": 2097152,
+      "mismatch": 0.2525200843811035,
+      "abs_max": 0.03125,
+      "rms": 0.00041222776053473353
+    }
+  },
+  "model.norm": {
+    "hf_vs_vllm_eager": {
+      "elements": 2097152,
+      "mismatch": 0.0,
+      "abs_max": 0.0,
+      "rms": 0.0
+    },
+    "hf_vs_vllm_compiled": {
+      "elements": 2097152,
+      "mismatch": 0.2521700859069824,
+      "abs_max": 0.5,
+      "rms": 0.00759879732504487
+    }
+  }
+}

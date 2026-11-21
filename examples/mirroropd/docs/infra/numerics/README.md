@@ -3,6 +3,7 @@
 | 任务                                           | 正文                                                                                                             |
 | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
 | 查询 MDPO/BPO、Full-RKL 的配置、数据需求和缩放 | [当前实现参考](mirror-objectives/reference.md)                                                                   |
+| 诊断更新前低 ESS、训练/推理失配及修正选择      | [TIM 与 REINFORCE-Zero](train-inference/README.md)                                                               |
 | 理解 Full-vocab 数据通路与数值 backend         | [Full-vocab](full-vocab/README.md)；完整数学定义归[theory](../../theory/README.md)                               |
 | 核对模型、梯度、分布式及 EOS 测试              | [验证矩阵](full-vocab/validation.md)                                                                             |
 | 分析 BF16 及更高精度、optimizer 历史与实际更新 | [精度和优化器实验](optimization/README.md)                                                                       |
