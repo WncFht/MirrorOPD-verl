@@ -9,7 +9,7 @@ from omegaconf import OmegaConf
 
 from .artifacts import identity
 
-SUPPORT_PROCESSOR = "verl.workers.rollout.vllm_rollout.tokenizer_support:TokenizerSupport"
+EXECUTION = {"vllm": "0.28.0", "runner": "v2", "scorer": "v2-token-logprobs-1024"}
 
 
 def plain(value):
@@ -52,17 +52,18 @@ def engine_contract(rollout, model, input_model):
         raise ValueError("Unified generation has only accepted the native vLLM engine")
     options = plain(rollout.engine_kwargs.get("vllm") or {})
     processors = list(options.get("logits_processors") or [])
-    if processors.count(SUPPORT_PROCESSOR) != 1:
-        raise ValueError("Generation engine must use policy_engine_config before server creation")
+    if processors:
+        raise ValueError("V2 generation masks support at compute_logits; custom processors are unsupported")
     legal = sorted(set(model.tokenizer.get_vocab().values()))
     if not legal or legal[-1] >= model.hf_config.vocab_size:
         raise ValueError("Generation tokenizer IDs exceed model output rows")
     config_file = Path(model.path) / "generation_config.json"
     model_generation = json.loads(config_file.read_text()) if config_file.exists() else {}
     result = {
-        "schema": 1,
-        "sampler": "mirroropd-crossing-token-v1",
-        "support": "tokenizer_ids",
+        "schema": 2,
+        "execution": EXECUTION,
+        "sampler": "mirroropd-crossing-token-v2",
+        "support": "compute_logits-tokenizer-ids",
         "support_ids_sha256": identity(legal),
         "head_width": model.hf_config.vocab_size,
         "input_id": input_identity(input_model),
@@ -74,6 +75,9 @@ def engine_contract(rollout, model, input_model):
         "engine_generation_config": options.get("generation_config", "auto"),
         "generation_overrides": options.get("override_generation_config", {}),
         "dtype": rollout.dtype,
+        "head_dtype": options.get("hf_overrides", {}).get("head_dtype", "model"),
+        "batch_invariant": bool(rollout.full_determinism),
+        "attention_backend": options.get("attention_config", {}).get("backend"),
         "kv_cache_dtype": options.get("kv_cache_dtype", "auto"),
         "quantization": rollout.get("quantization"),
     }

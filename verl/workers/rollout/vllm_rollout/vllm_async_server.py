@@ -13,7 +13,6 @@
 # limitations under the License.
 import argparse
 import asyncio
-import inspect
 import json
 import logging
 import os
@@ -26,7 +25,6 @@ from typing import Any, Callable, Optional
 
 import ray
 import vllm.entrypoints.cli.serve
-from packaging import version
 from ray.actor import ActorHandle
 from vllm import SamplingParams
 from vllm.engine.arg_utils import AsyncEngineArgs
@@ -77,8 +75,6 @@ from verl.workers.rollout.vllm_rollout.utils import (
     extract_prompt_logprobs,
     get_vllm_max_lora_rank,
 )
-
-_VLLM_VERSION = version.parse(vllm.__version__)
 
 # vLLM args that verl sets from its own config, and the config that controls each one.
 # rollout.engine_kwargs.vllm passes everything else through but may not set these.
@@ -322,6 +318,7 @@ class vLLMHttpServer:
             set_expandable_segments(True)
 
         quantization, hf_overrides = self._apply_quantization()
+        hf_overrides.update(engine_kwargs.pop("hf_overrides", {}))
 
         compilation_config = engine_kwargs.pop("compilation_config", None) or {}
         if isinstance(compilation_config, str):
@@ -372,17 +369,14 @@ class vLLMHttpServer:
         # the engine profiler everywhere makes every replica log that profiling is enabled while
         # only the selected one is ever started.
         if self._should_profile():
-            # vLLM >= 0.13.0 takes the profiler config as a CLI arg and warns about the legacy
-            # VLLM_TORCH_PROFILER_* environment variables it no longer reads.
-            use_cli_args = _VLLM_VERSION >= version.parse("0.13.0")
-            profiler_args = build_vllm_profiler_args(
-                self.profiler_controller.config,
-                self.profiler_controller.tool_config,
-                self.replica_rank,
-                legacy_env=not use_cli_args,
+            args.update(
+                build_vllm_profiler_args(
+                    self.profiler_controller.config,
+                    self.profiler_controller.tool_config,
+                    self.replica_rank,
+                    legacy_env=False,
+                )
             )
-            if use_cli_args:
-                args.update(profiler_args)
 
         if self.config.prometheus.enable:
             if self.config.prometheus.served_model_name:
@@ -454,19 +448,6 @@ class vLLMHttpServer:
             args.update(lora_args)
 
         if self.config.enable_rollout_routing_replay:
-            # R3 (Rollout Router Replay) relies on vLLM's ``enable_return_routed_experts``
-            # path (RoutedExpertsManager / RoutedExpertsCapturer), which is only correct
-            # for hybrid-attention MoE models (e.g. Qwen3.5, whose linear + full attention
-            # layout produces >1 KV-cache group) starting from vLLM 0.22.0. Earlier
-            # releases either lack the feature or under-size the routed-experts host
-            # buffer and crash with an IndexError. Fail fast with an actionable message
-            # instead of surfacing an opaque runtime error deep inside vLLM.
-            if _VLLM_VERSION < version.parse("0.22.0"):
-                raise RuntimeError(
-                    "rollout.enable_rollout_routing_replay=True requires vLLM >= 0.22.0 "
-                    f"(installed: {vllm.__version__}). Upgrade vLLM (e.g. `pip install -U "
-                    "'vllm>=0.22.0'`) or disable enable_rollout_routing_replay."
-                )
             args.update({"enable_return_routed_experts": True})
 
         if self._disaggregation_role != "null":
@@ -503,14 +484,12 @@ class vLLMHttpServer:
         vllm_config = engine_args.create_engine_config(usage_context=usage_context)
         vllm_config.parallel_config.data_parallel_master_port = self._dp_master_port
 
-        fn_args = set(dict(inspect.signature(AsyncLLM.from_vllm_config).parameters).keys())
-        kwargs = {}
-        if "enable_log_requests" in fn_args:
-            kwargs["enable_log_requests"] = engine_args.enable_log_requests
-        if "disable_log_stats" in fn_args:
-            kwargs["disable_log_stats"] = engine_args.disable_log_stats
-
-        engine_client = AsyncLLM.from_vllm_config(vllm_config=vllm_config, usage_context=usage_context, **kwargs)
+        engine_client = AsyncLLM.from_vllm_config(
+            vllm_config=vllm_config,
+            usage_context=usage_context,
+            enable_log_requests=engine_args.enable_log_requests,
+            disable_log_stats=engine_args.disable_log_stats,
+        )
 
         # Don't keep the dummy data in memory
         await engine_client.reset_mm_cache()
@@ -519,32 +498,14 @@ class vLLMHttpServer:
         await engine_client.collective_rpc(
             method="monkey_patch_model",
             kwargs={
-                "vocab_size": len(self.model_config.tokenizer),
+                "legal_token_ids": sorted(set(self.model_config.tokenizer.get_vocab().values())),
                 "banned_token_ids": get_vision_placeholder_token_ids(self.model_config.processor),
             },
         )
 
-        build_app_sig = inspect.signature(build_app)
-        supported_tasks: tuple[Any, ...] = ()
-        build_app_kwargs: dict[str, Any] = {}
-        if "supported_tasks" in build_app_sig.parameters:
-            supported_tasks = await engine_client.get_supported_tasks()
-            build_app_kwargs["supported_tasks"] = supported_tasks
-        # vLLM >= 0.20.0 requires `model_config` to register pooling API routes
-        # (e.g. ``/classify``, ``/embed``); see
-        # ``register_pooling_api_routers`` in vllm/entrypoints/pooling/factories.py
-        # which short-circuits when ``model_config`` is ``None``.
-        if "model_config" in build_app_sig.parameters:
-            build_app_kwargs["model_config"] = engine_client.model_config
-        app = build_app(args, **build_app_kwargs)
-
-        init_app_sig = inspect.signature(init_app_state)
-        if "vllm_config" in init_app_sig.parameters:
-            await init_app_state(engine_client, vllm_config, app.state, args)
-        elif "supported_tasks" in init_app_sig.parameters:
-            await init_app_state(engine_client, app.state, args, supported_tasks)
-        else:
-            await init_app_state(engine_client, app.state, args)
+        supported_tasks = await engine_client.get_supported_tasks()
+        app = build_app(args, supported_tasks=supported_tasks, model_config=engine_client.model_config)
+        await init_app_state(engine_client, app.state, args, supported_tasks)
         if self.replica_rank == 0 and self.node_rank == 0:
             logger.info(f"Initializing a V1 LLM engine with config: {vllm_config}")
 
@@ -1358,10 +1319,6 @@ class vLLMHttpServer:
                 "rollout.engine_kwargs.vllm may not set args that verl derives from its config: "
                 + "; ".join(f"{key} (set {_VERL_MANAGED_VLLM_ARGS[key.replace('-', '_')]})" for key in managed)
             )
-        if _VLLM_VERSION < version.parse("0.22.0"):
-            # Work around multimodal processor cache desync across pause/resume.
-            # See: https://github.com/vllm-project/vllm/pull/43001/
-            engine_kwargs.setdefault("mm_processor_cache_gb", 0)
 
         checkpoint_config = getattr(self.config, "checkpoint_engine", None)
         if getattr(checkpoint_config, "backend", None) == "delta_sharded":

@@ -152,8 +152,8 @@ def validate_policy(config, *, policy=None, bindings=None):
 
         from packaging.version import Version
 
-        if Version(version("vllm")).base_version != "0.25.1":
-            raise ValueError("vllm_fusion currently requires the pinned vLLM 0.25.1/V1 runtime")
+        if Version(version("vllm")).base_version != "0.28.0":
+            raise ValueError("vllm_fusion currently requires the pinned vLLM 0.28.0/V2 runtime")
         from .topology import FusionTopology
 
         FusionTopology(config.trainer.n_gpus_per_node, policy.execution.tensor_parallel_size)
@@ -166,8 +166,8 @@ def validate_policy(config, *, policy=None, bindings=None):
         raise ValueError("Token fusion currently requires naive same-topology weight transport")
     import os
 
-    if os.environ.get("VLLM_USE_V2_MODEL_RUNNER", "").lower() in {"1", "true"}:
-        raise ValueError("Local rollout policies require vLLM V1 for the common tokenizer-support processor")
+    if os.environ.get("VLLM_USE_V2_MODEL_RUNNER", "1").lower() in {"0", "false"}:
+        raise ValueError("Local rollout policies require vLLM 0.28 Model Runner V2")
     return policy
 
 
@@ -175,19 +175,17 @@ def policy_engine_config(rollout):
     """Build an independent engine config; validation never mutates caller state."""
     import copy
 
-    from verl.workers.rollout.vllm_rollout.tokenizer_support import TokenizerSupport
-
     rollout = copy.deepcopy(rollout)
     rollout.logprobs_mode = "processed_logprobs"
-    processor = TokenizerSupport.__module__ + ":" + TokenizerSupport.__name__
     with open_dict(rollout.engine_kwargs):
         if rollout.engine_kwargs.get("vllm") is None:
             rollout.engine_kwargs.vllm = {}
     with open_dict(rollout.engine_kwargs.vllm):
         rollout.engine_kwargs.vllm.logprobs_mode = "processed_logprobs"
-        processors = list(rollout.engine_kwargs.vllm.get("logits_processors") or [])
-        if processor not in processors:
-            rollout.engine_kwargs.vllm.logits_processors = processors + [processor]
+        if rollout.engine_kwargs.vllm.get("logits_processors"):
+            raise ValueError(
+                "V2 common sampling masks tokenizer support at compute_logits; custom processors are unsupported"
+            )
     return rollout
 
 
@@ -237,7 +235,7 @@ def uses_common_single_sampling(config):
     """Canonical sampler scope for the existing synchronous text transport."""
     import os
 
-    if os.environ.get("VLLM_USE_V2_MODEL_RUNNER", "").lower() in {"1", "true"}:
+    if os.environ.get("VLLM_USE_V2_MODEL_RUNNER", "1").lower() in {"0", "false"}:
         return False
     from pathlib import Path
 

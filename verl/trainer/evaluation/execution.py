@@ -31,8 +31,9 @@ def numerical_profile(config):
         roles[role] = {
             "param_dtype": aliases.get(dtype, dtype),
             "forward_precision": OmegaConf.select(config, prefix + ".forward_precision"),
+            "forward_implementation": OmegaConf.select(config, prefix + ".forward_implementation", default="native"),
         }
-    return {"schema": 1, "roles": roles, "reduction": "stable-rkl-v1", "sample_sum_dtype": "float64"}
+    return {"schema": 2, "roles": roles, "reduction": "stable-rkl-v1", "sample_sum_dtype": "float64"}
 
 
 class NativeEvaluationExecution:

@@ -36,7 +36,6 @@ import math
 from unittest.mock import patch
 
 import torch
-from packaging import version
 
 logger = logging.getLogger(__name__)
 
@@ -313,7 +312,7 @@ def process_fp8_weights_after_loading(layers):
             delattr(layer, _FP8_LIVE_ATTR)
 
 
-def _make_process_weights_after_loading_for_vllm20(original_fn):
+def _wrap_post_load(original_fn):
     def _patched_process_weights_after_loading(self, layer) -> None:
         old_params = dict(layer.named_parameters(recurse=False))
         _record_pristine_fp8_layout(layer, old_params)
@@ -326,127 +325,7 @@ def _make_process_weights_after_loading_for_vllm20(original_fn):
     return _patched_process_weights_after_loading
 
 
-def process_weights_after_loading_for_vllm14(self, layer) -> None:
-    """This function is used to process the weights after loading for a Linear layer, it is used for vllm v0.18-v0.19.
-
-    Compared to the original process_weights_after_loading in vllm, we just avoid creation of
-    new torch.nn.Parameter objects, because that removes the weight_loader attribute which we need for refit.
-    """
-    from torch.nn import Parameter
-    from vllm.model_executor.layers.quantization.utils.fp8_utils import (
-        maybe_post_process_fp8_weight_block,
-        process_fp8_weight_block_strategy,
-    )
-    from vllm.model_executor.parameter import (
-        BlockQuantScaleParameter,
-        ModelWeightParameter,
-    )
-
-    assert self.block_quant and self.quant_config.is_checkpoint_fp8_serialized
-    assert self.quant_config.activation_scheme == "dynamic"
-
-    def _create_param_from_subclass_attributes(custom_param):
-        param = Parameter(custom_param.data, requires_grad=False)
-        _copy_param_subclass_attrs(param, custom_param)
-        return param
-
-    weight, weight_scale_inv = process_fp8_weight_block_strategy(layer.weight, layer.weight_scale_inv)
-
-    layer.weight = _create_param_from_subclass_attributes(
-        ModelWeightParameter(
-            data=weight.data,
-            output_dim=0,
-            input_dim=1,
-            weight_loader=layer.weight.weight_loader,
-        )
-    )
-    layer.weight_scale_inv = _create_param_from_subclass_attributes(
-        BlockQuantScaleParameter(
-            data=weight_scale_inv.data,
-            output_dim=0,
-            input_dim=1,
-            weight_loader=layer.weight_scale_inv.weight_loader,
-        )
-    )
-
-    # vLLM v0.17 removed the `else: register_parameter("input_scale", None)` from
-    # create_weights() for dynamic activation, but apply() still accesses layer.input_scale.
-    # Since block_quant always uses dynamic activation, ensure the attribute exists.
-    if not hasattr(layer, "input_scale"):
-        layer.input_scale = None
-
-    maybe_post_process_fp8_weight_block(layer)
-
-
-def process_weights_after_loading_moe_for_vllm14(self, layer) -> None:
-    # removed the reentrancy guard here for refit
-    from vllm.model_executor.layers.fused_moe.oracle.fp8 import (
-        convert_to_fp8_moe_kernel_format,
-        make_fp8_moe_kernel,
-    )
-
-    # Allow for accessing weights and scales in standard way.
-    w13 = layer.w13_weight
-    w2 = layer.w2_weight
-    w13_scale = getattr(layer, f"w13_{self.weight_scale_name}")
-    w2_scale = getattr(layer, f"w2_{self.weight_scale_name}")
-    w13_input_scale = layer.w13_input_scale
-    w2_input_scale = layer.w2_input_scale
-
-    # Shuffle weights to runtime format and setup kernel.
-    w13, w2, w13_scale, w2_scale = convert_to_fp8_moe_kernel_format(
-        fp8_backend=self.fp8_backend,
-        layer=layer,
-        w13=w13,
-        w2=w2,
-        w13_scale=w13_scale,
-        w2_scale=w2_scale,
-        w13_input_scale=w13_input_scale,
-        w2_input_scale=w2_input_scale,
-    )
-    from torch.nn import Parameter
-
-    def _create_param_from_subclass_attributes(custom_data, custom_weight):
-        param = Parameter(custom_data, requires_grad=False)
-        for attr, value in _iter_transferable_param_attrs(custom_weight):
-            setattr(param, attr, value)
-        return param
-
-    # Replace parameters with updated versions. Note that this helper
-    # function ensures the replacement is compatible with RL weight reloads.
-    layer.w13_weight = _create_param_from_subclass_attributes(w13, layer.w13_weight)
-    layer.w2_weight = _create_param_from_subclass_attributes(w2, layer.w2_weight)
-    layer.w13_weight_scale_inv = _create_param_from_subclass_attributes(w13_scale, layer.w13_weight_scale_inv)
-    layer.w2_weight_scale_inv = _create_param_from_subclass_attributes(w2_scale, layer.w2_weight_scale_inv)
-
-    self.moe_quant_config = self.get_fused_moe_quant_config(layer)
-    if self.moe_quant_config:
-        assert self.experts_cls is not None
-
-        # Check for the new API by inspecting the function signature, which is more
-        # robust than version string comparison, especially for dev/pre-release versions.
-        sig = inspect.signature(make_fp8_moe_kernel)
-        if "routing_tables" in sig.parameters:
-            # vLLM >= 0.16+: routing_tables/shared_experts added, returns kernel directly
-            self.moe_kernel = make_fp8_moe_kernel(
-                moe_quant_config=self.moe_quant_config,
-                moe_config=self.moe,
-                fp8_backend=self.fp8_backend,
-                experts_cls=self.experts_cls,
-                routing_tables=layer._maybe_init_expert_routing_tables(),
-                shared_experts=layer.shared_experts,
-            )
-        else:
-            # vLLM 0.14/0.15: routing_tables/shared_experts not supported, returns (kernel, use_inplace)
-            self.kernel, self.use_inplace = make_fp8_moe_kernel(
-                moe_quant_config=self.moe_quant_config,
-                moe_config=self.moe,
-                fp8_backend=self.fp8_backend,
-                experts_cls=self.experts_cls,
-            )
-
-
-def build_fp8_method_patchers(vllm_version):
+def build_fp8_method_patchers():
     """Patchers that make the FP8 quant methods survive a refit, not yet started.
 
     The caller owns starting and tracking them so all patch lifetime lives in
@@ -455,22 +334,9 @@ def build_fp8_method_patchers(vllm_version):
     linear_path = "vllm.model_executor.layers.quantization.fp8.Fp8LinearMethod.process_weights_after_loading"
     moe_path = "vllm.model_executor.layers.quantization.fp8.Fp8MoEMethod.process_weights_after_loading"
 
-    # vLLM 0.20 refactored FP8 post-load handling and removed
-    # maybe_post_process_fp8_weight_block. Keep its native transformation logic,
-    # but preserve parameter subclass metadata for RL weight reloads.
-    if vllm_version >= version.parse("0.20.0"):
-        from vllm.model_executor.layers.quantization.fp8 import (
-            Fp8LinearMethod,
-            Fp8MoEMethod,
-        )
-
-        wrap = _make_process_weights_after_loading_for_vllm20
-        return [
-            patch(linear_path, wrap(Fp8LinearMethod.process_weights_after_loading)),
-            patch(moe_path, wrap(Fp8MoEMethod.process_weights_after_loading)),
-        ]
+    from vllm.model_executor.layers.quantization.fp8 import Fp8LinearMethod, Fp8MoEMethod
 
     return [
-        patch(linear_path, process_weights_after_loading_for_vllm14),
-        patch(moe_path, process_weights_after_loading_moe_for_vllm14),
+        patch(linear_path, _wrap_post_load(Fp8LinearMethod.process_weights_after_loading)),
+        patch(moe_path, _wrap_post_load(Fp8MoEMethod.process_weights_after_loading)),
     ]

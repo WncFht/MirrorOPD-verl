@@ -1,0 +1,51 @@
+{
+  "environment": {
+    "vllm": "0.28.0",
+    "torch": "2.13.0+cu130",
+    "model": "Qwen3-1.7B checkpoint30 BF16 export",
+    "trajectories": 2,
+    "tokens_per_trajectory": 256
+  },
+  "two_rank": [
+    {
+      "tokens": 512,
+      "different": 0,
+      "max_absolute": 0.0,
+      "ess_fraction": 1.0,
+      "backward_finite": true,
+      "grad_norm": 35.18400955200195,
+      "optimizer_states": 310,
+      "master_dtypes": [
+        "torch.float32"
+      ],
+      "loss": 30.070858001708984,
+      "resume_different": 0,
+      "optimizer_steps": [
+        1
+      ]
+    },
+    {
+      "tokens": 512,
+      "different": 0,
+      "max_absolute": 0.0,
+      "ess_fraction": 1.0,
+      "backward_finite": true,
+      "grad_norm": 35.18400955200195,
+      "optimizer_states": 310,
+      "master_dtypes": [
+        "torch.float32"
+      ],
+      "loss": 30.070858001708984,
+      "resume_different": 0,
+      "optimizer_steps": [
+        1
+      ]
+    }
+  ],
+  "refit": {
+    "tokens": 512,
+    "different": 0,
+    "max_absolute": 0.0
+  },
+  "scope": "Real V2 generation, packed learner, production FSDP2/root/head, AC, synthetic full-vocab KL, AdamW, same-topology model+optimizer restore and sleep/wake/refit. This is not long-prefix or full-trainer acceptance."
+}

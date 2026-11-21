@@ -32,7 +32,9 @@ def full_vocab_head_forward(self, hidden, *, full_vocab_callback=None):
     return full_vocab_callback(hidden, self.weight)
 
 
-def full_vocab_forward(self, *args, full_vocab_callback=None, **kwargs):
+def full_vocab_forward(self, *args, full_vocab_callback=None, cu_seqlens=None, cu_seqlens_cpu=None, **kwargs):
+    if cu_seqlens is not None and getattr(self, "_verl_vllm_aligned", False):
+        kwargs.update(cu_seqlens=cu_seqlens, cu_seqlens_cpu=cu_seqlens_cpu)
     if full_vocab_callback is None:
         return self._full_vocab_original_forward(*args, **kwargs)
     kwargs.update(return_dict=True, output_hidden_states=False, use_cache=False)

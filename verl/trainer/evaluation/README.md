@@ -131,7 +131,7 @@ Generation manifest 的`metadata.execution`记录调度版本、副本数、窗�
 
 ## 生成与内容身份
 
-Bootstrap 和 current student 均通过 policy_engine_config 安装公共 sampler 与 TokenizerSupport，屏蔽没有 tokenizer 映射的输出行。有效 engine_contract 记录支持 ID、输入 tokenizer／模板、EOS、sampler 版本和执行精度；样本身份使用 generation-v2。银行与当前引擎合同不一致时，在参数更新前报错。
+Bootstrap 和 current student 均通过 policy_engine_config 安装 V2 公共 sampler，并在 compute_logits 屏蔽完整 tokenizer 支持外的输出行，屏蔽没有 tokenizer 映射的输出行。有效 engine_contract 记录支持 ID、输入 tokenizer／模板、EOS、sampler 版本和执行精度；样本身份使用 generation-v3，engine schema 2 记录 vLLM 0.28／V2 scorer。银行与当前引擎合同不一致时，在参数更新前报错。
 
 [模型身份](identity.py)与 rollout 共用完整 checkpoint 文件清单。checkpoint-v2 覆盖权重、配置、tokenizer、生成配置及嵌套 chat_templates。相同内容换目录可复用，同路径替换权重会失效。Source bank 使用版本 2 内容合同并保存 engine_contract，运行 manifest 分别绑定 student 与 teacher 身份；更改有效停止条件也会拒绝复用。
 

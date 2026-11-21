@@ -288,6 +288,7 @@ class FSDPEngineConfig(EngineConfig):
     mixed_precision: Optional[dict[str, Any]] = None
     # Optional shared execution profile; None preserves legacy mixed_precision settings.
     forward_precision: Optional[str] = None
+    forward_implementation: str = "native"
     ulysses_sequence_parallel_size: int = 1
     entropy_from_logits_with_chunking: bool = False
     entropy_from_logits_chunk_size: int = 2048
@@ -303,6 +304,8 @@ class FSDPEngineConfig(EngineConfig):
     def __post_init__(self):
         super().__post_init__()
         assert self.strategy in ["fsdp", "fsdp2", "fsdp_turbo"], f"strategy {self.strategy} not supported"
+        if self.forward_implementation not in ("native", "vllm_aligned"):
+            raise ValueError(f"Unknown forward_implementation: {self.forward_implementation}")
         if self.forward_precision not in (None, "bf16", "fp16", "fp32", "bf16_fp32"):
             raise ValueError(f"Unknown forward_precision: {self.forward_precision}")
         if self.forward_precision is not None:

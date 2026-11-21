@@ -1,0 +1,203 @@
+{
+  "setting": {
+    "vllm": "0.18.0",
+    "torch": "2.10.0",
+    "gpu": "H800",
+    "checkpoint": 30,
+    "rollout": 31,
+    "trajectories": 2,
+    "response_tokens": 256,
+    "total_packed_tokens": 406,
+    "teacher": "Qwen3-4B-Instruct-2507",
+    "optimizer": "new AdamW",
+    "lr": 1e-06,
+    "weight_decay": 0.01,
+    "clip": 1,
+    "activation_checkpointing": true,
+    "updates": 2,
+    "weight_initialization": "BF16 export promoted to FP32; not original master restoration"
+  },
+  "runtime": {
+    "native/teacher_before": {
+      "finite": true,
+      "elements": 1039360,
+      "different": 0,
+      "max_absolute_finite": 0.0
+    },
+    "minimal/teacher_before": {
+      "finite": true,
+      "elements": 1039360,
+      "different": 0,
+      "max_absolute_finite": 0.0
+    },
+    "minimal/student_hidden": {
+      "finite": true,
+      "elements": 524288,
+      "different": 0,
+      "max_absolute_finite": 0.0
+    },
+    "minimal/student_scores": {
+      "finite": true,
+      "elements": 256,
+      "different": 0,
+      "max_absolute_finite": 0.0
+    },
+    "minimal/teacher_after": {
+      "finite": true,
+      "elements": 1039360,
+      "different": 0,
+      "max_absolute_finite": 0.0
+    },
+    "global/teacher_before": {
+      "finite": true,
+      "elements": 1039360,
+      "different": 897894,
+      "max_absolute_finite": 4.125
+    },
+    "global/student_hidden": {
+      "finite": true,
+      "elements": 524288,
+      "different": 0,
+      "max_absolute_finite": 0.0
+    },
+    "global/student_scores": {
+      "finite": true,
+      "elements": 256,
+      "different": 0,
+      "max_absolute_finite": 0.0
+    },
+    "global/teacher_after": {
+      "finite": true,
+      "elements": 1039360,
+      "different": 897894,
+      "max_absolute_finite": 4.125
+    }
+  },
+  "fsdp": {
+    "wrap": "production apply_fsdp2: decoder, embedding, head, root",
+    "rank0": {
+      "trace": [
+        {
+          "rank": 0,
+          "step": 0,
+          "rkl": 0.45308586955070496,
+          "grad_norm": 30.68267822265625,
+          "seconds": 1.601966755464673,
+          "optimizer_states": 310
+        },
+        {
+          "rank": 0,
+          "step": 1,
+          "rkl": 0.4467009902000427,
+          "grad_norm": 30.420713424682617,
+          "seconds": 0.6149306185543537,
+          "optimizer_states": 310
+        }
+      ],
+      "forward": {
+        "fp32": {
+          "different": 0,
+          "maximum": 0.0
+        },
+        "bf16": {
+          "different": 0,
+          "maximum": 0.0
+        }
+      }
+    },
+    "rank1": {
+      "trace": [
+        {
+          "rank": 1,
+          "step": 0,
+          "rkl": 0.45308586955070496,
+          "grad_norm": 30.68267822265625,
+          "seconds": 1.6358242202550173,
+          "optimizer_states": 310
+        },
+        {
+          "rank": 1,
+          "step": 1,
+          "rkl": 0.4467009902000427,
+          "grad_norm": 30.420713424682617,
+          "seconds": 0.5829890985041857,
+          "optimizer_states": 310
+        }
+      ],
+      "forward": {
+        "fp32": {
+          "different": 0,
+          "maximum": 0.0
+        },
+        "bf16": {
+          "different": 0,
+          "maximum": 0.0
+        }
+      }
+    }
+  },
+  "native_head_028": {
+    "vllm": "0.28.0",
+    "torch": "2.13.0",
+    "cuda": "13.0",
+    "status": "passed",
+    "projection": [
+      {
+        "rows": 1,
+        "dtype": "torch.float32",
+        "bitwise_equal": true
+      },
+      {
+        "rows": 2,
+        "dtype": "torch.float32",
+        "bitwise_equal": true
+      },
+      {
+        "rows": 33,
+        "dtype": "torch.float32",
+        "bitwise_equal": true
+      }
+    ],
+    "updated_equal": true,
+    "update_visible": true,
+    "peak_allocated": 1245708288
+  },
+  "swanlab": "https://swanlab.cn/@wnc/MirrorOPD-verl/runs/svl55f29",
+  "environment_028": {
+    "python": "3.12.13",
+    "torch": "2.13.0+cu130",
+    "vllm": "0.28.0",
+    "transformers": "5.12.1",
+    "numpy": "2.3.5",
+    "nvidia-cusparselt-cu13": "0.8.1",
+    "kernel_driver": "550.163.01",
+    "process_cuda_compat": "580.126.20",
+    "dependency_check": "passed",
+    "distributed": [
+      {
+        "rank": 0,
+        "all_reduce": 3.0,
+        "fa_backward_finite": true,
+        "gpu": "NVIDIA H800"
+      },
+      {
+        "rank": 1,
+        "all_reduce": 3.0,
+        "fa_backward_finite": true,
+        "gpu": "NVIDIA H800"
+      }
+    ],
+    "serving": {
+      "vllm": "0.28.0",
+      "tokens": [
+        8,
+        8
+      ],
+      "sampled_logprobs_finite": true,
+      "head": "float32",
+      "batch_invariant": true,
+      "runner": "V2"
+    },
+    "tests": "6 passed"
+  }
+}

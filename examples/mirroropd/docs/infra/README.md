@@ -15,3 +15,5 @@ Infra 维护当前实现、使用方法，以及数值、optimizer、模型接�
 | 维护文档、源码工作区与历史记录               | [维护流程](maintenance/README.md)、[历史依据](maintenance/history.md)       |
 
 CPU oracle、CUDA 误差、分布式短测、长序列前向、正式任务结果分别提供证据，不相互替代。当前支持以配置/源码合同及对应验收为准，历史提案中的待办不自动成为当前开发清单。
+
+当前 vLLM 0.28 的环境部署见[安装说明](../../../../meituan/README.md#python-与-vllm-028-环境)，TIM 的执行一致性改造见[方案与实测](numerics/train-inference/README.md#接入生产训练还要改哪里)。环境、模型对齐和完整训练分别验收。

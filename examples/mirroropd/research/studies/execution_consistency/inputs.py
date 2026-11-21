@@ -32,3 +32,24 @@ def load_rows(outer):
     if len(rows) != 64:
         raise ValueError("Original rollout batch is incomplete")
     return rows
+
+
+def short_training_input():
+    """Two original histories, 128 response tokens each; all positions are CPU tensors."""
+    rows = load_rows(31)[:2]
+    for row in rows:
+        row["response_ids"] = row["response_ids"][:128]
+        row["response_mask"] = row["response_mask"][:128]
+    sequences = [torch.tensor(row["prompt_ids"] + row["response_ids"]) for row in rows]
+    positions = torch.cat([torch.arange(len(s)) for s in sequences])[None]
+    prediction, offset = [], 0
+    for row, seq in zip(rows, sequences, strict=True):
+        prediction.extend(range(offset + len(row["prompt_ids"]) - 1, offset + len(seq) - 1))
+        offset += len(seq)
+    return dict(
+        rows=rows,
+        tokens=torch.cat(sequences)[None],
+        positions=positions,
+        prediction=torch.tensor(prediction),
+        actions=torch.cat([torch.tensor(r["response_ids"]) for r in rows]),
+    )

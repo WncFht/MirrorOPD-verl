@@ -28,14 +28,12 @@ that returns an empty result when the model has no layer it owns, so the
 dispatch below stays unconditional.
 """
 
-import importlib.metadata
 import logging
 from contextlib import nullcontext
 from dataclasses import dataclass, field
 from typing import Any
 
 import torch
-from packaging import version
 
 try:
     from vllm.model_executor.layers.linear import LinearBase
@@ -61,10 +59,6 @@ from verl.utils.vllm.vllm_fp8_utils import (
 )
 
 logger = logging.getLogger(__name__)
-
-
-def _get_vllm_version():
-    return version.parse(importlib.metadata.version("vllm"))
 
 
 # Ref: https://github.com/NVIDIA-NeMo/RL/commit/bc24887c72a6e1b2699a228bc87c588546dfe6b7
@@ -495,6 +489,6 @@ def apply_vllm_quant_patches():
         logger.debug("vLLM quantization patches already applied")
         return
 
-    for patcher in build_fp8_method_patchers(_get_vllm_version()):
+    for patcher in build_fp8_method_patchers():
         patcher.start()
         fp8_state.vllm_patches.append(patcher)

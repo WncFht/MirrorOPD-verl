@@ -1,0 +1,455 @@
+{
+  "scope": "checkpoint30; rollout31 fixed64 histories truncated to4097 response positions; single sequence scoring, packed two-sequence AC full-vocab backward timing; no teacher/optimizer/communication/rollout timing",
+  "arms": {
+    "aligned": {
+      "arm": "aligned",
+      "performance": [
+        {
+          "sequence_lengths": [
+            199,
+            207
+          ],
+          "median_seconds": 0.26387578807771206,
+          "peak_gib": 7.005908489227295
+        },
+        {
+          "sequence_lengths": [
+            1106,
+            1509
+          ],
+          "median_seconds": 0.3552784975618124,
+          "peak_gib": 7.033046722412109
+        }
+      ],
+      "head_cost": [
+        {
+          "tokens": 64,
+          "precision": "bf16",
+          "median_seconds": 0.000619293749332428,
+          "logits_bytes": 19447808
+        },
+        {
+          "tokens": 64,
+          "precision": "fp32",
+          "median_seconds": 0.0005921217612922192,
+          "logits_bytes": 38895616
+        },
+        {
+          "tokens": 256,
+          "precision": "bf16",
+          "median_seconds": 0.0010026643984019756,
+          "logits_bytes": 77791232
+        },
+        {
+          "tokens": 256,
+          "precision": "fp32",
+          "median_seconds": 0.0009076999500393868,
+          "logits_bytes": 155582464
+        }
+      ],
+      "vs_aligned": {
+        "tokens": 191929,
+        "bitwise_mismatch_fraction": 0.0,
+        "delta_mean": 0.0,
+        "delta_std": 0.0,
+        "abs_p99": 0.0,
+        "abs_max": 0.0,
+        "prefix4096": {
+          "n": 31,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.03225806451612903,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "native": {
+      "arm": "native",
+      "performance": [
+        {
+          "sequence_lengths": [
+            199,
+            207
+          ],
+          "median_seconds": 0.1758773010224104,
+          "peak_gib": 7.063598155975342
+        },
+        {
+          "sequence_lengths": [
+            1106,
+            1509
+          ],
+          "median_seconds": 0.26431329920887947,
+          "peak_gib": 7.089378356933594
+        }
+      ],
+      "head_cost": null,
+      "vs_aligned": {
+        "tokens": 191929,
+        "bitwise_mismatch_fraction": 0.6319472304862735,
+        "delta_mean": -0.00021946618295461479,
+        "delta_std": 0.029830130872933115,
+        "abs_p99": 0.1271403789520264,
+        "abs_max": 1.9375717639923096,
+        "prefix4096": {
+          "n": 31,
+          "ess_fraction": 0.0624815332381251,
+          "max_normalized_weight": 0.7054967393492086,
+          "logweight_quantiles": [
+            -7.146847364118365,
+            -1.2168801721415008,
+            5.186302534954486
+          ]
+        }
+      }
+    },
+    "no_runtime_bi": {
+      "arm": "no_runtime_bi",
+      "performance": [
+        {
+          "sequence_lengths": [
+            199,
+            207
+          ],
+          "median_seconds": 0.23062638007104397,
+          "peak_gib": 7.067758083343506
+        },
+        {
+          "sequence_lengths": [
+            1106,
+            1509
+          ],
+          "median_seconds": 0.30637313425540924,
+          "peak_gib": 7.093908309936523
+        }
+      ],
+      "head_cost": null,
+      "vs_aligned": {
+        "tokens": 191929,
+        "bitwise_mismatch_fraction": 0.41677912144595136,
+        "delta_mean": -1.1956055402287015e-07,
+        "delta_std": 2.3385155519533432e-07,
+        "abs_p99": 9.5367431640625e-07,
+        "abs_max": 2.086162567138672e-06,
+        "prefix4096": {
+          "n": 31,
+          "ess_fraction": 0.9999999486688355,
+          "max_normalized_weight": 0.032270229005948184,
+          "logweight_quantiles": [
+            -0.001127389757279218,
+            -0.000587250928361982,
+            -0.00018263081168612416
+          ]
+        }
+      }
+    },
+    "no_norm": {
+      "arm": "no_norm",
+      "performance": [
+        {
+          "sequence_lengths": [
+            199,
+            207
+          ],
+          "median_seconds": 0.27250111661851406,
+          "peak_gib": 7.006381511688232
+        },
+        {
+          "sequence_lengths": [
+            1106,
+            1509
+          ],
+          "median_seconds": 0.35392955504357815,
+          "peak_gib": 7.120883464813232
+        }
+      ],
+      "head_cost": null,
+      "vs_aligned": {
+        "tokens": 191929,
+        "bitwise_mismatch_fraction": 0.6277633916708782,
+        "delta_mean": -0.0002159894206601652,
+        "delta_std": 0.029441028075862505,
+        "abs_p99": 0.12857105255126955,
+        "abs_max": 1.6295886039733887,
+        "prefix4096": {
+          "n": 31,
+          "ess_fraction": 0.265841154115168,
+          "max_normalized_weight": 0.26831033581608255,
+          "logweight_quantiles": [
+            -4.843587308711378,
+            -0.513476324407371,
+            2.5005994307308512
+          ]
+        }
+      }
+    },
+    "no_packing": {
+      "arm": "no_packing",
+      "performance": [
+        {
+          "sequence_lengths": [
+            199,
+            207
+          ],
+          "median_seconds": 0.2972773462533951,
+          "peak_gib": 7.014590740203857
+        },
+        {
+          "sequence_lengths": [
+            1106,
+            1509
+          ],
+          "median_seconds": 0.37148332223296165,
+          "peak_gib": 7.036947250366211
+        }
+      ],
+      "head_cost": null,
+      "vs_aligned": {
+        "tokens": 191929,
+        "bitwise_mismatch_fraction": 0.0,
+        "delta_mean": 0.0,
+        "delta_std": 0.0,
+        "abs_p99": 0.0,
+        "abs_max": 0.0,
+        "prefix4096": {
+          "n": 31,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.03225806451612903,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "no_activation": {
+      "arm": "no_activation",
+      "performance": [
+        {
+          "sequence_lengths": [
+            199,
+            207
+          ],
+          "median_seconds": 0.27067860029637814,
+          "peak_gib": 7.005977153778076
+        },
+        {
+          "sequence_lengths": [
+            1106,
+            1509
+          ],
+          "median_seconds": 0.3471322525292635,
+          "peak_gib": 7.030597686767578
+        }
+      ],
+      "head_cost": null,
+      "vs_aligned": {
+        "tokens": 191929,
+        "bitwise_mismatch_fraction": 0.0,
+        "delta_mean": 0.0,
+        "delta_std": 0.0,
+        "abs_p99": 0.0,
+        "abs_max": 0.0,
+        "prefix4096": {
+          "n": 31,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.03225806451612903,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "no_rope": {
+      "arm": "no_rope",
+      "performance": [
+        {
+          "sequence_lengths": [
+            199,
+            207
+          ],
+          "median_seconds": 0.2811523135751486,
+          "peak_gib": 7.00679349899292
+        },
+        {
+          "sequence_lengths": [
+            1106,
+            1509
+          ],
+          "median_seconds": 0.3606589250266552,
+          "peak_gib": 7.031780242919922
+        }
+      ],
+      "head_cost": null,
+      "vs_aligned": {
+        "tokens": 191929,
+        "bitwise_mismatch_fraction": 0.7507463697513143,
+        "delta_mean": -0.19283156081758152,
+        "delta_std": 1.1670216175593082,
+        "abs_p99": 4.939399001747371,
+        "abs_max": 43.305282018962316,
+        "prefix4096": {
+          "n": 31,
+          "ess_fraction": 0.03227228940149405,
+          "max_normalized_weight": 0.999779562869559,
+          "logweight_quantiles": [
+            -3002.555983890871,
+            -808.3567303866937,
+            -340.61612243075996
+          ]
+        }
+      }
+    },
+    "no_attention": {
+      "arm": "no_attention",
+      "performance": [
+        {
+          "sequence_lengths": [
+            199,
+            207
+          ],
+          "median_seconds": 0.24619920179247856,
+          "peak_gib": 7.005908489227295
+        },
+        {
+          "sequence_lengths": [
+            1106,
+            1509
+          ],
+          "median_seconds": 0.31929955817759037,
+          "peak_gib": 7.032947540283203
+        }
+      ],
+      "head_cost": null,
+      "vs_aligned": {
+        "tokens": 191929,
+        "bitwise_mismatch_fraction": 0.6235274502550422,
+        "delta_mean": 4.896175994760478e-05,
+        "delta_std": 0.02358638925165464,
+        "abs_p99": 0.10055647373199468,
+        "abs_max": 1.6466703414916992,
+        "prefix4096": {
+          "n": 31,
+          "ess_fraction": 0.3772718709672753,
+          "max_normalized_weight": 0.16412048313280306,
+          "logweight_quantiles": [
+            -2.3905846672501667,
+            0.4665967346958624,
+            2.7822510334679293
+          ]
+        }
+      }
+    }
+  },
+  "head_bf16_vs_fp32": {
+    "tokens": 191929,
+    "bitwise_mismatch_fraction": 0.6160298860516128,
+    "abs_max": 0.2395634651184082,
+    "prefix4096": {
+      "n": 31,
+      "ess_fraction": 0.5755311144042397,
+      "max_normalized_weight": 0.11619808446537576,
+      "logweight_quantiles": [
+        -3.2892576734805345,
+        -0.512252139598985,
+        0.9763095025513877
+      ]
+    }
+  },
+  "conditions": {
+    "gpu": "H800 physical0/1; TP1",
+    "torch": "2.10",
+    "vllm": "0.18",
+    "transformers": "5.12",
+    "timing": "BF16 compute; AC; full-vocab synthetic frozen target per arm;2warmup7timings; median",
+    "ess_direction": "candidate learner / aligned learner, same weights, fixed saved histories",
+    "code": "examples/mirroropd/research/studies/execution_consistency/ablation.py",
+    "source_run": "runs/tim-components-20261122",
+    "vocab": {
+      "model": 151936,
+      "tokenizer": 151669,
+      "serving_alignment": "full model vocabulary",
+      "ablation_comparison": "common tokenizer support"
+    }
+  },
+  "serving_tokenizer_mask": {
+    "prefill": {
+      "tokens": 191929,
+      "bitwise_mismatch_fraction": 0.0003178258626888068,
+      "abs_max": 4.76837158203125e-07,
+      "prefix4096": {
+        "n": 31,
+        "ess_fraction": 0.9999999999990673,
+        "max_normalized_weight": 0.03225821800929362,
+        "logweight_quantiles": [
+          0.0,
+          0.0,
+          5.088746547698975e-06
+        ]
+      }
+    },
+    "decode": {
+      "tokens": 5984,
+      "bitwise_mismatch_fraction": 0.00016711229946524063,
+      "abs_max": 2.384185791015625e-07
+    }
+  },
+  "serving_support_diagnosis": {
+    "masked_repeat": {
+      "tokens": 191929,
+      "bitwise_mismatch_fraction": 0.0,
+      "abs_max": 0.0,
+      "prefix4096": {
+        "n": 31,
+        "ess_fraction": 1.0,
+        "max_normalized_weight": 0.03225806451612903,
+        "logweight_quantiles": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "masked_vs_engine": {
+      "tokens": 191929,
+      "bitwise_mismatch_fraction": 0.0003178258626888068,
+      "abs_max": 4.76837158203125e-07,
+      "prefix4096": {
+        "n": 31,
+        "ess_fraction": 0.9999999999990673,
+        "max_normalized_weight": 0.03225821800929362,
+        "logweight_quantiles": [
+          0.0,
+          0.0,
+          5.088746547698975e-06
+        ]
+      }
+    },
+    "full_vocab_vs_engine": {
+      "tokens": 191929,
+      "bitwise_mismatch_fraction": 0.0,
+      "abs_max": 0.0,
+      "prefix4096": {
+        "n": 31,
+        "ess_fraction": 1.0,
+        "max_normalized_weight": 0.03225806451612903,
+        "logweight_quantiles": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "full_vocab_decode_vs_engine": {
+      "tokens": 5984,
+      "bitwise_mismatch_fraction": 0.0,
+      "abs_max": 0.0
+    }
+  }
+}

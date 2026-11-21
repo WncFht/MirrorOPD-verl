@@ -6,6 +6,8 @@
 
 当前聚合与 future 的支持、执行方式及验收入口见 [Full-vocab 数据流](full-vocab.md#聚合与未来信用)。设计理由与待实施工作进入 Agent Notes：[聚合与未来信用](../../../.agents/notes/proposed/architecture/2026-11-03-Full-vocab聚合与未来信用实现计划.md)、[评估与训练执行](../../../.agents/notes/proposed/architecture/2026-11-04-评估与训练执行重构计划.md)、[KL 后端统一执行与 VJP 重构](../../../.agents/notes/implemented/architecture/2026-11-04-KL后端统一执行与VJP重构.md)。KL 执行决策已实施；其余提案的独立未完成事项继续跟踪。Agent Notes 不作为当前接口手册。
 
+学生执行对齐通过现有 FSDP engine 的 `vllm_aligned` 接入，配置与生命周期见[运行时说明](../training/runtime.md#学生与-vllm-的执行对齐)。vLLM 固定 0.28 V2，生成、动作评分和 full-vocab 目标共用原同步链；设计取舍见 [TIM 接入记录](../../../.agents/notes/proposed/architecture/2026-11-22-TIM执行一致性生产接入.md)。
+
 ## 模块职责
 
 | 层                       | 负责的内容                                                                                             | 详细定义                                                     |

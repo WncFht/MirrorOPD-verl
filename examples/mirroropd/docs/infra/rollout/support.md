@@ -2,6 +2,8 @@
 
 核对日期：2026-11-01。已提交基线为 main `00e8af30`；下表区分接口实现和实际验收。冻结实验继续使用各自 manifest 中的版本，不随文档整理切换。模型引用、阶段所有权和采样合同由[统一语义](semantics.md)维护，启动及资源参数由[使用说明](usage.md)维护。
 
+vLLM 固定 **0.28.0 / Model Runner V2**。公共 sampler 在实例采样阶段接入项目过滤，保留 V2 RNG；合法词表在 `compute_logits` 屏蔽，不再注册旧 tokenizer processor。学生 TIM 对齐配置见[运行时说明](../training/runtime.md#学生与-vllm-的执行对齐)，实测见 [TIM 报告](../numerics/train-inference/README.md)。下表多模型结果属于原版本验收，融合及量化长负载需在新版分别复验。
+
 ## 能力与证据
 
 | 能力                                                     | 实现状态           | 已有证据与边界                                                              |

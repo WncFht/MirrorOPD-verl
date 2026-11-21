@@ -12,7 +12,6 @@ from omegaconf import OmegaConf
 from verl.experimental.rollout_policy.validation import policy_engine_config
 from verl.trainer.evaluation.artifacts import identity
 from verl.trainer.evaluation.generation_contract import (
-    SUPPORT_PROCESSOR,
     engine_contract,
     input_identity,
     sample_identity,
@@ -50,17 +49,16 @@ def rollout():
             logprobs_mode="raw_logprobs",
             stop_token_ids=[],
             ignore_eos=False,
+            full_determinism=False,
         )
     )
 
 
 def test_engine_support_is_required_and_preparation_is_idempotent(tmp_path):
     raw, m = rollout(), model(tmp_path)
-    with pytest.raises(ValueError, match="before server creation"):
-        engine_contract(raw, m, m)
     prepared = policy_engine_config(raw)
     twice = policy_engine_config(prepared)
-    assert prepared.engine_kwargs.vllm.logits_processors == [SUPPORT_PROCESSOR]
+    assert "logits_processors" not in prepared.engine_kwargs.vllm
     assert "logits_processors" not in raw.engine_kwargs.vllm
     assert engine_contract(prepared, m, m) == engine_contract(twice, m, m)
     first = identity(engine_contract(prepared, m, m))
@@ -110,7 +108,7 @@ def test_bootstrap_passes_prepared_config_to_actual_replica_constructor(tmp_path
         pass
 
     def replica(rank, resolved, teacher, **kwargs):
-        assert resolved.engine_kwargs.vllm.logits_processors == [SUPPORT_PROCESSOR]
+        assert "logits_processors" not in resolved.engine_kwargs.vllm
         assert resolved.logprobs_mode == "processed_logprobs"
         assert resolved.max_model_len == 40960
         raise ConstructorReached

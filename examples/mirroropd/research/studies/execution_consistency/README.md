@@ -38,10 +38,79 @@ OMP_NUM_THREADS=2 .venv-tim/bin/python -m examples.mirroropd.research execution_
 
 `inputs` 负责保存轨迹与生成版本，`native` / `head` 保留原训练路径和 head 对照，`engine` / `forced_tokens` 测真实生成 kernel，`learner` / `attention` 调用共同算子，`metrics` 负责 FP32 位比较与稳定 ESS。输入身份检查只保留一项轨迹摘要；参数核对直接比较实际 tensor，不生成逐参数哈希清单。
 
-`learner` 是 forward 定位原型，使用 detached packed 权重和 BF16 logits。后续训练实现应进入 `verl` 的模型/engine 层，并验证梯度、FSDP hooks、实际 full-vocab head 和下一次更新；不要将原型当作可训练 adapter。
+`learner` 是只读 forward 定位原型。`trainable.install` 是后续可训练 Qwen3 adapter，保留 Parameter 与 state-dict 名称，使用 vLLM forward 和原生 VJP；研究入口仍可独立安装；生产配置使用 `verl.models.transformers.vllm_aligned`，见下文验证入口。
 
 生成分数和临时导出模型写入指定输出目录；正式结论和精选图表更新既有报告，不在输出目录新建平行报告或脚本副本。
 
 ## 后续训练沿用的回调
 
 `callbacks.SparseCheckpoints` 与 `callbacks.DetailedReadout` 保留本次 8 卡、514 题协议中的稀疏保存、每 outer 分来源 RKL 和行为概率捕获。输出位置从 checkpoint/evaluation 配置推导，不再依赖脚本所在目录。续训的新配置可以将原 `run_callbacks.*` 类名改为完整包路径；历史运行配置保持冻结。若改变卡数、面板大小、训练终点或保存坐标，应先调整这两类中的对应协议常数。
+
+## 可训练一致性验证
+
+本机环境沿用上文 Torch 2.10 / Transformers 5.12 / vLLM 0.18。早期完整 BI 探针在进程启动前设置 `VLLM_BATCH_INVARIANT=1`、`CUBLAS_WORKSPACE_CONFIG=:16:8` 和 `CUBLASLT_WORKSPACE_SIZE=1`；`runtime_probe` 和当前 `fsdp_probe` 使用显式学生 kernel 与最小 Hopper 设置，不执行全局 BI 初始化。`TIM_DEBUG_VJP=1` 可定位非有限梯度，会在每个算子同步 GPU，不用于性能测量。
+
+- `vjp_probe`：RMSNorm、SiLU、RoPE、GQA attention 对独立 FP64 数学参考的梯度核验。
+- `teacher_probe`：从 `training-input.pt` 在独立、BI 关闭的进程计算有限教师 hidden/head，生成 `frozen-teacher.pt`，供训练探针共同读取。该命令直接从保存 rollout 构造固定短批输入；先运行它，再运行 `training_probe`。
+- `training_probe`：原 checkpoint 30、固定的原教师读出、两条保存历史各前 128 个响应 token；FP32 master、BF16 compute、activation checkpoint、原 FP32 full-vocab head，执行两次 AdamW 更新，导出一次 BF16 快照用于 refit。
+- `serving_probe`：读取上一步的输入、更新前后评分和快照，实际 vLLM prefill / forced decode 对比 BF16 和 FP32 两种 head，逐张量检查 refit。需要本机可信 callback 序列化配置 `VLLM_ALLOW_INSECURE_SERIALIZATION=1`。
+- `fsdp_probe`：直接调用生产 `apply_fsdp2` 包装 decoder、embedding/head 和 root，经现有 full-vocab model/head callback 验证 packed 输入、activation checkpoint、梯度和 optimizer state，并比较未分片 forward。读取 `training_probe` 的固定输入、教师和更新前评分；每 rank 使用同一输入以隔离执行差异。
+- `runtime_probe`：分别启动原生、最小 Hopper 设置、全局 BI 三个新进程；每个进程内教师占 GPU1、学生占 GPU0，比较教师 hidden 与学生 hidden／动作评分。最小设置还在安装、执行学生后重测教师。
+- `native_head_probe`：独立 vLLM 0.28 环境中的原生 `LogitsProcessor` 投影测试，使用真实 ModelConfig 与非量化 head 方法，检查 1／2／33 行 FP32 输出与原位权重修改；它不启动完整 LLM 服务，不代替 refit 闭环。
+- `benchmark`：两个独立进程分别测原 packed HF 路径与 aligned 路径的 forward/backward 成本。BF16 compute 参数、固定合成教师目标、两次 warmup、五次计时；不包含 optimizer、通信或 rollout，不等于完整 outer 的速度。
+- `ablation`：前两卡轮流运行八组新进程，固定 checkpoint 30／rollout 31 的 64 条历史，每条截至前 4097 个响应位置；完整对齐为参考，逐项撤掉运行环境、norm、融合投影、SiLU、RoPE 或 attention。保存 FP32／BF16 head 分数、ESS、两种长度的 forward/backward 时间与峰值显存。计时 2 次 warmup＋7 次取中位数；没有教师／optimizer／通信／生成。
+- `ablation_serving`：同一输出目录读取上述完整对齐分数，启动真实 BI vLLM＋FP32 head，验证长历史 prefill 和实际 forced decode；`publish` 在该目录发布模块消融至 SwanLab。
+
+模块消融默认按 tokenizer 支持集评分。定位末位差异时，`TIM_ABLATION_CHILD=aligned TIM_ABLATION_SCORE_ONLY=1` 运行 `ablation`，额外保存完整模型词表分数到 `ablation-aligned-support.pt`；随后 `TIM_HEAD_SUPPORT_ANALYZE=1` 运行 `ablation_serving`，只在 CPU 对照已保存的真实引擎 prefill／decode。当前 151,936 项模型词表比 tokenizer 多 267 项，正式 sampled logprob 应与真实引擎采用相同支持集。引擎验收显式使用 spawn，避免加载 CPU 输入后 fork 的初始化阻塞。
+
+单进程命令仍使用 `python -m examples.mirroropd.research execution_consistency <command> --run ... --output ...`。两 rank 的入口为：
+
+```bash
+.venv-tim/bin/python -m torch.distributed.run --standalone --nproc-per-node=2 \
+  --module examples.mirroropd.research execution_consistency fsdp_probe \
+  --run runs/tim-full-vocab-50outer-20261121 --output runs/tim-trainable-20261122
+```
+
+这里的原生 GPU guardian 支持临时释放前两卡；在上述命令外使用 `python -m examples.mirroropd.research.runtime.old_occupancy_run --output runs/gpu-occupancy --gpus 0,1 -- <command>`。它等待后六卡占用就绪，结束时清理本次子进程并等待指定 old occupy 恢复全八卡；现有 reservation 未回收时拒绝启动另一任务。
+
+架构探针沿用同一 `--run`，输出到 `runs/tim-architecture-20261122`。`runtime_probe` 使用 `--model runs/tim-trainable-20261122/kernel-investigation/checkpoint30-bf16`；FSDP 输入沿用上一组训练探针输出。`publish` 根据该目录的 `runtime-comparison.json` 发布共置／FSDP 指标到 SwanLab。
+
+原生 head 探针不依赖旧研究环境，直接运行独立模块；同样用上述 guardian wrapper 管理 GPU：
+
+```bash
+TIM_MODEL="$PWD/runs/tim-trainable-20261122/kernel-investigation/checkpoint30-bf16" \
+TIM_HEAD_REPORT="$PWD/runs/tim-architecture-20261122/native-head.json" \
+.venv-vllm028/bin/python -m examples.mirroropd.research.studies.execution_consistency.native_head_probe
+```
+
+## vLLM 0.28 环境验收
+
+新环境使用仓库锁文件的 FSDP＋vLLM extras，CUDA 13 的进程级兼容库和安装方法归[部署说明](../../../../../meituan/README.md#python-与-vllm-028-环境)。先用 `make native-check NATIVE_ENV=.venv-vllm028` 与 `uv --no-config pip check --python .venv-vllm028/bin/python` 核对依赖和扩展，再申请前两卡运行：
+
+```bash
+.venv-tim/bin/python -m examples.mirroropd.research.runtime.old_occupancy_run \
+  --output runs/gpu-occupancy --gpus 0,1 -- \
+  .venv-vllm028/bin/python -m examples.mirroropd.research.studies.execution_consistency.environment_probe \
+  --model runs/tim-trainable-20261122/kernel-investigation/checkpoint30-bf16 \
+  --output runs/tim-architecture-20261122/environment
+```
+
+该命令要求父进程已按部署说明导出 `LD_LIBRARY_PATH`。两个新子进程依次执行两卡 NCCL all-reduce／FlashAttention 反向，以及真实 BI vLLM TP1 eager 生成；后者使用 0.28 默认 V2 runner、原生 FP32 head、两条短 prompt、每条最多 8 token，并检查 sampled logprob 有限。`native_head_probe` 另核验原生投影与权重原位修改。它们验证新环境可执行，不测训练质量或生产 trainer 的恢复闭环。
+
+## 生产接入验证
+
+在 `.venv-vllm028` 环境中执行。GPU 任务通过 `research.runtime.old_occupancy_run` 取得所需卡，退出后由 guardian 恢复指定旧脚本占用全部八卡；下面是传给 wrapper 的 workload：
+
+```bash
+.venv-vllm028/bin/python -m examples.mirroropd.research.studies.execution_consistency.production_probe \
+  --model <本地Qwen3目录> --output runs/tim-production/smoke
+
+# 复用生成轨迹，验证生产 apply_fsdp2、AC、KL、AdamW 和保存恢复。
+.venv-vllm028/bin/torchrun --standalone --nproc_per_node=2 \
+  -m examples.mirroropd.research.studies.execution_consistency.production_probe \
+  --model <同一模型目录> --output runs/tim-production/smoke --phase learner
+```
+
+`production_probe` 先在真实 V2 引擎生成两条 256-token 轨迹，再经生产 adapter 与 root/head callback 评分，要求 512 个动作概率逐位一致。随后执行一次 synthetic full-vocab KL 更新、保存/恢复 model+optimizer，导出更新后参数，通过 sleep/wake/refit 验证新参数评分。两条轨迹的 ESS 是闭环检查；长 prefix 的统计结论仍来自原历史轨迹。`--debug` 才保存逐层输出。
+
+`campaign --output <新目录> prepare --original <原50outer目录>` 复用原科学设置和 514 题面板，发布 `setting-differences.json`，重新构建与执行身份相符的 bootstrap banks。`run` 依次执行 bootstrap 与正式训练；`inspect` 检查指标及 checkpoint；`hook` 通过当前 Codex thread 的队列发起用户授权的巡检。执行产物均在输出目录，代码与说明维护在本包。

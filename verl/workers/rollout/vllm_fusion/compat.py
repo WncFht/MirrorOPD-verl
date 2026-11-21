@@ -1,6 +1,6 @@
 # Copyright 2026 MirrorOPD-verl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Pinned vLLM 0.25.1 adapter for complete, independent child model configs."""
+"""Pinned vLLM 0.28 adapter for complete, independent child model configs."""
 
 import copy
 
@@ -44,8 +44,8 @@ def fusion_hf_overrides(teacher_path, fusion_space="logit"):
 def component_config(parent, hf_config, checkpoint):
     """Replace both HF views before deriving architecture and model capabilities.
 
-    vLLM 0.25.1 with_hf_config leaves hf_text_config pointing at the outer
-    model. Qwen3MoE reads that view, so using the helper alone constructs the
+    The child must replace hf_text_config as well as the outer HF config.
+    Qwen3MoE reads that view, so using the helper alone constructs the
     teacher from student dimensions. Execution/cache/compilation state remains
     shared; only model metadata belongs to the child.
     """

@@ -37,6 +37,7 @@ actor_rollout_ref:
       forward_prefetch: false
       model_dtype: fp32
       forward_precision: null
+      forward_implementation: native
       use_orig_params: false
       seed: 42
       full_determinism: false
@@ -247,6 +248,7 @@ actor_rollout_ref:
       forward_prefetch: false
       model_dtype: fp32
       forward_precision: null
+      forward_implementation: native
       use_orig_params: false
       seed: 42
       full_determinism: false
@@ -578,6 +580,7 @@ critic:
     forward_prefetch: false
     model_dtype: fp32
     forward_precision: null
+    forward_implementation: native
     use_orig_params: false
     seed: 42
     full_determinism: false

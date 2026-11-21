@@ -264,9 +264,11 @@ class FSDPEngine(BaseEngine):
 
     def _build_module(self):
         from verl.models.transformers.precision import prepare_precision_config
+        from verl.models.transformers.vllm_aligned import validate
         from verl.utils.model import get_hf_auto_model_class
         from verl.utils.torch_dtypes import PrecisionType, cast_module_parameters
 
+        validate(self.model_config, self.engine_config)
         prepare_precision_config(self.model_config, self.engine_config)
         torch_dtype = self.engine_config.model_dtype
 
@@ -344,6 +346,10 @@ class FSDPEngine(BaseEngine):
             from verl.models.transformers.precision import install_precision_adapter
 
             install_precision_adapter(module, self.engine_config.forward_precision)
+            if self.engine_config.forward_implementation == "vllm_aligned":
+                from verl.models.transformers.vllm_aligned import install
+
+                install(module, legal_ids=sorted(set(self.model_config.tokenizer.get_vocab().values())))
             if self.model_config.enable_full_vocab:
                 from verl.models.transformers.full_vocab import install_full_vocab_adapter
 
@@ -515,6 +521,9 @@ class FSDPEngine(BaseEngine):
             full_state = module.state_dict()
             apply_fsdp2(module, fsdp_kwargs, self.engine_config)
             fsdp2_load_full_state_dict(module, full_state, fsdp_mesh, offload_policy)
+            from verl.models.transformers.vllm_aligned import rebuild_cache
+
+            rebuild_cache(module)
         else:
             raise NotImplementedError(f"Unknown strategy {self.engine_config.strategy}")
 
@@ -1802,11 +1811,18 @@ class FSDPEngineWithLMHead(FSDPEngine):
                     # if use_sp: ((total_nnz / sp) + pad) ; if not use_sp: (batch, seqlen)
                     # entropy and the score centering hook reuse the logits in their backward
                     inplace_backward = not (calculate_entropy or score_centering)
-                    log_probs = logprobs_from_logits(
-                        logits=logits_rmpad,
-                        labels=input_ids_rmpad_rolled,
-                        inplace_backward=inplace_backward,
-                    )
+                    if self.engine_config.forward_implementation == "vllm_aligned":
+                        from verl.models.transformers.vllm_aligned import action_logprobs
+
+                        if torch.is_grad_enabled():
+                            raise ValueError("Aligned action readout is inference-only; use full-vocabulary training")
+                        log_probs = action_logprobs(logits_rmpad, input_ids_rmpad_rolled)
+                    else:
+                        log_probs = logprobs_from_logits(
+                            logits=logits_rmpad,
+                            labels=input_ids_rmpad_rolled,
+                            inplace_backward=inplace_backward,
+                        )
 
             # gather across the ulysses sp group and drop the packed-sequence padding
             pad_size = output_args["pad_size"]

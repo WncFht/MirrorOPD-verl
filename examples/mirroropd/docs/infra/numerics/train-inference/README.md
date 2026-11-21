@@ -1,8 +1,23 @@
 # 从 REINFORCE-Zero 到 Full-vocab OPD：TIM、修正与代码改造
 
-**建议先完成两侧 forward 对齐，再研究 reuse 的刷新频率；当前不要直接打开通用 rollout IS / TIS。** 共同算子原型已经在保存的真实历史上消除了已测执行差异，但可训练的 backward 和 full-vocab head 尚待集成。
+**建议先完成两侧 forward 对齐，再研究 reuse 的刷新频率；当前不要直接打开通用 rollout IS / TIS。** 共同算子已在保存的真实历史上消除了已测执行差异；可训练 adapter 已通过长历史前向评分、短批 RKL、两卡 FSDP2 和更新后的真实 vLLM 重放，vLLM 0.28 的生产 adapter 也已通过两卡闭环，正式 trainer 与长序列训练另行验证。
 
 本文按概念、实验、代码和改造顺序展开。[50 outer 训练与 heldout](training-heldout.md)解释训练收益；[研究代码](../../../../research/studies/execution_consistency/README.md)提供复算入口。
+
+## vLLM 0.28 生产验证
+
+生产接入保留原 FSDP2、full-vocab KL 和 optimizer，新增实例级学生 forward。真实 V2 引擎生成两条各 256-token 轨迹，learner 通过生产 root/head callback 评分，结果如下（[精选数据](data/vllm028-production.json)）：
+
+| 检查                              | 结果                                            |
+| --------------------------------- | ----------------------------------------------- |
+| 两卡 FSDP2 更新前动作评分         | 每 rank 512 token，差异 0，最大误差 0，ESS 100% |
+| Full-vocab KL + AC + AdamW        | 梯度有限，310 组 optimizer 状态，FP32 master    |
+| 同拓扑 model + optimizer 保存恢复 | 评分差异 0，optimizer step=1                    |
+| 更新后 sleep/wake/refit           | 512 token，差异 0，最大误差 0                   |
+
+升级时发现了额外的融合 norm 边界：`VLLM_BATCH_INVARIANT` 不仅控制 Python 算子，也被 C++ 融合 residual/RMSNorm 缓存。训练侧未设置该标志时，第 3 层 attention 输出仍相同，但其后 norm 已有两个元素不同；最终 512 个 token 中 295 个概率不同。两侧在进程初始化前统一标志后，差异归零。学生进程只启用这一 kernel launch 合同，不初始化全局 ATen override，教师继续使用原生 HF 运算。
+
+这是短轨迹闭环，不能替代 4096-prefix 和正式 50-outer 验证。旧版长历史结果保留在后文；生产配置及执行边界见[运行时说明](../../training/runtime.md#学生与-vllm-的执行对齐)。
 
 ## 1. REINFORCE-Zero 在做什么
 
@@ -33,7 +48,7 @@ TII 有两个组成部分：引擎内部使用 batch-invariant 算子，让一�
 
 浮点数运算有舍入。先加再舍入、分段求和后再合并、将多个运算融合后只舍入一次，结果可能不同。BF16 下这些差异更明显。矩阵乘、RMSNorm、attention 和 RoPE 都可能参与；差异经过多层网络，最后体现为 token 概率不同。
 
-因此，TII 需要匹配实际执行算子、精度和舍入位置，而不只是数学公式一致。REINFORCE-Zero 提供的一致性流程来自 Molt；参考文档针对 vLLM 0.28，我们安装的是 0.18，本轮使用并验证了本机实际 kernel。
+因此，TII 需要匹配实际执行算子、精度和舍入位置，而不只是数学公式一致。REINFORCE-Zero 提供的一致性流程来自 Molt；早期消融在 vLLM 0.18 上完成，下面单独记录升级到 0.28 的生产验证。
 
 ### IS、TIS、PPO clipping 各是什么
 
@@ -189,13 +204,100 @@ FSDP 模型构建：patched HF backbone + precision adapter + full-vocab adapter
 
 **一个容易混淆的已有开关：** 项目已经有 `rollout.full_determinism`，它能设置 BI 环境，但没有把 HF backbone 自动替换为共同算子 learner。本轮“只改引擎”一行也证明，它不能被视为完整 TII 开关。
 
-### 共同算子原型怎样变成可训练代码
+### 上游实际怎样接线
 
-[`learner.py`](../../../../research/studies/execution_consistency/learner.py) 已验证共同 forward，但它在 `no_grad` 下拼接 detached 权重。训练版应使用 FSDP 管理的实时参数，给实际推理 forward kernel 配套可验证的 backward；packed QKV/gate-up 梯度需要回到原参数，attention 的反向需要正确的缩放、mask 和中间状态。
+REINFORCE-Zero 仓库的 [SOURCE](https://github.com/hijkzzz/REINFORCE-Zero/blob/main/skills/train-inference-consistency/SOURCE.md) 将训练实现指向 Molt。公开 `main` 提供 [actor 评分](https://github.com/NVIDIA-NeMo/labs-molt/blob/a0038bb323666ecf9289481f01dfcd0d9e0e8e66/molt/models/actor.py)和 [mismatch_metrics](https://github.com/NVIDIA-NeMo/labs-molt/blob/a0038bb323666ecf9289481f01dfcd0d9e0e8e66/molt/models/utils.py)，后者按 FP32 logprob 的 int32 位模式统计失配。指南的完整参考分支 `jianh/batch-invariant` 在本次核查时已无法拉取；可访问的历史 [PR #132](https://github.com/NVIDIA-NeMo/labs-molt/pull/132) 展示了具体 adapter，不能把该历史版本当作论文完整发布代码。
 
-**head 是一个明确的设计选择：** 原 full-vocab 投影输出 FP32 logits，通过对齐的原型使用 vLLM 的 BF16 logits。优先验证保留现有 FP32 head、让 rollout 同样执行这条 head/scorer 路线，能否保持一致；若采用 BF16 logits，则将它作为显式训练数值变更，并同步检查 full-vocab RKL 和梯度。两条路线尚未完成训练闭环，不能把已验证的 BF16 forward 结果直接外推给 FP32 方案。
+在这个历史实现的 [`molt/models/base.py`](https://github.com/NVIDIA-NeMo/labs-molt/blob/48c239a8606a3777590352c6dbf1619a0ef05605/molt/models/base.py) 中：
 
-共同 forward / backward 的验证至少包括：全词表概率与支持集、真实 sampled-action logprob、独立参考梯度、一次 optimizer 更新后的再次同步，以及 packed 多序列、FSDP、activation checkpoint 下的同权重检查。
+- `_VllmBatchInvariantLinear` 的 forward 调 vLLM BI linear，backward 用 $G W$ 和 $G^T X$。QKV、gate/up 通过图内拼接保留原参数归属，o/down/head 也走共同 linear。
+- `_VllmBatchInvariantRMSNorm` 调 vLLM norm，backward 用 FP32 解析公式；residual 分支显式传递 residual 的梯度。
+- `_VllmFA2Forward` 的 forward 调 vLLM FlashAttention，backward 重新运行训练版 FlashAttention 后取 VJP，使 O 与 LSE 来自同一次训练计算。
+- RoPE、融合 residual/norm 和 head 分别接入，模型加载后按显式开关安装；这些开关本身不构成端到端一致性的证明。
+
+上游指南采用同一原则：**推理 kernel 决定 forward 数值；backward 对同一实数函数求导，BF16 舍入按 identity 处理，不要求梯度逐位相同。** 不需要将推理调度器搬进训练，也不需要为所有算子重新写 CUDA backward。参考版本采用 vLLM 0.28；本机 vLLM 0.18 的 Hopper BI linear 主要固定 cuBLAS workspace，而非照搬参考版本的 Triton GEMM 路线。
+
+### 我们已经实现的训练 adapter
+
+[`trainable.py`](../../../../research/studies/execution_consistency/trainable.py) 在现有 HF Qwen3 实例上安装共同算子，保留 Parameter 与 state-dict 名称。`VisibleForward` 保存输入，forward 调实际 vLLM 算子，backward 对原生数学实现重算 VJP。norm 和 activation 使用 FP32 公式，RoPE 使用同一 GPU cache，attention forward 用本机 vLLM paged Triton kernel、backward 用训练版 FlashAttention。packed 输入通过 position reset 分隔，QKV/gate-up 不再 detach。当前 attention 按序列循环，适合先验收正确性，后续应改成单次 varlen 调用以减少 launch 和 CPU 同步。
+
+**head 路线现在有了实测依据：保留现有 FP32 full-vocab 投影，让 rollout 的 bias-free head 使用同样的 `torch.mm(..., out_dtype=torch.float32)`。** 学生 backbone 和 operands 仍为 BF16；不会先计算 FP32 后再截成 BF16 来制造一致。另一组 BF16 head 对照也保留，作为不同数值策略单独比较。
+
+实际短批使用 checkpoint 30、原教师 Qwen3-4B-Instruct-2507、rollout 31 前两条历史，各取 128 个响应 token，完整序列为 199／207 token。FP32 master、BF16 compute、AdamW LR1e-6、wd0.01、clip1、两次更新、activation checkpoint 开启，full-vocab `precompute_fused`、原 FP32 head、`future=none`。这两次是新建 optimizer 的训练 smoke，不是恢复原 optimizer 连续训练。
+
+| 核验                                 | 观察                                                                                                                        |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| 独立 FP64 参考的算子 VJP             | norm／SiLU／RoPE／17、129、257 长 GQA attention，相对 L2 误差 0.16%–0.33%                                                   |
+| 未分片短批训练                       | 310 个参数张量均有有限梯度；固定教师目标后 RKL 0.45309 → 0.44670；packed 与单条 hidden 逐位相同                             |
+| 两卡 FSDP2＋现有 model/head callback | 两 rank forward 与未分片评分逐位相同；两次更新、每 rank 310 组 optimizer state；loss 与未分片逐次相同，跨 rank 的 norm 一致 |
+| 更新前与更新后的真实 vLLM            | BF16／FP32 两种 head，各 256 prefill＋256 forced decode token，均为 0 位差异；refit 后每个部署参数逐张量相等                |
+
+首次训练探针捕获到教师 hidden 非有限，因此用独立、BI 关闭进程导出的有限 hidden/head 固定教师目标。两条训练路径的 loss 在两次更新上逐次相同；与独立 FP64 逐行公式的平均差小于 $6\times10^{-8}$。后续共置验证将数值环境与设备上下文分开检查，结果见下一节。
+
+短批指标见 [SwanLab](https://swanlab.cn/@wnc/MirrorOPD-verl/runs/3njg4ebj)。精选结果见[可训练验证数据](data/trainable-validation.json)，命令见[研究代码说明](../../../../research/studies/execution_consistency/README.md#可训练一致性验证)。
+
+### 逐项修改：必要性与成本
+
+修改分为运行环境、学生 backbone、输出概率、反向传播和训练接线。共同原则是保持数学函数与参数含义，统一浮点执行顺序、融合方式和舍入位置。full-vocab RKL、数据、学习率与 `future=none` 不因 TIM 对齐而改变。
+
+| 部分           | 具体修改与原理                                                                                   | 代码影响                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- |
+| BI 运行环境    | Hopper 上约束 cuBLAS workspace／低精度 reduction，并统一 softmax 等归约；避免 batch 形状改变数值 | 复用 rollout 环境传播；训练端需显式接入，避免全局覆盖影响共置教师 |
+| RMSNorm        | 学生使用 vLLM 的 norm 前向，统一平方和、缩放与 BF16 舍入顺序                                     | 实例级替换各层 norm，包括 Q/K norm；Parameter 不变                |
+| QKV 与 gate/up | 将权重在计算图中拼接，用一次矩阵乘模拟 vLLM 的融合投影；梯度回到原始参数                         | attention／MLP forward；不是把多条训练样本合成一条序列            |
+| SiLU×up        | 使用 vLLM 融合激活，避免中间 BF16 张量带来的额外舍入                                             | MLP 中一个局部算子                                                |
+| RoPE           | 使用相同 cos/sin cache 和旋转算子，统一频率生成、cache 精度与乘加舍入                            | 一份非持久 cache，加 Q/K 旋转；不改位置编码公式                   |
+| attention      | 前向使用与推理一致的 attention kernel，保持 causal mask 和 packed 序列边界                       | attention forward；当前逐序列调用，后续优化 varlen 与 launch      |
+| head／scorer   | 保留训练现有 BF16 operands→FP32 logits，让 rollout head 配合；统一有效词表和归一化               | rollout bias-free head 的投影与评分；不把整个模型改成 FP32        |
+| backward       | 推理算子前向配套同一实数函数的原生 VJP；attention 重算训练版 O／LSE 后反传                       | 共用 autograd wrapper；保留 FSDP 参数身份与 optimizer state 格式  |
+
+为测每项必要性，用 checkpoint 30 和 rollout 31 的固定 64 条历史，各保留前 4097 个响应位置；共评分 191,929 token，4096-prefix 有 31 条历史。以完整对齐、FP32 head 的学生为参考，每次撤掉一项修改。这里比较同权重执行，不含 weight lag；这些历史来自原 rollout，属于固定输入诊断。ESS 的方向是被测路径概率除以参考概率。消融代码见 [`ablation.py`](../../../../research/studies/execution_consistency/ablation.py)。
+
+| 路径                   | 4096-prefix ESS | logprob 位差异比例 | 短批 forward＋backward | 较长批 forward＋backward |
+| ---------------------- | --------------: | -----------------: | ---------------------: | -----------------------: |
+| 完整对齐参考           |            100% |                 0% |               263.9 ms |                 355.3 ms |
+| 原生训练路径           |           6.25% |             63.19% |               175.9 ms |                 264.3 ms |
+| 撤掉进程级 BI 环境     |      99.999995% |             41.68% |               230.6 ms |                 306.4 ms |
+| 撤掉 norm 对齐         |          26.58% |             62.78% |               272.5 ms |                 353.9 ms |
+| 撤掉 QKV／gate-up 合并 |            100% |                 0% |               297.3 ms |                 371.5 ms |
+| 撤掉 SiLU 融合         |            100% |                 0% |               270.7 ms |                 347.1 ms |
+| 撤掉 RoPE 对齐         |           3.23% |             75.08% |               281.2 ms |                 360.7 ms |
+| 撤掉 attention 对齐    |          37.73% |             62.35% |               246.2 ms |                 319.3 ms |
+
+计时在新进程、每条路径一张 H800 上进行：短批完整长度 199／207，较长批 1106／1509；BF16 compute、activation checkpoint、同一 full-vocab `precompute_fused` 实现、各路径固定合成目标，2 次 warmup＋7 次计时取中位数。不含教师、optimizer、通信与生成。完整对齐较原路径耗时分别增加 50.0%／34.4%；较长批峰值 allocated memory 为 7.03／7.09 GiB，未出现明显显存增加。毫秒级小差异按波动解释，不能将各项耗时差或 ESS 差相加。
+
+**RoPE、norm、attention 是本批长历史上的主要一致性要求。** 其中 norm／RoPE 的一致性收益没有伴随明显计时损失；撤掉 attention 对齐能节省约 36 ms，但 ESS 降至 37.73%。融合投影在本机 H800 的这批形状上不改变概率，反而降低 launch 成本；SiLU 两条前向也恰好相同，不应声称这两项解释了旧 5% ESS。撤掉运行环境后 ESS 仍很高，却已有位差异，这说明 ESS 不能取代 batch／decode 一致性验收，也不能凭本批结果删除 BI 配置。
+
+head 单独对照保持相同 hidden，仅将 FP32 logits 舍入 BF16，再执行相同评分：4096-prefix ESS 为 **57.55%**。因此必须统一 head 精度。保留 FP32 head 的独立投影＋mask＋log-softmax 测试中，64／256 token 耗时为 0.592／0.908 ms，BF16 输出后转 FP32 则为 0.619／1.003 ms；未观察到速度损失。FP32 原始 logits 缓冲区是 BF16 的两倍，256 token 时约 148.4 MiB 对 74.2 MiB；评分本身还需要 FP32 张量，因此这不是总显存翻倍，也不是 decode 吞吐测量。
+
+随后用真实 BI vLLM＋FP32 head 给这批长历史重评分。诊断初版只保留 tokenizer 的 151,669 个 ID，而 vLLM 按模型的 151,936 项归一化：191,929 token 中有 61 项不同，最大差 $4.77\times10^{-7}$，4096-prefix ESS 为 99.9999999999%。固定相同 hidden，将诊断改成完整模型词表归一化后，**191,929 token 全部逐位一致，4096-prefix ESS 为 100%**；另外 5,984 个实际 forced decode token 也逐位一致。屏蔽词表的重复评分也逐位一致，定位了这 61 项差异的来源。上表消融保留统一的 tokenizer 支持集，不能把参考行的自比较当作引擎验收；真实 vLLM 验收使用完整模型词表，与现有 full-vocab 投影相符。前一次 5.17% 是原历史行为概率对照，本轮 6.25% 是新对齐评分对照，比较对象不同。
+
+现有可训练 adapter 为 188 行，共用 paged attention 辅助为 42 行；这反映当前研究实现规模，不包含验证脚本，也不代表生产接线的最终 diff。生产改造的主体是这个局部 adapter，以及模型构建、rollout head 和配置入口；现有 loss 与 checkpoint 格式可保留。实验数据见[模块消融](data/component-ablation.json)，指标见 [SwanLab](https://swanlab.cn/@wnc/MirrorOPD-verl/runs/8w3u8kvs)。
+
+### 生产边界：共置教师与 FSDP
+
+**学生只调用所需 kernel，训练进程不执行全局 BI 初始化。** 在 vLLM 0.18／Torch 2.10／H800 上，用上述短批在新进程分别测试原生教师、最小 Hopper 设置和完整 BI。教师与学生同进程、分占前两卡；最小设置固定 workspace、禁用低精度 reduction、选用 cuBLASLt 和 IEEE FP32 matmul，学生显式调用共同算子与 scorer。
+
+| 对照                                     |    元素数 |  不同项 | 最大绝对差 |
+| ---------------------------------------- | --------: | ------: | ---------: |
+| 最小设置：教师 vs 原生教师，安装学生前后 | 1,039,360 |   **0** |      **0** |
+| 最小设置：学生 hidden vs 完整 BI         |   524,288 |   **0** |      **0** |
+| 最小设置：学生动作 logprob vs 完整 BI    |       256 |   **0** |      **0** |
+| 完整 BI：教师 vs 原生教师                | 1,039,360 | 897,894 |      4.125 |
+
+正确设备上下文下三条路径均有限。完整 BI 的首次尝试还暴露了全局 `torch.bmm` 替换在当前设备与输入设备不一致时的 Triton 指针错误，显式进入教师设备上下文后消失。因此，早先教师非有限不能单凭相关性归因于某个 BI 算子；本次能够确定的是，全局 BI 会明显改变教师前向，而最小设置在这个短批上同时保持学生对齐和教师原生数值。
+
+FSDP 探针也改用生产的 `apply_fsdp2`，覆盖 decoder、独立 embedding/head 和 root 包装，不再只手动包装 decoder/root。两 rank 的 FP32／BF16 head 动作评分均与未分片参考逐位相同；两次更新 RKL 为 **0.45308587 → 0.44670099**，grad norm 为 30.68268／30.42071，每 rank 310 组 optimizer state，梯度均有限。
+
+这些结果支持保留共置教师和原 FSDP 链。条件仍是固定短批、从 BF16 导出建立的 FP32 参数及新建 optimizer；原 FP32 master 的 meta 加载、offload／resume、长序列和新版完整服务由生产闭环验收。精选数据见[生产边界验证](data/production-boundaries.json)，指标已上传 [SwanLab](https://swanlab.cn/@wnc/MirrorOPD-verl/runs/svl55f29)。
+
+### 接入生产训练还要改哪里
+
+完整走读、代码归属与验收见 [TIM 执行一致性生产接入记录](../../../../.agents/notes/proposed/architecture/2026-11-22-TIM执行一致性生产接入.md)。生产代码固定 vLLM 0.28 V2、原生 FP32 head 与学生实例 adapter；保留 full-vocab 目标、FP32 master 和同步链。当前配置见[运行时说明](../../training/runtime.md#学生与-vllm-的执行对齐)，新版短闭环证据见[本页开头](#vllm-028-生产验证)，复建环境见[部署说明](../../../../../../meituan/README.md#python-与-vllm-028-环境)。
+
+共置教师与正式 FSDP 包装已有上述短批证据；实际服务还需验证 tokenizer 支持、processor 与 scorer 的一致。生产生成屏蔽支持外 token，而独立裸词表探针没有这层规则；接入应保留真实支持集。0.28 的 Qwen3 已默认使用 V2 runner，现有公共 sampler 的 `topk_topp_sampler` 接线需迁移；learner TIM readout 应匹配 V2 的 `compute_token_logprobs`，详见提案中的 V2 边界。
+
+接入后在真实 rollout→update→refit 闭环上检验动作概率、长序列反向与 held-out RKL，再优化 attention launch 和 backward 重算并测完整 outer 吞吐。此前 2 次 warmup＋5 次计时的独立 benchmark 保留在[可训练验证数据](data/trainable-validation.json)，逐项成本以上一节 7 次计时的消融为准。
 
 ## 5. 现在到底开不开“修正”
 

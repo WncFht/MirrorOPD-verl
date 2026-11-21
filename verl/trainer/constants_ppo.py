@@ -139,9 +139,11 @@ def get_ppo_ray_runtime_env(config=None):
         runtime_env["env_vars"][key] = os.environ.get(key, "0")
     # Forward only when set: empty string breaks vLLM ParallelConfig int parsing.
     for key in (
+        "LD_LIBRARY_PATH",
         "VLLM_DISABLE_COMPILE_CACHE",
         "PYTHONHASHSEED",
         "CUBLAS_WORKSPACE_CONFIG",
+        "CUBLASLT_WORKSPACE_SIZE",
         "FLASH_ATTENTION_DETERMINISTIC",
         "NCCL_DETERMINISTIC",
         "NCCL_ALGO",
@@ -149,4 +151,11 @@ def get_ppo_ray_runtime_env(config=None):
         val = os.environ.get(key)
         if val is not None:
             runtime_env["env_vars"][key] = val
+    if config is not None:
+        from omegaconf import OmegaConf
+
+        if OmegaConf.select(config, "actor_rollout_ref.actor.fsdp_config.forward_implementation") == "vllm_aligned":
+            runtime_env["env_vars"].update(
+                CUBLAS_WORKSPACE_CONFIG=":16:8", CUBLASLT_WORKSPACE_SIZE="1", VLLM_BATCH_INVARIANT="1"
+            )
     return runtime_env

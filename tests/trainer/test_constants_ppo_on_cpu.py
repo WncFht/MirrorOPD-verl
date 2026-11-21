@@ -49,3 +49,15 @@ def test_nvtx_injection_override_can_be_opted_out():
         env_vars = get_ppo_ray_runtime_env(_config("torch"))["env_vars"]
 
     assert NVTX_INJECTION_ENV not in env_vars
+
+
+def test_cuda_runtime_configuration_is_forwarded_at_call_time():
+    # A pre-existing Ray cluster cannot inherit the submitting shell's compatibility libraries.
+    with patch.dict(os.environ, {}, clear=True):
+        baseline = get_ppo_ray_runtime_env(_config("nsys"))["env_vars"]
+    selected = {"LD_LIBRARY_PATH": "/environment/cuda-compat", "CUBLASLT_WORKSPACE_SIZE": "1"}
+    with patch.dict(os.environ, selected, clear=True):
+        worker = get_ppo_ray_runtime_env(_config("nsys"))["env_vars"]
+    for key, value in selected.items():
+        assert key not in baseline
+        assert worker[key] == value

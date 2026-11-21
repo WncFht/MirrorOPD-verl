@@ -259,6 +259,9 @@ def main():
     if args.resume_generation and args.producer not in {"initial", "teacher"}:
         parser.error("--resume-generation requires initial or teacher")
     config = OmegaConf.load(args.config)
+    from verl.workers.config.execution import prepare_execution
+
+    prepare_execution(config)
     if (
         args.producer == "source"
         and not EvaluationConfig.parse(readout_options(config, EvaluationCoordinator)).source_enabled
@@ -272,6 +275,7 @@ def main():
     preflight_pair(config)
     # Refuse attaching to any pre-existing cluster through ambient RAY_ADDRESS.
     os.environ["RAY_ADDRESS"] = "local"
+    from verl.trainer.constants_ppo import get_ppo_ray_runtime_env
     from verl.utils.ray_utils import prewarm_local_ray, with_hf_modules_cache
 
     prewarm_local_ray()
@@ -283,7 +287,10 @@ def main():
         _temp_dir=os.environ.get("SMOKE_RAY_TMPDIR"),
         object_store_memory=8 * 1024**3,
         runtime_env=with_hf_modules_cache(
-            OmegaConf.to_container(config.ray_kwargs.ray_init.get("runtime_env", {}), resolve=True)
+            OmegaConf.to_container(
+                OmegaConf.merge(get_ppo_ray_runtime_env(config), config.ray_kwargs.ray_init.get("runtime_env", {})),
+                resolve=True,
+            )
         ),
     )
     try:

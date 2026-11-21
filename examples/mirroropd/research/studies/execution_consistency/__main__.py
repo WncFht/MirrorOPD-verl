@@ -8,6 +8,16 @@ import os
 from pathlib import Path
 
 COMMANDS = (
+    "runtime_probe",
+    "ablation_serving",
+    "ablation",
+    "publish",
+    "teacher_probe",
+    "benchmark",
+    "fsdp_probe",
+    "serving_probe",
+    "vjp_probe",
+    "training_probe",
     "native",
     "export",
     "engine",

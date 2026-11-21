@@ -31,7 +31,6 @@ import types
 from pathlib import Path
 
 import torch
-from packaging import version
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _FP8_MODULE = "vllm.model_executor.layers.quantization.fp8"
@@ -140,7 +139,7 @@ def _loaded_layer(module, stub):
 def test_same_shape_repack_is_restaged_and_reprocessed_into_the_live_storage():
     module = _load_fp8_utils()
     with _StubVllmFp8(_cutlass_like_process) as stub:
-        patchers = module.build_fp8_method_patchers(version.parse("0.24.0"))
+        patchers = module.build_fp8_method_patchers()
         assert len(patchers) == 2
         for p in patchers:
             p.start()
@@ -177,7 +176,7 @@ def test_same_shape_repack_is_restaged_and_reprocessed_into_the_live_storage():
 def test_layout_keeping_backend_is_not_staged():
     module = _load_fp8_utils()
     with _StubVllmFp8(_identity_process) as stub:
-        patchers = module.build_fp8_method_patchers(version.parse("0.24.0"))
+        patchers = module.build_fp8_method_patchers()
         for p in patchers:
             p.start()
         try:
@@ -192,7 +191,7 @@ def test_layout_keeping_backend_is_not_staged():
 def test_shape_changing_repack_is_still_staged():
     module = _load_fp8_utils()
     with _StubVllmFp8(_repacking_process) as stub:
-        patchers = module.build_fp8_method_patchers(version.parse("0.24.0"))
+        patchers = module.build_fp8_method_patchers()
         for p in patchers:
             p.start()
         try:

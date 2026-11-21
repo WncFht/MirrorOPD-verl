@@ -26,13 +26,16 @@ def main():
     g.occupant_devices = occupant_devices
     g.approved_script = lambda: str(OCCUPY)
     g.reconcile_occupancy = restore_or_reserve
-    old = psutil.Process(args.adopt_manager)
-    if args.expected_script not in old.cmdline():
+    try:
+        old = psutil.Process(args.adopt_manager)
+    except psutil.NoSuchProcess:
+        old = None
+    if old is not None and args.expected_script not in old.cmdline():
         raise ValueError("Previous manager command differs")
     procs = occupants()
     if len(procs) != 1 or set(occupant_devices(procs[0])) != set(g.ALL_GPUS):
         raise ValueError("Handoff requires the legacy occupier already running on all eight GPUs")
-    if old.children(recursive=True):
+    if old is not None and old.children(recursive=True):
         raise ValueError("Previous manager has active children; refuse idle handoff")
     me = g.identity(psutil.Process())
     lease = g.STATE / "gpu-leases" / f"manager-{me['pid']}-{int(me['created'] * 100)}.json"
@@ -46,21 +49,49 @@ def main():
     )
     with g.device_locks(g.ALL_GPUS), g.transition_lock():
         peers = g.lease_records()
-        if len(peers) != 1 or peers[0][1]["manager"]["pid"] != old.pid:
+        if peers and (len(peers) != 1 or peers[0][1]["manager"]["pid"] != args.adopt_manager):
             raise ValueError("GPU ownership changed before handoff")
+        if not peers and old is not None:
+            raise ValueError("Live previous manager has no matching lease")
         g.atomic_json(lease, record)
-        g.atomic_json(peers[0][0], dict(peers[0][1], status="closed", transferred_to=me, updated=time.time()))
-        old.terminate()
-    old.wait(timeout=10)
+        if peers:
+            g.atomic_json(peers[0][0], dict(peers[0][1], status="closed", transferred_to=me, updated=time.time()))
+        if old is not None:
+            old.terminate()
+    if old is not None:
+        old.wait(timeout=10)
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda number, frame: sys.exit(128 + number))
     while True:
         with g.device_locks(g.ALL_GPUS), g.transition_lock():
-            occupancy = restore_or_reserve(reserved=())
-            record.update(updated=time.time(), children=[g.identity(p) for p in occupants()])
+            request = g.read_json(args.output / "reservation.json", {})
+            reserved = ()
+            if request and g.matching_process(request.get("manager", {})):
+                reserved = g.parse_gpus(request["gpus"])
+            elif request:
+                owned = {}
+                for item in request.get("children", []):
+                    process = g.matching_process(item)
+                    if process:
+                        owned[(process.pid, process.create_time())] = process
+                g.cleanup_owned(owned)
+                (args.output / "reservation.json").unlink(missing_ok=True)
+            occupancy = restore_or_reserve(reserved=reserved)
+            children = [g.identity(p) for p in occupants()]
+            if reserved:
+                children.extend(request.get("children", []))
+            record.update(updated=time.time(), children=children)
             g.atomic_json(lease, record)
-            g.atomic_json(args.output / "status.json", dict(state="occupying", manager=me, occupancy=occupancy))
-        time.sleep(30)
+            g.atomic_json(
+                args.output / "status.json",
+                dict(
+                    state="reserved" if reserved else "occupying",
+                    manager=me,
+                    occupancy=occupancy,
+                    reservation=request.get("manager") if reserved else None,
+                ),
+            )
+        time.sleep(2)
 
 
 if __name__ == "__main__":

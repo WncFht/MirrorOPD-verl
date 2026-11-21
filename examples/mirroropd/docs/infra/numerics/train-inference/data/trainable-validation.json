@@ -1,0 +1,292 @@
+{
+  "vjp": {
+    "operators": [
+      {
+        "name": "norm",
+        "gradients": [
+          {
+            "relative_l2": 0.001634142566888047,
+            "max_absolute": 0.015606754996261962
+          },
+          {
+            "relative_l2": 0.0015683053685090068,
+            "max_absolute": 0.12409271188144544
+          }
+        ]
+      },
+      {
+        "name": "silu",
+        "gradients": [
+          {
+            "relative_l2": 0.0016615542368066847,
+            "max_absolute": 0.016769487593192522
+          }
+        ]
+      },
+      {
+        "name": "rope",
+        "gradients": [
+          {
+            "relative_l2": 0.0023707917834211102,
+            "max_absolute": 0.02777099609375
+          },
+          {
+            "relative_l2": 0.0023675334565275174,
+            "max_absolute": 0.0205078125
+          }
+        ]
+      },
+      {
+        "name": "attention-17",
+        "gradients": [
+          {
+            "relative_l2": 0.0026653716763729266,
+            "max_absolute": 0.010990394882548937
+          },
+          {
+            "relative_l2": 0.0032567358801183317,
+            "max_absolute": 0.01848776907559113
+          },
+          {
+            "relative_l2": 0.0027959340186942583,
+            "max_absolute": 0.025065635012126997
+          }
+        ]
+      },
+      {
+        "name": "attention-129",
+        "gradients": [
+          {
+            "relative_l2": 0.002541747292358646,
+            "max_absolute": 0.006921109812065618
+          },
+          {
+            "relative_l2": 0.0030949008139339986,
+            "max_absolute": 0.015182117945768958
+          },
+          {
+            "relative_l2": 0.0028027093545970405,
+            "max_absolute": 0.024455054716577607
+          }
+        ]
+      },
+      {
+        "name": "attention-257",
+        "gradients": [
+          {
+            "relative_l2": 0.002498763121802265,
+            "max_absolute": 0.009181308691240009
+          },
+          {
+            "relative_l2": 0.0030616339191878025,
+            "max_absolute": 0.014395881907156571
+          },
+          {
+            "relative_l2": 0.002886490145740434,
+            "max_absolute": 0.018886981319855778
+          }
+        ]
+      }
+    ],
+    "contract": "BF16 rounding identity; float64 oracle",
+    "passed": true
+  },
+  "training": {
+    "trace": [
+      {
+        "step": 0,
+        "rkl": 0.45308586955070496,
+        "grad_norm": 30.682828903198242,
+        "forward_seconds": 0.5012122336775064,
+        "backward_seconds": 0.36250570230185986,
+        "parameters_with_grad": 310
+      },
+      {
+        "step": 1,
+        "rkl": 0.4467009902000427,
+        "grad_norm": 30.420862197875977,
+        "forward_seconds": 0.20072535052895546,
+        "backward_seconds": 0.1944873295724392,
+        "parameters_with_grad": 310
+      }
+    ],
+    "packing_equal": true,
+    "parameter_identity": true,
+    "response_tokens": 256,
+    "sequence_lengths": [
+      199,
+      207
+    ],
+    "head": "Original FP32 outputs from BF16 operands",
+    "master": "FP32",
+    "scope": "TP1 unsharded full model, packed two sequences, activation checkpointing",
+    "max_memory_gib": 32.798712730407715,
+    "timings": {}
+  },
+  "serving": {
+    "trainable-before-bf16": {
+      "prefill": {
+        "tokens": 256,
+        "different": 0,
+        "max_absolute": 0.0
+      },
+      "decode": {
+        "tokens": 256,
+        "different": 0,
+        "max_absolute": 0.0
+      },
+      "seconds": 8.393328968435526
+    },
+    "trainable-before-fp32": {
+      "prefill": {
+        "tokens": 256,
+        "different": 0,
+        "max_absolute": 0.0
+      },
+      "decode": {
+        "tokens": 256,
+        "different": 0,
+        "max_absolute": 0.0
+      },
+      "seconds": 2.9987454432994127
+    },
+    "refit": [
+      {
+        "assigned": 226,
+        "tensor_equal": true
+      }
+    ],
+    "trainable-after-bf16": {
+      "prefill": {
+        "tokens": 256,
+        "different": 0,
+        "max_absolute": 0.0
+      },
+      "decode": {
+        "tokens": 256,
+        "different": 0,
+        "max_absolute": 0.0
+      },
+      "seconds": 2.8759130891412497
+    },
+    "trainable-after-fp32": {
+      "prefill": {
+        "tokens": 256,
+        "different": 0,
+        "max_absolute": 0.0
+      },
+      "decode": {
+        "tokens": 256,
+        "different": 0,
+        "max_absolute": 0.0
+      },
+      "seconds": 2.9012390729039907
+    }
+  },
+  "fsdp-rank0": {
+    "trace": [
+      {
+        "rank": 0,
+        "step": 0,
+        "rkl": 0.45308586955070496,
+        "grad_norm": 30.68267822265625,
+        "seconds": 1.7440798990428448,
+        "optimizer_states": 310
+      },
+      {
+        "rank": 0,
+        "step": 1,
+        "rkl": 0.4467009902000427,
+        "grad_norm": 30.420713424682617,
+        "seconds": 0.6821939721703529,
+        "optimizer_states": 310
+      }
+    ],
+    "forward": {
+      "fp32": {
+        "different": 0,
+        "maximum": 0.0
+      },
+      "bf16": {
+        "different": 0,
+        "maximum": 0.0
+      }
+    }
+  },
+  "fsdp-rank1": {
+    "trace": [
+      {
+        "rank": 1,
+        "step": 0,
+        "rkl": 0.45308586955070496,
+        "grad_norm": 30.68267822265625,
+        "seconds": 1.7440572828054428,
+        "optimizer_states": 310
+      },
+      {
+        "rank": 1,
+        "step": 1,
+        "rkl": 0.4467009902000427,
+        "grad_norm": 30.420713424682617,
+        "seconds": 0.6820258796215057,
+        "optimizer_states": 310
+      }
+    ],
+    "forward": {
+      "fp32": {
+        "different": 0,
+        "maximum": 0.0
+      },
+      "bf16": {
+        "different": 0,
+        "maximum": 0.0
+      }
+    }
+  },
+  "performance": {
+    "scope": "BF16 compute parameters, single GPU per arm, full-vocab synthetic frozen target, activation checkpointing, no optimizer/communication/rollout",
+    "comparisons": [
+      {
+        "response_limit": 128,
+        "native_seconds": 0.178706306964159,
+        "aligned_seconds": 0.25647508911788464,
+        "ratio": 1.4351764829952127
+      },
+      {
+        "response_limit": 2048,
+        "native_seconds": 0.2685858830809593,
+        "aligned_seconds": 0.3364664111286402,
+        "ratio": 1.2527330448980438
+      }
+    ]
+  },
+  "objective_checks": {
+    "objective-fsdp-rank0": {
+      "measured": 0.4467009902000427,
+      "reference": 0.4467010467143517,
+      "difference": -5.6514308954813686e-08
+    },
+    "objective-fsdp-rank1": {
+      "measured": 0.4467009902000427,
+      "reference": 0.4467010467143517,
+      "difference": -5.6514308954813686e-08
+    },
+    "objective-unsharded": {
+      "measured": 0.4467009902000427,
+      "reference": 0.4467010467143517,
+      "difference": -5.6514308954813686e-08
+    }
+  },
+  "conditions": {
+    "gpu": "H800, physical 0/1 only",
+    "torch": "2.10",
+    "transformers": "5.12",
+    "vllm": "0.18",
+    "student": "Qwen3-1.7B checkpoint30",
+    "teacher": "original Qwen3-4B-Instruct-2507, isolated native process",
+    "batch": "rollout31 first two histories, 128 response tokens each",
+    "optimizer": "new AdamW, LR1e-6, wd0.01, clip1",
+    "scope": "two-update smoke; production trainer not integrated",
+    "prior_nonfinite": "teacher hidden captured nonfinite under shared BI process; exact kernel cause unresolved"
+  }
+}

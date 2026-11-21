@@ -6,6 +6,43 @@
 
 当前默认运行方式是：八个 student TP1 副本生成整批回答，释放推理状态，冻结 teacher 使用同一八卡池做 FSDP2 前向并卸载，再由 actor 更新 student，最后同步八个推理副本。验证直接复用这八个 student 副本。原 4+4 保留为对照和回退路径。
 
+当前 vLLM 0.28 环境的安装、CUDA 13 forward-compat 和解释器选择统一见[部署说明](../../../../../meituan/README.md#python-与-vllm-028-环境)。本机验证环境为 `.venv-vllm028`，运行时显式设置 `PYTHON_BIN` 与该环境的 `LD_LIBRARY_PATH`；学生对齐由下述 `vllm_aligned` 配置选择。
+
+## 学生与 vLLM 的执行对齐
+
+Hopper 上的 dense Qwen3、FSDP2/SP1、vLLM 0.28 TP1 可选择：
+
+```yaml
+actor_rollout_ref:
+  actor:
+    fsdp_config:
+      forward_implementation: vllm_aligned
+      forward_precision: bf16
+```
+
+此入口在原 engine 中安装学生实例 adapter，保留 Parameter 名称、FP32 master、optimizer 和 checkpoint。Teacher/reference 保持 `native`。生成配置统一派生为 BI、TRITON attention、原生 FP32 head 与 V2 processed logprobs；首版要求 temperature=1、top-p=1、top-k=-1。不支持的模型、并行或量化组合会在构建模型前报错。
+
+```mermaid
+flowchart LR
+    C[执行配置] --> L[学生实例 adapter]
+    C --> V[vLLM 0.28 V2 / BI]
+    L --> H[原 FP32 head / full-vocab KL]
+    T[原生 teacher] --> H
+    H --> O[原 optimizer / checkpoint]
+    O -->|原 refit| V
+    V --> B[动作及 behavior logprobs]
+    B --> R[同权重动作评分 / TIM]
+    L --> R
+```
+
+模型 adapter 匹配 linear、融合 residual/RMSNorm、RoPE、attention 和 SiLU 的真实前向 kernel；反向使用对应数学函数的一阶 VJP。Packed offsets 在每个 microbatch 准备一次，通过参数传递给 activation checkpoint 重算。RoPE 等派生 buffer 不进入 checkpoint，在 meta 参数加载后重建。
+
+`prepare_execution` 在 Ray/CUDA 初始化前固定 BLAS workspace 和 `VLLM_BATCH_INVARIANT=1`。该标志也决定 C++ 融合 norm 的 launch 与归约方式，不能只在 rollout 中设置。学生进程不调用 vLLM 的全局 ATen override 初始化；教师仍运行自身 HF 实现，forward 之间不切换全局标志。
+
+TIM 动作评分调用 V2 的 `compute_token_logprobs`，生成与评分使用相同合法词表。Full-vocab KL 继续使用原有稳定归约与 VJP；本配置不启用 IS/TIS，也不改变 16 次 inner update 的目标。
+
+真实生成、两卡 FSDP、更新与恢复的验证入口见[研究包](../../../research/studies/execution_consistency/README.md#生产接入验证)。训练时查看 training RKL、每 outer 的 heldout source RKL、有效行/token、optimizer step 及更新前 TIM，不能把更新后的版本漂移计入 TIM。
+
 ## 启动与配置
 
 环境和模型数据准备完成后，从仓库根目录运行：

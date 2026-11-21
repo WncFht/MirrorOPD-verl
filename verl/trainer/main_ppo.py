@@ -43,9 +43,15 @@ def run_ppo(config, task_runner_class) -> None:
     """
     # Propagate determinism env vars from config before ray.init() so
     # get_ppo_ray_runtime_env() forwards them to all Ray actors.
+    from verl.workers.config.execution import prepare_execution
+
+    prepare_execution(config)
+    aligned = OmegaConf.select(config, "actor_rollout_ref.actor.fsdp_config.forward_implementation") == "vllm_aligned"
     rollout_cfg = config.actor_rollout_ref.rollout
     rm_rollout_cfg = config.reward.reward_model.rollout
-    if rollout_cfg.full_determinism or (config.reward.reward_model.enable and rm_rollout_cfg.full_determinism):
+    if not aligned and (
+        rollout_cfg.full_determinism or (config.reward.reward_model.enable and rm_rollout_cfg.full_determinism)
+    ):
         os.environ["VERL_FULL_DETERMINISM"] = "1"
         os.environ["VLLM_BATCH_INVARIANT"] = "1"
         os.environ["PYTHONHASHSEED"] = str(rollout_cfg.seed)

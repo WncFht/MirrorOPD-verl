@@ -5,3 +5,5 @@
 生命周期与格式见[记录规范](../references/decision-notes.md)，按需使用[维护决策技能](../skills/maintain-decision-notes/SKILL.md)。当前未建立封存项，不创建空哈希清单。`make docs-check` 检查结构；提交检查还会对照本地 HEAD 已封存内容，不能通过修改正文和清单一起绕过。
 
 比较不同 IS 方案对 held-out RKL 的影响，见 [Prefix 加权统一接入提案](proposed/architecture/2026-11-20-Prefix加权统一接入.md)：区分 behavior 与 anchor，复用现有逐行加权和 inner 更新循环。
+
+将研究版数值对齐接入正式 FSDP/vLLM，见 [TIM 执行一致性生产接入](proposed/architecture/2026-11-22-TIM执行一致性生产接入.md)：保留目标与同步链，处理模型安装、共享教师和真实生成闭环。

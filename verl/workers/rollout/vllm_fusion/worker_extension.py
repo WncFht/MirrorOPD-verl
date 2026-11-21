@@ -9,7 +9,7 @@ from pathlib import Path
 import torch
 
 from verl.utils.device import get_torch_device
-from verl.workers.rollout.vllm_rollout.policy_sampling import FusionTopKTopPSampler
+from verl.workers.rollout.vllm_rollout.policy_sampling import configure_policy_sampler
 
 
 class FusionWorkerExtension:
@@ -32,7 +32,7 @@ class FusionWorkerExtension:
             raise RuntimeError("No fusion logits were captured")
         torch.save({name: value.cpu() for name, value in values.items()}, path)
 
-    def monkey_patch_model(self, vocab_size, banned_token_ids=None):
+    def monkey_patch_model(self, legal_token_ids, banned_token_ids=None):
         # The composite model already masks the complete tokenizer support.
         if banned_token_ids:
             self._fusion_model().legal_tokens[banned_token_ids] = False
@@ -148,11 +148,7 @@ class FusionWorkerExtension:
             if not self.fusion_valid or (self.fusion_current and self.fusion_version != tuple(version)):
                 raise RuntimeError("Fusion student version is invalid or stale")
         self._fusion_model().set_alpha(alpha, reverse_components=reverse_components)
-        sampler = getattr(self.model_runner, "sampler", None)
-        if sampler is not None:
-            sampler.topk_topp_sampler = FusionTopKTopPSampler(
-                getattr(sampler.topk_topp_sampler, "use_fp64_gumbel", False)
-            )
+        configure_policy_sampler(self, True)
         if not hasattr(self, "fusion_version"):
             self.fusion_version = version
         return self.fusion_audit()
