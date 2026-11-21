@@ -18,7 +18,7 @@ requires-python = ">=3.10,<3.13"
 #
 # All backends use torch 2.13.0: vllm/sglang/fsdp/megatron/veomni on cu130, cpu on cpu
 # wheels (CI/dev). Both torch worlds coexist via [tool.uv].conflicts forks.
-# torchaudio stays at 2.11.0 — its last release, and what vllm 0.29 / sglang
+# torchaudio stays at 2.11.0 — its last release, and what vllm 0.28 / sglang
 # 0.5.20 themselves pin alongside torch 2.13.
 # DEFERRED: trtllm (torch 2.10.0+cu130) — its RC sdist makes `uv lock` explode.
 # cuDNN/NCCL: torch's wheel pins them, so after `uv lock` sync CUDNN_VERSION /
@@ -39,7 +39,7 @@ verl-core = [
     "datasets",
     "dill",
     "hydra-core",
-    "numpy>=2.0.0",
+    "numpy>=2.0.0,<2.4",
     "pandas",
     "peft",
     "pyarrow>=19.0.0",
@@ -51,6 +51,7 @@ verl-core = [
     "torchdata",
     "tensordict>=0.8.0,<=0.10.0,!=0.9.0",
     "wandb",
+    "swanlab==0.10.6",
     "packaging>=20.0",
     "tensorboard",
     "fastapi",
@@ -90,13 +91,11 @@ vllm = [
     "torch==2.13.0",
     "torchvision==0.28.0",
     "torchaudio==2.11.0",
-    # PyPI's 0.29.0 wheel is already a cu130 / torch-2.13 abi3 build, so it needs
+    # PyPI's 0.28.0 wheel is already a cu130 / torch-2.13 abi3 build, so it needs
     # no wheelhouse routing and no source build.
-    "vllm==0.29.0",
-    # flashinfer is a transitive dep vllm 0.29 hard-pins to ==0.6.18 (pure-python
-    # from PyPI); the wheelhouse's 0.6.13 doesn't match, so it isn't routed.
-    # vllm 0.29 needs transformers>=5.10.4; 5.12.1 is the project-wide pin
-    # (enforced in override-dependencies below).
+    "vllm==0.28.0",
+    # vLLM pins flashinfer-python==0.6.16.post3 from PyPI.
+    # Transformers 5.12.1 is the project-wide pin.
     "transformers==5.12.1",
 ]
 
@@ -396,14 +395,14 @@ conflicts = [
 #   * transformers==5.12.1 project-wide — one version for every backend, so a
 #     venv's transformers no longer depends on which engine it was synced with.
 #     Unmarked on purpose: overrides are absolute and replace EVERY requirement
-#     on the package, so this also settles the engines' own pins (vllm 0.29 asks
-#     >=5.10.4, sglang 0.5.20 hard-pins ==5.12.1). Keep it inside setup.py /
+#     on the package, so this also settles the engines' own pins (vllm 0.28 asks
+#     >=5.5.3, sglang 0.5.20 hard-pins ==5.12.1). Keep it inside setup.py /
 #     requirements.txt's supported window (>=5.5.3,!=5.6.0,<5.13) and bump all
 #     of them together. Do NOT add
 #     an `extra` marker back unless a backend truly needs to diverge: such a
 #     marker matches only a requirement verl declares under that extra, never a
 #     transitive one, and a fork no override matches drops transformers outright.
-#   * numpy>=2.0.0 floor.
+#   * NumPy keeps transitive upper bounds; do not override them.
 #   * kernels>=0.14.1,<0.15 — sglang 0.5.20's own window. transformers only
 #     bounds `kernels` under extras we don't install (<0.13 there), so without an
 #     override the two forks would drift; pinning sglang's window keeps one
@@ -421,7 +420,6 @@ conflicts = [
 #     non-default "fa4" attention backend.
 override-dependencies = [
     "transformers==5.12.1",
-    "numpy>=2.0.0",
     "kernels>=0.14.1,<0.15",
     "flash-attn-4 ; platform_machine == 'flash-attn-4-excluded'",
     # aarch64 only: nvidia-cusparselt-cu13 0.8.0/0.8.1 ship an internal WHEEL tag
@@ -431,9 +429,9 @@ override-dependencies = [
     # (astral-sh/uv#17711). 0.9.1 fixed the internal tag to `manylinux2014_aarch64`
     # and moves the lib to nvidia/cu13/lib/, which torch 2.13's _preload_cuda_deps
     # already searches ("nvidia/cuXX/lib since CUDA 13.0"). SONAME stays .so.0.
-    # x86_64 keeps 0.8.0 (its tag is correct; no reinstall) to avoid churning a
-    # working config.
-    "nvidia-cusparselt-cu13==0.8.0 ; platform_machine == 'x86_64' and sys_platform == 'linux'",
+    # x86_64 matches Torch 2.13 metadata; keep both markers because an unmatched
+    # override removes the requirement rather than restoring the upstream pin.
+    "nvidia-cusparselt-cu13==0.8.1 ; platform_machine == 'x86_64' and sys_platform == 'linux'",
     "nvidia-cusparselt-cu13==0.9.1 ; platform_machine == 'aarch64' and sys_platform == 'linux'",
 ]
 

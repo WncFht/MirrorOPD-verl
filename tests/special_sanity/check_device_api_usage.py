@@ -57,6 +57,7 @@ CUDA_KEYWORD_CHECK_WHITELIST = [
     "verl/workers/rollout/replica.py",  # appear in default device_name
     "verl/checkpoint_engine",  # checkpoint engine backend are device specific
     "verl/utils/modelopt/megatron_qat_patch.py",  # appear in torch.cuda.empty_cache()
+    "verl/models/transformers/vllm_aligned.py",  # Explicit CUDA inference kernels and Hopper BLAS contract
     "verl/models/mcore/patch.py",  # checkpoint patch only on cuda
     "verl/trainer/distillation/full_vocab_triton.py",  # Triton CUDA libdevice kernels
     "verl/trainer/distillation/forward_vocab_triton.py",  # Triton CUDA libdevice kernels

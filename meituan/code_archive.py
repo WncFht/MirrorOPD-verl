@@ -100,8 +100,9 @@ def check_hope_removed(repo, commit):
 
 def source_artifact_reason(path, size):
     """Keep source bundles bounded while retaining small reports and test fixtures."""
-    if size > 2 * 1024 * 1024:
-        return "file exceeds the 2 MiB source limit"
+    limit = 4 * 1024 * 1024 if path == "uv.lock" else 2 * 1024 * 1024
+    if size > limit:
+        return "file exceeds the 4 MiB lockfile limit" if path == "uv.lock" else "file exceeds the 2 MiB source limit"
     if not path.startswith("examples/mirroropd/docs/"):
         return None
     if re.search(r"\.(?:jsonl(?:\.gz)?|json\.gz|log|parquet|pt|npy|npz)$", path):

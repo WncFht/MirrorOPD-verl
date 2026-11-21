@@ -6,7 +6,7 @@
 
 ## 源码双向同步
 
-2026-10-27 已清理项目历史中的原始实验明细。旧 checkout 首次迁移须按[源码历史清理与迁移](docs/2026-10-27-源码历史清理与迁移.md)处理；不要将旧分支合并回清理后的分支。源码文件限额为 2 MiB，实验数据摘要限额为 1 MiB；原始日志和 rollout 明细只保留在本机。`archive-pack` 会检查整个可达历史，阻止这类内容重新进入 bundle。
+2026-10-27 已清理项目历史中的原始实验明细。旧 checkout 首次迁移须按[源码历史清理与迁移](docs/2026-10-27-源码历史清理与迁移.md)处理；不要将旧分支合并回清理后的分支。源码文件限额为 2 MiB，跨平台依赖锁文件 `uv.lock` 单独允许 4 MiB，实验数据摘要限额为 1 MiB；原始日志和 rollout 明细只保留在本机。`archive-pack` 会检查整个可达历史，阻止这类内容重新进入 bundle。
 
 源码使用 Git bundle 传输当前 `HEAD` 的提交历史和对象。两端需要 Git 2.28 或更新版本；操作只读取本地仓库和上传的文件，不连接 GitHub 或其他机器。`make archive-pack` 只包含已提交内容，工作区有未提交修改时会打印提示，不自动提交或暂存。
 
@@ -122,30 +122,50 @@ tail -f /tmp/mirroropd-sync/具体操作.log
 
 实际失败记录 failed，Ctrl-C 记录 interrupted。上传仅剩不完整快照等待新数据时，默认记录 success、退出码为 0，并显示黄色 WAITING 提示；队列仍保留 incomplete 状态。`STRICT=1` 时这种情况记录 partial、退出码为 2，Make 会显示 `Error 2`。真正的上传或 Git 故障仍返回失败；成功快照不会重传。机器掉电、进程被强制终止或磁盘无法继续写入时，报告可能停留在 running；状态页显示最后更新时间，不能仅凭 running 判断进程仍活着。日志不保存完整环境变量，并遮蔽已知密钥环境值、常见 token/password 字段和 URL 密码；诊断文件仍包含本机路径和工具输出，默认文件权限为仅当前用户可读写。
 
-## 原生 Python 与离线依赖
+## Python 与 vLLM 0.28 环境
 
-仓库包含 `packages/mirroropd-native-deps-20261020.zip`，内容是 PyPI 官方发布的 TransferQueue 0.1.11、liger-kernel 0.8.4 wheel、来源说明，以及环境检查脚本。两个 wheel 都是 `py3-none-any`，无需编译 CUDA 扩展。[^transferqueue] [^liger]
-
-将源码包上传并解压到开发机项目目录后执行：
+当前目标统一为 Python 3.12、vLLM 0.28.0、Torch 2.13＋CUDA 13、Transformers 5.12.1 和 FlashAttention 2.8.3。依赖由 `pyproject.toml`／`uv.lock` 管理，训练与 Ray worker 使用同一解释器：
 
 ```bash
 make native-install
 make native-check
 ```
 
-`native-install` 使用 `/bin/python3` 创建 `.venv-native`，继承预装的 GPU 依赖；将 ZIP 解压到被 Git 忽略的 `offline-wheels/`；按固定版本离线安装本项目源码及两个缺失包。它不会联网解析依赖。pytest 等开发机额外工具需要预先安装；这两个 wheel 不构成完整 GPU 环境。
+`native-install` 将锁定的 `fsdp`＋`vllm` extras 安装到 `.venv-native`；`native-check` 使用源码中的 `meituan/check_native_env.py` 检查版本、扩展与 FSDP 导入，不执行 GPU workload。两张卡上的 NCCL、FlashAttention backward 与真实生成由[环境探针](../examples/mirroropd/research/studies/execution_consistency/README.md#vllm-028-环境验收)验收。
 
-`native-check` 检查解释器、源码路径、包版本、vLLM 0.25.1 的 `_C_stable_libtorch` 扩展和其他导入，并报告 GPU 是否可见。它不启动训练，GPU kernel 和完整训练还需单独验收。
-
-日常运行保持同一个解释器：
+本机先在独立 `.venv-vllm028` 完成环境升级，保持既有占卡解释器原位。复用该环境时：
 
 ```bash
-source .venv-native/bin/activate
+export PYTHON_BIN="$PWD/.venv-vllm028/bin/python"
 export VERL_USE_UV=0
-python -m verl.trainer.main_ppo --help
+make native-check NATIVE_ENV=.venv-vllm028
+uv --no-config pip check --python "$PYTHON_BIN"
 ```
 
-本项目数学配方已默认选择 `<仓库绝对路径>/.venv-native/bin/python`，并将同一个路径传给 Ray worker。可先运行 `DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh custom` 检查命令，再用 `CONFIG_ONLY=1` 解析配置。需要其他环境时显式设置 `PYTHON_BIN=/绝对路径/bin/python`；不要把它指向只包含系统预装包的 `/bin/python3`。
+H800 主机的内核驱动为 550.163.01，CUDA 13 使用 NVIDIA 官方 `cuda-compat-13-0` 的 580.126.20 用户态库。包解压到环境内部，仅通过当前进程的 `LD_LIBRARY_PATH` 启用；PPO runtime env 显式传给 Ray worker，vLLM 子进程继续继承它，不修改宿主驱动或系统链接：
+
+```bash
+# 已在本机 .venv-vllm028 内安装；换机器时先取得 NVIDIA 官方包。
+export LD_LIBRARY_PATH="$PWD/.venv-vllm028/cuda-compat/usr/local/cuda-13.0/compat${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+```
+
+复建这份兼容库时，从仓库根运行：
+
+```bash
+mkdir -p runs/environment-setup
+curl -fL --retry 2 \
+  https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2204/x86_64/cuda-compat-13-0_580.126.20-1ubuntu1_amd64.deb \
+  -o runs/environment-setup/cuda-compat-13-0.deb
+dpkg-deb -x runs/environment-setup/cuda-compat-13-0.deb .venv-vllm028/cuda-compat
+```
+
+没有该进程级库时，当前驱动在 `torch.cuda.init()` 报过旧。官方 forward-compat 适用硬件与功能边界见 [NVIDIA 文档](https://docs.nvidia.com/deploy/cuda-compatibility/forward-compatibility.html)；本项目验证范围以环境探针结果为准。
+
+安装时若 `cuda-tile` 的 NVIDIA wheel stub 报证书错误，将系统 CA 显式传入构建进程：`SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt make native-install`。排查独立环境时使用 `uv --no-config pip ...`，避免仓库 overrides 改写临时版本请求；正式环境仍由锁文件同步。NumPy 上界与 cuSPARSELt pin 已在项目声明中修正。
+
+`packages/mirroropd-native-deps-20261020.zip` 是历史离线补充包，仅含 TransferQueue／Liger 等纯 Python 资产，不再作为完整环境安装或当前检查器来源。[^transferqueue] [^liger] 离线部署应提前准备锁文件对应的 uv cache／wheel，不继承未知版本的系统 GPU 包。
+
+公共配方默认仍使用 `.venv-native/bin/python`；使用本机新环境时显式保留上述 `PYTHON_BIN`。先以 `DRY_RUN=1` 和 `CONFIG_ONLY=1` 核对配方与 worker 解释器，再启动训练。
 
 ## 提交 8 卡任务
 

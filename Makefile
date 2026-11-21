@@ -1,9 +1,8 @@
 .DEFAULT_GOAL := help
 
 PYTHON ?= python3
-SYSTEM_PYTHON ?= /bin/python3
-NATIVE_PYTHON := .venv-native/bin/python
-NATIVE_PACKAGE := meituan/packages/mirroropd-native-deps-20261020.zip
+NATIVE_ENV ?= .venv-native
+NATIVE_PYTHON ?= $(NATIVE_ENV)/bin/python
 ARCHIVE ?=
 ARCHIVE_SOURCES ?=
 FULL ?= 0
@@ -72,7 +71,7 @@ export MIRROROPD_RESULTS_DEST = $(RESULTS_LOCAL_DIR)
 export MIRROROPD_MAX_FILE_MB = $(MAX_FILE_MB)
 
 .PHONY: help archive archive-pack archive-unpack archive-ack sync-log sync-log-pack sync-log-unpack
-.PHONY: sync-results sync-results-pack sync-results-unpack native-env native-unpack native-install native-check wandb-check assets-check
+.PHONY: sync-results sync-results-pack sync-results-unpack native-install native-check wandb-check assets-check
 .PHONY: opd-submit
 .PHONY: docs-check docs-format docs-setup maintenance-check
 .PHONY: sync-status archive-status sync-log-status
@@ -97,7 +96,7 @@ help:
 	@echo '旧日志提交入队：make sync-log-enqueue；仅同步 Git 并入队：make sync-log-push [GIT_PUSH_TIMEOUT=120]'
 	@echo '仅解包：make sync-log-unpack WANDB_SYNC=0 WANDB_GIT_SYNC=0（不提交、不入队）'
 	@echo '结果下载：make sync-results-pack [RESULTS_REMOTE_DIR=outputs]；传回后 make sync-results-unpack [RESULTS_ARCHIVE=...]'
-	@echo '离线环境：make native-install；make native-check（开发机，系统 Python 3.12）'
+	@echo '运行环境：make native-install；make native-check（Python 3.12，vLLM 0.28）'
 	@echo 'W&B 验证：make wandb-check（只写一条离线日志，不加载模型）'
 	@echo '训练资产：make assets-check [MODEL_ROOT=../model] [DATA_ROOT=../data] [ASSET_CHECK_ARGS=--data-only]'
 	@echo '8 卡训练：make opd-submit（开发机，提交 hope/mirroropd/mirroropd.hope）'
@@ -170,18 +169,11 @@ sync-results-pack:
 sync-results-unpack:
 	@bash meituan/sync_results_from_remote.sh unpack "$(RESULTS_ARCHIVE)"
 
-native-env:
-	$(SYSTEM_PYTHON) -m venv --system-site-packages --without-pip .venv-native
+native-install:
+	UV_PROJECT_ENVIRONMENT=$(NATIVE_ENV) uv sync --frozen --python 3.12 --extra fsdp --extra vllm
 
-native-unpack:
-	$(PYTHON) -m zipfile -e "$(NATIVE_PACKAGE)" .
-
-native-install: native-env native-unpack
-	$(NATIVE_PYTHON) -m pip install --no-index --no-deps --no-build-isolation -e .
-	$(NATIVE_PYTHON) -m pip install --no-index --no-deps --find-links=offline-wheels -r meituan/requirements-native.txt
-
-native-check: native-unpack
-	$(NATIVE_PYTHON) offline-wheels/check_native_env.py
+native-check:
+	$(NATIVE_PYTHON) meituan/check_native_env.py
 
 wandb-check:
 	$(NATIVE_PYTHON) meituan/check_wandb.py

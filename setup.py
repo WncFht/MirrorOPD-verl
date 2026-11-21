@@ -29,7 +29,7 @@ install_requires = [
     "datasets",
     "dill",
     "hydra-core",
-    "numpy>=2.0.0",
+    "numpy>=2.0.0,<2.4",
     "pandas",
     "peft",
     "pyarrow>=19.0.0",
@@ -42,6 +42,7 @@ install_requires = [
     # sink-less models); fixed in 5.6.1. See huggingface/transformers#45588.
     "transformers>=5.5.3,!=5.6.0,<5.13",
     "wandb",
+    "swanlab==0.10.6",
     "packaging>=20.0",
     "tensorboard",
 ]
@@ -52,7 +53,7 @@ PRIME_REQUIRES = []
 GEO_REQUIRES = ["mathruler", "torchvision", "qwen_vl_utils"]
 GPU_REQUIRES = ["liger-kernel==0.8.4", "flash-attn"]
 MATH_REQUIRES = ["math-verify"]  # Add math-verify as an optional dependency
-VLLM_REQUIRES = ["tensordict>=0.8.0,<=0.10.0,!=0.9.0", "vllm>=0.18.0"]
+VLLM_REQUIRES = ["tensordict>=0.8.0,<=0.10.0,!=0.9.0", "vllm==0.28.0"]
 TRTLLM_REQUIRES = ["tensorrt-llm>=1.2.0rc6"]
 SGLANG_REQUIRES = [
     "tensordict>=0.8.0,<=0.10.0,!=0.9.0",
