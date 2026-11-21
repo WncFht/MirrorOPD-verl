@@ -26,9 +26,8 @@ def worker(mode):
     torch.set_num_threads(2)
     if mode == "global":
         from vllm.model_executor.layers.batch_invariant import init_batch_invariance
-        from vllm.v1.attention.backends.registry import AttentionBackendEnum
 
-        init_batch_invariance(AttentionBackendEnum.TRITON_ATTN)
+        init_batch_invariance()
     elif mode == "minimal":
         torch.backends.cuda.matmul.allow_bf16_reduced_precision_reduction = (False, False)
         torch.backends.cuda.matmul.allow_fp16_reduced_precision_reduction = (False, False)

@@ -7,7 +7,6 @@ from types import SimpleNamespace
 
 import torch
 from vllm.model_executor.layers.batch_invariant import init_batch_invariance, rms_norm_batch_invariant
-from vllm.v1.attention.backends.registry import AttentionBackendEnum
 
 from .paths import KERNEL
 from .trainable import attention_value, norm_reference, rotary, silu_product, visible_forward
@@ -39,7 +38,7 @@ def check(name, inputs, candidate, oracle):
 
 def main():
     torch.set_num_threads(2)
-    init_batch_invariance(AttentionBackendEnum.TRITON_ATTN)
+    init_batch_invariance()
     torch.manual_seed(42)
     device = dict(device="cuda", dtype=torch.bfloat16)
     results = []

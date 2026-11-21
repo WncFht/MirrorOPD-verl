@@ -170,7 +170,7 @@ sync-results-unpack:
 	@bash meituan/sync_results_from_remote.sh unpack "$(RESULTS_ARCHIVE)"
 
 native-install:
-	UV_PROJECT_ENVIRONMENT=$(NATIVE_ENV) uv sync --frozen --python 3.12 --extra fsdp --extra vllm
+	UV_PROJECT_ENVIRONMENT=$(NATIVE_ENV) uv sync --frozen --python 3.12 --extra fsdp --extra vllm --extra math
 
 native-check:
 	$(NATIVE_PYTHON) meituan/check_native_env.py

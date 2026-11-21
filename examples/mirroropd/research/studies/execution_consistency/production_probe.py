@@ -67,7 +67,7 @@ def serving(args):
         dtype="bfloat16",
         hf_overrides={"head_dtype": "float32"},
         tensor_parallel_size=1,
-        enforce_eager=True,
+        enforce_eager=not args.graphs,
         gpu_memory_utilization=0.35,
         max_model_len=2048,
         max_num_batched_tokens=2048,
@@ -317,6 +317,7 @@ def main():
     parser.add_argument("--model", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--phase", choices=("all", "serving", "learner", "refit"), default="all")
+    parser.add_argument("--graphs", action="store_true", help="Exercise the vLLM compiled/CUDA-graph path")
     parser.add_argument("--debug", action="store_true", help="Capture operator outputs for the first prefill batches")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
@@ -336,6 +337,7 @@ def main():
                     str(args.output),
                     "--phase",
                     phase,
+                    *(["--graphs"] if args.graphs else []),
                 ],
                 env=env,
                 check=True,

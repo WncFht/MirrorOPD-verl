@@ -20,7 +20,6 @@ from typing import AsyncGenerator, Generator
 import ray
 import torch
 import zmq
-from vllm.distributed.utils import StatelessProcessGroup
 
 from verl.checkpoint_engine.base import (
     CheckpointEngine,
@@ -35,6 +34,8 @@ from verl.utils.net_utils import get_free_port, is_valid_ipv6_address
 
 if not is_torch_npu_available(check_device=False):
     raise ImportError("HCCLCheckpointEngine is unavailable because the torch.npu module is not available.")
+
+from vllm.distributed.utils import StatelessProcessGroup  # noqa: E402
 
 logger = logging.getLogger(__name__)
 logger.setLevel(os.getenv("VERL_LOGGING_LEVEL", "WARN"))

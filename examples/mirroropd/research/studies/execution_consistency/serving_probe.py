@@ -6,7 +6,6 @@ import functools
 import json
 import os
 import time
-from types import MethodType
 
 os.environ["VLLM_BATCH_INVARIANT"] = "1"
 
@@ -17,17 +16,8 @@ from .engine import score_decode, score_prefill
 from .paths import KERNEL, MODEL
 
 
-def fp32_apply(self, layer, hidden, bias=None):
-    if bias is not None:
-        raise ValueError("Only bias-free head supported")
-    return torch.mm(hidden, layer.weight.T, out_dtype=torch.float32)
-
-
 def set_head(model, precision):
-    method = model.lm_head.quant_method
-    if not hasattr(method, "_tim_original_apply"):
-        method._tim_original_apply = method.apply
-    method.apply = MethodType(fp32_apply, method) if precision == "fp32" else method._tim_original_apply
+    model.logits_processor.head_dtype = {"fp32": torch.float32, "bf16": torch.bfloat16}[precision]
     return dict(precision=precision, head=type(model.lm_head).__name__)
 
 

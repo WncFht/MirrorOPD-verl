@@ -19,7 +19,7 @@ CALLBACKS = "examples.mirroropd.research.studies.execution_consistency.callbacks
 
 
 def atomic(path, value):
-    temporary = path.with_suffix(".tmp")
+    temporary = path.with_suffix(f".{os.getpid()}.tmp")
     temporary.write_text(json.dumps(value, indent=2, ensure_ascii=False) + "\n")
     temporary.replace(path)
 
@@ -117,7 +117,10 @@ def inspect(output):
         record["committed_outer"] = checkpoint[0]
     metrics = output / "metrics.jsonl"
     if metrics.exists():
-        lines = metrics.read_text().splitlines()
+        raw = metrics.read_text()
+        lines = raw.splitlines()
+        if raw and not raw.endswith("\n"):
+            lines = lines[:-1]
         last = json.loads(lines[-1]) if lines else {}
         data = last.get("data", {})
         if last.get("step", 0) >= 1 and not (output / "training-start.json").exists():
@@ -141,11 +144,98 @@ def inspect(output):
     if heldout.exists():
         rows = heldout.read_text().splitlines()
         record["heldout_latest"] = json.loads(rows[-1]) if rows else {}
-    record["swanlab_runs"] = [str(p.relative_to(output)) for p in (output / "swanlog").glob("**/config.json")]
+        heldout_metrics = record["heldout_latest"].get("metrics", {})
+        record["heldout_coverage"] = {
+            bank: sum(value for key, value in heldout_metrics.items() if key.endswith(f"/{bank}/rows"))
+            for bank in ("initial", "teacher")
+        }
+        record["invalid_heldout_rows"] = {
+            key: value for key, value in heldout_metrics.items() if key.endswith("/invalid_rows") and value
+        }
+    record["swanlab_runs"] = [str(p.relative_to(output)) for p in (output / "swanlog").glob("**/config.yaml")]
     with (output / "inspections.jsonl").open("a") as stream:
         stream.write(json.dumps(record, ensure_ascii=False) + "\n")
     atomic(output / "inspection-latest.json", record)
     return record
+
+
+def watch(output):
+    """Independent monitor survives a supervisor crash and verifies GPU reclaim."""
+    owner = json.loads((output / "launch.json").read_text())
+    next_hook = time.monotonic() + 1200
+    while True:
+        try:
+            inspect(output)
+            process = psutil.Process(owner["pid"])
+            alive = process.create_time() == owner["created"] and process.status() != psutil.STATUS_ZOMBIE
+        except psutil.NoSuchProcess:
+            alive = False
+        except Exception as exc:
+            atomic(output / "monitor-error.json", dict(time=time.time(), error=str(exc)))
+            alive = True
+        if not alive:
+            guardian = json.loads((Path.cwd() / "runs/gpu-occupancy/status.json").read_text())
+            atomic(output / "monitor-terminal.json", dict(time=time.time(), guardian=guardian))
+        if not alive or time.monotonic() >= next_hook:
+            try:
+                queue_inspection(output)
+            except (OSError, subprocess.TimeoutExpired) as exc:
+                atomic(output / "hook-error.json", dict(time=time.time(), error=str(exc)))
+            next_hook = time.monotonic() + 1200
+        if not alive:
+            return
+        time.sleep(60)
+
+
+def launch(output):
+    """Start a detached, guardian-owned workload and an independent Codex hook."""
+    if (output / "launch.json").exists():
+        owner = json.loads((output / "launch.json").read_text())
+        try:
+            process = psutil.Process(owner["pid"])
+            if process.create_time() == owner["created"] and process.status() != psutil.STATUS_ZOMBIE:
+                raise RuntimeError("Campaign already has a live GPU wrapper")
+        except psutil.NoSuchProcess:
+            pass
+    module = "examples.mirroropd.research.studies.execution_consistency.campaign"
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    with (output / "supervisor.log").open("a") as log:
+        process = subprocess.Popen(
+            [
+                str(Path.cwd() / ".venv-tim/bin/python"),
+                "-m",
+                "examples.mirroropd.research.runtime.old_occupancy_run",
+                "--output",
+                "runs/gpu-occupancy",
+                "--gpus",
+                "0,1,2,3,4,5,6,7",
+                "--",
+                sys.executable,
+                "-m",
+                module,
+                "--output",
+                str(output),
+                "run",
+            ],
+            start_new_session=True,
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+        )
+    owner = psutil.Process(process.pid)
+    atomic(
+        output / "launch.json", dict(pid=owner.pid, created=owner.create_time(), revision=revision, time=time.time())
+    )
+    with (output / "monitor.log").open("a") as log:
+        monitor = subprocess.Popen(
+            [sys.executable, "-m", module, "--output", str(output), "watch"],
+            start_new_session=True,
+            stdin=subprocess.DEVNULL,
+            stdout=log,
+            stderr=subprocess.STDOUT,
+        )
+    atomic(output / "monitor.json", dict(pid=monitor.pid, time=time.time()))
+    print(json.dumps(dict(wrapper_pid=process.pid, monitor_pid=monitor.pid, revision=revision)), flush=True)
 
 
 def phase(output, stage, producer):
@@ -244,7 +334,6 @@ def supervise(output):
                 if stage == "train":
                     atomic(output / "training-launch.json", dict(time=time.time(), pid=child.pid))
                 next_check = time.monotonic()
-                next_hook = time.monotonic() + 1200
                 while child.poll() is None:
                     try:
                         for proc in process.children(recursive=True):
@@ -257,12 +346,6 @@ def supervise(output):
                             atomic(output / "needs-attention.json", inspection)
                             stop(signal.SIGTERM, None)
                         next_check = time.monotonic() + 60
-                    if time.monotonic() >= next_hook:
-                        try:
-                            queue_inspection(output)
-                        except (OSError, subprocess.TimeoutExpired) as exc:
-                            atomic(output / "hook-error.json", dict(time=time.time(), error=str(exc)))
-                        next_hook = time.monotonic() + 1200
                     time.sleep(5)
                 code = child.returncode
             cleanup()
@@ -285,7 +368,7 @@ def supervise(output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("action", choices=("prepare", "run", "inspect", "phase", "hook"))
+    parser.add_argument("action", choices=("prepare", "launch", "watch", "run", "inspect", "phase", "hook"))
     parser.add_argument("--original", type=Path)
     parser.add_argument("--stage", default="train")
     parser.add_argument("--producer", default="")
@@ -293,6 +376,10 @@ def main():
     output = args.output.resolve()
     if args.action == "prepare":
         prepare(args.original, output)
+    elif args.action == "launch":
+        launch(output)
+    elif args.action == "watch":
+        watch(output)
     elif args.action == "run":
         supervise(output)
     elif args.action == "inspect":

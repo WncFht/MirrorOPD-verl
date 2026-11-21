@@ -125,9 +125,8 @@ def worker(arm):
 
     if arm not in ("native", "no_runtime_bi"):
         from vllm.model_executor.layers.batch_invariant import init_batch_invariance
-        from vllm.v1.attention.backends.registry import AttentionBackendEnum
 
-        init_batch_invariance(AttentionBackendEnum.TRITON_ATTN)
+        init_batch_invariance()
     torch.set_num_threads(2)
     torch.manual_seed(42)
     model = AutoModelForCausalLM.from_pretrained(

@@ -15,7 +15,6 @@ import torch.nn.functional as F
 from safetensors.torch import save_file
 from transformers import AutoModelForCausalLM
 from vllm.model_executor.layers.batch_invariant import init_batch_invariance
-from vllm.v1.attention.backends.registry import AttentionBackendEnum
 
 from verl.trainer.distillation.reverse_vocab import full_reverse_kl_result
 from verl.utils.linear import project
@@ -49,7 +48,7 @@ def score(model, tokens, positions, prediction, actions):
 
 def main():
     torch.set_num_threads(2)
-    init_batch_invariance(AttentionBackendEnum.TRITON_ATTN)
+    init_batch_invariance()
     torch.cuda.set_device(0)
     data = short_training_input()
     rows = data["rows"]

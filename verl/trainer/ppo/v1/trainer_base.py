@@ -1308,8 +1308,12 @@ class PPOTrainer(ABC):
         local_latest_checkpointed_iteration = os.path.join(
             self.config.trainer.default_local_dir, "latest_checkpointed_iteration.txt"
         )
-        with open(local_latest_checkpointed_iteration, "w") as f:
+        # Readers must see either complete checkpoint marker, including a crash
+        # between closing the file and publishing the new committed iteration.
+        temporary_iteration = local_latest_checkpointed_iteration + ".tmp"
+        with open(temporary_iteration, "w") as f:
             f.write(str(self.global_steps))
+        os.replace(temporary_iteration, local_latest_checkpointed_iteration)
 
         self.checkpoint_callback.on_save(
             trainer=self, global_step=self.global_steps, checkpoint_dir=local_global_step_folder, async_save=False

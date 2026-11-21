@@ -124,7 +124,7 @@ tail -f /tmp/mirroropd-sync/具体操作.log
 
 ## Python 与 vLLM 0.28 环境
 
-当前目标统一为 Python 3.12、vLLM 0.28.0、Torch 2.13＋CUDA 13、Transformers 5.12.1 和 FlashAttention 2.8.3。依赖由 `pyproject.toml`／`uv.lock` 管理，训练与 Ray worker 使用同一解释器：
+当前目标统一为 Python 3.12、vLLM 0.28.0、Torch 2.13＋CUDA 13、Transformers 5.12.1 和 FlashAttention 2.8.3；原生安装同时包含 math extra 的判题依赖。依赖由 `pyproject.toml`／`uv.lock` 管理，训练与 Ray worker 使用同一解释器：
 
 ```bash
 make native-install

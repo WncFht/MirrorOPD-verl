@@ -18,7 +18,6 @@ from vllm import _custom_ops as ops
 from vllm.config import VllmConfig, set_current_vllm_config
 from vllm.model_executor.layers.batch_invariant import init_batch_invariance, rms_norm_batch_invariant
 from vllm.model_executor.layers.rotary_embedding import get_rope
-from vllm.v1.attention.backends.registry import AttentionBackendEnum
 
 from .attention import packed_triton_attention
 from .inputs import load_rows
@@ -29,7 +28,7 @@ from .paths import MODEL, ROLLOUT
 def main():
     torch.set_num_threads(2)
     started = time.time()
-    init_batch_invariance(AttentionBackendEnum.TRITON_ATTN)
+    init_batch_invariance()
     model = (
         AutoModelForCausalLM.from_pretrained(
             MODEL,

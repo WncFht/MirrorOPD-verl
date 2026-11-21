@@ -9,11 +9,26 @@ from importlib.metadata import version
 
 
 def main():
-    packages = ("vllm", "torch", "transformers", "flash-attn", "ray", "TransferQueue", "liger-kernel")
+    packages = (
+        "vllm",
+        "torch",
+        "transformers",
+        "flash-attn",
+        "ray",
+        "TransferQueue",
+        "liger-kernel",
+        "math-verify",
+        "latex2sympy2-extended",
+    )
     versions = {name: version(name) for name in packages}
     if versions["vllm"] != "0.28.0":
         raise RuntimeError(f"Requires vLLM 0.28.0; installed {versions['vllm']}")
-    for module in ("vllm._C_stable_libtorch", "flash_attn", "verl.utils.fsdp_utils"):
+    for module in (
+        "vllm._C_stable_libtorch",
+        "flash_attn",
+        "verl.utils.fsdp_utils",
+        "verl.utils.reward_score.one_shot_opd.math",
+    ):
         importlib.import_module(module)
     import verl
 
