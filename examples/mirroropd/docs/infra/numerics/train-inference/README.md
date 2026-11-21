@@ -1,6 +1,6 @@
 # 从 REINFORCE-Zero 到 Full-vocab OPD：TIM、修正与代码改造
 
-**建议先完成两侧 forward 对齐，再研究 reuse 的刷新频率；当前不要直接打开通用 rollout IS / TIS。** 共同算子已在保存的真实历史上消除了已测执行差异；可训练 adapter 已通过长历史前向评分、短批 RKL、两卡 FSDP2 和更新后的真实 vLLM 重放，vLLM 0.28 的生产 adapter 也已通过两卡闭环，正式 trainer 与长序列训练另行验证。
+**先对齐两侧 forward，再研究 reuse 的刷新频率；当前不打开通用 rollout IS / TIS。** 共同算子已在保存的真实历史上消除了已测执行差异。vLLM 0.28 生产 adapter 已通过两卡评分、反向、保存恢复和 refit；原始模型的真实 trainer 已完成两次短序列更新，长序列训练继续单独验证。
 
 本文按概念、实验、代码和改造顺序展开。[50 outer 训练与 heldout](training-heldout.md)解释训练收益；[研究代码](../../../../research/studies/execution_consistency/README.md)提供复算入口。
 
@@ -16,6 +16,10 @@
 | 更新后 sleep/wake/refit           | 512 token，差异 0，最大误差 0                   |
 
 升级时发现了额外的融合 norm 边界：`VLLM_BATCH_INVARIANT` 不仅控制 Python 算子，也被 C++ 融合 residual/RMSNorm 缓存。训练侧未设置该标志时，第 3 层 attention 输出仍相同，但其后 norm 已有两个元素不同；最终 512 个 token 中 295 个概率不同。两侧在进程初始化前统一标志后，差异归零。学生进程只启用这一 kernel launch 合同，不初始化全局 ATen override，教师继续使用原生 HF 运算。
+
+真实 trainer 小实验使用原始 tied-embedding Qwen3-1.7B、原教师、两卡 FSDP2、offload 和 AC，每批两条、每条 256 response token，每 outer 一次更新。两次 training RKL 为 **0.58020836、0.45978725**，梯度范数为 23.31194、17.68328；optimizer 到第 2 步，两次完整 checkpoint 均保存成功。[SwanLab](https://swanlab.cn/@wnc/MirrorOPD-verl/runs/cgw25wlr)记录实际训练。这里使用不同训练批，两个 RKL 数值说明训练链路正常，不构成固定数据上的下降比较。
+
+原始 tied 模型另做 FULL CUDA Graph 闭环：更新前 512 个 logprob 逐位相同、ESS 100%，反向有限、恢复评分差异 0，更新后 refit 的 512 个评分也全部相同。配置固定为 `mode=0`、`cudagraph_mode=FULL`、`custom_ops=[all]`，保留 Graph 捕获并关闭 Inductor 算子替换。默认 Inductor 与仅加 custom ops 的两组对照分别有 324、320 个评分不同，ESS 为 79.24%、99.81%；因此不能仅凭高 ESS 放行。各组从相同两条 prompt 独立生成，逐位比较的是各自轨迹与对应 behavior 分数，不是固定历史上的单因素消融。
 
 这是短轨迹闭环，不能替代 4096-prefix 和正式 50-outer 验证。旧版长历史结果保留在后文；生产配置及执行边界见[运行时说明](../../training/runtime.md#学生与-vllm-的执行对齐)。
 
@@ -295,7 +299,7 @@ FSDP 探针也改用生产的 `apply_fsdp2`，覆盖 decoder、独立 embedding/
 
 完整走读、代码归属与验收见 [TIM 执行一致性生产接入记录](../../../../.agents/notes/proposed/architecture/2026-11-22-TIM执行一致性生产接入.md)。生产代码固定 vLLM 0.28 V2、原生 FP32 head 与学生实例 adapter；保留 full-vocab 目标、FP32 master 和同步链。当前配置见[运行时说明](../../training/runtime.md#学生与-vllm-的执行对齐)，新版短闭环证据见[本页开头](#vllm-028-生产验证)，复建环境见[部署说明](../../../../../../meituan/README.md#python-与-vllm-028-环境)。
 
-共置教师与正式 FSDP 包装已有上述短批证据；实际服务还需验证 tokenizer 支持、processor 与 scorer 的一致。生产生成屏蔽支持外 token，而独立裸词表探针没有这层规则；接入应保留真实支持集。0.28 的 Qwen3 已默认使用 V2 runner，现有公共 sampler 的 `topk_topp_sampler` 接线需迁移；learner TIM readout 应匹配 V2 的 `compute_token_logprobs`，详见提案中的 V2 边界。
+生产生成与 learner 评分使用相同 tokenizer 支持集。公共 sampler 已接入 V2 的 `sampler.sample`，动作 readout 使用 V2 的 `compute_token_logprobs`，并在上述真实服务探针中逐位对照。独立裸词表探针的历史结果不包含这层支持集规则。
 
 接入后在真实 rollout→update→refit 闭环上检验动作概率、长序列反向与 held-out RKL，再优化 attention launch 和 backward 重算并测完整 outer 吞吐。此前 2 次 warmup＋5 次计时的独立 benchmark 保留在[可训练验证数据](data/trainable-validation.json)，逐项成本以上一节 7 次计时的消融为准。
 

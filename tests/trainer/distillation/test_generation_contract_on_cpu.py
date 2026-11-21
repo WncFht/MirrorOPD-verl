@@ -74,6 +74,16 @@ def test_input_definition_and_semantic_sample_identity_are_bound(tmp_path):
     assert sample_identity("m", 0, "d", "q", 0, "p", "masked") != sample_identity("m", 0, "d", "q", 0, "p", "raw")
 
 
+def test_compilation_changes_generation_identity(tmp_path):
+    m, cfg = model(tmp_path), rollout()
+    original = identity(engine_contract(cfg, m, m))
+    cfg.engine_kwargs.vllm.compilation_config = {"mode": 0, "cudagraph_mode": "FULL", "custom_ops": ["all"]}
+    aligned = identity(engine_contract(cfg, m, m))
+    assert aligned != original
+    cfg.enforce_eager = True
+    assert identity(engine_contract(cfg, m, m)) != aligned
+
+
 def test_bootstrap_passes_prepared_config_to_actual_replica_constructor(tmp_path, monkeypatch):
     from verl.trainer.evaluation import bootstrap
 

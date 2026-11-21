@@ -29,6 +29,13 @@ def prepare_execution(config):
         rollout.logprobs_mode = "processed_logprobs"
         options.hf_overrides = {**(options.get("hf_overrides") or {}), "head_dtype": "float32"}
         options.attention_config = {**(options.get("attention_config") or {}), "backend": "TRITON_ATTN"}
+        # Keep CUDA graphs, but prevent Inductor from replacing the aligned kernels.
+        options.compilation_config = {
+            **(options.get("compilation_config") or {}),
+            "mode": 0,
+            "cudagraph_mode": "FULL",
+            "custom_ops": ["all"],
+        }
     # Set the CUDA kernel launch contract before CUDA initialization.
     # Only rollout initializes global ATen overrides; the learner uses local adapters.
     os.environ.update(

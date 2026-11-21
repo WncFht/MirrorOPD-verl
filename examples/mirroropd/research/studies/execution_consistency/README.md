@@ -103,7 +103,7 @@ TIM_HEAD_REPORT="$PWD/runs/tim-architecture-20261122/native-head.json" \
 
 ```bash
 .venv-vllm028/bin/python -m examples.mirroropd.research.studies.execution_consistency.production_probe \
-  --model <本地Qwen3目录> --output runs/tim-production/smoke
+  --model <本地Qwen3目录> --output runs/tim-production/smoke --graphs
 
 # 复用生成轨迹，验证生产 apply_fsdp2、AC、KL、AdamW 和保存恢复。
 .venv-vllm028/bin/torchrun --standalone --nproc_per_node=2 \
@@ -111,6 +111,6 @@ TIM_HEAD_REPORT="$PWD/runs/tim-architecture-20261122/native-head.json" \
   --model <同一模型目录> --output runs/tim-production/smoke --phase learner
 ```
 
-`production_probe` 先在真实 V2 引擎生成两条 256-token 轨迹，再经生产 adapter 与 root/head callback 评分，要求 512 个动作概率逐位一致。随后执行一次 synthetic full-vocab KL 更新、保存/恢复 model+optimizer，导出更新后参数，通过 sleep/wake/refit 验证新参数评分。两条轨迹的 ESS 是闭环检查；长 prefix 的统计结论仍来自原历史轨迹。`--debug` 才保存逐层输出。
+`production_probe` 先在真实 V2 引擎生成两条 256-token 轨迹，再经生产 adapter 与 root/head callback 评分，要求 512 个动作概率逐位一致。随后执行一次 synthetic full-vocab KL 更新、保存/恢复 model+optimizer，导出更新后参数，通过 sleep/wake/refit 验证新参数评分。`--graphs` 验证生产的 `mode=0`、FULL CUDA Graph 与原生 custom ops；省略时测 eager。两条轨迹的 ESS 是闭环检查；长 prefix 的统计结论仍来自原历史轨迹。`--debug` 才保存逐层输出。
 
 `campaign --output <新目录> prepare --original <原50outer目录>` 复用原科学设置和 514 题面板，发布 `setting-differences.json`，重新构建与执行身份相符的 bootstrap banks。`launch` 启动八卡 guardian wrapper 和独立监控进程；监控每 20 分钟向当前 Codex thread 排入巡检消息，supervisor 退出后仍会核验占用恢复。`run` 依次执行 bootstrap 与正式训练；`inspect` 检查指标及 checkpoint；`hook` 可单独检查队列连通性。执行产物均在输出目录，代码与说明维护在本包。

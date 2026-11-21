@@ -46,6 +46,11 @@ def test_aligned_rollout_and_learner_share_cuda_launch_contract(monkeypatch):
     prepare_execution(cfg)
     assert cfg.actor_rollout_ref.rollout.full_determinism
     assert cfg.actor_rollout_ref.rollout.engine_kwargs.vllm.hf_overrides.head_dtype == "float32"
+    assert cfg.actor_rollout_ref.rollout.engine_kwargs.vllm.compilation_config == {
+        "mode": 0,
+        "cudagraph_mode": "FULL",
+        "custom_ops": ["all"],
+    }
     variables = get_ppo_ray_runtime_env(cfg)["env_vars"]
     assert variables["VLLM_BATCH_INVARIANT"] == "1"
     assert variables["CUBLAS_WORKSPACE_CONFIG"] == ":16:8"

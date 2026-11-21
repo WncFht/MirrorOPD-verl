@@ -75,6 +75,7 @@ def serving(args):
         enable_prefix_caching=True,
         enable_sleep_mode=True,
         attention_config={"backend": "TRITON_ATTN"},
+        compilation_config={"mode": 0, "cudagraph_mode": "FULL", "custom_ops": ["all"]},
         worker_extension_cls="examples.mirroropd.research.studies.execution_consistency.production_probe.ProbeWorkerExtension",
         logprobs_mode="processed_logprobs",
         seed=42,

@@ -78,6 +78,8 @@ def engine_contract(rollout, model, input_model):
         "head_dtype": options.get("hf_overrides", {}).get("head_dtype", "model"),
         "batch_invariant": bool(rollout.full_determinism),
         "attention_backend": options.get("attention_config", {}).get("backend"),
+        "compilation": options.get("compilation_config", {}),
+        "enforce_eager": bool(rollout.get("enforce_eager", False)),
         "kv_cache_dtype": options.get("kv_cache_dtype", "auto"),
         "quantization": rollout.get("quantization"),
     }

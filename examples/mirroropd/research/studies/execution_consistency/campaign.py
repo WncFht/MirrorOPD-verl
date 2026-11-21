@@ -103,8 +103,10 @@ def committed(output):
         return None
     outer = int(marker.read_text().strip())
     path = marker.parent / f"global_step_{outer}"
+    config = OmegaConf.load(output / "config.yaml")
+    world_size = config.trainer.nnodes * config.trainer.n_gpus_per_node
     for kind in ("model", "optim", "extra_state"):
-        if len(list((path / "actor").glob(f"{kind}_world_size*"))) != 8:
+        if len(list((path / "actor").glob(f"{kind}_world_size*"))) != world_size:
             raise RuntimeError(f"Committed outer {outer} has incomplete {kind} shards")
     return outer, path
 
@@ -122,7 +124,15 @@ def inspect(output):
         if raw and not raw.endswith("\n"):
             lines = lines[:-1]
         last = json.loads(lines[-1]) if lines else {}
-        data = last.get("data", {})
+        # The file logger emits inner-update and outer-timing records separately.
+        # Merge the current outer so its timing record cannot hide RKL or optimizer state.
+        data = {}
+        for line in reversed(lines):
+            entry = json.loads(line)
+            if entry.get("step") != last.get("step"):
+                break
+            for key, value in entry.get("data", {}).items():
+                data.setdefault(key, value)
         if last.get("step", 0) >= 1 and not (output / "training-start.json").exists():
             atomic(output / "training-start.json", dict(time=time.time(), first_completed_outer=last["step"]))
         record.update(
@@ -131,7 +141,7 @@ def inspect(output):
             metrics={
                 key: value
                 for key, value in data.items()
-                if any(word in key.lower() for word in ("rkl", "ess", "optimizer_step", "invalid_rows", "/rows"))
+                if any(word in key.lower() for word in ("rkl", "ess", "step/", "optim/", "invalid_rows", "/rows"))
             },
         )
         record["nonfinite_metrics"] = [

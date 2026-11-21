@@ -20,7 +20,7 @@ actor_rollout_ref:
       forward_precision: bf16
 ```
 
-此入口在原 engine 中安装学生实例 adapter，保留 Parameter 名称、FP32 master、optimizer 和 checkpoint。Teacher/reference 保持 `native`。生成配置统一派生为 BI、TRITON attention、原生 FP32 head 与 V2 processed logprobs；首版要求 temperature=1、top-p=1、top-k=-1。不支持的模型、并行或量化组合会在构建模型前报错。
+此入口在原 engine 中安装学生实例 adapter，保留 Parameter 名称、FP32 master、optimizer 和 checkpoint。Teacher/reference 保持 `native`。生成配置统一派生为 BI、TRITON attention、原生 FP32 head 与 V2 processed logprobs；保留 FULL CUDA Graph，关闭 Inductor 算子编译并启用原生 custom ops，避免编译融合改变已对齐的 forward。首版要求 temperature=1、top-p=1、top-k=-1。不支持的模型、并行或量化组合会在构建模型前报错。
 
 ```mermaid
 flowchart LR
