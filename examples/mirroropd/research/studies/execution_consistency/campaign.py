@@ -124,19 +124,20 @@ def inspect(output):
         if raw and not raw.endswith("\n"):
             lines = lines[:-1]
         last = json.loads(lines[-1]) if lines else {}
+        outer = last.get("data", {}).get("step/outer", last.get("step", 0))
         # The file logger emits inner-update and outer-timing records separately.
         # Merge the current outer so its timing record cannot hide RKL or optimizer state.
         data = {}
         for line in reversed(lines):
             entry = json.loads(line)
-            if entry.get("step") != last.get("step"):
+            if entry.get("data", {}).get("step/outer", entry.get("step", 0)) != outer:
                 break
             for key, value in entry.get("data", {}).items():
                 data.setdefault(key, value)
-        if last.get("step", 0) >= 1 and not (output / "training-start.json").exists():
-            atomic(output / "training-start.json", dict(time=time.time(), first_completed_outer=last["step"]))
+        if outer >= 1 and "perf/timing/outer_step_seconds" in data and not (output / "training-start.json").exists():
+            atomic(output / "training-start.json", dict(time=time.time(), first_completed_outer=outer))
         record.update(
-            step=last.get("step"),
+            step=outer,
             metric_age_seconds=time.time() - metrics.stat().st_mtime,
             metrics={
                 key: value
