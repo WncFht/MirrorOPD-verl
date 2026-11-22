@@ -2,7 +2,7 @@
 
 符号遵循[统一约定](../../theory/符号约定.md)；代码字段、论文原名与历史数据键保留原样。
 
-共享方案已在 `5188828d2` 实现。本页于 2026-10-22 按 `7fe4f830d` 核对源码及公共数学配方的 `CONFIG_ONLY=1` 输出。公共领域配方默认 `shared_sync`，通用 verl 配置仍默认 `standalone`；两者都使用 `PPOTrainerSync`。代码实现、已报告的测试与目标八卡端到端验收分开记录，当前指标测试证据见[完整指标实现与验收](../../archive/metric-implementation/2026-10-22-完整指标实现与验收.md)。
+共享方案已在 `5188828d2` 实现。原共享链路于 2026-10-22 核对；本页执行对齐与环境说明按 2026-11-22 源码同步。公共领域配方默认 `shared_sync`，通用 verl 配置仍默认 `standalone`；两者都使用 `PPOTrainerSync`。代码实现、已报告的测试与目标八卡端到端验收分开记录，当前指标测试证据见[完整指标实现与验收](../../archive/metric-implementation/2026-10-22-完整指标实现与验收.md)。
 
 当前默认运行方式是：八个 student TP1 副本生成整批回答，释放推理状态，冻结 teacher 使用同一八卡池做 FSDP2 前向并卸载，再由 actor 更新 student，最后同步八个推理副本。验证直接复用这八个 student 副本。原 4+4 保留为对照和回退路径。
 
@@ -40,6 +40,8 @@ flowchart LR
 `prepare_execution` 在 Ray/CUDA 初始化前固定 BLAS workspace 和 `VLLM_BATCH_INVARIANT=1`。该标志也决定 C++ 融合 norm 的 launch 与归约方式，不能只在 rollout 中设置。学生进程不调用 vLLM 的全局 ATen override 初始化；教师仍运行自身 HF 实现，forward 之间不切换全局标志。
 
 TIM 动作评分调用 V2 的 `compute_token_logprobs`，生成与评分使用相同合法词表。Full-vocab KL 继续使用原有稳定归约与 VJP；本配置不启用 IS/TIS，也不改变 16 次 inner update 的目标。
+
+生产路径已完成 50 outer/800次有效更新，每outer固定514题、六来源的initial/teacher held-out 覆盖完整；checkpoint29–31 的 950,622 个动作回放在 inner0 逐位一致。长轨迹回放使用合并 shard 的单卡副本，两卡短闭环另验 FSDP 更新与恢复。它不表示旧版本所有精度 profile 都已在新环境重验。
 
 真实生成、两卡 FSDP、更新与恢复的验证入口见[研究包](../../../research/studies/execution_consistency/README.md#生产接入验证)。训练时查看 training RKL、每 outer 的 heldout source RKL、有效行/token、optimizer step 及更新前 TIM，不能把更新后的版本漂移计入 TIM。
 
@@ -226,12 +228,18 @@ sequenceDiagram
         D->>S: on_sample_end，sleep并释放推理状态
         D->>D: _balance_batch
         D->>T: to(device)，infer_batch，等待futures完成
-        T->>Q: 写完整序列log_probs
-        D->>T: to(cpu)，等待卸载完成
-        D->>Q: 校验并发布teacher_ids与teacher_logprobs
-        D->>F: 重算old log-prob及entropy
-        D->>D: 原advantage及可选correction处理
-        D->>F: 当前概率forward，k1+PG，backward，optimizer
+        alt full-vocab
+            T->>Q: 按sample key写teacher hidden和预测位置
+            D->>T: to(cpu)，等待卸载完成
+            D->>F: 原actor-call，按需捕获MD anchor
+            F->>F: hidden / wrapped head / KL-VJP / optimizer，复用多次
+        else sampled
+            T->>Q: 写teacher logprobs，发布sampled字段
+            D->>T: to(cpu)，等待卸载完成
+            D->>F: 按方法准备old logprobs / anchor
+            D->>D: 按方法执行advantage / correction
+            D->>F: sampled loss，backward，optimizer
+        end
         F-->>D: 更新结果，按配置卸载训练状态
         opt 保存到期
             D->>F: 保存student checkpoint
@@ -245,7 +253,7 @@ sequenceDiagram
             Q-->>D: 汇总并清理验证窗口
         end
         D->>Q: 收集指标后清理训练轨迹
-        D->>D: 同一global step写console和W&B
+        D->>D: 按outer / optimizer坐标写配置选定的logger
     end
 ```
 
@@ -267,7 +275,7 @@ TQ 的 `sample_keys/sample_partition`、预测位置、response 布局及 mask �
 
 ## 当前支持范围
 
-共享路径支持单机、V1 sync、一个 dense text causal-LM teacher、相同 DP world size 的 FSDP2、student TP1、single-turn 和 sampled-token `k1 + PG`。Actor 参数与 optimizer offload 开启，teacher 无 optimizer，teacher token budget 至少容纳一条完整训练序列。
+共享路径支持单机、V1 sync、单 teacher、相同 DP world size 的 FSDP2、student TP1 和 single-turn；目标包括原 sampled 路径、sampled MDPO 及 full-vocab OPD/MDPO/BPO，具体目标与能力表见[训练循环](../architecture/training-loop.md)。`vllm_aligned`当前验收 full-vocab 训练和 no-grad 动作评分；普通 sampled 动作 readout 在梯度开启时会拒绝，不能仅切执行选项就将其用于 PPO 反向。Actor 参数与 optimizer offload 开启，teacher 无 optimizer，teacher token budget 至少容纳一条完整训练序列。
 
 共享运行约束由当前配置与模型校验裁决，新增模型的实际范围见[兼容性](../model-compatibility/README.md)。原 2026-10-22 的拒绝清单不作为后续 Qwen3-MoE teacher、MiMo 或 Olmo3 接入的依据；通用 fused 模型开关与 KL 专用 backend 分别解释。
 

@@ -48,6 +48,33 @@ $$
 
 把 IS 权重 detach 后，只校正第一项的访问分布，是 semi-gradient；它不是包含 prefix score/future-cost 项的完整序列目标梯度。对权重不 detach 则需要重新核对整套目标、归一化和梯度估计，不能视作无影响的工程开关。
 
+## 为什么 REINFORCE-Zero 只用 token IS
+
+REINFORCE-Zero 的论文 §4.1 明确将其更新定义为固定 rollout 历史分布上的 surrogate。固定历史 $s$ 和优势函数 $A(s,a)$ 时，单步比率 $r_t=p_\theta(a_t\mid s_t)/\beta(a_t\mid s_t)$ 满足
+
+$$
+\mathbb E_{a\sim\beta(\cdot\mid s)}[r_t A(s,a)\nabla\log p_\theta(a\mid s)]
+=\mathbb E_{a\sim p_\theta(\cdot\mid s)}[A(s,a)\nabla\log p_\theta(a\mid s)].
+$$
+
+这精确校正当前动作，保留旧历史的分布。TRPO §2 的局部 surrogate 同样固定旧状态分布和旧优势；当优势精确、数据 on-policy 且采用对应回报定义时，它在旧参数处与真实回报目标一阶相合。PPO 用 clipping 和重复小步更新优化该近似；REINFORCE-Zero 用执行对齐降低数值失配，再实证验证未截断 token IS 的异步训练。它们都不要求每步使用长 prefix 连乘，也没有因此证明任意 lag 下的完整轨迹梯度无偏。文献和代码依据见[调研](../literature/learning-signal/2026-11-16-prefix与sequence-IS调研.md#reinforce-zero为什么没有-prefix-is)。
+
+若改估当前策略的 token policy-gradient，$\prod_{j\le t}r_j$ 可校正状态和当前动作，但优势还须具有目标策略的条件未来值。把旧 suffix 采到的终局回报直接当成 $Q^{p_\theta}$，仍有另一个缺口。
+
+### 一个两步反例
+
+设两步独立 Bernoulli 动作，行为成功概率均为 $0.5$，目标概率均为 $0.8$，回报 $R=a_1a_2$。分别对两步的 logit 求导，真实 $J=p_1p_2$ 的梯度为 $(0.128,0.128)$。以 $A=R$、固定长度、不加 baseline 为例，枚举全部四条轨迹得到：
+
+| 估计器                          | 第一步梯度期望 | 第二步梯度期望 | 留下的分布差异             |
+| ------------------------------- | -------------: | -------------: | -------------------------- |
+| 各 token 只乘 $r_t$             |          0.080 |          0.080 | 旧 suffix；旧 prefix       |
+| 各 token 乘 $\prod_{j\le t}r_j$ |          0.080 |          0.128 | 第一步仍使用旧 suffix 回报 |
+| 完整轨迹比率 $r_1r_2$           |          0.128 |          0.128 | 在本例支持条件下完全换测度 |
+
+这是恒等式的反例，不是 REINFORCE-Zero 训练质量的反例；它说明“token IS 足以优化局部 surrogate”和“token IS 精确恢复完整回报梯度”是不同命题。改用目标 $Q$ 后，累计至当前动作的比率足够，后缀无需再乘；actor-critic 的价值递推正是另一条路线。
+
+MirrorOPD 的 $f_\theta(s)$ 则是给定状态直接计算的完整词表 KL，没有上述终局回报的未知 suffix。因此固定经验目标使用 $u=1$ 已完整；只有选择当前访问分布的条件半梯度时，才引入 $j<t$ 的 detached state ratio。不存在“漏开 REINFORCE-Zero 的 token IS，所以必须打开 prefix IS”的推论。
+
 ## 方差与有效样本量的界
 
 以下固定 prompt 和 prefix 长度 $h=t-1$，行为与目标的 prefix 分布分别为 $B_h,P_h$，$w=P_h/B_h$。在支持条件成立时，
@@ -108,4 +135,4 @@ $$
 
 先测试后期减少 reuse、及时生成新状态，并在相同训练 GPU 时间下评价；若希望更多独立信号，再比较增加不同 prompt 数的 rollout batch。增加同一问题回答数与增加不同问题数需要区分。前者增加条件轨迹多样性，后者同时扩大问题覆盖。
 
-Prefix IS 更适合在已经证实 current/behavior 访问漂移明显、且权重尾部可控时作为修正。可先在诊断分支记录 inner1/8/16 的同轨迹行为与当前 sampled-token log-prob，按长度和位置报告 log-weight 分位数、最大权重、ESS、二阶矩及截断质量，并跨独立 outer 汇总。当前实验只保存 KL 汇总，无法实测这些量；不要把它们从 teacher KL 反推出来。即使 IS 权重接近 1，有限批拟合及跨分布梯度冲突仍可能存在。
+现有[正式训练回放](../infra/numerics/train-inference/README.md#对齐以后weight-lag-可以准确计算但长-prefix-修正仍会退化)已保存并核对行为与当前动作概率：同参数 950,622 个动作逐位一致；16 次更新后 pooled token ESS 约 94.5%，4096-prefix ESS 却仅 2.44% / 5.07%。前者描述单步权重，后者描述存活轨迹上的连乘集中度，两者不能互换，也都不是独立梯度样本数的保证。下一步用共同 model/optimizer 起点比较较短 reuse 与状态加权的 held-out 收益；inner1/2/4/8 的中间轨迹仍需补测。即使权重接近 1，有限批拟合及跨分布梯度冲突仍可能存在。

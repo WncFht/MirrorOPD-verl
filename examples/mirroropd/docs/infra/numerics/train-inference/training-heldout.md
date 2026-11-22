@@ -1,6 +1,6 @@
 # 50 outer full-vocab OPD：训练与 heldout 分析
 
-实验：`tim-full-vocab-50outer-20261121`。Qwen3-1.7B → Qwen3-4B-Instruct-2507，batch 64，reuse 16，AdamW $10^{-6}$，共 800 次更新。
+本文正文保留原实验 `tim-full-vocab-50outer-20261121` 的曲线和来源分析；新旧对照见[对齐后的 50-outer 比较](#对齐后的-50-outer-比较)。实验：`tim-full-vocab-50outer-20261121`。Qwen3-1.7B → Qwen3-4B-Instruct-2507，batch 64，reuse 16，AdamW $10^{-6}$，共 800 次更新。
 
 **主要结果：固定历史上的蒸馏改善很明确，当前学生访问到的 MATH 历史在 outer 30 后进入平台期。** 这两件事同时成立。仅凭固定 heldout 曲线，不能判断当前策略的历史分布已经对齐，也不能确定 TIM 是平台期的原因。
 
@@ -82,3 +82,19 @@ $$
 当前历史上的 MATH RKL 在 outer 30 后趋平；[TIM 诊断](README.md)发现同权重执行失配与 reuse 漂移同时存在。共同算子原型消除了已测执行差异，尚未开展修复后的训练对照，因此平台期原因仍需通过后续实验区分。
 
 训练记录见 [SwanLab](https://swanlab.cn/@wnc/MirrorOPD-verl/runs/81gs3m0f)，复算使用 [研究入口](../../../../research/studies/execution_consistency/README.md)。
+
+## 对齐后的 50-outer 比较
+
+新 run `tim-aligned-full-vocab-50outer-20261122` 保持学生/教师、batch64、reuse16、lr1e-6、50outer 和 held-out 协议，改为 vLLM0.28 生产对齐执行。完成 800 次有效 AdamW 更新，51 个固定库评测事件的来源覆盖完整，未发生非有限或跳过更新。两次训练分别生成历史，下面是单次训练的描述性比较。
+
+| Outer50 指标                                |  原 run | 对齐 run |
+| ------------------------------------------- | ------: | -------: |
+| 末次更新前 training RKL，token-mean         |  0.1835 |   0.1874 |
+| 固定 initial bank，514 题 question-mean RKL | 0.24726 |  0.24889 |
+| 固定 teacher bank，514 题 question-mean RKL | 0.27253 |  0.27440 |
+| 当前 MATH128 历史，question-mean RKL        | 0.26731 |  0.25775 |
+| 当前 MATH128 准确率                         | 105/128 |  104/128 |
+
+固定库两类历史的 RKL 略高，当前 MATH 历史 RKL 略低，准确率少一道；目前没有一致的质量提升。当前 MATH 的历史也随模型改变，不能把其 RKL 变化解释为相同状态上的纯执行收益。六来源的 DAPO、MATH、AMC 和 AIME24/25/26 继续分别记录 question-mean、median、p90 及有效题数；其绝对值须按 bank、长度和有效覆盖一起比较，不以总平均替代困难来源。
+
+本节不重新绘制旧 run 曲线，也不把两组末次训练值与 held-out 按题均值直接相减。TIM 的明确改善来自同权重、同历史的动作概率回放，而非上述质量差值，详见[执行一致性证据](README.md#正式-50-outer-回放inner-0-的-tim-已消除)。新训练完整日志见[SwanLab](https://swanlab.cn/@wnc/MirrorOPD-verl/runs/is3te6go)。

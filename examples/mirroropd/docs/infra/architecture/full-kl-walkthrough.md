@@ -8,6 +8,8 @@
 
 源码复核日期为 **2026-10-26**，基点为 `7f1c9ad9ecca636d6e103a749b90e0b3b1df1d0e`。初稿所依据的 `objectives.py`、`full_vocab_triton.py` 数值修改现已包含在该提交中。源码链接保留函数名，并以 `#L起始行` 标出入口，正文写出阅读区间；行号随代码修改会漂移，定位时同时核对符号。本文解释实现及由其导出的性质，不声称复现了某篇外部论文的全部算法。
 
+当前学生 backbone 可以选择`native`或`vllm_aligned`，执行/精度配置见[运行时](../training/runtime.md#学生与-vllm-的执行对齐)和[精度参考](../numerics/precision/2026-10-27-共享训练精度与实验入口.md)。vLLM0.28 升级未改变本文的条件 KL 目标、row reduction 或公共 VJP；生成动作概率另用 V2 kernel，不能以其归约顺序替换 KL。本文历史数值验收按原环境保留，新增 TIM 证据见[执行一致性报告](../numerics/train-inference/README.md)。
+
 ## 1. 三种方法共用的计算对象
 
 ### 1.1 一条生成轨迹提供多个固定前缀

@@ -14,6 +14,41 @@
 
 在 MirrorOPD 中，full-vocab KL 在给定 prefix 上已经精确积分了当前位置的动作，不需要为该动作再乘 action IS。若想把旧 rollout 前缀上的条件梯度改成当前学生访问分布下的期望，才需要 prefix state ratio；这会重新引入长前缀权重退化。当前更稳妥的主要手段是刷新 rollout 和扩大独立 prompt/state 覆盖，IS 先作为诊断或受控估计器研究。
 
+## REINFORCE-Zero：为什么没有 prefix IS
+
+**它选择局部 surrogate，而不是用 token ratio 宣称精确恢复当前策略的整轨迹梯度。** [论文 §4.1–4.2](https://github.com/hijkzzz/REINFORCE-Zero/blob/a22153de4b8c4b47faf5bf88a598d6d54801bfc7/REINFORCE-Zero.pdf)明确写道：
+
+> Token-level IS reweights conditional actions under the fixed rollout-history distribution.
+
+其主配方为 TII、group-mean reward baseline、不做标准差归一化、不截断 token ratio、无 token/sequence rejection gate。每个回答先按有效动作取均值，再按回答取均值。§4.2 的无偏恒等式固定历史与优势函数，只对当前位置动作取期望；它没有把旧 prefix 或旧策略采样的 suffix 换成当前策略。group baseline 和回答长度也按数据冻结，不等于引入目标策略的价值函数。
+
+为什么这种方法仍合理？[TRPO §2、Eq. (3)–(4)](https://proceedings.mlr.press/v37/schulman15.html)就用旧状态访问分布和旧优势构造局部 surrogate，在旧参数处与回报目标一阶相合，再通过策略距离控制近似误差。[PPO §3、Eq. (6)–(7)](https://arxiv.org/abs/1707.06347)在这一思路上优化 clipped surrogate。REINFORCE-Zero 消除同权重执行误差后，以实验验证未截断 token IS 在其异步 lag 设置下可持续训练；这支持该配方的实用性，不把它提升为任意 lag 下的整轨迹无偏定理。PPO 的 clipping 同样不是任意状态上的硬 trust-region 保证。
+
+### 实现核对
+
+REINFORCE-Zero 仓库的[算法说明](https://github.com/hijkzzz/REINFORCE-Zero/blob/a22153de4b8c4b47faf5bf88a598d6d54801bfc7/ALGORITHM.md)给出了主配方；其关联的 [Molt PolicyLoss](https://github.com/NVIDIA-NeMo/labs-molt/blob/647788d19233a69cc6c82e9e0201ffd774e17cc2/molt/models/loss.py#L363-L475)是多算法通用实现，需分清三个环节：
+
+| 环节                    | 实际运算                                     | 含义                                                        |
+| ----------------------- | -------------------------------------------- | ----------------------------------------------------------- |
+| Policy surrogate        | `exp(logP-logA)`，按 PPO / GSPO / CISPO 分派 | 当前 learner 对 proximal policy 的比率；不是 prefix product |
+| 可选 rollout correction | detached `exp(logA-logB)` 乘 loss            | 与前者组合，在未改变比率的区域得到当前动作 P/B              |
+| seq/geo gate            | 用 sequence product 或几何平均判断保留       | 存活 token 仍乘各自 token ratio；不是 prefix IS             |
+
+实现中的 log-ratio safety clamp 为 ±30，因此数学上的完全未截断公式与通用代码的极端数值规则应区分。还要按有效配置核对 PPO clip 和 correction 的 mask/clip/trunc；仅选函数名不能证明运行了主论文配方。[FlashREINFORCE quick start](https://github.com/NVIDIA-NeMo/labs-molt/blob/647788d19233a69cc6c82e9e0201ffd774e17cc2/examples/scripts/quick_start/rl_flash_reinforce_r1d_1p5b.sh)有另一套 baseline、采样和 gate 设置，不是主论文的可互换说明。代码里未发现为主配方计算 exclusive prefix weights 的步骤。
+
+### 哪些论文回答了剩余问题
+
+| 论文             | 能支持的结论                                                                             | 接到我们这里的判断                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| TRPO / PPO       | 小步策略改进可以基于旧状态上的 surrogate                                                 | 不必为复用数据自动引入 prefix product                                       |
+| OffPAC / ACE     | action ratio 与状态加权是两个层次；完整 off-policy 梯度依赖目标定义与 emphatic weighting | 不把 action-only 更新称为任意目标的真梯度                                   |
+| IMPALA / V-trace | 用截断 TD residual 与 trace 递推处理 stale actors                                        | 要连 critic/trace 一起设计，不能只复制 token ratio                          |
+| CTPO §3.1、§3.3  | 对给定 token 优势函数的 state-action 积分，累计到当前动作的比率可换测度                  | 实用算法将终局 group advantage 广播；该 suffix 近似不由前面的换测度证明消除 |
+| GSPO / VESPO     | 用几何平均或平滑序列核缓解权重尾部                                                       | 是有意改变权重的 surrogate，不是精确密度比                                  |
+| REVO             | 当前动作重采样与 prefix 几何核分别处理两个层次                                           | full-vocab 已完成动作积分，可只研究状态核；不搬候选采样与 variance priority |
+
+两步枚举反例及三种目标的完整数学区别见 [prefix 理论](../../theory/prefix-is.md#为什么-reinforce-zero-只用-token-is)。因此，对 MirrorOPD 的建议是保留当前 full-vocab 固定状态基线，以更短 reuse/新鲜状态作为对照；prefix weighting 是明确改变状态选择的实验，不能以“补齐 REINFORCE-Zero”作为默认开启的理由。
+
 ## 重要文献与阅读顺序
 
 ### LLM RL：从 sequence IS 到 prefix IS
@@ -115,39 +150,6 @@ $$
 即使每 token 的 log-ratio 很小，prefix 权重的对数仍为和：$\log w_t=\sum_{j<t}\log\rho_j$。方差受每个位置的均值偏差与协方差共同影响；token 相关、温度或采样截断 mismatch 会使尾部更重。自归一化能限制整体尺度但有限样本有偏；clip 能界定数值但改变测度；位置窗口乘积更稳却不再是完整 prefix ratio；按 ESS 调温能自适应控制退化但仍选择了一个偏置目标。任何方法都必须报告目标权重与实际用的变换权重、原始/截断 ESS、位置分桶、尾部质量、梯度有效样本数。
 
 MirrorOPD 此处的优雅处理顺序是：新鲜 rollout 更新目标状态测度；通过更多独立 prompts/states 扩大覆盖；用 fixed held-out banks 评估跨状态泛化；将 prefix IS 保留为概率诊断或有明确目标定义的离线消融。若要引入 state weighting，先做短 prefix、stop-gradient condition-risk ablation，并独立审计行为分布概率，而不是把 VESPO 的 sequence-level advantage weight 搬过来。
-
-## 长时域问题如何出现
-
-把自回归生成写成 MDP：$s_t=(x,y_{<t})$，$a_t=y_t$，行为策略为 $\mu$，当前策略为 $\pi$，单 token 比率为
-
-$$
-\rho_t=\frac{\pi(a_t\mid s_t)}{\mu(a_t\mid s_t)}.
-$$
-
-策略梯度中的第 $t$ 项依赖两种随机性：前缀状态 $s_t$ 如何到达，以及当前位置动作 $a_t$ 如何采样。因此从行为轨迹估计当前策略下的 token 项，通常需要累计至当前位置的比率
-
-$$
-\rho_{1:t}=\prod_{j=1}^{t}\rho_j.
-$$
-
-若对一个固定状态上完整动作分布直接计算条件 KL，动作期望由词表求和完成，当前位置的 $\rho_t$ 不需要通过 Monte Carlo 估计。把该固定状态的梯度从旧状态分布 $d^\mu_t$ 改为目标状态分布 $d^\pi_t$，使用的是到达状态的比率
-
-$$
-w^{\mathrm{state}}_t=
-\frac{P_\pi(y_{<t}\mid x)}{P_\mu(y_{<t}\mid x)}
-=\prod_{j<t}\rho_j.
-$$
-
-这就是本文所谓的 prefix IS。它与 token policy-gradient 中包含当前动作的 $\rho_{1:t}$ 相差一个 $\rho_t$，因为两个估计对象不同。
-
-对完整序列标量回报 $R(\tau)$，换测度的精确轨迹比是
-
-$$
-W_T=\frac{P_\pi(y_{1:T}\mid x)}{P_\mu(y_{1:T}\mid x)}
-=\prod_{t=1}^{T}\rho_t.
-$$
-
-在支持条件与固定参数条件成立时，普通 IS 的期望精确，但多个随机比率相乘，尾部很容易支配有限样本。裁剪、截断、自归一化、长度归一化与 VESPO 式重塑都在改变偏差—方差权衡；只有未变换的正确比率保留原来的精确测度恒等式。
 
 ## 经典 RL 的几种处理
 
@@ -336,12 +338,14 @@ CTPO、MinPRO 与当前已有的 VESPO/GSPO 定量细节、实验设置和失败
 
 ## 当前 MirrorOPD 的实测证据
 
-本机从 update480 的模型与 AdamW checkpoint 分叉所做的三批测量，报告了同评分器 $p_k/p_0$ 的 4096-token ESS/N 在 inner16 约为 2.33%–5.08%；真实行为分母在 inner0 已有明显长 prefix 集中。三批 initial Math RKL 均在 inner8→16 回升，teacher bank 则有不同走势。完整逐样本证据与限制见[平台 prefix IS 诊断](../../experiments/reuse-budget/inner-bank/prefix-probe.md)。它是 64 条轨迹下的经验 ESS，不是总体方差保证，也不是 IS 加权训练实验；当前支持“不能盲目将长 prefix 权重塞进训练”，不支持“所有状态权正则化都无效”。
+早期从 update480 的模型与 AdamW checkpoint 分叉所做的三批测量，报告了同评分器 $p_k/p_0$ 的 4096-token ESS/N 在 inner16 约为 2.33%–5.08%；真实行为分母在 inner0 已有明显长 prefix 集中。三批 initial Math RKL 均在 inner8→16 回升，teacher bank 则有不同走势。完整逐样本证据与限制见[平台 prefix IS 诊断](../../experiments/reuse-budget/inner-bank/prefix-probe.md)。它是 64 条轨迹下的经验 ESS，不是总体方差保证，也不是 IS 加权训练实验；当前支持“不能盲目将长 prefix 权重塞进训练”，不支持“所有状态权正则化都无效”。
+
+2026-11-22 的生产对齐回放补齐了真实行为概率核验：checkpoint29–31 的 950,622 个动作在 inner0 全部逐位一致；16 次更新后 token ESS 约 94.5%，4096-prefix ESS 为 2.44% / 5.07%。这说明 TIM 与 lag 已能分离，也说明 token 权重和长 prefix 权重不能混用。完整数据与存活样本口径见[执行一致性报告](../../infra/numerics/train-inference/README.md)。尚未运行 prefix 加权训练，不能由离线 ESS 判断其泛化收益。
 
 ## 我们的研究优先级
 
 1. **主要处理：提早 refresh 与增加独立 prompt/state。** 这直接补目标分布覆盖，不依赖极端权重重加权未覆盖区域。比较时按 rollout、actor update 和训练总 GPU 时间分别对齐。
-2. **先做概率校准，再解释 IS ESS。** 对固定参数、相同轨迹重复评分，隔离 FSDP/vLLM 数值误差、tokenizer 支持、temperature/top-p、stop 条件和 token 对齐。长 prefix log-ratio 对小的每 token 系统误差很敏感。
+2. **扩展执行条件时先做概率校准。** 当前生产同权重回放已完成；对固定参数、相同轨迹重复评分，隔离 FSDP/vLLM 数值误差、tokenizer 支持、temperature/top-p、stop 条件和 token 对齐。长 prefix log-ratio 对小的每 token 系统误差很敏感。
 3. **如要测校正，先做短 prefix、state-only、detached 权重的离线梯度对照。** 同时画原始/截断 ESS、有效轨迹数、被剪质量、位置分桶和梯度 cosine。短窗口乘积、clipping 或 self-normalization 需明确标为有偏估计。
 4. **若目标转向 terminal-reward RL，再按 CTPO/VESPO 的估计对象做独立消融。** CTPO 的 per-token cumulative ratio 与 VESPO 的 full-sequence transformed ratio 是两条不同的算法路线；不能用 MirrorOPD 的条件 full-vocab bank 结果宣称谁更好。
 
@@ -378,6 +382,8 @@ CTPO、MinPRO 与当前已有的 VESPO/GSPO 定量细节、实验设置和失败
 [^trpo]: John Schulman et al. Trust Region Policy Optimization. _ICML_, 2015. [PMLR](https://proceedings.mlr.press/v37/schulman15.html).
 
 ## 检索与核对记录
+
+本次补充阅读方法与相关推导：REINFORCE-Zero §4、TRPO §2、PPO §3、OffPAC、ACE 和 IMPALA/V-trace；重读 CTPO、GSPO、VESPO、REVO 的目标与估计器，并核对上文固定版本的 Molt loss、REVO prefix 函数及 VESPO 核实现。调研原件保留在 `runs/token-prefix-review-20261122/`，永久结论与可定位的公开依据由本文维护；没有运行外部训练。
 
 完整原始检索（包括无关命中与来源诊断）保留在[初始检索](sources/prefix-is-20261116/initial-search.md)、[扩展检索](sources/prefix-is-20261116/expanded-search.md)和[经典 RL 检索](sources/prefix-is-20261116/classic-search.md)。已读取 VESPO、GSPO、CTPO、MinPRO v1 官方 HTML，以及 Retrace、ACER、DR、ACE、SPIRE 官方 PDF；其他经典工作核对官方 arXiv/PMLR 摘要，文中不把未逐定理审阅的摘要声明视为独立验证。SPIRE 的 Eq. (2)、Theorem 1 与 Appendix A 单独作了反例核验。前文 MinPRO 的版本题名差异来自 v1 HTML 与当前 API 元数据，保留明确版本即可。
 

@@ -24,6 +24,8 @@ OMP_NUM_THREADS=2 .venv-tim/bin/python -m examples.mirroropd.research execution_
 
 ## GPU 诊断路径
 
+以下早期原型和原始测量使用 vLLM 0.18；它们用于解释算子来源，不是当前环境安装指南。当前生产验证统一使用 `.venv-vllm028`、Torch 2.13/cu130、vLLM 0.28，入口见[生产接入验证](#生产接入验证)。更换环境后重跑旧探针属于新测量。
+
 这些命令不会管理 GPU 或停止任何进程。先通过集群资源管理取得卡，在完成或失败后恢复指定占用；运行时遵守已有的 GPU lease。下面只展示 workload 本身，不能代替资源生命周期管理。
 
 1. `native --checkpoint 30`：合并 FSDP shard，按原 packed HF 路径重评分。`--world-size` 默认 8；重评分包含 rollout 30/31/32。
@@ -32,7 +34,7 @@ OMP_NUM_THREADS=2 .venv-tim/bin/python -m examples.mirroropd.research execution_
 4. `learner`：共同算子的只读 HF 副本；`norms`：相同输入 norm 和单因素对照；`operators --attention`：逐步组合实际 vLLM 算子。
 5. `analyze`：检查 FP32 位差异并计算 prefix ESS。decode 短窗口不推算 4096-prefix ESS。
 
-所有命令带上与离线示例相同的 `--run` 和 `--output`；模型可由 `--model` 显式指定，rollout 默认为 checkpoint + 1。引擎 worker 必须能导入本包；spawn 以及本地 `apply_model` 审计需要当前 vLLM 的本地可信 callback 序列化配置。首次使用前核对安装版本，本轮验证环境为 Torch 2.10、Transformers 5.12、vLLM 0.18、H800。
+所有命令带上与离线示例相同的 `--run` 和 `--output`；模型可由 `--model` 显式指定，rollout 默认为 checkpoint + 1。引擎 worker 必须能导入本包；spawn 以及本地 `apply_model` 审计需要当前 vLLM 的本地可信 callback 序列化配置。首次使用前核对安装版本，该组历史验证环境为 Torch 2.10、Transformers 5.12、vLLM 0.18、H800。
 
 ## 维护边界
 
@@ -48,7 +50,7 @@ OMP_NUM_THREADS=2 .venv-tim/bin/python -m examples.mirroropd.research execution_
 
 ## 可训练一致性验证
 
-本机环境沿用上文 Torch 2.10 / Transformers 5.12 / vLLM 0.18。早期完整 BI 探针在进程启动前设置 `VLLM_BATCH_INVARIANT=1`、`CUBLAS_WORKSPACE_CONFIG=:16:8` 和 `CUBLASLT_WORKSPACE_SIZE=1`；`runtime_probe` 和当前 `fsdp_probe` 使用显式学生 kernel 与最小 Hopper 设置，不执行全局 BI 初始化。`TIM_DEBUG_VJP=1` 可定位非有限梯度，会在每个算子同步 GPU，不用于性能测量。
+本节早期可训练探针沿用 Torch 2.10 / Transformers 5.12 / vLLM 0.18 的历史环境；下文 0.28 生产入口独立验收。早期完整 BI 探针在进程启动前设置 `VLLM_BATCH_INVARIANT=1`、`CUBLAS_WORKSPACE_CONFIG=:16:8` 和 `CUBLASLT_WORKSPACE_SIZE=1`；`runtime_probe` 和当前 `fsdp_probe` 使用显式学生 kernel 与最小 Hopper 设置，不执行全局 BI 初始化。`TIM_DEBUG_VJP=1` 可定位非有限梯度，会在每个算子同步 GPU，不用于性能测量。
 
 - `vjp_probe`：RMSNorm、SiLU、RoPE、GQA attention 对独立 FP64 数学参考的梯度核验。
 - `teacher_probe`：从 `training-input.pt` 在独立、BI 关闭的进程计算有限教师 hidden/head，生成 `frozen-teacher.pt`，供训练探针共同读取。该命令直接从保存 rollout 构造固定短批输入；先运行它，再运行 `training_probe`。

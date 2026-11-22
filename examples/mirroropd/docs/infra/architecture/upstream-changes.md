@@ -1,6 +1,19 @@
 # 相对 verl 上游的改动地图
 
-本页按训练职责说明 MirrorOPD 增加了什么、沿用了什么。核对范围为固定上游基线 `263653e749306287a5032140cce3d7833c1959d0`（标签 `verl-base-2026-10-19`）至当前工作区；基础重构验收基点为 `cfd6ee38c`，本文还包含后续 mirror 实现与统一实验入口。更新日期为 2026-10-26。基线由仓库初始化时的 [UPSTREAM.md](../../../../../UPSTREAM.md) 固定；不要用以后移动的 `upstream/main` 代替它。后续维护应随实现更新本页。
+本页按训练职责说明 MirrorOPD 增加了什么、沿用了什么。核对范围为固定上游基线 `263653e749306287a5032140cce3d7833c1959d0`（标签 `verl-base-2026-10-19`）至当前工作区；基础重构验收基点为 `cfd6ee38c`，本文还包含后续 mirror 实现与统一实验入口。本文按 2026-11-22 当前代码同步，历史基线不变。基线由仓库初始化时的 [UPSTREAM.md](../../../../../UPSTREAM.md) 固定；不要用以后移动的 `upstream/main` 代替它。后续维护应随实现更新本页。
+
+## 当前执行栈与新增边界
+
+vLLM 已统一到 0.28/V2，依赖栈为 Python3.12、Torch2.13/cu130、Transformers5.12.1；这不表示将本仓所有定制替换成另一个上游快照。当前行为仍由下述固定基线和本地增量共同定义，环境安装由[部署指南](../../../../../meituan/README.md#python-与-vllm-028-环境)维护。
+
+| 当前增量        | 代码归属                                                                                            | 保持的语义                                                              |
+| --------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| 学生执行对齐    | `workers/config/execution.py`、`models/transformers/vllm_aligned.py`、FSDP 模型构建                 | 实例级 forward/VJP，原 Parameter、FP32 master、optimizer/checkpoint     |
+| V2 生成与评分   | vLLM server、`policy_sampling.py`、模型支持屏蔽、`action_logprobs`                                  | 实际生成支持与 processed logprobs；原生 FP32 head、BI 与 Graph 合同     |
+| 读数身份        | evaluation numerical profile / generation contract、研究回放                                        | 区分执行一致性、KL loss space 和真实 behavior；不改变固定 held-out 定义 |
+| Prefix 状态权重 | [接入提案](../../../.agents/notes/proposed/architecture/2026-11-20-Prefix加权统一接入.md)，尚未实现 | full-vocab 仍不读取通用 rollout IS/TIS，不因升级自动启用修正            |
+
+当前科学证据见[TIM 报告](../numerics/train-inference/README.md)；原生精度 profile 与 aligned 执行的区分见[精度参考](../numerics/precision/2026-10-27-共享训练精度与实验入口.md)。
 
 ## 基线已经具备的训练骨架
 

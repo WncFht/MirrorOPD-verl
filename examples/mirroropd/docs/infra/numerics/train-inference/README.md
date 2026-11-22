@@ -1,8 +1,8 @@
 # 从 REINFORCE-Zero 到 Full-vocab OPD：TIM、修正与代码改造
 
-**TIM 已在新 50-outer run 的长轨迹上消除，weight lag 仍需单独控制；当前不打开通用 rollout IS / TIS。** 生产 adapter 对 checkpoint 29–31 的三批真实 rollout 重评分，950,622 个动作 logprob 全部逐位一致，inner 0 的 4096-prefix ESS 均为 100%。但 16 次真实更新后的 ESS 仍只有 2.44% / 5.07%，不能靠修复 TIM 消除这部分漂移。
+**TIM 已在新 50-outer run 的长轨迹上消除，weight lag 仍需单独控制；当前不打开通用 rollout IS / TIS。** 生产 adapter 对 checkpoint 29–31 的三批真实 rollout 重评分，950,622 个动作 logprob 全部逐位一致，inner 0 的 4096-prefix ESS 均为 100%。16 次真实更新后的 4096-prefix ESS 为 2.44% / 5.07%，但单步 token 权重 ESS 仍约 94.5%；长连乘集中与 token IS 可用性是不同问题。
 
-本文按概念、实验、代码和改造顺序展开。[50 outer 训练与 heldout](training-heldout.md)解释训练收益；[研究代码](../../../../research/studies/execution_consistency/README.md)提供复算入口。
+当前结论先看[生产验证](#vllm-028-生产验证)与[lag 两层指标](#对齐以后weight-lag-可以准确计算但长-prefix-修正仍会退化)；概念见[REINFORCE-Zero](#1-reinforce-zero-在做什么)，代码和下一步见[当前接入](#当前生产接入与剩余工作)。后半保留 0.18 阶段的算子定位、成本和共置实验，按当时条件解释。[50 outer 训练与 heldout](training-heldout.md)解释训练收益；[研究代码](../../../../research/studies/execution_consistency/README.md)提供复算入口。
 
 ## vLLM 0.28 生产验证
 
@@ -59,6 +59,16 @@ $$
 | rollout 30，29→31       |         32 |         15.11% |          4.39% | **2.45%（41 条）** |                 **99.72%** |
 | rollout 31，30→31       |         16 |          8.93% |          3.21% | **5.07%（37 条）** |                 **62.84%** |
 
+同一批概率的单步指标如下；这里使用 $r_t=p_k(a_t\mid h_t)/\mu(a_t\mid h_t)$，没有沿历史连乘：
+
+| 固定 rollout / 权重变化   | pooled token ESS/N | 平均 $r-1-\log r$（D3） |
+| ------------------------- | -----------------: | ----------------------: |
+| rollout30，29→30，16 更新 |             94.53% |                 0.02013 |
+| rollout30，29→31，32 更新 |             87.76% |                 0.03758 |
+| rollout31，30→31，16 更新 |             94.44% |                 0.02179 |
+
+**低至 2%–5% 的是 4096 步 prefix 乘积，不是 REINFORCE-Zero 使用的 token 权重。** pooled token ESS 将同轨迹相关 token 合并，只描述权重集中度；prefix ESS 在仍存活的轨迹子集上计算。两者都不能单独给出真实训练梯度的方差或收益，也不能用长 prefix 退化否定条件动作 IS 恒等式。
+
 第一行的有效样本数只有约 **1.00 条**，第三行约 **1.88 条**。原 run 的对应 16-update ESS 为 2.00% / 5.32%；新旧轨迹不同，不能据此判断 lag 严格变好或变坏，但两次训练都说明长 prefix 下的漂移很大。32-update 对照跨过了另一个训练批；本次没有保存、重建 inner 1/2/4/8，不能据此选择精确的 reuse 阈值。
 
 ![对齐消除 inner 0 TIM，但实际更新仍使 prefix ESS 下降](figures/aligned-lag.png)
@@ -94,7 +104,7 @@ $$
 \underbrace{\log\frac{\pi_{\theta_v}}{\mu_v}}_{\text{同权重执行失配}}.
 $$
 
-REINFORCE-Zero 的核心配方是：**先用 TII 消除第二项，再用普通、未截断的 token-level IS 处理剩余版本差异。** Zero 指的是同权重执行失配为零，不是学习率为零或没有策略更新。
+REINFORCE-Zero 的核心配方是：**先用 TII 消除第二项，再用未截断 token IS 优化固定 rollout 历史上的局部 surrogate。** 它没有 prefix IS；论文§4.1 明确保留旧历史分布，§4.2 的无偏恒等式只对固定历史的动作取期望。终局 reward 来自旧 suffix 时，也不自动等于当前策略未来值。论文、Molt 实现及 PPO/TRPO 依据见[文献核对](../../../literature/learning-signal/2026-11-16-prefix与sequence-IS调研.md#reinforce-zero为什么没有-prefix-is)。Zero 指的是同权重执行失配为零，不是学习率为零或没有策略更新。
 
 TII 有两个组成部分：引擎内部使用 batch-invariant 算子，让一个请求的数值不随邻居和执行形状改变；训练侧再匹配这些算子的 forward。只让程序每次重复运行得到相同结果，还不够：两个程序可以分别稳定，却稳定地产生不同的概率。
 
@@ -237,7 +247,7 @@ $$
 当前训练链条如下：
 
 ```text
-FSDP 模型构建：patched HF backbone + precision adapter + full-vocab adapter
+FSDP 模型构建：packed HF + 所选 native/aligned 执行 + full-vocab adapter
     → _full_vocab_output：对齐预测位置，取学生 / 教师 hidden
     → _train_full_vocab：构建 PackedReduction，调用被 FSDP 包装的 head
     → full_vocab_objective_result：选择 RKL / mirror / future 执行路径
@@ -245,22 +255,20 @@ FSDP 模型构建：patched HF backbone + precision adapter + full-vocab adapter
     → distillation_loss：做全局 reduction 和 loss scaling
 ```
 
-| 代码入口                                                                                                                                                                                                            | 当前行为                                                     | 建议的改造点                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| [`main_ppo.py`](../../../../../../verl/trainer/main_ppo.py)、[`constants_ppo.py`](../../../../../../verl/trainer/constants_ppo.py)                                                                                  | `rollout.full_determinism` 会传播 `VLLM_BATCH_INVARIANT=1`   | 已有环境传播可复用；需要统一、明确的 aligned-forward 配置，并保证 learner 在 CUDA 初始化前初始化共同数值环境 |
-| [`transformer_impl.py`](../../../../../../verl/workers/engine/fsdp/transformer_impl.py) 的模型构建                                                                                                                  | 安装 HF packed patch、precision/full-vocab adapter           | 在这里接入可训练共同算子 adapter，保留原参数、FSDP hooks 和 activation checkpoint 语义                       |
-| [`full_vocab.py` 模型 adapter](../../../../../../verl/models/transformers/full_vocab.py)                                                                                                                            | 将 backbone hidden 交给 head callback                        | 保留接口，让诊断评分与真实训练使用相同的学生 forward                                                         |
-| [`linear.py`](../../../../../../verl/utils/linear.py)、[`rows.py`](../../../../../../verl/trainer/distillation/rows.py)、[`full_vocab_triton.py`](../../../../../../verl/trainer/distillation/full_vocab_triton.py) | BF16 operands、FP32 logits，独立 KL reduction                | 统一学生 head 输出精度、有效词表与归一化；同时验证实际 RKL 和 sampled logprob                                |
-| [`full_vocab.py` 目标分派](../../../../../../verl/trainer/distillation/full_vocab.py)、[`reduction.py`](../../../../../../verl/trainer/distillation/reduction.py)                                                   | row weights 目前用于回答长度 reduction，没有行为 prefix 字段 | 若研究历史修正，在此显式接入与行坐标一致的 detached prefix weights                                           |
-| [`vjp.py`](../../../../../../verl/trainer/distillation/vjp.py)、[`reverse_vocab.py`](../../../../../../verl/trainer/distillation/reverse_vocab.py)                                                                  | 分块计算并预存/重算局部梯度；future 增加后缀 credit          | 保证权重同时作用于 loss 和真实 VJP；future 与 off-policy 组合应单独推导                                      |
-| [`losses.py`](../../../../../../verl/trainer/distillation/losses.py) 的 hidden 分支                                                                                                                                 | 直接读取 `FullVocabOutput.objective_sum` 并缩放              | 这里已是聚合结果，不能在此简单乘一个 sampled-token ratio 完成逐历史修正                                      |
-| [`config.py`](../../../../../../verl/utils/config.py)                                                                                                                                                               | mirror 明确拒绝通用 IS、RS、bypass 和 score centering        | 保留现有限制；若新增 prefix 模式，应有独立语义和校验，不能只删除校验                                         |
+| 代码入口                                                                                                                                               | 当前职责                                                                  | 后续需要的改变                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| [`execution.py`](../../../../../../verl/workers/config/execution.py) / [`vllm_aligned.py`](../../../../../../verl/models/transformers/vllm_aligned.py) | 已集中派生环境、安装学生实例 adapter 和 V2 动作 readout                   | 保持一份数值实现；优化后复验 TIM/VJP                                                 |
+| [`transformer_impl.py`](../../../../../../verl/workers/engine/fsdp/transformer_impl.py)                                                                | 已有 aligned 构建、包装 head、full-vocab 训练/读数与普通 no-grad 动作评分 | 若启用 prefix，补 teacher-free 全历史动作评分请求，不复用需要 teacher 的 RKL readout |
+| [`engine_workers.py`](../../../../../../verl/workers/engine_workers.py)                                                                                | 一个 actor-call 内迭代 reuse，管理原驻留和 optimizer                      | 每个逻辑 update 前可选准备 detached 权重，不嵌套 infer context                       |
+| [`reduction.py`](../../../../../../verl/trainer/distillation/reduction.py) / [`padding.py`](../../../../../../verl/workers/utils/padding.py)           | 目前 row weights 只实现回答长度聚合，未读取 behavior prefix 字段          | 可选 state weights 按 response 坐标映射到 packed loss rows，与长度权相乘             |
+| [`full_vocab.py`](../../../../../../verl/trainer/distillation/full_vocab.py) / [`vjp.py`](../../../../../../verl/trainer/distillation/vjp.py)          | 公共目标与逐行 VJP，future 另有后缀 credit                                | 沿用同一通路验证非均匀权；raw KL 与 weighted objective 分别观测                      |
+| [`losses.py`](../../../../../../verl/trainer/distillation/losses.py) / [`config.py`](../../../../../../verl/utils/config.py)                           | 汇总缩放；mirror 拒绝通用 IS/RS/bypass                                    | 保持目标语义与校验，不在 scalar loss 外乘平均 token ratio                            |
 
-**一个容易混淆的已有开关：** 项目已经有 `rollout.full_determinism`，它能设置 BI 环境，但没有把 HF backbone 自动替换为共同算子 learner。本轮“只改引擎”一行也证明，它不能被视为完整 TII 开关。
+`rollout.full_determinism`提供引擎 BI，不单独替换 learner。当前完整学生对齐由`forward_implementation=vllm_aligned`集中选择。Prefix 仍为[未实现提案](../../../../.agents/notes/proposed/architecture/2026-11-20-Prefix加权统一接入.md)，不是本次升级自动带来的功能。
 
 ### 上游实际怎样接线
 
-REINFORCE-Zero 仓库的 [SOURCE](https://github.com/hijkzzz/REINFORCE-Zero/blob/main/skills/train-inference-consistency/SOURCE.md) 将训练实现指向 Molt。公开 `main` 提供 [actor 评分](https://github.com/NVIDIA-NeMo/labs-molt/blob/a0038bb323666ecf9289481f01dfcd0d9e0e8e66/molt/models/actor.py)和 [mismatch_metrics](https://github.com/NVIDIA-NeMo/labs-molt/blob/a0038bb323666ecf9289481f01dfcd0d9e0e8e66/molt/models/utils.py)，后者按 FP32 logprob 的 int32 位模式统计失配。指南的完整参考分支 `jianh/batch-invariant` 在本次核查时已无法拉取；可访问的历史 [PR #132](https://github.com/NVIDIA-NeMo/labs-molt/pull/132) 展示了具体 adapter，不能把该历史版本当作论文完整发布代码。
+REINFORCE-Zero 仓库的 [SOURCE](https://github.com/hijkzzz/REINFORCE-Zero/blob/main/skills/train-inference-consistency/SOURCE.md) 将训练实现指向 Molt。公开 `main` 提供 [actor 评分](https://github.com/NVIDIA-NeMo/labs-molt/blob/a0038bb323666ecf9289481f01dfcd0d9e0e8e66/molt/models/actor.py)和 [mismatch_metrics](https://github.com/NVIDIA-NeMo/labs-molt/blob/a0038bb323666ecf9289481f01dfcd0d9e0e8e66/molt/models/utils.py)，后者按 FP32 logprob 的 int32 位模式统计失配。早期核查时指南的 `jianh/batch-invariant` 分支无法拉取；目前可访问的[Molt 主线 loss](https://github.com/NVIDIA-NeMo/labs-molt/blob/647788d19233a69cc6c82e9e0201ffd774e17cc2/molt/models/loss.py)已单独核对，其通用 gate/clip 不能与论文主配方混用。可访问的历史 [PR #132](https://github.com/NVIDIA-NeMo/labs-molt/pull/132) 展示了具体 adapter，不能把该历史版本当作论文完整发布代码。
 
 在这个历史实现的 [`molt/models/base.py`](https://github.com/NVIDIA-NeMo/labs-molt/blob/48c239a8606a3777590352c6dbf1619a0ef05605/molt/models/base.py) 中：
 
@@ -269,11 +277,11 @@ REINFORCE-Zero 仓库的 [SOURCE](https://github.com/hijkzzz/REINFORCE-Zero/blob
 - `_VllmFA2Forward` 的 forward 调 vLLM FlashAttention，backward 重新运行训练版 FlashAttention 后取 VJP，使 O 与 LSE 来自同一次训练计算。
 - RoPE、融合 residual/norm 和 head 分别接入，模型加载后按显式开关安装；这些开关本身不构成端到端一致性的证明。
 
-上游指南采用同一原则：**推理 kernel 决定 forward 数值；backward 对同一实数函数求导，BF16 舍入按 identity 处理，不要求梯度逐位相同。** 不需要将推理调度器搬进训练，也不需要为所有算子重新写 CUDA backward。参考版本采用 vLLM 0.28；本机 vLLM 0.18 的 Hopper BI linear 主要固定 cuBLAS workspace，而非照搬参考版本的 Triton GEMM 路线。
+上游指南采用同一原则：**推理 kernel 决定 forward 数值；backward 对同一实数函数求导，BF16 舍入按 identity 处理，不要求梯度逐位相同。** 不需要将推理调度器搬进训练，也不需要为所有算子重新写 CUDA backward。参考版本采用 vLLM 0.28；早期本机 vLLM 0.18 探针的 Hopper BI linear 主要固定 cuBLAS workspace，而非照搬参考版本的 Triton GEMM 路线。
 
-### 我们已经实现的训练 adapter
+### 早期研究 adapter 与训练证据
 
-[`trainable.py`](../../../../research/studies/execution_consistency/trainable.py) 在现有 HF Qwen3 实例上安装共同算子，保留 Parameter 与 state-dict 名称。`VisibleForward` 保存输入，forward 调实际 vLLM 算子，backward 对原生数学实现重算 VJP。norm 和 activation 使用 FP32 公式，RoPE 使用同一 GPU cache，attention forward 用本机 vLLM paged Triton kernel、backward 用训练版 FlashAttention。packed 输入通过 position reset 分隔，QKV/gate-up 不再 detach。当前 attention 按序列循环，适合先验收正确性，后续应改成单次 varlen 调用以减少 launch 和 CPU 同步。
+以下为 vLLM0.18 阶段的历史测量；当前生产实现使用`verl.models.transformers.vllm_aligned`与 0.28/V2，见本页开头。[`trainable.py`](../../../../research/studies/execution_consistency/trainable.py) 在现有 HF Qwen3 实例上安装共同算子，保留 Parameter 与 state-dict 名称。`VisibleForward` 保存输入，forward 调实际 vLLM 算子，backward 对原生数学实现重算 VJP。norm 和 activation 使用 FP32 公式，RoPE 使用同一 GPU cache，attention forward 用本机 vLLM paged Triton kernel、backward 用训练版 FlashAttention。packed 输入通过 position reset 分隔，QKV/gate-up 不再 detach。当前 attention 按序列循环，适合先验收正确性，后续应改成单次 varlen 调用以减少 launch 和 CPU 同步。
 
 **head 路线现在有了实测依据：保留现有 FP32 full-vocab 投影，让 rollout 的 bias-free head 使用同样的 `torch.mm(..., out_dtype=torch.float32)`。** 学生 backbone 和 operands 仍为 BF16；不会先计算 FP32 后再截成 BF16 来制造一致。另一组 BF16 head 对照也保留，作为不同数值策略单独比较。
 
@@ -345,19 +353,19 @@ FSDP 探针也改用生产的 `apply_fsdp2`，覆盖 decoder、独立 embedding/
 
 这些结果支持保留共置教师和原 FSDP 链。条件仍是固定短批、从 BF16 导出建立的 FP32 参数及新建 optimizer；原 FP32 master 的 meta 加载、offload／resume、长序列和新版完整服务由生产闭环验收。精选数据见[生产边界验证](data/production-boundaries.json)，指标已上传 [SwanLab](https://swanlab.cn/@wnc/MirrorOPD-verl/runs/svl55f29)。
 
-### 接入生产训练还要改哪里
+### 当前生产接入与剩余工作
 
 完整走读、代码归属与验收见 [TIM 执行一致性生产接入记录](../../../../.agents/notes/proposed/architecture/2026-11-22-TIM执行一致性生产接入.md)。生产代码固定 vLLM 0.28 V2、原生 FP32 head 与学生实例 adapter；保留 full-vocab 目标、FP32 master 和同步链。当前配置见[运行时说明](../../training/runtime.md#学生与-vllm-的执行对齐)，新版短闭环证据见[本页开头](#vllm-028-生产验证)，复建环境见[部署说明](../../../../../../meituan/README.md#python-与-vllm-028-环境)。
 
 生产生成与 learner 评分使用相同 tokenizer 支持集。公共 sampler 已接入 V2 的 `sampler.sample`，动作 readout 使用 V2 的 `compute_token_logprobs`，并在上述真实服务探针中逐位对照。独立裸词表探针的历史结果不包含这层支持集规则。
 
-接入后在真实 rollout→update→refit 闭环上检验动作概率、长序列反向与 held-out RKL，再优化 attention launch 和 backward 重算并测完整 outer 吞吐。此前 2 次 warmup＋5 次计时的独立 benchmark 保留在[可训练验证数据](data/trainable-validation.json)，逐项成本以上一节 7 次计时的消融为准。
+真实 rollout→update→refit 和 800 次正式更新已完成，长历史动作回放也已通过。后续性能改动需继续验证概率和梯度，再做相同数据长度下的完整 outer 吞吐对照。此前 2 次 warmup＋5 次计时的独立 benchmark 保留在[可训练验证数据](data/trainable-validation.json)，逐项成本以上一节 7 次计时的消融为准。
 
 ## 5. 现在到底开不开“修正”
 
 | 机制                                                       | 当前建议                  | 理由                                                       |
 | ---------------------------------------------------------- | ------------------------- | ---------------------------------------------------------- |
-| 引擎 batch invariance + learner 共同 forward               | **优先接入并验证**        | 已有真实历史上位差异为零的证据                             |
+| 引擎 batch invariance + learner 共同 forward               | **已接入并验证**          | 已有真实历史上位差异为零的证据                             |
 | 通用 `algorithm.rollout_correction.rollout_is=token` / TIS | **当前不开**              | 现代码拒绝，且它校正采样动作，不等于 full-vocab 的历史修正 |
 | 通用 `rollout_is=sequence`                                 | **当前不开**              | 整条序列权重与每个位置的严格 prefix 权重不同               |
 | full-vocab 专用 prefix correction                          | **第二阶段做独立消融**    | 需要真实行为概率、正确的行映射、权重/梯度实现和方差控制    |
@@ -368,8 +376,8 @@ FSDP 探针也改用生产的 `apply_fsdp2`，覆盖 decoder、独立 embedding/
 
 建议按以下顺序推进，保持每个实验能解释：
 
-1. **完成可训练 TII。** 保留当前 full-vocab RKL 与 `future=none`；新 rollout 在 inner 0 逐位对齐，执行一次更新和同步后再验证。
-2. **测 reuse 轨迹。** 同批 inner 0/1/2/4/8/16 记录执行差异、真实更新漂移、prefix ESS、训练 RKL 与 heldout RKL，比较更短 reuse 的收益/吞吐。
+1. **保持已验证的 TII。** 当前 full-vocab RKL、future=none 已跑完 50outer；后续优化继续复验同权重概率和 VJP。
+2. **补测 reuse 中间轨迹。** 已有 inner0 和 16-update 端点，下一步从同一 model/optimizer 补 inner1/2/4/8 的 token 与 prefix 指标，稀疏 held-out 读数，比较较短 reuse 的收益/吞吐。
 3. **再研究校正。** 固定已对齐实现，分别比较局部更新、prefix 加权局部更新和 future credit；不要一次同时更改三项。
 
 实验指标见 [SwanLab](https://swanlab.cn/@wnc/MirrorOPD-verl/runs/228plrrw)。原始评分、恢复 checkpoint 与冻结训练源码保留在运行资产中；本目录只维护正文、绘图表和精选结果。

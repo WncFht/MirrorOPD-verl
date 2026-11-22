@@ -4,6 +4,8 @@
 
 当前预计算路径的权威循环为 [run_blocks](../../../../../verl/trainer/distillation/vjp.py#L76)。局部目标块由 [rows.py](../../../../../verl/trainer/distillation/rows.py) 准备，future 启用时保留 student logits 和可复用的 native 归一化统计；连续逆序块用分段 suffix 算出系数，再由 [finish_future](../../../../../verl/trainer/distillation/full_vocab_triton.py#L631) 合成 score 与 local 梯度。该 kernel 只重建 score 的 pivot，保留 local VJP 原有舍入；最终梯度仍在参数梯度 GEMM 前执行既有 dtype cast。EOS 合并空间的统计不作为 native score 的统计。下文历史阅读区间以符号定位为准，模块分工以此合同为准。
 
+当前学生 backbone 可以选择`native`或`vllm_aligned`，执行/精度配置见[运行时](../training/runtime.md#学生与-vllm-的执行对齐)和[精度参考](../numerics/precision/2026-10-27-共享训练精度与实验入口.md)。vLLM0.28 升级未改变本文的条件 KL 目标、row reduction 或公共 VJP；生成动作概率另用 V2 kernel，不能以其归约顺序替换 KL。本文历史数值验收按原环境保留，新增 TIM 证据见[执行一致性报告](../numerics/train-inference/README.md)。
+
 ## 1. Dispatcher 的逐段阅读
 
 入口是 [full_vocab_objective_result](../../../../../verl/trainer/distillation/full_vocab.py#L19)，结构化返回合同位于 [results.py](../../../../../verl/trainer/distillation/results.py)。入口先解析 [ExecutionPlan](../../../../../verl/trainer/distillation/execution.py)，再执行实际 tensor 校验与目标分派。
