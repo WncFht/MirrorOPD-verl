@@ -1,0 +1,3725 @@
+{
+  "scope": {
+    "run": "runs/tim-aligned-full-vocab-50outer-20261122",
+    "baseline": "runs/tim-full-vocab-50outer-20261121",
+    "protocol": "64 saved full histories per rollout; all valid actions; checkpoints after updates",
+    "scorer": "Production vLLM-aligned backbone and V2 action readout, BF16 parameters/FP32 logits; replica",
+    "comparison": "Runs generated their own histories; native control reuses aligned-run histories and weights",
+    "lag": "Checkpoint endpoints separated by 16 or32 actual updates; no intermediate inner checkpoint replay",
+    "weighting": "Exclusive prefix [0,h), conditional on histories surviving h; no training correction enabled"
+  },
+  "same_weight": {
+    "29": {
+      "tokens": 327174,
+      "bitwise_mismatch_fraction": 0.0,
+      "delta_mean": 0.0,
+      "delta_std": 0.0,
+      "abs_p99": 0.0,
+      "abs_max": 0.0,
+      "k3": 0.0,
+      "token_ess": {
+        "n": 327174,
+        "ess_fraction": 1.0,
+        "max_normalized_weight": 3.056477592962766e-06,
+        "logweight_quantiles": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "prefix": {
+        "32": {
+          "n": 64,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.015625,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "128": {
+          "n": 64,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.015625,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "256": {
+          "n": 64,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.015625,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "512": {
+          "n": 63,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.015873015873015872,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "1024": {
+          "n": 58,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.017241379310344827,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "2048": {
+          "n": 51,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.0196078431372549,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "4096": {
+          "n": 41,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.024390243902439025,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "6144": {
+          "n": 35,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.02857142857142857,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "30": {
+      "tokens": 298181,
+      "bitwise_mismatch_fraction": 0.0,
+      "delta_mean": 0.0,
+      "delta_std": 0.0,
+      "abs_p99": 0.0,
+      "abs_max": 0.0,
+      "k3": 0.0,
+      "token_ess": {
+        "n": 298181,
+        "ess_fraction": 1.0,
+        "max_normalized_weight": 3.3536677387224537e-06,
+        "logweight_quantiles": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "prefix": {
+        "32": {
+          "n": 64,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.015625,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "128": {
+          "n": 64,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.015625,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "256": {
+          "n": 64,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.015625,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "512": {
+          "n": 63,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.015873015873015872,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "1024": {
+          "n": 57,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.017543859649122806,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "2048": {
+          "n": 47,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.02127659574468085,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "4096": {
+          "n": 37,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.02702702702702703,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "6144": {
+          "n": 27,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.037037037037037035,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    },
+    "31": {
+      "tokens": 325267,
+      "bitwise_mismatch_fraction": 0.0,
+      "delta_mean": 0.0,
+      "delta_std": 0.0,
+      "abs_p99": 0.0,
+      "abs_max": 0.0,
+      "k3": 0.0,
+      "token_ess": {
+        "n": 325267,
+        "ess_fraction": 1.0,
+        "max_normalized_weight": 3.0743973412611794e-06,
+        "logweight_quantiles": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "prefix": {
+        "32": {
+          "n": 64,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.015625,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "128": {
+          "n": 64,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.015625,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "256": {
+          "n": 64,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.015625,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "512": {
+          "n": 64,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.015625,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "1024": {
+          "n": 60,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.016666666666666666,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "2048": {
+          "n": 50,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.02,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "4096": {
+          "n": 42,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.023809523809523808,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        },
+        "6144": {
+          "n": 35,
+          "ess_fraction": 1.0,
+          "max_normalized_weight": 0.02857142857142857,
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ]
+        }
+      }
+    }
+  },
+  "native_control": {
+    "vs_behavior": {
+      "tokens": 298181,
+      "bitwise_mismatch_fraction": 0.6371566263444015,
+      "delta_mean": -0.00047467154354451395,
+      "delta_std": 0.03009543322895835,
+      "abs_p99": 0.1302834510803227,
+      "abs_max": 2.3733330368995667,
+      "k3": 0.0004444997900953668,
+      "token_ess": {
+        "n": 298181,
+        "ess_fraction": 0.9991086727021061,
+        "max_normalized_weight": 8.800411301354729e-06,
+        "logweight_quantiles": [
+          -2.3733330368995667,
+          0.0,
+          0.9647136926651001
+        ]
+      },
+      "prefix": {
+        "32": {
+          "n": 64,
+          "ess_fraction": 0.9671341279000443,
+          "max_normalized_weight": 0.025803938794463376,
+          "logweight_quantiles": [
+            -0.40623388746405453,
+            -0.009399133839323781,
+            0.5031167944400821
+          ]
+        },
+        "128": {
+          "n": 64,
+          "ess_fraction": 0.9233526608834964,
+          "max_normalized_weight": 0.03556678026523551,
+          "logweight_quantiles": [
+            -0.8166755655104794,
+            -0.09123401431646982,
+            0.7987174646649464
+          ]
+        },
+        "256": {
+          "n": 64,
+          "ess_fraction": 0.8603274164891621,
+          "max_normalized_weight": 0.03834523078184628,
+          "logweight_quantiles": [
+            -1.288417789558764,
+            -0.06675393816357555,
+            0.889103910179422
+          ]
+        },
+        "512": {
+          "n": 63,
+          "ess_fraction": 0.6120545052010148,
+          "max_normalized_weight": 0.0651474418675574,
+          "logweight_quantiles": [
+            -2.198986661131613,
+            -0.28146061451986526,
+            1.514510755896083
+          ]
+        },
+        "1024": {
+          "n": 57,
+          "ess_fraction": 0.4792183713266215,
+          "max_normalized_weight": 0.10041773116672617,
+          "logweight_quantiles": [
+            -2.570463448446212,
+            -0.6171110711668177,
+            1.7324829978199432
+          ]
+        },
+        "2048": {
+          "n": 47,
+          "ess_fraction": 0.4526009670825307,
+          "max_normalized_weight": 0.13621551850223063,
+          "logweight_quantiles": [
+            -3.4767798183876764,
+            -0.5490550471553348,
+            1.6305688990302016
+          ]
+        },
+        "4096": {
+          "n": 37,
+          "ess_fraction": 0.13707308506312335,
+          "max_normalized_weight": 0.3000569153706996,
+          "logweight_quantiles": [
+            -4.2963541511673995,
+            -1.739764412730331,
+            2.507131802010285
+          ]
+        },
+        "6144": {
+          "n": 27,
+          "ess_fraction": 0.05615099636045406,
+          "max_normalized_weight": 0.8028776416230103,
+          "logweight_quantiles": [
+            -6.640480667408639,
+            -3.33309142099386,
+            3.631338656047099
+          ]
+        }
+      }
+    },
+    "vs_aligned": {
+      "tokens": 298181,
+      "bitwise_mismatch_fraction": 0.6371566263444015,
+      "delta_mean": -0.00047467154354451395,
+      "delta_std": 0.03009543322895835,
+      "abs_p99": 0.1302834510803227,
+      "abs_max": 2.3733330368995667,
+      "k3": 0.0004444997900953668,
+      "token_ess": {
+        "n": 298181,
+        "ess_fraction": 0.9991086727021061,
+        "max_normalized_weight": 8.800411301354729e-06,
+        "logweight_quantiles": [
+          -2.3733330368995667,
+          0.0,
+          0.9647136926651001
+        ]
+      },
+      "prefix": {
+        "32": {
+          "n": 64,
+          "ess_fraction": 0.9671341279000443,
+          "max_normalized_weight": 0.025803938794463376,
+          "logweight_quantiles": [
+            -0.40623388746405453,
+            -0.009399133839323781,
+            0.5031167944400821
+          ]
+        },
+        "128": {
+          "n": 64,
+          "ess_fraction": 0.9233526608834964,
+          "max_normalized_weight": 0.03556678026523551,
+          "logweight_quantiles": [
+            -0.8166755655104794,
+            -0.09123401431646982,
+            0.7987174646649464
+          ]
+        },
+        "256": {
+          "n": 64,
+          "ess_fraction": 0.8603274164891621,
+          "max_normalized_weight": 0.03834523078184628,
+          "logweight_quantiles": [
+            -1.288417789558764,
+            -0.06675393816357555,
+            0.889103910179422
+          ]
+        },
+        "512": {
+          "n": 63,
+          "ess_fraction": 0.6120545052010148,
+          "max_normalized_weight": 0.0651474418675574,
+          "logweight_quantiles": [
+            -2.198986661131613,
+            -0.28146061451986526,
+            1.514510755896083
+          ]
+        },
+        "1024": {
+          "n": 57,
+          "ess_fraction": 0.4792183713266215,
+          "max_normalized_weight": 0.10041773116672617,
+          "logweight_quantiles": [
+            -2.570463448446212,
+            -0.6171110711668177,
+            1.7324829978199432
+          ]
+        },
+        "2048": {
+          "n": 47,
+          "ess_fraction": 0.4526009670825307,
+          "max_normalized_weight": 0.13621551850223063,
+          "logweight_quantiles": [
+            -3.4767798183876764,
+            -0.5490550471553348,
+            1.6305688990302016
+          ]
+        },
+        "4096": {
+          "n": 37,
+          "ess_fraction": 0.13707308506312335,
+          "max_normalized_weight": 0.3000569153706996,
+          "logweight_quantiles": [
+            -4.2963541511673995,
+            -1.739764412730331,
+            2.507131802010285
+          ]
+        },
+        "6144": {
+          "n": 27,
+          "ess_fraction": 0.05615099636045406,
+          "max_normalized_weight": 0.8028776416230103,
+          "logweight_quantiles": [
+            -6.640480667408639,
+            -3.33309142099386,
+            3.631338656047099
+          ]
+        }
+      }
+    }
+  },
+  "weight_lag": {
+    "rollout30/checkpoint30_vs_29": {
+      "anchored": {
+        "tokens": 327174,
+        "bitwise_mismatch_fraction": 0.6513078667620288,
+        "delta_mean": -0.01977595167689858,
+        "delta_std": 0.2989524622021565,
+        "abs_p99": 0.8467437410354666,
+        "abs_max": 24.761516451835632,
+        "k3": 0.02012813303877746,
+        "token_ess": {
+          "n": 327174,
+          "ess_fraction": 0.9452582488053476,
+          "max_normalized_weight": 0.00012678808969587182,
+          "logweight_quantiles": [
+            -24.761516451835632,
+            0.0,
+            3.7256060875952244
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.6812376829592258,
+            "max_normalized_weight": 0.05618729585440719,
+            "logweight_quantiles": [
+              -12.53011744440471,
+              -0.18639136488840435,
+              1.0687082500186378
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.23637797145332537,
+            "max_normalized_weight": 0.15476607950705049,
+            "logweight_quantiles": [
+              -25.091709202875734,
+              -2.078835262683132,
+              1.4591834379749145
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.11679738118337486,
+            "max_normalized_weight": 0.2843202995772683,
+            "logweight_quantiles": [
+              -37.381739486054215,
+              -4.633760471684521,
+              1.5831807538212601
+            ]
+          },
+          "512": {
+            "n": 63,
+            "ess_fraction": 0.053842096894922045,
+            "max_normalized_weight": 0.4302809929014615,
+            "logweight_quantiles": [
+              -43.89220820354276,
+              -9.688692245415375,
+              2.1177505058998065
+            ]
+          },
+          "1024": {
+            "n": 58,
+            "ess_fraction": 0.03218772996074489,
+            "max_normalized_weight": 0.7203108559334258,
+            "logweight_quantiles": [
+              -91.3980298614066,
+              -19.73289908067247,
+              -2.317049922584161
+            ]
+          },
+          "2048": {
+            "n": 51,
+            "ess_fraction": 0.029958658411080957,
+            "max_normalized_weight": 0.7805292099606064,
+            "logweight_quantiles": [
+              -168.22923792415074,
+              -32.47943330901635,
+              -7.579422088176258
+            ]
+          },
+          "4096": {
+            "n": 41,
+            "ess_fraction": 0.02440278886510427,
+            "max_normalized_weight": 0.9997429121401502,
+            "logweight_quantiles": [
+              -256.13528743760725,
+              -73.31084767928931,
+              -29.149013829148856
+            ]
+          },
+          "6144": {
+            "n": 35,
+            "ess_fraction": 0.028815279100647257,
+            "max_normalized_weight": 0.9957508745876268,
+            "logweight_quantiles": [
+              -319.67363866420334,
+              -111.03894112453867,
+              -50.622845858226185
+            ]
+          }
+        }
+      },
+      "behavior_denominator": {
+        "tokens": 327174,
+        "bitwise_mismatch_fraction": 0.6513078667620288,
+        "delta_mean": -0.01977595167689858,
+        "delta_std": 0.2989524622021565,
+        "abs_p99": 0.8467437410354666,
+        "abs_max": 24.761516451835632,
+        "k3": 0.02012813303877746,
+        "token_ess": {
+          "n": 327174,
+          "ess_fraction": 0.9452582488053476,
+          "max_normalized_weight": 0.00012678808969587182,
+          "logweight_quantiles": [
+            -24.761516451835632,
+            0.0,
+            3.7256060875952244
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.6812376829592258,
+            "max_normalized_weight": 0.05618729585440719,
+            "logweight_quantiles": [
+              -12.53011744440471,
+              -0.18639136488840435,
+              1.0687082500186378
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.23637797145332537,
+            "max_normalized_weight": 0.15476607950705049,
+            "logweight_quantiles": [
+              -25.091709202875734,
+              -2.078835262683132,
+              1.4591834379749145
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.11679738118337486,
+            "max_normalized_weight": 0.2843202995772683,
+            "logweight_quantiles": [
+              -37.381739486054215,
+              -4.633760471684521,
+              1.5831807538212601
+            ]
+          },
+          "512": {
+            "n": 63,
+            "ess_fraction": 0.053842096894922045,
+            "max_normalized_weight": 0.4302809929014615,
+            "logweight_quantiles": [
+              -43.89220820354276,
+              -9.688692245415375,
+              2.1177505058998065
+            ]
+          },
+          "1024": {
+            "n": 58,
+            "ess_fraction": 0.03218772996074489,
+            "max_normalized_weight": 0.7203108559334258,
+            "logweight_quantiles": [
+              -91.3980298614066,
+              -19.73289908067247,
+              -2.317049922584161
+            ]
+          },
+          "2048": {
+            "n": 51,
+            "ess_fraction": 0.029958658411080957,
+            "max_normalized_weight": 0.7805292099606064,
+            "logweight_quantiles": [
+              -168.22923792415074,
+              -32.47943330901635,
+              -7.579422088176258
+            ]
+          },
+          "4096": {
+            "n": 41,
+            "ess_fraction": 0.02440278886510427,
+            "max_normalized_weight": 0.9997429121401502,
+            "logweight_quantiles": [
+              -256.13528743760725,
+              -73.31084767928931,
+              -29.149013829148856
+            ]
+          },
+          "6144": {
+            "n": 35,
+            "ess_fraction": 0.028815279100647257,
+            "max_normalized_weight": 0.9957508745876268,
+            "logweight_quantiles": [
+              -319.67363866420334,
+              -111.03894112453867,
+              -50.622845858226185
+            ]
+          }
+        }
+      },
+      "strict_prefix_weights": {
+        "0": {
+          "n": 64,
+          "raw": {
+            "ess_fraction": 1.0,
+            "max_normalized_weight": 0.015625,
+            "log_mean_weight": 0.0
+          },
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 1.0,
+              "max_normalized_weight": 0.015625,
+              "log_mean_weight": 0.0,
+              "fraction_clipped": 0.0
+            },
+            "5.0": {
+              "ess_fraction": 1.0,
+              "max_normalized_weight": 0.015625,
+              "log_mean_weight": 0.0,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 1.0,
+              "max_normalized_weight": 0.015625,
+              "log_mean_weight": 0.0,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 1.0,
+            "max_normalized_weight": 0.015625,
+            "log_mean_weight": 0.0,
+            "fraction_changed": 0.0
+          }
+        },
+        "32": {
+          "n": 64,
+          "raw": {
+            "ess_fraction": 0.6812376829592259,
+            "max_normalized_weight": 0.05618729585440719,
+            "log_mean_weight": -0.21111023329216083
+          },
+          "logweight_quantiles": [
+            -12.53011744440471,
+            -0.18639136488840435,
+            1.0687082500186378
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.7183860165328471,
+              "max_normalized_weight": 0.03955653602729164,
+              "log_mean_weight": -0.23571156423301343,
+              "fraction_clipped": 0.03125
+            },
+            "5.0": {
+              "ess_fraction": 0.6812376829592259,
+              "max_normalized_weight": 0.05618729585440719,
+              "log_mean_weight": -0.21111023329216083,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.6812376829592259,
+              "max_normalized_weight": 0.05618729585440719,
+              "log_mean_weight": -0.21111023329216083,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 0.8278373094651845,
+            "max_normalized_weight": 0.035753720341372607,
+            "log_mean_weight": -0.13463495303610795,
+            "fraction_changed": 0.375
+          }
+        },
+        "128": {
+          "n": 64,
+          "raw": {
+            "ess_fraction": 0.23637797145332543,
+            "max_normalized_weight": 0.15476607950705049,
+            "log_mean_weight": -0.8338591789154801
+          },
+          "logweight_quantiles": [
+            -25.091709202875734,
+            -2.078835262683132,
+            1.4591834379749145
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.3143626685777352,
+              "max_normalized_weight": 0.0839936028874233,
+              "log_mean_weight": -0.9887212636587757,
+              "fraction_clipped": 0.046875
+            },
+            "5.0": {
+              "ess_fraction": 0.23637797145332543,
+              "max_normalized_weight": 0.15476607950705049,
+              "log_mean_weight": -0.8338591789154801,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.23637797145332543,
+              "max_normalized_weight": 0.15476607950705049,
+              "log_mean_weight": -0.8338591789154801,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 0.7312994847210762,
+            "max_normalized_weight": 0.04699448984581201,
+            "log_mean_weight": -0.408010981331667,
+            "fraction_changed": 0.78125
+          }
+        },
+        "256": {
+          "n": 64,
+          "raw": {
+            "ess_fraction": 0.11679738118337488,
+            "max_normalized_weight": 0.2843202995772683,
+            "log_mean_weight": -1.3180484686243714
+          },
+          "logweight_quantiles": [
+            -37.381739486054215,
+            -4.633760471684521,
+            1.5831807538212601
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.18034039096463994,
+              "max_normalized_weight": 0.14858799374171333,
+              "log_mean_weight": -1.5591579570208944,
+              "fraction_clipped": 0.03125
+            },
+            "5.0": {
+              "ess_fraction": 0.11679738118337488,
+              "max_normalized_weight": 0.2843202995772683,
+              "log_mean_weight": -1.3180484686243714,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.11679738118337488,
+              "max_normalized_weight": 0.2843202995772683,
+              "log_mean_weight": -1.3180484686243714,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 0.7782515122250605,
+            "max_normalized_weight": 0.05287868109835374,
+            "log_mean_weight": -0.525980877642144,
+            "fraction_changed": 0.921875
+          }
+        },
+        "512": {
+          "n": 63,
+          "raw": {
+            "ess_fraction": 0.05384209689492207,
+            "max_normalized_weight": 0.4302809929014614,
+            "log_mean_weight": -1.1820674086412932
+          },
+          "logweight_quantiles": [
+            -43.89220820354276,
+            -9.688692245415375,
+            2.1177505058998065
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.08712827892399819,
+              "max_normalized_weight": 0.21713556698985462,
+              "log_mean_weight": -1.922754157997833,
+              "fraction_clipped": 0.047619047619047616
+            },
+            "5.0": {
+              "ess_fraction": 0.06397837375638014,
+              "max_normalized_weight": 0.3283874283443304,
+              "log_mean_weight": -1.420135630287104,
+              "fraction_clipped": 0.031746031746031744
+            },
+            "10.0": {
+              "ess_fraction": 0.05384209689492207,
+              "max_normalized_weight": 0.4302809929014614,
+              "log_mean_weight": -1.1820674086412932,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 0.7509594345416358,
+            "max_normalized_weight": 0.05322475586969093,
+            "log_mean_weight": -0.5167558908583221,
+            "fraction_changed": 0.9682539682539683
+          }
+        },
+        "1024": {
+          "n": 58,
+          "raw": {
+            "ess_fraction": 0.0321877299607449,
+            "max_normalized_weight": 0.7203108559334256,
+            "log_mean_weight": -6.049420517335749
+          },
+          "logweight_quantiles": [
+            -91.3980298614066,
+            -19.73289908067247,
+            -2.317049922584161
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.0321877299607449,
+              "max_normalized_weight": 0.7203108559334256,
+              "log_mean_weight": -6.049420517335749,
+              "fraction_clipped": 0.0
+            },
+            "5.0": {
+              "ess_fraction": 0.0321877299607449,
+              "max_normalized_weight": 0.7203108559334256,
+              "log_mean_weight": -6.049420517335749,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.0321877299607449,
+              "max_normalized_weight": 0.7203108559334256,
+              "log_mean_weight": -6.049420517335749,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 1.0,
+            "max_normalized_weight": 0.017241379310344827,
+            "log_mean_weight": -0.6931471805599454,
+            "fraction_changed": 1.0
+          }
+        },
+        "2048": {
+          "n": 51,
+          "raw": {
+            "ess_fraction": 0.02995865841108095,
+            "max_normalized_weight": 0.7805292099606065,
+            "log_mean_weight": -11.263464605850915
+          },
+          "logweight_quantiles": [
+            -168.22923792415082,
+            -32.47943330901635,
+            -7.579422088176258
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.02995865841108095,
+              "max_normalized_weight": 0.7805292099606065,
+              "log_mean_weight": -11.263464605850915,
+              "fraction_clipped": 0.0
+            },
+            "5.0": {
+              "ess_fraction": 0.02995865841108095,
+              "max_normalized_weight": 0.7805292099606065,
+              "log_mean_weight": -11.263464605850915,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.02995865841108095,
+              "max_normalized_weight": 0.7805292099606065,
+              "log_mean_weight": -11.263464605850915,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 1.0,
+            "max_normalized_weight": 0.0196078431372549,
+            "log_mean_weight": -0.6931471805599454,
+            "fraction_changed": 1.0
+          }
+        },
+        "4096": {
+          "n": 41,
+          "raw": {
+            "ess_fraction": 0.024402788865104268,
+            "max_normalized_weight": 0.9997429121401502,
+            "log_mean_weight": -32.862328774940565
+          },
+          "logweight_quantiles": [
+            -256.13528743760725,
+            -73.31084767928928,
+            -29.149013829148856
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.024402788865104268,
+              "max_normalized_weight": 0.9997429121401502,
+              "log_mean_weight": -32.862328774940565,
+              "fraction_clipped": 0.0
+            },
+            "5.0": {
+              "ess_fraction": 0.024402788865104268,
+              "max_normalized_weight": 0.9997429121401502,
+              "log_mean_weight": -32.862328774940565,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.024402788865104268,
+              "max_normalized_weight": 0.9997429121401502,
+              "log_mean_weight": -32.862328774940565,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 1.0,
+            "max_normalized_weight": 0.024390243902439025,
+            "log_mean_weight": -0.6931471805599454,
+            "fraction_changed": 1.0
+          }
+        },
+        "6144": {
+          "n": 35,
+          "raw": {
+            "ess_fraction": 0.028815279100647254,
+            "max_normalized_weight": 0.9957508745876268,
+            "log_mean_weight": -54.173935741115315
+          },
+          "logweight_quantiles": [
+            -319.6736386642034,
+            -111.03894112453867,
+            -50.622845858226185
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.028815279100647254,
+              "max_normalized_weight": 0.9957508745876268,
+              "log_mean_weight": -54.173935741115315,
+              "fraction_clipped": 0.0
+            },
+            "5.0": {
+              "ess_fraction": 0.028815279100647254,
+              "max_normalized_weight": 0.9957508745876268,
+              "log_mean_weight": -54.173935741115315,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.028815279100647254,
+              "max_normalized_weight": 0.9957508745876268,
+              "log_mean_weight": -54.173935741115315,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 1.0000000000000002,
+            "max_normalized_weight": 0.02857142857142857,
+            "log_mean_weight": -0.6931471805599454,
+            "fraction_changed": 1.0
+          }
+        }
+      }
+    },
+    "rollout30/checkpoint31_vs_29": {
+      "anchored": {
+        "tokens": 327174,
+        "bitwise_mismatch_fraction": 0.6609663359557911,
+        "delta_mean": -0.03704440088575577,
+        "delta_std": 0.4187013486999783,
+        "abs_p99": 1.2913312703371103,
+        "abs_max": 27.72065044066403,
+        "k3": 0.03758036865104283,
+        "token_ess": {
+          "n": 327174,
+          "ess_fraction": 0.8776375084974969,
+          "max_normalized_weight": 0.0002547126538260081,
+          "logweight_quantiles": [
+            -27.72065044066403,
+            0.0,
+            4.42340874671936
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.5133312886461804,
+            "max_normalized_weight": 0.09035946893302307,
+            "logweight_quantiles": [
+              -14.976867026863403,
+              -0.528415881021953,
+              1.4532517374092322
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.15109573364995457,
+            "max_normalized_weight": 0.21500623141828665,
+            "logweight_quantiles": [
+              -33.267100305066464,
+              -4.296340035247162,
+              1.2109884954755685
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.05928914278198996,
+            "max_normalized_weight": 0.4461909873812984,
+            "logweight_quantiles": [
+              -70.33804132533521,
+              -8.415525779215837,
+              0.2910495347801856
+            ]
+          },
+          "512": {
+            "n": 63,
+            "ess_fraction": 0.04392914870847926,
+            "max_normalized_weight": 0.5267816363787181,
+            "logweight_quantiles": [
+              -84.15140767942484,
+              -18.329756635782182,
+              -0.45904868815316746
+            ]
+          },
+          "1024": {
+            "n": 58,
+            "ess_fraction": 0.0369461870138593,
+            "max_normalized_weight": 0.6461134225595186,
+            "logweight_quantiles": [
+              -146.4205230424602,
+              -42.39120701164964,
+              -10.754146144828695
+            ]
+          },
+          "2048": {
+            "n": 51,
+            "ess_fraction": 0.022038175660828246,
+            "max_normalized_weight": 0.9416458216621558,
+            "logweight_quantiles": [
+              -290.47917737422057,
+              -70.28841624972083,
+              -20.34122198633915
+            ]
+          },
+          "4096": {
+            "n": 41,
+            "ess_fraction": 0.02452482585494493,
+            "max_normalized_weight": 0.9972491888450454,
+            "logweight_quantiles": [
+              -441.76264841005093,
+              -146.5481453145443,
+              -63.08095281116458
+            ]
+          },
+          "6144": {
+            "n": 35,
+            "ess_fraction": 0.02857144957490947,
+            "max_normalized_weight": 0.9999996324392196,
+            "logweight_quantiles": [
+              -542.2393310434768,
+              -201.46099589961773,
+              -95.33900395342883
+            ]
+          }
+        }
+      },
+      "behavior_denominator": {
+        "tokens": 327174,
+        "bitwise_mismatch_fraction": 0.6609663359557911,
+        "delta_mean": -0.03704440088575577,
+        "delta_std": 0.4187013486999783,
+        "abs_p99": 1.2913312703371103,
+        "abs_max": 27.72065044066403,
+        "k3": 0.03758036865104283,
+        "token_ess": {
+          "n": 327174,
+          "ess_fraction": 0.8776375084974969,
+          "max_normalized_weight": 0.0002547126538260081,
+          "logweight_quantiles": [
+            -27.72065044066403,
+            0.0,
+            4.42340874671936
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.5133312886461804,
+            "max_normalized_weight": 0.09035946893302307,
+            "logweight_quantiles": [
+              -14.976867026863403,
+              -0.528415881021953,
+              1.4532517374092322
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.15109573364995457,
+            "max_normalized_weight": 0.21500623141828665,
+            "logweight_quantiles": [
+              -33.267100305066464,
+              -4.296340035247162,
+              1.2109884954755685
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.05928914278198996,
+            "max_normalized_weight": 0.4461909873812984,
+            "logweight_quantiles": [
+              -70.33804132533521,
+              -8.415525779215837,
+              0.2910495347801856
+            ]
+          },
+          "512": {
+            "n": 63,
+            "ess_fraction": 0.04392914870847926,
+            "max_normalized_weight": 0.5267816363787181,
+            "logweight_quantiles": [
+              -84.15140767942484,
+              -18.329756635782182,
+              -0.45904868815316746
+            ]
+          },
+          "1024": {
+            "n": 58,
+            "ess_fraction": 0.0369461870138593,
+            "max_normalized_weight": 0.6461134225595186,
+            "logweight_quantiles": [
+              -146.4205230424602,
+              -42.39120701164964,
+              -10.754146144828695
+            ]
+          },
+          "2048": {
+            "n": 51,
+            "ess_fraction": 0.022038175660828246,
+            "max_normalized_weight": 0.9416458216621558,
+            "logweight_quantiles": [
+              -290.47917737422057,
+              -70.28841624972083,
+              -20.34122198633915
+            ]
+          },
+          "4096": {
+            "n": 41,
+            "ess_fraction": 0.02452482585494493,
+            "max_normalized_weight": 0.9972491888450454,
+            "logweight_quantiles": [
+              -441.76264841005093,
+              -146.5481453145443,
+              -63.08095281116458
+            ]
+          },
+          "6144": {
+            "n": 35,
+            "ess_fraction": 0.02857144957490947,
+            "max_normalized_weight": 0.9999996324392196,
+            "logweight_quantiles": [
+              -542.2393310434768,
+              -201.46099589961773,
+              -95.33900395342883
+            ]
+          }
+        }
+      },
+      "strict_prefix_weights": {
+        "0": {
+          "n": 64,
+          "raw": {
+            "ess_fraction": 1.0,
+            "max_normalized_weight": 0.015625,
+            "log_mean_weight": 0.0
+          },
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 1.0,
+              "max_normalized_weight": 0.015625,
+              "log_mean_weight": 0.0,
+              "fraction_clipped": 0.0
+            },
+            "5.0": {
+              "ess_fraction": 1.0,
+              "max_normalized_weight": 0.015625,
+              "log_mean_weight": 0.0,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 1.0,
+              "max_normalized_weight": 0.015625,
+              "log_mean_weight": 0.0,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 1.0,
+            "max_normalized_weight": 0.015625,
+            "log_mean_weight": 0.0,
+            "fraction_changed": 0.0
+          }
+        },
+        "32": {
+          "n": 64,
+          "raw": {
+            "ess_fraction": 0.5133312886461802,
+            "max_normalized_weight": 0.09035946893302309,
+            "log_mean_weight": -0.30167188131558653
+          },
+          "logweight_quantiles": [
+            -14.976867026863403,
+            -0.528415881021953,
+            1.4532517374092322
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.5925210424016857,
+              "max_normalized_weight": 0.044588534781101155,
+              "log_mean_weight": -0.3554573821077307,
+              "fraction_clipped": 0.03125
+            },
+            "5.0": {
+              "ess_fraction": 0.5133312886461802,
+              "max_normalized_weight": 0.09035946893302309,
+              "log_mean_weight": -0.30167188131558653,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.5133312886461802,
+              "max_normalized_weight": 0.09035946893302309,
+              "log_mean_weight": -0.30167188131558653,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 0.7906097559514416,
+            "max_normalized_weight": 0.03657331521375739,
+            "log_mean_weight": -0.15729950578740848,
+            "fraction_changed": 0.484375
+          }
+        },
+        "128": {
+          "n": 64,
+          "raw": {
+            "ess_fraction": 0.1510957336499546,
+            "max_normalized_weight": 0.21500623141828665,
+            "log_mean_weight": -1.4108063199504879
+          },
+          "logweight_quantiles": [
+            -33.267100305066464,
+            -4.296340035247162,
+            1.2109884954755685
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.17896126953365218,
+              "max_normalized_weight": 0.1414740651973827,
+              "log_mean_weight": -1.510097039278015,
+              "fraction_clipped": 0.03125
+            },
+            "5.0": {
+              "ess_fraction": 0.1510957336499546,
+              "max_normalized_weight": 0.21500623141828665,
+              "log_mean_weight": -1.4108063199504879,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.1510957336499546,
+              "max_normalized_weight": 0.21500623141828665,
+              "log_mean_weight": -1.4108063199504879,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 0.7561539716600469,
+            "max_normalized_weight": 0.05193432297007111,
+            "log_mean_weight": -0.5079605243109415,
+            "fraction_changed": 0.921875
+          }
+        },
+        "256": {
+          "n": 64,
+          "raw": {
+            "ess_fraction": 0.059289142781989955,
+            "max_normalized_weight": 0.44619098738129853,
+            "log_mean_weight": -3.060825352784208
+          },
+          "logweight_quantiles": [
+            -70.33804132533521,
+            -8.415525779215837,
+            0.2910495347801856
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.059289142781989955,
+              "max_normalized_weight": 0.44619098738129853,
+              "log_mean_weight": -3.060825352784208,
+              "fraction_clipped": 0.0
+            },
+            "5.0": {
+              "ess_fraction": 0.059289142781989955,
+              "max_normalized_weight": 0.44619098738129853,
+              "log_mean_weight": -3.060825352784208,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.059289142781989955,
+              "max_normalized_weight": 0.44619098738129853,
+              "log_mean_weight": -3.060825352784208,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 0.9605938741548015,
+            "max_normalized_weight": 0.04065129149034418,
+            "log_mean_weight": -0.6651088760666584,
+            "fraction_changed": 0.96875
+          }
+        },
+        "512": {
+          "n": 63,
+          "raw": {
+            "ess_fraction": 0.04392914870847926,
+            "max_normalized_weight": 0.5267816363787181,
+            "log_mean_weight": -3.9612142460137765
+          },
+          "logweight_quantiles": [
+            -84.15140767942482,
+            -18.329756635782182,
+            -0.45904868815316746
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.04392914870847926,
+              "max_normalized_weight": 0.5267816363787181,
+              "log_mean_weight": -3.9612142460137765,
+              "fraction_clipped": 0.0
+            },
+            "5.0": {
+              "ess_fraction": 0.04392914870847926,
+              "max_normalized_weight": 0.5267816363787181,
+              "log_mean_weight": -3.9612142460137765,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.04392914870847926,
+              "max_normalized_weight": 0.5267816363787181,
+              "log_mean_weight": -3.9612142460137765,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 0.9989233832996238,
+            "max_normalized_weight": 0.01997618824400083,
+            "log_mean_weight": -0.6889691120038854,
+            "fraction_changed": 0.9841269841269841
+          }
+        },
+        "1024": {
+          "n": 58,
+          "raw": {
+            "ess_fraction": 0.0369461870138593,
+            "max_normalized_weight": 0.6461134225595188,
+            "log_mean_weight": -14.377808941481312
+          },
+          "logweight_quantiles": [
+            -146.42052304246016,
+            -42.39120701164964,
+            -10.754146144828695
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.0369461870138593,
+              "max_normalized_weight": 0.6461134225595188,
+              "log_mean_weight": -14.377808941481312,
+              "fraction_clipped": 0.0
+            },
+            "5.0": {
+              "ess_fraction": 0.0369461870138593,
+              "max_normalized_weight": 0.6461134225595188,
+              "log_mean_weight": -14.377808941481312,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.0369461870138593,
+              "max_normalized_weight": 0.6461134225595188,
+              "log_mean_weight": -14.377808941481312,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 1.0,
+            "max_normalized_weight": 0.017241379310344827,
+            "log_mean_weight": -0.6931471805599454,
+            "fraction_changed": 1.0
+          }
+        },
+        "2048": {
+          "n": 51,
+          "raw": {
+            "ess_fraction": 0.02203817566082823,
+            "max_normalized_weight": 0.941645821662156,
+            "log_mean_weight": -24.212921558460785
+          },
+          "logweight_quantiles": [
+            -290.4791773742207,
+            -70.28841624972081,
+            -20.34122198633915
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.02203817566082823,
+              "max_normalized_weight": 0.941645821662156,
+              "log_mean_weight": -24.212921558460785,
+              "fraction_clipped": 0.0
+            },
+            "5.0": {
+              "ess_fraction": 0.02203817566082823,
+              "max_normalized_weight": 0.941645821662156,
+              "log_mean_weight": -24.212921558460785,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.02203817566082823,
+              "max_normalized_weight": 0.941645821662156,
+              "log_mean_weight": -24.212921558460785,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 1.0,
+            "max_normalized_weight": 0.0196078431372549,
+            "log_mean_weight": -0.6931471805599454,
+            "fraction_changed": 1.0
+          }
+        },
+        "4096": {
+          "n": 41,
+          "raw": {
+            "ess_fraction": 0.024524825854944927,
+            "max_normalized_weight": 0.9972491888450454,
+            "log_mean_weight": -66.79177027628015
+          },
+          "logweight_quantiles": [
+            -441.76264841005104,
+            -146.54814531454434,
+            -63.08095281116458
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.024524825854944927,
+              "max_normalized_weight": 0.9972491888450454,
+              "log_mean_weight": -66.79177027628015,
+              "fraction_clipped": 0.0
+            },
+            "5.0": {
+              "ess_fraction": 0.024524825854944927,
+              "max_normalized_weight": 0.9972491888450454,
+              "log_mean_weight": -66.79177027628015,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.024524825854944927,
+              "max_normalized_weight": 0.9972491888450454,
+              "log_mean_weight": -66.79177027628015,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 1.0,
+            "max_normalized_weight": 0.024390243902439025,
+            "log_mean_weight": -0.6931471805599454,
+            "fraction_changed": 1.0
+          }
+        },
+        "6144": {
+          "n": 35,
+          "raw": {
+            "ess_fraction": 0.02857144957490947,
+            "max_normalized_weight": 0.9999996324392196,
+            "log_mean_weight": -98.89435164735742
+          },
+          "logweight_quantiles": [
+            -542.2393310434775,
+            -201.46099589961773,
+            -95.33900395342886
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.02857144957490947,
+              "max_normalized_weight": 0.9999996324392196,
+              "log_mean_weight": -98.89435164735742,
+              "fraction_clipped": 0.0
+            },
+            "5.0": {
+              "ess_fraction": 0.02857144957490947,
+              "max_normalized_weight": 0.9999996324392196,
+              "log_mean_weight": -98.89435164735742,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.02857144957490947,
+              "max_normalized_weight": 0.9999996324392196,
+              "log_mean_weight": -98.89435164735742,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 1.0000000000000002,
+            "max_normalized_weight": 0.02857142857142857,
+            "log_mean_weight": -0.6931471805599454,
+            "fraction_changed": 1.0
+          }
+        }
+      }
+    },
+    "rollout31/checkpoint31_vs_30": {
+      "anchored": {
+        "tokens": 298181,
+        "bitwise_mismatch_fraction": 0.6685905540594471,
+        "delta_mean": -0.021847351485425378,
+        "delta_std": 0.31538711846843853,
+        "abs_p99": 0.9170235872268799,
+        "abs_max": 30.616105690598488,
+        "k3": 0.021785853360336033,
+        "token_ess": {
+          "n": 298181,
+          "ess_fraction": 0.9444224172493082,
+          "max_normalized_weight": 0.00018229154499192247,
+          "logweight_quantiles": [
+            -30.616105690598488,
+            0.0,
+            3.9954912066459656
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.4500842917756734,
+            "max_normalized_weight": 0.09549618561333838,
+            "logweight_quantiles": [
+              -9.375936645322042,
+              -0.19701786662514564,
+              1.8140763529505008
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.08926721282747059,
+            "max_normalized_weight": 0.2881647964929043,
+            "logweight_quantiles": [
+              -24.763625804422375,
+              -2.1293936562780402,
+              3.409610950612503
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.07231399263529942,
+            "max_normalized_weight": 0.36350844236099117,
+            "logweight_quantiles": [
+              -49.874751370495844,
+              -4.915651143504288,
+              3.116380154426956
+            ]
+          },
+          "512": {
+            "n": 63,
+            "ess_fraction": 0.032132604903393557,
+            "max_normalized_weight": 0.6911403814880621,
+            "logweight_quantiles": [
+              -96.02440583039478,
+              -9.311412899052847,
+              1.0334443392687689
+            ]
+          },
+          "1024": {
+            "n": 57,
+            "ess_fraction": 0.017556918550329714,
+            "max_normalized_weight": 0.9996280059641784,
+            "logweight_quantiles": [
+              -148.85139414714672,
+              -23.725519461832015,
+              3.2487795163463034
+            ]
+          },
+          "2048": {
+            "n": 47,
+            "ess_fraction": 0.02127791501245739,
+            "max_normalized_weight": 0.99996899834768,
+            "logweight_quantiles": [
+              -203.16006813216129,
+              -43.92025560883077,
+              2.5127968947339454
+            ]
+          },
+          "4096": {
+            "n": 37,
+            "ess_fraction": 0.050720826867440456,
+            "max_normalized_weight": 0.6284144720158524,
+            "logweight_quantiles": [
+              -289.9923241922213,
+              -86.86533511921834,
+              -23.770281062677405
+            ]
+          },
+          "6144": {
+            "n": 27,
+            "ess_fraction": 0.03703703703703712,
+            "max_normalized_weight": 0.9999999999999989,
+            "logweight_quantiles": [
+              -280.1173561588756,
+              -117.1987528411762,
+              -34.6405142240968
+            ]
+          }
+        }
+      },
+      "behavior_denominator": {
+        "tokens": 298181,
+        "bitwise_mismatch_fraction": 0.6685905540594471,
+        "delta_mean": -0.021847351485425378,
+        "delta_std": 0.31538711846843853,
+        "abs_p99": 0.9170235872268799,
+        "abs_max": 30.616105690598488,
+        "k3": 0.021785853360336033,
+        "token_ess": {
+          "n": 298181,
+          "ess_fraction": 0.9444224172493082,
+          "max_normalized_weight": 0.00018229154499192247,
+          "logweight_quantiles": [
+            -30.616105690598488,
+            0.0,
+            3.9954912066459656
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.4500842917756734,
+            "max_normalized_weight": 0.09549618561333838,
+            "logweight_quantiles": [
+              -9.375936645322042,
+              -0.19701786662514564,
+              1.8140763529505008
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.08926721282747059,
+            "max_normalized_weight": 0.2881647964929043,
+            "logweight_quantiles": [
+              -24.763625804422375,
+              -2.1293936562780402,
+              3.409610950612503
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.07231399263529942,
+            "max_normalized_weight": 0.36350844236099117,
+            "logweight_quantiles": [
+              -49.874751370495844,
+              -4.915651143504288,
+              3.116380154426956
+            ]
+          },
+          "512": {
+            "n": 63,
+            "ess_fraction": 0.032132604903393557,
+            "max_normalized_weight": 0.6911403814880621,
+            "logweight_quantiles": [
+              -96.02440583039478,
+              -9.311412899052847,
+              1.0334443392687689
+            ]
+          },
+          "1024": {
+            "n": 57,
+            "ess_fraction": 0.017556918550329714,
+            "max_normalized_weight": 0.9996280059641784,
+            "logweight_quantiles": [
+              -148.85139414714672,
+              -23.725519461832015,
+              3.2487795163463034
+            ]
+          },
+          "2048": {
+            "n": 47,
+            "ess_fraction": 0.02127791501245739,
+            "max_normalized_weight": 0.99996899834768,
+            "logweight_quantiles": [
+              -203.16006813216129,
+              -43.92025560883077,
+              2.5127968947339454
+            ]
+          },
+          "4096": {
+            "n": 37,
+            "ess_fraction": 0.050720826867440456,
+            "max_normalized_weight": 0.6284144720158524,
+            "logweight_quantiles": [
+              -289.9923241922213,
+              -86.86533511921834,
+              -23.770281062677405
+            ]
+          },
+          "6144": {
+            "n": 27,
+            "ess_fraction": 0.03703703703703712,
+            "max_normalized_weight": 0.9999999999999989,
+            "logweight_quantiles": [
+              -280.1173561588756,
+              -117.1987528411762,
+              -34.6405142240968
+            ]
+          }
+        }
+      },
+      "strict_prefix_weights": {
+        "0": {
+          "n": 64,
+          "raw": {
+            "ess_fraction": 1.0,
+            "max_normalized_weight": 0.015625,
+            "log_mean_weight": 0.0
+          },
+          "logweight_quantiles": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 1.0,
+              "max_normalized_weight": 0.015625,
+              "log_mean_weight": 0.0,
+              "fraction_clipped": 0.0
+            },
+            "5.0": {
+              "ess_fraction": 1.0,
+              "max_normalized_weight": 0.015625,
+              "log_mean_weight": 0.0,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 1.0,
+              "max_normalized_weight": 0.015625,
+              "log_mean_weight": 0.0,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 1.0,
+            "max_normalized_weight": 0.015625,
+            "log_mean_weight": 0.0,
+            "fraction_changed": 0.0
+          }
+        },
+        "32": {
+          "n": 64,
+          "raw": {
+            "ess_fraction": 0.4500842917756734,
+            "max_normalized_weight": 0.09549618561333838,
+            "log_mean_weight": 0.0038622431055417294
+          },
+          "logweight_quantiles": [
+            -9.375936645322042,
+            -0.19701786662514564,
+            1.8140763529505008
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.6538388166910151,
+              "max_normalized_weight": 0.03794421050011254,
+              "log_mean_weight": -0.19409756002961487,
+              "fraction_clipped": 0.09375
+            },
+            "5.0": {
+              "ess_fraction": 0.4763447036171671,
+              "max_normalized_weight": 0.07922391629708339,
+              "log_mean_weight": -0.013968118627031956,
+              "fraction_clipped": 0.015625
+            },
+            "10.0": {
+              "ess_fraction": 0.4500842917756734,
+              "max_normalized_weight": 0.09549618561333838,
+              "log_mean_weight": 0.0038622431055417294,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 0.7910750759893129,
+            "max_normalized_weight": 0.033421519433945154,
+            "log_mean_weight": -0.0671806107611932,
+            "fraction_changed": 0.4375
+          }
+        },
+        "128": {
+          "n": 64,
+          "raw": {
+            "ess_fraction": 0.0892672128274706,
+            "max_normalized_weight": 0.2881647964929043,
+            "log_mean_weight": 0.4949506197039595
+          },
+          "logweight_quantiles": [
+            -24.763625804422375,
+            -2.1293936562780402,
+            3.409610950612503
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.32877589081145037,
+              "max_normalized_weight": 0.06494957890884002,
+              "log_mean_weight": -0.7315918836004789,
+              "fraction_clipped": 0.125
+            },
+            "5.0": {
+              "ess_fraction": 0.22502549331004523,
+              "max_normalized_weight": 0.10402834089705072,
+              "log_mean_weight": -0.28635326258656324,
+              "fraction_clipped": 0.0625
+            },
+            "10.0": {
+              "ess_fraction": 0.1616514333825829,
+              "max_normalized_weight": 0.15411289352115043,
+              "log_mean_weight": 0.01377187995831175,
+              "fraction_clipped": 0.046875
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 0.6898712151392576,
+            "max_normalized_weight": 0.04043009090850335,
+            "log_mean_weight": -0.2575549560085113,
+            "fraction_changed": 0.859375
+          }
+        },
+        "256": {
+          "n": 64,
+          "raw": {
+            "ess_fraction": 0.07231399263529946,
+            "max_normalized_weight": 0.3635084423609911,
+            "log_mean_weight": -0.03055017185662834
+          },
+          "logweight_quantiles": [
+            -49.874751370495844,
+            -4.915651143504288,
+            3.116380154426956
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.19472283020769351,
+              "max_normalized_weight": 0.1046845576623846,
+              "log_mean_weight": -1.208932239530446,
+              "fraction_clipped": 0.09375
+            },
+            "5.0": {
+              "ess_fraction": 0.1355043974059527,
+              "max_normalized_weight": 0.15817381440033845,
+              "log_mean_weight": -0.705384411454935,
+              "fraction_clipped": 0.046875
+            },
+            "10.0": {
+              "ess_fraction": 0.10203779111571608,
+              "max_normalized_weight": 0.2231184073530129,
+              "log_mean_weight": -0.35624531660362146,
+              "fraction_clipped": 0.03125
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 0.6931749010621079,
+            "max_normalized_weight": 0.04626582758679946,
+            "log_mean_weight": -0.3923842473257291,
+            "fraction_changed": 0.9375
+          }
+        },
+        "512": {
+          "n": 63,
+          "raw": {
+            "ess_fraction": 0.03213260490339355,
+            "max_normalized_weight": 0.6911403814880622,
+            "log_mean_weight": -2.7402780682762446
+          },
+          "logweight_quantiles": [
+            -96.02440583039478,
+            -9.311412899052847,
+            1.0334443392687689
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.03941352141692085,
+              "max_normalized_weight": 0.6142373035053129,
+              "log_mean_weight": -2.9626136081230925,
+              "fraction_clipped": 0.015873015873015872
+            },
+            "5.0": {
+              "ess_fraction": 0.03213260490339355,
+              "max_normalized_weight": 0.6911403814880622,
+              "log_mean_weight": -2.7402780682762446,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.03213260490339355,
+              "max_normalized_weight": 0.6911403814880622,
+              "log_mean_weight": -2.7402780682762446,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 0.8864468864468863,
+            "max_normalized_weight": 0.06060606060606061,
+            "log_mean_weight": -0.6466271649250523,
+            "fraction_changed": 1.0
+          }
+        },
+        "1024": {
+          "n": 57,
+          "raw": {
+            "ess_fraction": 0.017556918550329727,
+            "max_normalized_weight": 0.9996280059641782,
+            "log_mean_weight": -0.7938996882454803
+          },
+          "logweight_quantiles": [
+            -148.85139414714672,
+            -23.725519461832015,
+            3.2487795163463034
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.017712297929592564,
+              "max_normalized_weight": 0.9952300036848284,
+              "log_mean_weight": -3.3451226782200636,
+              "fraction_clipped": 0.017543859649122806
+            },
+            "5.0": {
+              "ess_fraction": 0.017611170808918643,
+              "max_normalized_weight": 0.9980865251130355,
+              "log_mean_weight": -2.431698047481734,
+              "fraction_clipped": 0.017543859649122806
+            },
+            "10.0": {
+              "ess_fraction": 0.017577504495775866,
+              "max_normalized_weight": 0.999042346333397,
+              "log_mean_weight": -1.7395080623306631,
+              "fraction_clipped": 0.017543859649122806
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 0.8771929824561403,
+            "max_normalized_weight": 0.06666666666666667,
+            "log_mean_weight": -0.6418538861723948,
+            "fraction_changed": 1.0
+          }
+        },
+        "2048": {
+          "n": 47,
+          "raw": {
+            "ess_fraction": 0.021277915012457377,
+            "max_normalized_weight": 0.9999689983476803,
+            "log_mean_weight": -1.3373197048432321
+          },
+          "logweight_quantiles": [
+            -203.16006813216123,
+            -43.92025560883077,
+            2.5127968947339454
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.021284735470204635,
+              "max_normalized_weight": 0.9998087598512501,
+              "log_mean_weight": -3.1568091627126345,
+              "fraction_clipped": 0.02127659574468085
+            },
+            "5.0": {
+              "ess_fraction": 0.021279851565244257,
+              "max_normalized_weight": 0.9999234951620223,
+              "log_mean_weight": -2.240633181511336,
+              "fraction_clipped": 0.02127659574468085
+            },
+            "10.0": {
+              "ess_fraction": 0.021278223643348908,
+              "max_normalized_weight": 0.9999617461177074,
+              "log_mean_weight": -1.5475242541020213,
+              "fraction_clipped": 0.02127659574468085
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 0.857927247769389,
+            "max_normalized_weight": 0.08,
+            "log_mean_weight": -0.6312717768418574,
+            "fraction_changed": 1.0
+          }
+        },
+        "4096": {
+          "n": 37,
+          "raw": {
+            "ess_fraction": 0.05072082686744043,
+            "max_normalized_weight": 0.6284144720158524,
+            "log_mean_weight": -26.91664363239825
+          },
+          "logweight_quantiles": [
+            -289.9923241922212,
+            -86.86533511921829,
+            -23.770281062677405
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.05072082686744043,
+              "max_normalized_weight": 0.6284144720158524,
+              "log_mean_weight": -26.91664363239825,
+              "fraction_clipped": 0.0
+            },
+            "5.0": {
+              "ess_fraction": 0.05072082686744043,
+              "max_normalized_weight": 0.6284144720158524,
+              "log_mean_weight": -26.91664363239825,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.05072082686744043,
+              "max_normalized_weight": 0.6284144720158524,
+              "log_mean_weight": -26.91664363239825,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 1.0,
+            "max_normalized_weight": 0.02702702702702703,
+            "log_mean_weight": -0.6931471805599454,
+            "fraction_changed": 1.0
+          }
+        },
+        "6144": {
+          "n": 27,
+          "raw": {
+            "ess_fraction": 0.03703703703703712,
+            "max_normalized_weight": 0.9999999999999989,
+            "log_mean_weight": -37.93635109010113
+          },
+          "logweight_quantiles": [
+            -280.11735615887574,
+            -117.1987528411762,
+            -34.6405142240968
+          ],
+          "upper_clip": {
+            "2.0": {
+              "ess_fraction": 0.03703703703703712,
+              "max_normalized_weight": 0.9999999999999989,
+              "log_mean_weight": -37.93635109010113,
+              "fraction_clipped": 0.0
+            },
+            "5.0": {
+              "ess_fraction": 0.03703703703703712,
+              "max_normalized_weight": 0.9999999999999989,
+              "log_mean_weight": -37.93635109010113,
+              "fraction_clipped": 0.0
+            },
+            "10.0": {
+              "ess_fraction": 0.03703703703703712,
+              "max_normalized_weight": 0.9999999999999989,
+              "log_mean_weight": -37.93635109010113,
+              "fraction_clipped": 0.0
+            }
+          },
+          "two_sided_0p5_2": {
+            "ess_fraction": 1.0000000000000002,
+            "max_normalized_weight": 0.037037037037037035,
+            "log_mean_weight": -0.6931471805599454,
+            "fraction_changed": 1.0
+          }
+        }
+      }
+    }
+  },
+  "factorization": {
+    "rollout30/checkpoint30_vs_29": {
+      "max_prefix_logweight_error": 0.0
+    },
+    "rollout30/checkpoint31_vs_29": {
+      "max_prefix_logweight_error": 0.0
+    },
+    "rollout31/checkpoint31_vs_30": {
+      "max_prefix_logweight_error": 0.0
+    }
+  },
+  "previous_run": {
+    "same_weight": {
+      "checkpoint29/native_raw": {
+        "tokens": 348337,
+        "bitwise_mismatch_fraction": 0.668748941398703,
+        "delta_mean": -0.0006033749866910006,
+        "delta_std": 0.035804187418927054,
+        "abs_p99": 0.1511001253128057,
+        "abs_max": 2.5784733295440674,
+        "k3": 0.0006505463904696017,
+        "token_ess": {
+          "n": 348337,
+          "ess_fraction": 0.9982937804698966,
+          "max_normalized_weight": 3.782654240518252e-05,
+          "logweight_quantiles": [
+            -1.724457859992981,
+            0.0,
+            2.5784733295440674
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.9710682000638811,
+            "max_normalized_weight": 0.025109926978003082,
+            "logweight_quantiles": [
+              -0.3824693829729213,
+              0.003268154836497672,
+              0.5176137140537094
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.8889156173799584,
+            "max_normalized_weight": 0.03483082006636543,
+            "logweight_quantiles": [
+              -1.0459246788635568,
+              -0.069384101750952,
+              0.7874897295623455
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.8219236989713489,
+            "max_normalized_weight": 0.04530587913515242,
+            "logweight_quantiles": [
+              -1.2754912003556313,
+              -0.07850876240195603,
+              1.0765103602888502
+            ]
+          },
+          "512": {
+            "n": 62,
+            "ess_fraction": 0.6509022521284086,
+            "max_normalized_weight": 0.05854830659726773,
+            "logweight_quantiles": [
+              -2.6151503840128143,
+              -0.09424854026935492,
+              1.282624161206428
+            ]
+          },
+          "1024": {
+            "n": 59,
+            "ess_fraction": 0.48036997662488873,
+            "max_normalized_weight": 0.09100795264517005,
+            "logweight_quantiles": [
+              -3.3050568488196745,
+              -0.4630659973950415,
+              1.7164687992311016
+            ]
+          },
+          "2048": {
+            "n": 55,
+            "ess_fraction": 0.3287879611999898,
+            "max_normalized_weight": 0.10875444476165932,
+            "logweight_quantiles": [
+              -5.267079669973171,
+              -1.310626438056751,
+              1.4008112353033724
+            ]
+          },
+          "4096": {
+            "n": 50,
+            "ess_fraction": 0.11184360649380994,
+            "max_normalized_weight": 0.382652690352689,
+            "logweight_quantiles": [
+              -8.139766547885273,
+              -2.8504819558292063,
+              2.1481256764581573
+            ]
+          },
+          "6144": {
+            "n": 36,
+            "ess_fraction": 0.0729992142556376,
+            "max_normalized_weight": 0.5783270847915617,
+            "logweight_quantiles": [
+              -12.08190626391874,
+              -3.4869976823060256,
+              2.447673777690042
+            ]
+          }
+        }
+      },
+      "checkpoint29/native_legal": {
+        "tokens": 348337,
+        "bitwise_mismatch_fraction": 0.668748941398703,
+        "delta_mean": -0.0006033746964850289,
+        "delta_std": 0.035804187444103325,
+        "abs_p99": 0.1511001253128057,
+        "abs_max": 2.5784733295440674,
+        "k3": 0.0006505463918880265,
+        "token_ess": {
+          "n": 348337,
+          "ess_fraction": 0.9982937804652872,
+          "max_normalized_weight": 3.78265423941519e-05,
+          "logweight_quantiles": [
+            -1.724457859992981,
+            0.0,
+            2.5784733295440674
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.9710682000638811,
+            "max_normalized_weight": 0.025109926978003082,
+            "logweight_quantiles": [
+              -0.3824693829729213,
+              0.003268154836497672,
+              0.5176137140537094
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.8889156173799584,
+            "max_normalized_weight": 0.03483082006636543,
+            "logweight_quantiles": [
+              -1.0459246788635568,
+              -0.069384101750952,
+              0.7874897295623455
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.8219236989713489,
+            "max_normalized_weight": 0.04530587913515242,
+            "logweight_quantiles": [
+              -1.2754912003556313,
+              -0.07850876240195603,
+              1.0765103602888502
+            ]
+          },
+          "512": {
+            "n": 62,
+            "ess_fraction": 0.6509021916020841,
+            "max_normalized_weight": 0.05854830214008145,
+            "logweight_quantiles": [
+              -2.6151503840128143,
+              -0.09424854026935492,
+              1.282624161206428
+            ]
+          },
+          "1024": {
+            "n": 59,
+            "ess_fraction": 0.48037000460155826,
+            "max_normalized_weight": 0.09100792445130246,
+            "logweight_quantiles": [
+              -3.3050568488196745,
+              -0.4630659973950415,
+              1.7164687992311016
+            ]
+          },
+          "2048": {
+            "n": 55,
+            "ess_fraction": 0.3287878471727701,
+            "max_normalized_weight": 0.10875460311662924,
+            "logweight_quantiles": [
+              -5.267070133230007,
+              -1.310626438056751,
+              1.4008131426520052
+            ]
+          },
+          "4096": {
+            "n": 50,
+            "ess_fraction": 0.11184346417336256,
+            "max_normalized_weight": 0.3826530592285508,
+            "logweight_quantiles": [
+              -8.139766547885273,
+              -2.850476233783308,
+              2.14812758380679
+            ]
+          },
+          "6144": {
+            "n": 36,
+            "ess_fraction": 0.07299917901043818,
+            "max_normalized_weight": 0.5783273455924948,
+            "logweight_quantiles": [
+              -12.08190626391874,
+              -3.4869976823060256,
+              2.447675685038675
+            ]
+          }
+        }
+      },
+      "checkpoint29/bf16_legal": {
+        "tokens": 348337,
+        "bitwise_mismatch_fraction": 0.6685824359743582,
+        "delta_mean": -0.0007625629413815992,
+        "delta_std": 0.03995199602856756,
+        "abs_p99": 0.17902795791626114,
+        "abs_max": 2.594895601272583,
+        "k3": 0.000808220272456598,
+        "token_ess": {
+          "n": 348337,
+          "ess_fraction": 0.9979607344917999,
+          "max_normalized_weight": 3.845292715700189e-05,
+          "logweight_quantiles": [
+            -1.557679295539856,
+            0.0,
+            2.594895601272583
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.9686509833775032,
+            "max_normalized_weight": 0.02186452083400581,
+            "logweight_quantiles": [
+              -0.40493610311045813,
+              0.002764580805358463,
+              0.3773788043096644
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.83806513519172,
+            "max_normalized_weight": 0.03936134848678139,
+            "logweight_quantiles": [
+              -1.3743296467698727,
+              -0.10683551703018423,
+              0.9020317370086346
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.7574823512808484,
+            "max_normalized_weight": 0.04852634200913641,
+            "logweight_quantiles": [
+              -1.5433149139892919,
+              -0.18460946289908975,
+              1.114119460630647
+            ]
+          },
+          "512": {
+            "n": 62,
+            "ess_fraction": 0.6359312056674925,
+            "max_normalized_weight": 0.06108997343522576,
+            "logweight_quantiles": [
+              -2.569917948685422,
+              -0.3182589354426604,
+              1.2513692343047609
+            ]
+          },
+          "1024": {
+            "n": 59,
+            "ess_fraction": 0.3575876450604054,
+            "max_normalized_weight": 0.10695040537260131,
+            "logweight_quantiles": [
+              -3.7331005177193077,
+              -0.5950243079016886,
+              1.9246760426536795
+            ]
+          },
+          "2048": {
+            "n": 55,
+            "ess_fraction": 0.30308950140835567,
+            "max_normalized_weight": 0.11075833153833456,
+            "logweight_quantiles": [
+              -5.935519535085476,
+              -1.6867624365749592,
+              1.2539377377951837
+            ]
+          },
+          "4096": {
+            "n": 50,
+            "ess_fraction": 0.1292772345338788,
+            "max_normalized_weight": 0.3322532733443556,
+            "logweight_quantiles": [
+              -9.184505317416523,
+              -3.19079456866589,
+              1.8889733794381698
+            ]
+          },
+          "6144": {
+            "n": 36,
+            "ess_fraction": 0.11270428069122793,
+            "max_normalized_weight": 0.3990634831948517,
+            "logweight_quantiles": [
+              -13.062020247073036,
+              -5.032485215238843,
+              1.330099366803104
+            ]
+          }
+        }
+      },
+      "checkpoint29/probe_legal": {
+        "tokens": 348337,
+        "bitwise_mismatch_fraction": 0.668748941398703,
+        "delta_mean": -0.0006033799995884916,
+        "delta_std": 0.03580427399080253,
+        "abs_p99": 0.1511110115051275,
+        "abs_max": 2.5784542560577393,
+        "k3": 0.0006505472796707925,
+        "token_ess": {
+          "n": 348337,
+          "ess_fraction": 0.9982938008319765,
+          "max_normalized_weight": 3.782582108399852e-05,
+          "logweight_quantiles": [
+            -1.724507451057434,
+            0.0,
+            2.5784542560577393
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.971069112006868,
+            "max_normalized_weight": 0.025109713011191043,
+            "logweight_quantiles": [
+              -0.38248845645924945,
+              0.0032672011621812658,
+              0.5176022699619125
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.8889125873388188,
+            "max_normalized_weight": 0.03482843390490427,
+            "logweight_quantiles": [
+              -1.0458445702209787,
+              -0.06932497394333481,
+              0.787434416451994
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.8219224458474446,
+            "max_normalized_weight": 0.0453096166209241,
+            "logweight_quantiles": [
+              -1.2755617722550454,
+              -0.07845631031455369,
+              1.076603820371858
+            ]
+          },
+          "512": {
+            "n": 62,
+            "ess_fraction": 0.6508930897286767,
+            "max_normalized_weight": 0.05854290135456296,
+            "logweight_quantiles": [
+              -2.614950112406369,
+              -0.0944278310408393,
+              1.2825268864261545
+            ]
+          },
+          "1024": {
+            "n": 59,
+            "ess_fraction": 0.48038956008869094,
+            "max_normalized_weight": 0.09101011366718871,
+            "logweight_quantiles": [
+              -3.304869928653659,
+              -0.46323956612062744,
+              1.7164707065797344
+            ]
+          },
+          "2048": {
+            "n": 55,
+            "ess_fraction": 0.32885701098636344,
+            "max_normalized_weight": 0.10870121563806712,
+            "logweight_quantiles": [
+              -5.267422992727077,
+              -1.3101915625684697,
+              1.4002571505255403
+            ]
+          },
+          "4096": {
+            "n": 50,
+            "ess_fraction": 0.11190037464211083,
+            "max_normalized_weight": 0.38250804220024265,
+            "logweight_quantiles": [
+              -8.140018317904804,
+              -2.850293605151716,
+              2.147552518193997
+            ]
+          },
+          "6144": {
+            "n": 36,
+            "ess_fraction": 0.0730140666391912,
+            "max_normalized_weight": 0.5782395631706803,
+            "logweight_quantiles": [
+              -12.082375471682411,
+              -3.4871550385682326,
+              2.447285632243265
+            ]
+          }
+        }
+      },
+      "checkpoint30/native_raw": {
+        "tokens": 278042,
+        "bitwise_mismatch_fraction": 0.6938448148121507,
+        "delta_mean": -0.0008039912643626262,
+        "delta_std": 0.03794998439106374,
+        "abs_p99": 0.15712021917104757,
+        "abs_max": 5.675091505050659,
+        "k3": 0.00065764825392444,
+        "token_ess": {
+          "n": 278042,
+          "ess_fraction": 0.9987285614744088,
+          "max_normalized_weight": 1.2504051752693893e-05,
+          "logweight_quantiles": [
+            -5.675091505050659,
+            0.0,
+            1.2459232807159424
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.961044441951995,
+            "max_normalized_weight": 0.022677537336368833,
+            "logweight_quantiles": [
+              -0.607551751496672,
+              -0.01685395468605222,
+              0.3560096526076606
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.7889445505985426,
+            "max_normalized_weight": 0.04619447008274666,
+            "logweight_quantiles": [
+              -1.1364679964878306,
+              -0.07274086551206693,
+              1.141252647227077
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.6885362194456306,
+            "max_normalized_weight": 0.06370461837849979,
+            "logweight_quantiles": [
+              -1.3264092314139262,
+              -0.2545998578550588,
+              1.3685201871984702
+            ]
+          },
+          "512": {
+            "n": 64,
+            "ess_fraction": 0.5617585893235342,
+            "max_normalized_weight": 0.0768725992342526,
+            "logweight_quantiles": [
+              -2.1261745415423903,
+              -0.42979288374486657,
+              1.5850315497625687
+            ]
+          },
+          "1024": {
+            "n": 60,
+            "ess_fraction": 0.4441565978117029,
+            "max_normalized_weight": 0.09316920793202266,
+            "logweight_quantiles": [
+              -3.2430956222847698,
+              -0.9587128639863423,
+              1.3776151017606892
+            ]
+          },
+          "2048": {
+            "n": 45,
+            "ess_fraction": 0.24846363866672197,
+            "max_normalized_weight": 0.19505277355705516,
+            "logweight_quantiles": [
+              -5.87349583417388,
+              -1.4228120134187776,
+              1.716713890641259
+            ]
+          },
+          "4096": {
+            "n": 31,
+            "ess_fraction": 0.05169580544437006,
+            "max_normalized_weight": 0.7836462937545162,
+            "logweight_quantiles": [
+              -8.54391203466794,
+              -3.0604155597947553,
+              3.485872740744803
+            ]
+          },
+          "6144": {
+            "n": 28,
+            "ess_fraction": 0.15700142281372334,
+            "max_normalized_weight": 0.36340224085787015,
+            "logweight_quantiles": [
+              -13.326855740417969,
+              -4.941670784728188,
+              0.4923865108834704
+            ]
+          }
+        }
+      },
+      "checkpoint30/native_legal": {
+        "tokens": 278042,
+        "bitwise_mismatch_fraction": 0.6938448148121507,
+        "delta_mean": -0.0008039911134441681,
+        "delta_std": 0.03794998444547504,
+        "abs_p99": 0.15712021917104757,
+        "abs_max": 5.675091505050659,
+        "k3": 0.0006576482562301503,
+        "token_ess": {
+          "n": 278042,
+          "ess_fraction": 0.9987285614686381,
+          "max_normalized_weight": 1.2504051750777687e-05,
+          "logweight_quantiles": [
+            -5.675091505050659,
+            0.0,
+            1.2459232807159424
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.961044441951995,
+            "max_normalized_weight": 0.022677537336368833,
+            "logweight_quantiles": [
+              -0.607551751496672,
+              -0.01685395468605222,
+              0.3560096526076606
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.7889445505985426,
+            "max_normalized_weight": 0.04619447008274666,
+            "logweight_quantiles": [
+              -1.1364679964878306,
+              -0.07274086551206693,
+              1.141252647227077
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.6885362194456306,
+            "max_normalized_weight": 0.06370461837849979,
+            "logweight_quantiles": [
+              -1.3264092314139262,
+              -0.2545998578550588,
+              1.3685201871984702
+            ]
+          },
+          "512": {
+            "n": 64,
+            "ess_fraction": 0.5617585893235342,
+            "max_normalized_weight": 0.0768725992342526,
+            "logweight_quantiles": [
+              -2.1261745415423903,
+              -0.42979288374486657,
+              1.5850315497625687
+            ]
+          },
+          "1024": {
+            "n": 60,
+            "ess_fraction": 0.4441566114427431,
+            "max_normalized_weight": 0.09316920585608533,
+            "logweight_quantiles": [
+              -3.2430956222847698,
+              -0.9587128639863423,
+              1.3776151017606892
+            ]
+          },
+          "2048": {
+            "n": 45,
+            "ess_fraction": 0.2484636797640721,
+            "max_normalized_weight": 0.195052751542515,
+            "logweight_quantiles": [
+              -5.87349583417388,
+              -1.4228120134187776,
+              1.716713890641259
+            ]
+          },
+          "4096": {
+            "n": 31,
+            "ess_fraction": 0.051695808136601684,
+            "max_normalized_weight": 0.7836462732252866,
+            "logweight_quantiles": [
+              -8.54391203466794,
+              -3.0604155597947553,
+              3.485872740744803
+            ]
+          },
+          "6144": {
+            "n": 28,
+            "ess_fraction": 0.1570014660083528,
+            "max_normalized_weight": 0.3634021882676808,
+            "logweight_quantiles": [
+              -13.326855740417969,
+              -4.941669831053872,
+              0.4923865108834704
+            ]
+          }
+        }
+      },
+      "checkpoint30/bf16_legal": {
+        "tokens": 278042,
+        "bitwise_mismatch_fraction": 0.693672179023313,
+        "delta_mean": -0.0010091813205066371,
+        "delta_std": 0.04188509749095269,
+        "abs_p99": 0.18747870802879402,
+        "abs_max": 5.6495444774627686,
+        "k3": 0.0008135140718831167,
+        "token_ess": {
+          "n": 278042,
+          "ess_fraction": 0.9984167569682537,
+          "max_normalized_weight": 1.227441309616614e-05,
+          "logweight_quantiles": [
+            -5.6495444774627686,
+            0.0,
+            1.2273380756378174
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.9564942088985688,
+            "max_normalized_weight": 0.02566645251443184,
+            "logweight_quantiles": [
+              -0.6369058469556563,
+              -0.013913790109512547,
+              0.46543302644197126
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.8228999575786043,
+            "max_normalized_weight": 0.038013884527860975,
+            "logweight_quantiles": [
+              -1.1347821647868415,
+              -0.05702865162331605,
+              0.8918384790603184
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.6984995785517522,
+            "max_normalized_weight": 0.05501516374086194,
+            "logweight_quantiles": [
+              -1.9400823775935052,
+              -0.3230601182866941,
+              1.198529647647689
+            ]
+          },
+          "512": {
+            "n": 64,
+            "ess_fraction": 0.4636616700087352,
+            "max_normalized_weight": 0.08828647726523185,
+            "logweight_quantiles": [
+              -2.302271389190132,
+              -0.35978041915174686,
+              1.8061142371404983
+            ]
+          },
+          "1024": {
+            "n": 60,
+            "ess_fraction": 0.4077898748755473,
+            "max_normalized_weight": 0.08273850753222342,
+            "logweight_quantiles": [
+              -3.894859109102029,
+              -1.2360445547987737,
+              1.2022076920927205
+            ]
+          },
+          "2048": {
+            "n": 45,
+            "ess_fraction": 0.28445333467295647,
+            "max_normalized_weight": 0.14127973675160965,
+            "logweight_quantiles": [
+              -7.144549148382865,
+              -2.087886892900002,
+              1.3588923046068686
+            ]
+          },
+          "4096": {
+            "n": 31,
+            "ess_fraction": 0.10288343810962094,
+            "max_normalized_weight": 0.46140171398479934,
+            "logweight_quantiles": [
+              -11.423554521240206,
+              -4.487954949919541,
+              2.536901302949701
+            ]
+          },
+          "6144": {
+            "n": 28,
+            "ess_fraction": 0.21614553301455067,
+            "max_normalized_weight": 0.24855887522080644,
+            "logweight_quantiles": [
+              -14.919282682494313,
+              -6.741900921726931,
+              -0.945387027244557
+            ]
+          }
+        }
+      },
+      "checkpoint30/probe_legal": {
+        "tokens": 278042,
+        "bitwise_mismatch_fraction": 0.6938448148121507,
+        "delta_mean": -0.0008039827717693942,
+        "delta_std": 0.03795006681326292,
+        "abs_p99": 0.15710587769746842,
+        "abs_max": 5.675133466720581,
+        "k3": 0.0006576492611968237,
+        "token_ess": {
+          "n": 278042,
+          "ess_fraction": 0.9987285650317206,
+          "max_normalized_weight": 1.2503908537193771e-05,
+          "logweight_quantiles": [
+            -5.675133466720581,
+            0.0,
+            1.2459118366241455
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.9610451551766072,
+            "max_normalized_weight": 0.022677441321558363,
+            "logweight_quantiles": [
+              -0.6076661924146407,
+              -0.01684632529152097,
+              0.3559982085158637
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.7889569880790737,
+            "max_normalized_weight": 0.04618993970152009,
+            "logweight_quantiles": [
+              -1.1363154085972056,
+              -0.07271893100278959,
+              1.1411458357036395
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.688557695195045,
+            "max_normalized_weight": 0.06370825613979796,
+            "logweight_quantiles": [
+              -1.3262871611014262,
+              -0.254511166143633,
+              1.3685755003088218
+            ]
+          },
+          "512": {
+            "n": 64,
+            "ess_fraction": 0.5617437205974783,
+            "max_normalized_weight": 0.0768884677117603,
+            "logweight_quantiles": [
+              -2.1261821709369215,
+              -0.4297080067307064,
+              1.5852184699285843
+            ]
+          },
+          "1024": {
+            "n": 60,
+            "ess_fraction": 0.4441586665704943,
+            "max_normalized_weight": 0.09318022273193713,
+            "logweight_quantiles": [
+              -3.2434236862496135,
+              -0.9587271691010884,
+              1.377708561843697
+            ]
+          },
+          "2048": {
+            "n": 45,
+            "ess_fraction": 0.24848062521147157,
+            "max_normalized_weight": 0.1950037618164542,
+            "logweight_quantiles": [
+              -5.873440521063529,
+              -1.422777681143387,
+              1.7164544912271964
+            ]
+          },
+          "4096": {
+            "n": 31,
+            "ess_fraction": 0.051705642291139844,
+            "max_normalized_weight": 0.7835669547748996,
+            "logweight_quantiles": [
+              -8.544146638549776,
+              -3.0606196460984663,
+              3.485215659140799
+            ]
+          },
+          "6144": {
+            "n": 28,
+            "ess_fraction": 0.15704098177603057,
+            "max_normalized_weight": 0.3632288889158513,
+            "logweight_quantiles": [
+              -13.327570996155274,
+              -4.941089997069497,
+              0.49150817683806025
+            ]
+          }
+        }
+      },
+      "checkpoint31/native_raw": {
+        "tokens": 323398,
+        "bitwise_mismatch_fraction": 0.6845156741847507,
+        "delta_mean": -0.0005749995038404944,
+        "delta_std": 0.03823895366124247,
+        "abs_p99": 0.15244349837303153,
+        "abs_max": 8.404397857812,
+        "k3": 0.0006394798436462377,
+        "token_ess": {
+          "n": 323398,
+          "ess_fraction": 0.9987254158092129,
+          "max_normalized_weight": 1.5489691534351213e-05,
+          "logweight_quantiles": [
+            -8.404397857812,
+            0.0,
+            1.6113677024841309
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.9616132149455635,
+            "max_normalized_weight": 0.024014584590516325,
+            "logweight_quantiles": [
+              -0.9562503655659569,
+              -0.0013214172501108123,
+              0.43690841498793986
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.8380334881337886,
+            "max_normalized_weight": 0.04536443089904073,
+            "logweight_quantiles": [
+              -1.2073750785522108,
+              -0.003818563932089347,
+              1.1491691322462287
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.682722599680506,
+            "max_normalized_weight": 0.07063581198906295,
+            "logweight_quantiles": [
+              -1.6964790739023314,
+              -0.035514234625964036,
+              1.6178450836626723
+            ]
+          },
+          "512": {
+            "n": 64,
+            "ess_fraction": 0.523919717641872,
+            "max_normalized_weight": 0.07930299511696226,
+            "logweight_quantiles": [
+              -1.3085807736673658,
+              -0.1616810571043601,
+              1.8797860245878582
+            ]
+          },
+          "1024": {
+            "n": 60,
+            "ess_fraction": 0.28055704754214317,
+            "max_normalized_weight": 0.1626139654214577,
+            "logweight_quantiles": [
+              -2.4152840454730367,
+              -0.2714248170156992,
+              2.8389677236780315
+            ]
+          },
+          "2048": {
+            "n": 51,
+            "ess_fraction": 0.190906236480068,
+            "max_normalized_weight": 0.23728026834912136,
+            "logweight_quantiles": [
+              -4.20144134233383,
+              -0.8059575483677719,
+              2.7846323458878928
+            ]
+          },
+          "4096": {
+            "n": 40,
+            "ess_fraction": 0.14555521437720684,
+            "max_normalized_weight": 0.3291688587150081,
+            "logweight_quantiles": [
+              -8.476713886663042,
+              -2.380255947352957,
+              2.502116180231738
+            ]
+          },
+          "6144": {
+            "n": 32,
+            "ess_fraction": 0.13072848970348364,
+            "max_normalized_weight": 0.38647639630912217,
+            "logweight_quantiles": [
+              -12.943063325004296,
+              -3.5652416597501713,
+              1.9022918535956137
+            ]
+          }
+        }
+      },
+      "checkpoint31/native_legal": {
+        "tokens": 323398,
+        "bitwise_mismatch_fraction": 0.6845156741847507,
+        "delta_mean": -0.0005749991794594691,
+        "delta_std": 0.038238953681199235,
+        "abs_p99": 0.15244349837303153,
+        "abs_max": 8.404397857812,
+        "k3": 0.0006394798449944296,
+        "token_ess": {
+          "n": 323398,
+          "ess_fraction": 0.9987254158040667,
+          "max_normalized_weight": 1.5489691529306095e-05,
+          "logweight_quantiles": [
+            -8.404397857812,
+            0.0,
+            1.6113677024841309
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.9616132149455635,
+            "max_normalized_weight": 0.024014584590516325,
+            "logweight_quantiles": [
+              -0.9562503655659569,
+              -0.0013214172501108123,
+              0.43690841498793986
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.8380334881337886,
+            "max_normalized_weight": 0.04536443089904073,
+            "logweight_quantiles": [
+              -1.2073750785522108,
+              -0.003818563932089347,
+              1.1491691322462287
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.682722599680506,
+            "max_normalized_weight": 0.07063581198906295,
+            "logweight_quantiles": [
+              -1.6964790739023314,
+              -0.035514234625964036,
+              1.6178450836626723
+            ]
+          },
+          "512": {
+            "n": 64,
+            "ess_fraction": 0.523919717641872,
+            "max_normalized_weight": 0.07930299511696226,
+            "logweight_quantiles": [
+              -1.3085807736673658,
+              -0.1616810571043601,
+              1.8797860245878582
+            ]
+          },
+          "1024": {
+            "n": 60,
+            "ess_fraction": 0.2805570715790431,
+            "max_normalized_weight": 0.16261395526951486,
+            "logweight_quantiles": [
+              -2.4152840454730367,
+              -0.2714248170156992,
+              2.8389677236780315
+            ]
+          },
+          "2048": {
+            "n": 51,
+            "ess_fraction": 0.1909063003998874,
+            "max_normalized_weight": 0.23728021803756985,
+            "logweight_quantiles": [
+              -4.20144134233383,
+              -0.8059575483677719,
+              2.7846323458878928
+            ]
+          },
+          "4096": {
+            "n": 40,
+            "ess_fraction": 0.14555529809056217,
+            "max_normalized_weight": 0.3291686917593429,
+            "logweight_quantiles": [
+              -8.476711979314409,
+              -2.380255947352957,
+              2.502116180231738
+            ]
+          },
+          "6144": {
+            "n": 32,
+            "ess_fraction": 0.1307284159582048,
+            "max_normalized_weight": 0.38647678089439497,
+            "logweight_quantiles": [
+              -12.94305951030703,
+              -3.565231169332691,
+              1.9022937609442465
+            ]
+          }
+        }
+      },
+      "checkpoint31/bf16_legal": {
+        "tokens": 323398,
+        "bitwise_mismatch_fraction": 0.684367250261288,
+        "delta_mean": -0.0007063077632954412,
+        "delta_std": 0.04246509912622931,
+        "abs_p99": 0.18123919785022638,
+        "abs_max": 8.500043762353016,
+        "k3": 0.0008061614197512155,
+        "token_ess": {
+          "n": 323398,
+          "ess_fraction": 0.998388937448893,
+          "max_normalized_weight": 1.5875614007164258e-05,
+          "logweight_quantiles": [
+            -8.500043762353016,
+            0.0,
+            1.6360125541687012
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.9518369221642399,
+            "max_normalized_weight": 0.023710905815553015,
+            "logweight_quantiles": [
+              -0.9747707207905663,
+              -0.00046044995972138736,
+              0.43298378720959363
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.8195536590893413,
+            "max_normalized_weight": 0.04315424700427053,
+            "logweight_quantiles": [
+              -1.2226510337524061,
+              -0.03245385818561175,
+              1.0890132637159553
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.6743290097155493,
+            "max_normalized_weight": 0.06639933584026338,
+            "logweight_quantiles": [
+              -1.5357895104322168,
+              -0.1525509399212659,
+              1.5146918549029067
+            ]
+          },
+          "512": {
+            "n": 64,
+            "ess_fraction": 0.4979918084935989,
+            "max_normalized_weight": 0.07904161892932487,
+            "logweight_quantiles": [
+              -1.632858075319696,
+              -0.257053736437566,
+              1.8408093552763347
+            ]
+          },
+          "1024": {
+            "n": 60,
+            "ess_fraction": 0.38462213955500874,
+            "max_normalized_weight": 0.09247123031031078,
+            "logweight_quantiles": [
+              -3.1733242817685507,
+              -0.24475025440621678,
+              2.2288493904898488
+            ]
+          },
+          "2048": {
+            "n": 51,
+            "ess_fraction": 0.24451503203497352,
+            "max_normalized_weight": 0.15052582312508,
+            "logweight_quantiles": [
+              -5.723396832446134,
+              -1.3496304934984877,
+              2.0014853915831807
+            ]
+          },
+          "4096": {
+            "n": 40,
+            "ess_fraction": 0.09973228831148329,
+            "max_normalized_weight": 0.41794188573291763,
+            "logweight_quantiles": [
+              -11.076648979993294,
+              -3.0938838158331414,
+              2.58346907940804
+            ]
+          },
+          "6144": {
+            "n": 32,
+            "ess_fraction": 0.06382732436311643,
+            "max_normalized_weight": 0.6822025488478745,
+            "logweight_quantiles": [
+              -15.127833909110741,
+              -4.749380830752894,
+              2.1973262621649496
+            ]
+          }
+        }
+      },
+      "checkpoint31/probe_legal": {
+        "tokens": 323398,
+        "bitwise_mismatch_fraction": 0.6845156741847507,
+        "delta_mean": -0.0005750017066825477,
+        "delta_std": 0.03823902372582732,
+        "abs_p99": 0.15244294285774193,
+        "abs_max": 8.404378784325672,
+        "k3": 0.0006394814534313163,
+        "token_ess": {
+          "n": 323398,
+          "ess_fraction": 0.9987254168531711,
+          "max_normalized_weight": 1.548989835461142e-05,
+          "logweight_quantiles": [
+            -8.404378784325672,
+            0.0,
+            1.6113810539245605
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.961608807903234,
+            "max_normalized_weight": 0.02401494672483921,
+            "logweight_quantiles": [
+              -0.9562541802632225,
+              -0.0013137878555795623,
+              0.4369255811256352
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.8380393770868338,
+            "max_normalized_weight": 0.04535863128681774,
+            "logweight_quantiles": [
+              -1.2074303916625624,
+              -0.003848127835897941,
+              1.1490375251905647
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.6827013114022713,
+            "max_normalized_weight": 0.07063747199643976,
+            "logweight_quantiles": [
+              -1.6965515531503783,
+              -0.03552281769481169,
+              1.6178927673784926
+            ]
+          },
+          "512": {
+            "n": 64,
+            "ess_fraction": 0.5239164247531864,
+            "max_normalized_weight": 0.07930264356156057,
+            "logweight_quantiles": [
+              -1.308548348740608,
+              -0.1616648446409812,
+              1.879797468679655
+            ]
+          },
+          "1024": {
+            "n": 60,
+            "ess_fraction": 0.28061317900432586,
+            "max_normalized_weight": 0.16256522013045968,
+            "logweight_quantiles": [
+              -2.415486224428115,
+              -0.2714353074331797,
+              2.838637752364555
+            ]
+          },
+          "2048": {
+            "n": 51,
+            "ess_fraction": 0.19086843278539534,
+            "max_normalized_weight": 0.2373254872533676,
+            "logweight_quantiles": [
+              -4.201151425341642,
+              -0.8060395643589828,
+              2.784977575990432
+            ]
+          },
+          "4096": {
+            "n": 40,
+            "ess_fraction": 0.14557634461986724,
+            "max_normalized_weight": 0.3291298260654004,
+            "logweight_quantiles": [
+              -8.476137867375932,
+              -2.3807380297199003,
+              2.502053237726855
+            ]
+          },
+          "6144": {
+            "n": 32,
+            "ess_fraction": 0.13070802317949162,
+            "max_normalized_weight": 0.3865183004687963,
+            "logweight_quantiles": [
+              -12.9425578776166,
+              -3.5658014665739017,
+              1.9027419878729575
+            ]
+          }
+        }
+      }
+    },
+    "weight_drift": {
+      "rollout30/checkpoint30_vs_29": {
+        "tokens": 348337,
+        "bitwise_mismatch_fraction": 0.5690064506498018,
+        "delta_mean": -0.020212616850096243,
+        "delta_std": 0.296845606934679,
+        "abs_p99": 0.8996749877929693,
+        "abs_max": 29.55122184753418,
+        "k3": 0.020374200722883037,
+        "token_ess": {
+          "n": 348337,
+          "ess_fraction": 0.9552717314152924,
+          "max_normalized_weight": 8.707594217763714e-05,
+          "logweight_quantiles": [
+            -29.55122184753418,
+            0.0,
+            3.4123573303222656
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.654226761254003,
+            "max_normalized_weight": 0.0660005977507226,
+            "logweight_quantiles": [
+              -2.5284385681152344,
+              -0.1449565887451172,
+              1.340871810913086
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.066104714064037,
+            "max_normalized_weight": 0.46834882369745656,
+            "logweight_quantiles": [
+              -22.414382934570312,
+              -1.745065689086914,
+              3.3899612426757812
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.08018578392120006,
+            "max_normalized_weight": 0.3768796905367172,
+            "logweight_quantiles": [
+              -36.421321868896484,
+              -4.8063764572143555,
+              2.0320396423339844
+            ]
+          },
+          "512": {
+            "n": 62,
+            "ess_fraction": 0.03236844037320825,
+            "max_normalized_weight": 0.6926808768931463,
+            "logweight_quantiles": [
+              -69.61768341064453,
+              -11.046839714050293,
+              2.447294235229492
+            ]
+          },
+          "1024": {
+            "n": 59,
+            "ess_fraction": 0.026782622732738515,
+            "max_normalized_weight": 0.7863660592614221,
+            "logweight_quantiles": [
+              -102.3179702758789,
+              -17.805849075317383,
+              -0.18869781494140625
+            ]
+          },
+          "2048": {
+            "n": 55,
+            "ess_fraction": 0.01827283737143879,
+            "max_normalized_weight": 0.9975032284968514,
+            "logweight_quantiles": [
+              -175.1424617767334,
+              -33.29666709899902,
+              -4.040842056274414
+            ]
+          },
+          "4096": {
+            "n": 50,
+            "ess_fraction": 0.02000508211850164,
+            "max_normalized_weight": 0.9998729634544493,
+            "logweight_quantiles": [
+              -335.1285762786865,
+              -64.33842754364014,
+              -16.505277633666992
+            ]
+          },
+          "6144": {
+            "n": 36,
+            "ess_fraction": 0.05319459643286651,
+            "max_normalized_weight": 0.6066470254996474,
+            "logweight_quantiles": [
+              -434.0465545654297,
+              -109.34970092773438,
+              -45.330074310302734
+            ]
+          }
+        }
+      },
+      "rollout30/checkpoint31_vs_29": {
+        "tokens": 348337,
+        "bitwise_mismatch_fraction": 0.5741365401895291,
+        "delta_mean": -0.03626175293786233,
+        "delta_std": 0.4127990292509166,
+        "abs_p99": 1.2785704803466842,
+        "abs_max": 30.985464096069336,
+        "k3": 0.03631035868151382,
+        "token_ess": {
+          "n": 348337,
+          "ess_fraction": 0.907273325727276,
+          "max_normalized_weight": 0.00018835713796740993,
+          "logweight_quantiles": [
+            -30.985464096069336,
+            0.0,
+            4.183803558349609
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.49093186703887737,
+            "max_normalized_weight": 0.07286531381650907,
+            "logweight_quantiles": [
+              -4.985321044921875,
+              -0.31964874267578125,
+              1.4007034301757812
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.057986887198629086,
+            "max_normalized_weight": 0.4912854858245573,
+            "logweight_quantiles": [
+              -42.24201202392578,
+              -3.4260177612304688,
+              2.9830894470214844
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.05952585716981753,
+            "max_normalized_weight": 0.3982747919088522,
+            "logweight_quantiles": [
+              -54.53980827331543,
+              -9.869632720947266,
+              0.8588275909423828
+            ]
+          },
+          "512": {
+            "n": 62,
+            "ess_fraction": 0.05161288482424429,
+            "max_normalized_weight": 0.48490597577939626,
+            "logweight_quantiles": [
+              -93.43598556518555,
+              -22.69133949279785,
+              -0.5143642425537109
+            ]
+          },
+          "1024": {
+            "n": 59,
+            "ess_fraction": 0.01871711786353848,
+            "max_normalized_weight": 0.9512983493907551,
+            "logweight_quantiles": [
+              -151.6370792388916,
+              -37.60883712768555,
+              -4.273113250732422
+            ]
+          },
+          "2048": {
+            "n": 55,
+            "ess_fraction": 0.018203456329582864,
+            "max_normalized_weight": 0.9994053292952823,
+            "logweight_quantiles": [
+              -244.23267269134521,
+              -67.6248550415039,
+              -23.061603546142578
+            ]
+          },
+          "4096": {
+            "n": 50,
+            "ess_fraction": 0.02000273211751189,
+            "max_normalized_weight": 0.9999317018572222,
+            "logweight_quantiles": [
+              -449.4668016433716,
+              -126.72184562683105,
+              -41.871192932128906
+            ]
+          },
+          "6144": {
+            "n": 36,
+            "ess_fraction": 0.028362448768810722,
+            "max_normalized_weight": 0.9895843859382955,
+            "logweight_quantiles": [
+              -598.733904838562,
+              -226.09611558914185,
+              -81.82655429840088
+            ]
+          }
+        }
+      },
+      "rollout31/checkpoint31_vs_30": {
+        "tokens": 278042,
+        "bitwise_mismatch_fraction": 0.5835521252184922,
+        "delta_mean": -0.022156293490226946,
+        "delta_std": 0.32551385076035344,
+        "abs_p99": 0.9162097930908311,
+        "abs_max": 26.92633628845215,
+        "k3": 0.02289124574601033,
+        "token_ess": {
+          "n": 278042,
+          "ess_fraction": 0.9387949588793782,
+          "max_normalized_weight": 0.00020588649975676295,
+          "logweight_quantiles": [
+            -26.92633628845215,
+            0.0,
+            4.048076629638672
+          ]
+        },
+        "prefix": {
+          "32": {
+            "n": 64,
+            "ess_fraction": 0.4776407426445271,
+            "max_normalized_weight": 0.09445756146421472,
+            "logweight_quantiles": [
+              -18.823528289794922,
+              -0.3225717544555664,
+              1.6019096374511719
+            ]
+          },
+          "128": {
+            "n": 64,
+            "ess_fraction": 0.2228133324236653,
+            "max_normalized_weight": 0.15055076541273096,
+            "logweight_quantiles": [
+              -34.73196029663086,
+              -2.758608818054199,
+              1.057626724243164
+            ]
+          },
+          "256": {
+            "n": 64,
+            "ess_fraction": 0.09873082906396445,
+            "max_normalized_weight": 0.3067888314492292,
+            "logweight_quantiles": [
+              -45.353763580322266,
+              -6.081768989562988,
+              1.7695293426513672
+            ]
+          },
+          "512": {
+            "n": 64,
+            "ess_fraction": 0.025608075356097434,
+            "max_normalized_weight": 0.7573376378952205,
+            "logweight_quantiles": [
+              -59.297706604003906,
+              -13.575873374938965,
+              2.3469295501708984
+            ]
+          },
+          "1024": {
+            "n": 60,
+            "ess_fraction": 0.041294885494677275,
+            "max_normalized_weight": 0.6062610909314095,
+            "logweight_quantiles": [
+              -137.99098777770996,
+              -28.02536678314209,
+              -3.622486114501953
+            ]
+          },
+          "2048": {
+            "n": 45,
+            "ess_fraction": 0.022690762971306934,
+            "max_normalized_weight": 0.9896031615208604,
+            "logweight_quantiles": [
+              -136.6059627532959,
+              -48.292884826660156,
+              -9.45666217803955
+            ]
+          },
+          "4096": {
+            "n": 31,
+            "ess_fraction": 0.05318041675251474,
+            "max_normalized_weight": 0.731535815533262,
+            "logweight_quantiles": [
+              -149.75642013549805,
+              -92.46879005432129,
+              -49.11811065673828
+            ]
+          },
+          "6144": {
+            "n": 28,
+            "ess_fraction": 0.036086118359413034,
+            "max_normalized_weight": 0.9948211618788603,
+            "logweight_quantiles": [
+              -195.45829391479492,
+              -131.28247022628784,
+              -64.06450653076172
+            ]
+          }
+        }
+      }
+    }
+  }
+}

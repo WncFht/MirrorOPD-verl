@@ -114,3 +114,33 @@ TIM_HEAD_REPORT="$PWD/runs/tim-architecture-20261122/native-head.json" \
 `production_probe` 先在真实 V2 引擎生成两条 256-token 轨迹，再经生产 adapter 与 root/head callback 评分，要求 512 个动作概率逐位一致。随后执行一次 synthetic full-vocab KL 更新、保存/恢复 model+optimizer，导出更新后参数，通过 sleep/wake/refit 验证新参数评分。`--graphs` 验证生产的 `mode=0`、FULL CUDA Graph 与原生 custom ops；省略时测 eager。两条轨迹的 ESS 是闭环检查；长 prefix 的统计结论仍来自原历史轨迹。`--debug` 才保存逐层输出。
 
 `campaign --output <新目录> prepare --original <原50outer目录>` 复用原科学设置和 514 题面板，发布 `setting-differences.json`，重新构建与执行身份相符的 bootstrap banks。`launch` 启动八卡 guardian wrapper 和独立监控进程；监控每 20 分钟向当前 Codex thread 排入巡检消息，supervisor 退出后仍会核验占用恢复。`run` 依次执行 bootstrap 与正式训练；`inspect` 检查指标及 checkpoint；`hook` 可单独检查队列连通性。执行产物均在输出目录，代码与说明维护在本包。
+
+## 正式训练的长历史 TIM / weight lag
+
+`lag_probe` 读取已保存的完整 64 条 rollout 历史，CPU 合并 checkpoint 29/30/31，在独立 GPU 副本上使用生产 adapter 和 V2 action readout 评分。它比较 checkpoint 29 / rollout 30、30 / 31、31 / 32 的 inner 0，再固定 rollout 30/31 比较 16、32 次真实更新后的漂移；另在 checkpoint 30 / rollout 31 上保留参数、轨迹和 readout，仅换回原生 HF backbone。没有重跑 optimizer，也没有 inner 1/2/4/8 的中间状态。
+
+下面的命令从仓库根执行，环境兼容库和 BLAS 合同与生产运行一致。wrapper 释放前两卡、保留后六卡占用，成功或失败退出后恢复旧脚本全八卡：
+
+```bash
+export LD_LIBRARY_PATH="$PWD/.venv-vllm028/cuda-compat/usr/local/cuda-13.0/compat${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export CUBLAS_WORKSPACE_CONFIG=:16:8 CUBLASLT_WORKSPACE_SIZE=1
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \
+  .venv-tim/bin/python -m examples.mirroropd.research.runtime.old_occupancy_run \
+  --output runs/gpu-occupancy --gpus 0,1 -- \
+  .venv-vllm028/bin/python -u -m examples.mirroropd.research.studies.execution_consistency.lag_probe \
+  --run runs/tim-aligned-full-vocab-50outer-20261122 --output runs/tim-aligned-lag-20261122
+
+# CPU 重算权重、ESS 和图；绘图使用已有含 matplotlib 的分析环境。
+OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 .venv-tim/bin/python \
+  -m examples.mirroropd.research.studies.execution_consistency.lag_probe \
+  --run runs/tim-aligned-full-vocab-50outer-20261122 --output runs/tim-aligned-lag-20261122 \
+  --summarize --plot
+
+# CPU 发布已完成的汇总到 SwanLab。
+OMP_NUM_THREADS=2 .venv-vllm028/bin/python -m examples.mirroropd.research execution_consistency \
+  publish --run runs/tim-aligned-full-vocab-50outer-20261122 --output runs/tim-aligned-lag-20261122
+```
+
+评分产物为 `aligned-checkpoint*-rollout*.pt` 和 `native-checkpoint30-rollout31.pt`；`summary.json` 保存同权重 TIM、endpoint lag、严格动作前 prefix 权重、上界截断和双边截断的 ESS、权重尺度与集中度。原 run 的比较读取 `runs/tim-posttrain-20261121/tim-summary.json`，缺少该文件时仍能复算新 run。`--summarize` 不使用 GPU；`--plot` 额外要求 matplotlib。只在完整评分文件保存后跳过已完成的 checkpoint/rollout；复用输出目录时必须保持 run、实现与配置不变。
+
+这组离线回放没有给训练添加 IS；结果与修正语义统一维护在 [TIM 报告](../../../docs/infra/numerics/train-inference/README.md#对齐以后weight-lag-可以准确计算但长-prefix-修正仍会退化)。

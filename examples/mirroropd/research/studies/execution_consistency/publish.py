@@ -101,7 +101,45 @@ def components():
     print("SWANLAB_COMPLETE", url, flush=True)
 
 
+def lag():
+    """Publish the completed long-history replay without opening a GPU context."""
+    import swanlab
+
+    data = json.loads((OUTPUT / "summary.json").read_text())
+    publication = OUTPUT / "swanlab.json"
+    previous = json.loads(publication.read_text())["url"] if publication.exists() else None
+    run = swanlab.init(
+        project="MirrorOPD-verl",
+        experiment_name="tim-aligned-lag-20261122",
+        id=previous.rsplit("/", 1)[-1] if previous else None,
+        resume="allow",
+        config=data["scope"],
+        logdir=str(OUTPUT / "swanlog"),
+        mode="cloud",
+    )
+    for checkpoint, item in data["same_weight"].items():
+        values = {
+            f"inner0/checkpoint{checkpoint}/{k}": item[k] for k in ("tokens", "bitwise_mismatch_fraction", "abs_max")
+        }
+        values.update(
+            {f"inner0/checkpoint{checkpoint}/prefix{h}_ess": v["ess_fraction"] for h, v in item["prefix"].items()}
+        )
+        swanlab.log(values)
+    for label, item in data["weight_lag"].items():
+        for horizon, weights in item["strict_prefix_weights"].items():
+            swanlab.log({f"lag/{label}/prefix{horizon}/{k}": v for k, v in weights["raw"].items()})
+    control = data["native_control"]["vs_behavior"]
+    swanlab.log({"native_control/prefix4096_ess": control["prefix"]["4096"]["ess_fraction"]})
+    url = getattr(run, "public_cloud", None) or getattr(run, "url", None)
+    publication.write_text(json.dumps(dict(url=str(url)), indent=2) + "\n")
+    swanlab.finish()
+    print("SWANLAB_COMPLETE", url, flush=True)
+
+
 def main():
+    if (OUTPUT / "summary.json").exists():
+        lag()
+        return
     if (KERNEL / "runtime-comparison.json").exists():
         architecture()
         return

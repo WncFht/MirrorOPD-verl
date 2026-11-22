@@ -1,6 +1,6 @@
 # 从 REINFORCE-Zero 到 Full-vocab OPD：TIM、修正与代码改造
 
-**先对齐两侧 forward，再研究 reuse 的刷新频率；当前不打开通用 rollout IS / TIS。** 共同算子已在保存的真实历史上消除了已测执行差异。vLLM 0.28 生产 adapter 已通过两卡评分、反向、保存恢复和 refit；原始模型的真实 trainer 已完成两次短序列更新，长序列训练继续单独验证。
+**TIM 已在新 50-outer run 的长轨迹上消除，weight lag 仍需单独控制；当前不打开通用 rollout IS / TIS。** 生产 adapter 对 checkpoint 29–31 的三批真实 rollout 重评分，950,622 个动作 logprob 全部逐位一致，inner 0 的 4096-prefix ESS 均为 100%。但 16 次真实更新后的 ESS 仍只有 2.44% / 5.07%，不能靠修复 TIM 消除这部分漂移。
 
 本文按概念、实验、代码和改造顺序展开。[50 outer 训练与 heldout](training-heldout.md)解释训练收益；[研究代码](../../../../research/studies/execution_consistency/README.md)提供复算入口。
 
@@ -21,7 +21,57 @@
 
 原始 tied 模型另做 FULL CUDA Graph 闭环：更新前 512 个 logprob 逐位相同、ESS 100%，反向有限、恢复评分差异 0，更新后 refit 的 512 个评分也全部相同。配置固定为 `mode=0`、`cudagraph_mode=FULL`、`custom_ops=[all]`，保留 Graph 捕获并关闭 Inductor 算子替换。默认 Inductor 与仅加 custom ops 的两组对照分别有 324、320 个评分不同，ESS 为 79.24%、99.81%；因此不能仅凭高 ESS 放行。各组从相同两条 prompt 独立生成，逐位比较的是各自轨迹与对应 behavior 分数，不是固定历史上的单因素消融。
 
-这是短轨迹闭环，不能替代 4096-prefix 和正式 50-outer 验证。旧版长历史结果保留在后文；生产配置及执行边界见[运行时说明](../../training/runtime.md#学生与-vllm-的执行对齐)。
+短轨迹闭环验证了 FSDP、反向、恢复与 refit；下面的正式训练回放验证长历史评分。生产配置及执行边界见[运行时说明](../../training/runtime.md#学生与-vllm-的执行对齐)。
+
+### 正式 50-outer 回放：inner 0 的 TIM 已消除
+
+比较原 run `tim-full-vocab-50outer-20261121` 与新 run `tim-aligned-full-vocab-50outer-20261122`。新 run 从相同初始学生重新训练，保留原科学设置：每批 64 条、每 outer 16 次 AdamW 更新、50 outer、学习率 $10^{-6}$、full-vocab reverse KL，不启用 IS/TIS。执行环境改为 vLLM 0.28 的生产对齐路径，保留 FULL CUDA Graph；两次训练各自生成轨迹，不是同一批 token 的训练效果配对比较。
+
+checkpoint $k$ 是 outer $k$ 更新后的权重，生成 rollout $k+1$；用它评分该 rollout 就是下一批的 inner 0。回放完整 64 条保存历史，包括最长 7168-token response，以生产 adapter、BF16 参数、FP32 head、tokenizer 支持集和真实 V2 action readout 评分。CPU 合并 8-rank checkpoint，GPU 使用单卡副本，不改变参数；这里测 forward 一致性，不重放 FSDP optimizer 更新。
+
+| 权重 / rollout             | 旧 run 的 4096-prefix ESS | 新 run 的 4096-prefix ESS | 新 run 的有效动作数 / 位差异数 |
+| -------------------------- | ------------------------: | ------------------------: | -----------------------------: |
+| checkpoint 29 / rollout 30 |           11.18%（50 条） |         **100%（41 条）** |                327,174 / **0** |
+| checkpoint 30 / rollout 31 |            5.17%（31 条） |         **100%（37 条）** |                298,181 / **0** |
+| checkpoint 31 / rollout 32 |           14.56%（40 条） |         **100%（42 条）** |                325,267 / **0** |
+
+三批共 **950,622 个动作**，最大 logprob 误差为 **0**；已测所有 prefix 长度的 ESS 均为 100%。表中括号是仍有当前位置的历史数，ESS 定义为 $\mathrm{ESS}/N$，只在这个存活子集计算，不能把它当成完整变长目标的无偏性证明。
+
+另外固定**新 run 的 checkpoint 30 和 rollout 31**，只将 backbone 换回原生 packed HF/FA2，保留相同 BF16 参数、FP32 head、支持集和 V2 readout，4096-prefix ESS 降到 **13.71%**。这是同参数、同历史的对照，支持改善来自执行对齐。它没有复原旧 vLLM 的全部环境，不要求重现旧 run 的 5.17%。
+
+### 对齐以后，weight lag 可以准确计算，但长 prefix 修正仍会退化
+
+令 $\mu$ 为保存的真实生成概率，$p_0$ 为生成时参数的训练端评分，$p_k$ 为更新后的训练端评分。三个量在相同历史上满足：
+
+$$
+\underbrace{\log \frac{p_k}{\mu}}_{\text{行为分母的总差异}}
+=\underbrace{\log \frac{p_k}{p_0}}_{\text{真实 weight lag}}
++\underbrace{\log \frac{p_0}{\mu}}_{\text{TIM}}.
+$$
+
+新 run 上 $p_0=\mu$ 逐位成立，所以下面两种分母得到的 token ratio 和累计 prefix ratio 相同，三组最大累计 logweight 差均为 **0**。这回答了“能否干净分离”：**能，当前测到的 lag 已经不混入 TIM；但准确的权重不意味着低方差的校正。**
+
+严格历史权重在动作 $t$ **之前**结束：$W_t=\exp\{\sum_{j<t}(\log p_k(a_j\mid h_j)-\log\mu(a_j\mid h_j))\}$，因此 $W_0=1$。固定真实旧轨迹，只换已保存的参数，得到：
+
+| 固定 rollout / 权重变化 | 实际更新数 | 128-prefix ESS | 512-prefix ESS |    4096-prefix ESS | 4096-prefix 最大归一化权重 |
+| ----------------------- | ---------: | -------------: | -------------: | -----------------: | -------------------------: |
+| rollout 30，29→30       |         16 |         23.64% |          5.38% | **2.44%（41 条）** |                 **99.97%** |
+| rollout 30，29→31       |         32 |         15.11% |          4.39% | **2.45%（41 条）** |                 **99.72%** |
+| rollout 31，30→31       |         16 |          8.93% |          3.21% | **5.07%（37 条）** |                 **62.84%** |
+
+第一行的有效样本数只有约 **1.00 条**，第三行约 **1.88 条**。原 run 的对应 16-update ESS 为 2.00% / 5.32%；新旧轨迹不同，不能据此判断 lag 严格变好或变坏，但两次训练都说明长 prefix 下的漂移很大。32-update 对照跨过了另一个训练批；本次没有保存、重建 inner 1/2/4/8，不能据此选择精确的 reuse 阈值。
+
+![对齐消除 inner 0 TIM，但实际更新仍使 prefix ESS 下降](figures/aligned-lag.png)
+
+离线再对这些**真实 prefix 权重**做截断检查，结果如下。这些操作未接入训练，没有声称能改善 RKL 或梯度。
+
+- **仅做上界截断** $\min(W_t,c)$，$c=2,5,10$：三组 4096-prefix 的截断比例都为 **0**，ESS 完全不变。旧轨迹在新参数下的概率已普遍很低；例如 29→30 的 logweight 范围是 $[-256.14,-29.15]$，全部权重远小于 1，不存在可供上界截断的大权重。
+- **样本内归一化** $W_t/\sum_i W_t$：能调节尺度，ESS 和单样本集中度不变；它不能补出缺失的高权重历史。
+- **双边限制到 $[0.5,2]$**：三组 4096-prefix 的权重全部变成 0.5，ESS 显示为 **100%**。这是抹掉 lag 差异后的高 ESS，不是正确换分布的证据。
+
+因此当前实现继续使用未加权的旧历史局部 KL，不把通用 token TIS 接到 full-vocab loss。若要改变目标历史分布，需要把 detached、严格 prefix 权重与 full-vocab 的每个 hidden row 对齐，在 loss 聚合前应用，并处理 EOS、存活、截断与 token-mean 归一化；仅有公式和高 ESS 不构成训练验收。下一项有判别力的实验是从相同 optimizer 状态测 inner 1/2/4/8，比较更短 reuse 的 RKL、真实 lag 和吞吐，而不是先给长连乘加一个上界。
+
+精选结果见 [aligned TIM / lag 数据](data/aligned-lag.json)和 [SwanLab](https://swanlab.cn/@wnc/MirrorOPD-verl/runs/ez6uvgmn)，完整分数位于 `runs/tim-aligned-lag-20261122`；复算入口为 [`lag_probe.py`](../../../../research/studies/execution_consistency/lag_probe.py)。新 50-outer 已完成 800 次有效更新，51 次固定库 heldout 覆盖均完整，未出现非有限更新或跳过；最终按题 RKL 为 initial **0.2489**、teacher **0.2744**。这些训练指标说明链路稳定，TIM 的判断来自上面的同权重概率比较。
 
 ## 1. REINFORCE-Zero 在做什么
 
