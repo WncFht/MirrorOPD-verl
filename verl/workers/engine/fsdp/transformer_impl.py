@@ -1469,6 +1469,7 @@ class FSDPEngineWithLMHead(FSDPEngine):
             anchor_weight = head_snapshot.get(selected.device, selected.dtype)
 
         prefix_observations = {}
+        collect_metrics = tu.get_non_tensor_data(micro_batch, "collect_metrics", default=False)
 
         def compute(h, w):
             with torch.autocast(device_type=h.device.type, enabled=False):
@@ -1487,7 +1488,7 @@ class FSDPEngineWithLMHead(FSDPEngine):
                     future=config.future,
                     state_weights=state_weights,
                 )
-                return full_vocab_objective_result(
+                result = full_vocab_objective_result(
                     h,
                     w.to(h.dtype),
                     teacher_hidden,
@@ -1503,6 +1504,11 @@ class FSDPEngineWithLMHead(FSDPEngine):
                     distribution=self.full_vocab_space if spec.teacher_only_kl else None,
                     reduction=reduction,
                 )
+                if state_weights is not None and collect_metrics:
+                    from verl.trainer.distillation.prefix_weighting import prefix_loss_observations
+
+                    prefix_observations.update(prefix_loss_observations(result.objective_rows, reduction))
+                return result
 
         # Calling the wrapped head is required for its FSDP2 all-gather/backward hooks.
         with full_kl_range("head_loss"):
@@ -1510,7 +1516,7 @@ class FSDPEngineWithLMHead(FSDPEngine):
         from verl.trainer.distillation.output import FullVocabOutput
 
         bins = None
-        if result.token_objective is not None:
+        if collect_metrics and result.token_objective is not None:
             # Preserve response coordinates, including masked gaps.
             targets, lengths = response_target_coordinates(
                 micro_batch["input_ids"], micro_batch["responses"], positions
@@ -1578,6 +1584,7 @@ class FSDPEngineWithLMHead(FSDPEngine):
             gamma_shape=self.full_vocab_config.prefix_gamma_shape,
             gamma_rate=self.full_vocab_config.prefix_gamma_rate,
             rational_lambda=self.full_vocab_config.prefix_rational_lambda,
+            collect_metrics=tu.get_non_tensor_data(micro_batch, "collect_metrics", default=False),
         )
 
     def prepare_model_inputs(self, micro_batch: TensorDict):

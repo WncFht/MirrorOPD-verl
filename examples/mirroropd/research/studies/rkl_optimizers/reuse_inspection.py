@@ -75,19 +75,19 @@ def summarize(rows, arm, arms, now, budget=800, origin=0, future_updates=None):
                         "change_percent_from_previous_inner": 100 * (value / previous - 1) if previous else None,
                     }
                 )
+            adjacent_increases = [b[1] - a[1] for a, b in zip(points, points[1:], strict=False) if b[0] == a[0] + 1]
             result["banks"][bank] = {
                 "inner_values": inner_values,
                 "latest_change_percent_from_inner0": 100 * (final / baseline - 1) if baseline else None,
                 "observed_readouts": len(points),
                 "expected_readouts": reuse + 1,
+                "minimum_is_sampled": len(points) != reuse + 1,
                 "minimum_inner": low_step - start,
                 "latest_inner": final_step - start,
                 "latest_minus_minimum": final - low,
                 "rebound_percent_of_minimum": 100 * (final - low) / low if low else None,
-                "latest_minus_start": final - points[0][1],
-                "maximum_adjacent_increase": max(
-                    [0.0] + [b[1] - a[1] for a, b in zip(points, points[1:], strict=False)]
-                ),
+                "latest_minus_start": final - baseline if baseline is not None else None,
+                "maximum_adjacent_increase": max([0.0] + adjacent_increases) if adjacent_increases else None,
             }
         return result
 

@@ -114,3 +114,21 @@ def test_successful_process_cannot_mask_incomplete_science(tmp_path, defect):
     with pytest.raises(RuntimeError):
         verify(tmp_path)
     assert not (tmp_path / "online/training-completed.json").exists()
+
+
+def test_sparse_heldout_schedule_is_explicit_and_strict(tmp_path):
+    from examples.mirroropd.research.studies.rkl_optimizers.reuse_validation import validate_completion
+
+    make_checkpoint(tmp_path)
+    run = tmp_path / "online"
+    schedule = [480, 560, 640]
+    for path in (run / "evaluation-256-64/events").glob("*/manifest.json"):
+        if json.loads(path.read_text())["metadata"]["optimizer_steps"] not in schedule:
+            path.unlink()
+    kwargs = dict(origin=480, target=640, banks={"public_initial": 256, "public_teacher": 64})
+    result = validate_completion(run, readout_steps=schedule, **kwargs)
+    assert result["heldout_states"] == result["expected_heldout_states"] == 3
+    with pytest.raises(RuntimeError, match="Missing complete"):
+        validate_completion(run, **kwargs)
+    with pytest.raises(RuntimeError, match="500"):
+        validate_completion(run, readout_steps=[480, 500, 640], **kwargs)

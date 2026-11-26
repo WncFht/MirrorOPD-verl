@@ -7,13 +7,19 @@ import math
 from pathlib import Path
 
 
-def validate_completion(run, *, origin, target, world_size=8, banks=None):
-    """Validate native recovery, actual applied updates and every fixed-bank state.
+def validate_completion(run, *, origin, target, world_size=8, banks=None, readout_steps=None):
+    """Validate native recovery, applied updates and the declared fixed-bank states.
 
     Return evidence for the completion marker; never write a marker on failure.
-    Validation reads metadata and shard sizes without loading model tensors.
+    Default to every update; sparse schedules must be declared independently of
+    observed manifests. Validation reads metadata and shard sizes, not tensors.
     """
     run = Path(run)
+    expected_readouts = set(range(origin, target + 1) if readout_steps is None else readout_steps)
+    if any(type(step) is not int or not origin <= step <= target for step in expected_readouts):
+        raise ValueError("Readout steps must be integer optimizer coordinates inside the run")
+    if readout_steps is not None and not banks:
+        raise ValueError("An explicit readout schedule requires a bank contract")
     marker = run / "checkpoints/latest_checkpointed_iteration.txt"
     checkpoint = marker.parent / f"global_step_{int(marker.read_text())}"
     state = json.loads((checkpoint / "trainer_state.json").read_text())
@@ -58,7 +64,7 @@ def validate_completion(run, *, origin, target, world_size=8, banks=None):
             )
             if event.get("status") == "complete" and valid:
                 covered.add(metadata.get("optimizer_steps"))
-        missing = sorted(set(range(origin, target + 1)) - covered)
+        missing = sorted(expected_readouts - covered)
         if missing:
             raise RuntimeError(f"Missing complete initial256+teacher64 readouts: {missing}")
     return {
@@ -67,5 +73,6 @@ def validate_completion(run, *, origin, target, world_size=8, banks=None):
         "additional_updates": target - origin,
         "applied": len(updates),
         "heldout_states": len(covered & set(range(origin, target + 1))),
+        "expected_heldout_states": len(expected_readouts) if banks else 0,
         "checkpoint": str(checkpoint),
     }

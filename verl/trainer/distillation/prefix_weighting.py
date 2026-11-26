@@ -16,7 +16,18 @@ def exact_prefix_weights(current, behavior, counts):
 
 
 @torch.no_grad()
-def prefix_weights(current, behavior, counts, *, mode, alpha=0.5, gamma_shape=2.0, gamma_rate=3.0, rational_lambda=1.0):
+def prefix_weights(
+    current,
+    behavior,
+    counts,
+    *,
+    mode,
+    alpha=0.5,
+    gamma_shape=2.0,
+    gamma_rate=3.0,
+    rational_lambda=1.0,
+    collect_metrics=True,
+):
     """Exclusive per-response P/B scan, with no clipping or normalization.
 
     Inputs describe every generated action, including EOS, in response order.
@@ -37,7 +48,7 @@ def prefix_weights(current, behavior, counts, *, mode, alpha=0.5, gamma_shape=2.
         prefixes.append(torch.cat((values.new_zeros(min(1, len(values))), cumulative[:-1])))
         totals.append(values.sum())
     logs = torch.cat(prefixes) if prefixes else delta
-    observations = prefix_observations(delta, logs, prefixes, totals)
+    observations = prefix_observations(delta, logs, prefixes, totals) if collect_metrics else {}
     if mode != "exact":
         applied_prefixes, applied_totals = [], []
         for p, total, count in zip(prefixes, totals, counts, strict=True):
@@ -65,11 +76,38 @@ def prefix_weights(current, behavior, counts, *, mode, alpha=0.5, gamma_shape=2.
         observations = {
             name.replace("distillation/prefix/", raw_base, 1): value for name, value in observations.items()
         }
-        observations.update(prefix_observations(delta, applied_logs, applied_prefixes, applied_totals))
+        if collect_metrics:
+            observations.update(prefix_observations(delta, applied_logs, applied_prefixes, applied_totals))
         logs = applied_logs
     weights = logs.exp().float()
     torch._assert_async(torch.isfinite(weights).all(), "Prefix weights overflow; no implicit clipping")
     return weights, observations
+
+
+@torch.no_grad()
+def prefix_loss_observations(costs, reduction):
+    """Compare half-response loss mass, with the actual local reduction.
+
+    Prefix training requires complete contiguous responses. Token midpoints at
+    50% belong to the late half. Retain signed objective rows, including any
+    numerical negatives; zero/nonpositive ratio denominators remain undefined.
+    The common global loss scale cancels in all four ratios. These measure
+    scalar objective mass, not gradient norms or causal training importance.
+    """
+    costs = costs.detach().double()
+    base_weights = reduction.row_weights(costs.dtype, include_state=False)
+    if base_weights is not None:
+        costs = costs * base_weights
+    applied = costs * reduction.state_weights.double()
+    lengths = torch.tensor(reduction.counts, device=costs.device)[reduction.segments]
+    late = 2 * reduction.times + 1 >= lengths
+    base = "distillation/prefix/loss_position/"
+    return {
+        base + "early_attenuation": Observation.ratio(applied[~late].sum(), costs[~late].sum()),
+        base + "late_attenuation": Observation.ratio(applied[late].sum(), costs[late].sum()),
+        base + "unweighted_late_fraction": Observation.ratio(costs[late].sum(), costs.sum()),
+        base + "weighted_late_fraction": Observation.ratio(applied[late].sum(), applied.sum()),
+    }
 
 
 def rational_log_kernel(log_ratio, strength):

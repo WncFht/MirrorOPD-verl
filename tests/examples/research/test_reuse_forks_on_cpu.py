@@ -85,3 +85,15 @@ def test_missing_inner0_does_not_substitute_first_observation():
     point = result["rebound"]["current_partial_outer"]["banks"]["public_initial"]["inner_values"][0]
     assert point["change_percent_from_inner0"] is None
     assert point["change_percent_from_previous_inner"] is None
+
+
+def test_sparse_readouts_do_not_invent_adjacent_steps_or_true_minimum():
+    key = "eval/rkl_256_64/public_initial/all/question_mean"
+    rows = [{"step": i, "data": {key: value}} for i, value in [(0, 1.0), (2, 0.7), (4, 0.9)]]
+    result = summarize(rows, "reuse4", [("reuse4", 4)], 0)
+    bank = result["rebound"]["latest_complete_outer"]["banks"]["public_initial"]
+    assert bank["minimum_is_sampled"] is True
+    assert bank["minimum_inner"] == 2
+    assert bank["maximum_adjacent_increase"] is None
+    assert all(p["change_percent_from_previous_inner"] is None for p in bank["inner_values"])
+    assert not result["recent10"]

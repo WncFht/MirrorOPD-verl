@@ -185,3 +185,61 @@ def test_rational_kernel_tail_bound_local_slope_and_no_mass_normalization():
         assert float(slope) == pytest.approx(1 / (1 + strength), rel=1e-7)
         w = torch.tensor([0.2, 1.8]).double()  # exact mean=1, rational mean<1
         assert rational_log_kernel(w.log(), strength).exp().mean() < 1
+
+
+def test_disabled_diagnostics_keep_weights_without_collecting(monkeypatch):
+    from verl.trainer.distillation import prefix_weighting as module
+
+    delta = torch.tensor([0.2, -0.8, 0.4])
+    expected, _ = module.prefix_weights(delta, torch.zeros_like(delta), (3,), mode="power_prefix")
+    monkeypatch.setattr(module, "prefix_observations", lambda *args: pytest.fail("diagnostics should be skipped"))
+    actual, observations = module.prefix_weights(
+        delta, torch.zeros_like(delta), (3,), mode="power_prefix", collect_metrics=False
+    )
+    torch.testing.assert_close(actual, expected)
+    assert observations == {}
+
+
+@pytest.mark.parametrize("mode", ["token-mean", "seq-mean-token-mean"])
+def test_loss_position_matches_reduction_and_merges_unequal_partitions(mode):
+    from verl.trainer.distillation.prefix_weighting import prefix_loss_observations
+    from verl.utils.metric.observations import Observation
+
+    costs = torch.tensor([1.0, 2.0, 3.0, 4.0, 2.0, 6.0], requires_grad=True)
+    weights = torch.tensor([1.0, 1.0, 0.25, 0.25, 1.0, 0.1])
+
+    def observe(start, stop, counts, times):
+        reduction = PackedReduction(
+            counts,
+            torch.tensor(times),
+            torch.zeros(stop - start, dtype=torch.long),
+            mode=mode,
+            state_weights=weights[start:stop],
+        )
+        return prefix_loss_observations(costs[start:stop], reduction)
+
+    whole = observe(0, 6, (4, 2), [0, 1, 2, 3, 0, 1])
+    left, right = observe(0, 4, (4,), [0, 1, 2, 3]), observe(4, 6, (2,), [0, 1])
+    for name in whole:
+        assert Observation.merge_partitions([left[name], right[name]]) == pytest.approx(whole[name].aggregate())
+        assert not whole[name].state.requires_grad
+    stem = "distillation/prefix/loss_position/"
+    assert whole[stem + "early_attenuation"].aggregate() == pytest.approx(1)
+    assert whole[stem + "late_attenuation"].aggregate() < 0.25
+    assert whole[stem + "weighted_late_fraction"].aggregate() < whole[stem + "unweighted_late_fraction"].aggregate()
+    scale = torch.ones(6) if mode == "token-mean" else torch.tensor([0.25] * 4 + [0.5] * 2)
+    expected = (costs.detach() * weights * scale)[[2, 3, 5]].sum() / (costs.detach() * weights * scale).sum()
+    assert whole[stem + "weighted_late_fraction"].aggregate() == pytest.approx(float(expected))
+
+
+def test_loss_position_zero_mass_is_undefined_and_unit_weights_preserve_shares():
+    import math
+
+    from verl.trainer.distillation.prefix_weighting import prefix_loss_observations
+
+    reduction = PackedReduction((3,), torch.arange(3), torch.zeros(3, dtype=torch.long), state_weights=torch.ones(3))
+    stem = "distillation/prefix/loss_position/"
+    values = prefix_loss_observations(torch.ones(3), reduction)
+    assert values[stem + "weighted_late_fraction"].aggregate() == pytest.approx(2 / 3)
+    assert values[stem + "unweighted_late_fraction"].aggregate() == pytest.approx(2 / 3)
+    assert all(math.isnan(v.aggregate()) for v in prefix_loss_observations(torch.zeros(3), reduction).values())

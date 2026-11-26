@@ -141,16 +141,17 @@ class PackedReduction:
     def future_config(self):
         return self.future if self.future is not None else FutureCreditConfig()
 
-    def row_weights(self, dtype):
+    def row_weights(self, dtype, *, include_state=True):
         """Only sequence token means need length-dependent local row weights."""
+        state_weights = self.state_weights if include_state else None
         if self.mode != "seq-mean-token-mean":
-            return None if self.state_weights is None else self.state_weights.to(dtype)
+            return None if state_weights is None else state_weights.to(dtype)
         length_weights = (
             torch.cat([torch.full((n,), 1 / n, device=self.times.device, dtype=dtype) for n in self.counts if n])
             if len(self.times)
             else torch.empty(0, device=self.times.device, dtype=dtype)
         )
-        return length_weights if self.state_weights is None else length_weights * self.state_weights.to(dtype)
+        return length_weights if state_weights is None else length_weights * state_weights.to(dtype)
 
     def blocks(self, chunk):
         """Continuous reverse chunks; answer boundaries constrain scans, not GEMMs."""

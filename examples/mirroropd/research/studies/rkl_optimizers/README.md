@@ -36,3 +36,15 @@
 `CODEX_THREAD_ID` 指定接收会话，`--remote` 或 `CODEX_QUEUE_REMOTE` 可指定消息服务；不把主机名或服务 socket 写进源码。`--state-dir`、`--interval`、`--exit-grace` 提供显式覆盖；覆盖 state-dir 不改变按主机和输出根确定的单实例锁。通知端只请求检查，不自动重启实验。占卡和故障回收独立由 queue guardian 负责。
 
 Sweep ETA 使用逐 inner 完整 manifest 的时间间隔，以及已完成臂的实测加载/生成开销；只包含选定队列。共享磁盘竞争、checkpoint 保存和异常重试仍会影响预测，启动样本不足时显示等待计时数据。
+
+## 训练侧 prefix 诊断
+
+Prefix 训练统计与 heldout callback 独立：FSDP 的 `collect_metrics` 开启时记录 raw/applied fixed-horizon ESS、权重矩和下溢；关闭时仍计算训练所需权重，但跳过这些统计和位置分箱。不需要额外模型前向，也不要求每 inner 计算 heldout。现有 sweep 保留逐 inner 双 bank 验收；未来稀疏评估的调用者须向 `validate_completion(readout_steps=...)` 显式传入计划中的 optimizer 坐标，不能从已有结果反推验收计划。未传该参数时仍要求每 inner 完整。稀疏巡检的最低点只代表已采样状态（`minimum_is_sampled=true`），不把跨缺口变化当作相邻 inner 变化，也不补出未测曲线。
+
+`distillation/prefix/loss_position/` 只新增四项。令每个 response 的 token 中点前 50% 为 early，其余为 late（正中 token 归 late），`c_t` 为真实优化目标的未加权逐 token 值，`a_t` 为原有 reduction 的局部系数（sequence mean 时含长度倒数），`w_t` 为 applied prefix 权重：
+
+- `early_attenuation`、`late_attenuation`：各半段 `Σ a_t w_t c_t / Σ a_t c_t`。
+- `unweighted_late_fraction`：后半段 `Σ a_t c_t` 占全部的比例。
+- `weighted_late_fraction`：后半段 `Σ a_t w_t c_t` 占全部的比例。
+
+所有分子分母先跨 microbatch、DP 汇总，再求比值；共同的全局 loss 系数抵消。保留有符号的原始目标值，分母非正时结果未定义，不能填零。后半段 attenuation 低于前半段、且 weighted late fraction 低于 unweighted late fraction，才支持“权重进一步压低后段相对 loss 贡献”的判断。这衡量标量目标贡献，不等于梯度贡献，也不保证权重沿每条序列单调下降；历史运行未记录的四项不能追补成实测值。
