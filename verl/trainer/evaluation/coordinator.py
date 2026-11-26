@@ -291,6 +291,10 @@ class EvaluationCoordinator(ReadoutCallback):
     def checkpoint_references(self):
         return self.fixed.get("source_heldout") or self.fixed.get("public_initial", [])
 
+    def transform_metrics(self, metrics):
+        """Allow a study to declare its aggregation before publishing the event."""
+        return metrics
+
     def validate(self, trainer, *, live_payload_bytes=0):
         outer = self.pending_outer
         if outer in self.completed or outer in self.pending_events:
@@ -423,6 +427,7 @@ class EvaluationCoordinator(ReadoutCallback):
                 )
             event.write_rows("rkl.parquet", scores, schema=EVAL_RKL)
             metrics["perf/timing/evaluation_seconds"] = time.monotonic() - started
+            metrics = self.transform_metrics(metrics)
             if not self.before_sync:
                 service.ensure_current(outer)
             event_metadata = {"metrics": metrics, "timing": timing, "aliases": aliases, "coverage": coverage}

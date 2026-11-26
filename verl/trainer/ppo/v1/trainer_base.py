@@ -100,6 +100,7 @@ from verl.utils.pipeline_metrics import (
     make_rollout_submission,
 )
 from verl.utils.profiler.timeline import observe_sync, span
+from verl.utils.py_functional import append_to_dict
 from verl.utils.seqlen_balancing import calculate_workload, get_seqlen_balanced_partitions, log_seqlen_unbalance
 from verl.utils.skip import SkipManager
 from verl.utils.tracking import DapoFilteredRewardTableLogger, Tracking, ValidationGenerationsLogger
@@ -2146,16 +2147,52 @@ class PPOTrainer(ABC):
             if entry:
                 self.logger.log(data=finite_metrics(entry) | self._metric_coordinates(), step=self.global_steps)
 
-        output: TensorDict = self.actor_rollout_wg.update_actor(batch)
-        records = tu.get(output, "update_records", default=[])
-        if records and len(records) != tu.get(output, "optimizer_step_attempts"):
-            raise ValueError("Per-update metric records do not match optimizer attempts")
-        self._accumulate_actor_optimizer_steps(output)
+        update_readout = bool(
+            self.readout_callback is not None
+            and getattr(self.readout_callback, "requires_optimizer_update_readout", False)
+        )
+        if update_readout:
+            all_records = []
+            rpc_metrics = []
+            for _ in range(epochs):
+                attempts_before = self.actor_optimizer_step_attempts
+                steps_before = self.actor_optimizer_step
+                batch.extra_info["epochs"] = 1
+                batch.extra_info["metrics_attempt_start"] = attempts_before
+                current: TensorDict = self.actor_rollout_wg.update_actor(batch)
+                current_records = tu.get(current, "update_records", default=[])
+                if len(current_records) != 1 or tu.get(current, "optimizer_step_attempts") != 1:
+                    raise ValueError("Inner readout requires exactly one optimizer attempt per actor RPC")
+                self._accumulate_actor_optimizer_steps(current)
+                self._log_update_records(current_records, attempts_before, steps_before)
+                if current_records[0]["applied"] is not True:
+                    raise RuntimeError("Inner readout requires every optimizer update to succeed")
+                readout_metrics = self.readout_callback.on_optimizer_update(self)
+                if readout_metrics:
+                    self.logger.log(
+                        data=finite_metrics(readout_metrics) | self._metric_coordinates(),
+                        step=self.actor_optimizer_step,
+                    )
+                all_records.extend(current_records)
+                rpc_metrics.append(current["metrics"])
+            output = current
+            records = all_records
+        else:
+            output = self.actor_rollout_wg.update_actor(batch)
+            records = tu.get(output, "update_records", default=[])
+            if records and len(records) != tu.get(output, "optimizer_step_attempts"):
+                raise ValueError("Per-update metric records do not match optimizer attempts")
+            self._accumulate_actor_optimizer_steps(output)
+            rpc_metrics = [output["metrics"]]
         if budget is not None:
             metrics.update(self.reuse_controller.observe(records, used=epochs, completed=self.actor_optimizer_step))
-        if records and getattr(self, "logger", None) is not None:
+        if records and getattr(self, "logger", None) is not None and not update_readout:
             self._log_update_records(records, attempts_before, steps_before)
-        actor_metrics = {worker_outer_name(k, "actor"): v for k, v in reduce_metrics(output["metrics"]).items()}
+        # Reduce once over every RPC's worker observations, matching the unsplit path.
+        combined_metrics = {}
+        for observed in rpc_metrics:
+            append_to_dict(combined_metrics, observed)
+        actor_metrics = {worker_outer_name(k, "actor"): v for k, v in reduce_metrics(combined_metrics).items()}
         # Legacy worker implementations may still return outer event totals.
         # Preserve their information with an explicit batch scope, not as an update observation.
         denominator = actor_metrics.pop("distill/token_observations", None)

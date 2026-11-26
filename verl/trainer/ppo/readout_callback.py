@@ -15,6 +15,7 @@ class ReadoutCallback:
     handles_validation = False
     uses_validation_dataset = True
     requires_full_batch = False
+    requires_optimizer_update_readout = False
     owns_final_weight_sync = False
 
     @staticmethod
@@ -30,6 +31,10 @@ class ReadoutCallback:
 
     def on_update_records(self, events, role):
         pass
+
+    def on_optimizer_update(self, trainer):
+        """Read the live actor after one successful optimizer update."""
+        return {}
 
     def validate(self, trainer):
         raise NotImplementedError("This readout does not own validation")

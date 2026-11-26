@@ -88,7 +88,7 @@ def test_coordinator_publishes_coverage_only_after_required_restoration(tmp_path
     coordinator.pending_outer = 1
     coordinator.completed = set()
     coordinator.pending_events = {}
-    coordinator.options = SimpleNamespace(final_export=False, score=None)
+    coordinator.options = SimpleNamespace(final_export=False, export_outers=(), fixed_banks={}, score=None)
     coordinator.store = ArtifactStore.create(tmp_path / "run", kind="test", metadata={})
     coordinator.fixed = {"public_initial": [reference]}
     coordinator.history = []

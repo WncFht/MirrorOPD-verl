@@ -335,6 +335,73 @@ def test_actor_rpc_accumulates_once_and_finalizes_token_weighted_diagnostics():
     assert trainer.actor_optimizer_step_attempts == 8 and trainer.actor_optimizer_step == 6
 
 
+def test_inner_readouts_observe_each_successful_update_before_the_next_rpc():
+    trainer = _progress_trainer()
+    trainer.global_steps = 1
+    trainer.use_critic = False
+    trainer.logger = MagicMock()
+    observed = []
+
+    def readout(owner):
+        observed.append((owner.actor_optimizer_step, owner.actor_rollout_wg.update_actor.call_count))
+        return {"eval/test_rkl": 1 / owner.actor_optimizer_step}
+
+    trainer.readout_callback = SimpleNamespace(
+        requires_full_batch=False,
+        requires_optimizer_update_readout=True,
+        on_optimizer_update=readout,
+        on_update_records=lambda events, role: None,
+    )
+    trainer.actor_rollout_wg.update_actor.side_effect = [
+        tu.get_tensordict(
+            {},
+            {
+                "optimizer_step_attempts": 1,
+                "optimizer_steps": 1,
+                "update_records": [{"applied": True, "metrics": {"distill/teacher_rkl": 1.0}}],
+                "metrics": {"mfu": [value]},
+            },
+        )
+        for value in (0.1, 0.2, 0.3, 0.4)
+    ]
+    batch = SimpleNamespace(extra_info={})
+    metrics = {}
+    trainer._update_actor(batch, metrics)
+    assert observed == [(1, 1), (2, 2), (3, 3), (4, 4)]
+    assert trainer.actor_optimizer_step == trainer.actor_optimizer_step_attempts == 4
+    assert batch.extra_info["epochs"] == 1
+    from verl.utils.metric.schema import worker_outer_name
+
+    assert metrics[worker_outer_name("mfu", "actor")] == pytest.approx(0.25)
+
+
+def test_inner_readout_records_a_skipped_attempt_before_failing():
+    trainer = _progress_trainer()
+    trainer.global_steps = 1
+    trainer.use_critic = False
+    trainer.logger = MagicMock()
+    trainer.readout_callback = SimpleNamespace(
+        requires_full_batch=False,
+        requires_optimizer_update_readout=True,
+        on_optimizer_update=MagicMock(),
+        on_update_records=lambda events, role: None,
+    )
+    trainer.actor_rollout_wg.update_actor.return_value = tu.get_tensordict(
+        {},
+        {
+            "optimizer_step_attempts": 1,
+            "optimizer_steps": 0,
+            "update_records": [{"applied": False, "metrics": {}}],
+            "metrics": {},
+        },
+    )
+    with pytest.raises(RuntimeError, match="every optimizer update"):
+        trainer._update_actor(SimpleNamespace(extra_info={}), {})
+    assert trainer.actor_optimizer_step_attempts == 1
+    assert trainer.actor_optimizer_step == 0
+    trainer.readout_callback.on_optimizer_update.assert_not_called()
+
+
 @pytest.mark.parametrize("attempts,steps", [(True, 1), (4.0, 4), (-1, 0), (2, 3)])
 def test_invalid_rpc_counts_do_not_partially_accumulate(attempts, steps):
     trainer = _progress_trainer()
