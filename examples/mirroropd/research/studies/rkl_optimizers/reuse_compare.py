@@ -58,6 +58,7 @@ class PerInnerReadout(EvaluationCoordinator):
 
     def __init__(self, *, config, options):
         options = dict(options)
+        self.branch_start_update = options.pop("branch_start_update", 480)
         panel_path = options.pop("compact_panel", None)
         self.compact_panel = json.loads(Path(panel_path).read_text()) if panel_path else None
         original = config
@@ -138,7 +139,7 @@ class PerInnerReadout(EvaluationCoordinator):
         metrics["step/reuse"] = float(trainer.reuse_controller.current)
         metrics["step/rollout_batch"] = float(trainer.global_steps)
         if Path(trainer.config.trainer.default_local_dir).parent.name != "reuse8":
-            metrics["step/branch_update"] = step - 480
+            metrics["step/branch_update"] = step - self.branch_start_update
         return metrics
 
     def on_readout(self, trainer, outer):
