@@ -168,6 +168,57 @@ class KeepRecentCheckpoints(CheckpointCallback):
             shutil.rmtree(folder)
 
 
+class KeepModelSnapshots(CheckpointCallback):
+    """Retain all model snapshots and only the latest committed recovery state.
+
+    Workers first save a native full checkpoint. Prune older recovery payloads
+    only after the trainer has atomically published the new complete point.
+    This saves retained disk space, not optimizer serialization bandwidth.
+    """
+
+    def on_save(self, trainer, global_step, checkpoint_dir, async_save=False, **kwargs):
+        if async_save:
+            raise ValueError("Model snapshot retention requires synchronous checkpoints")
+        retain_model_snapshots(Path(checkpoint_dir), global_step)
+
+
+def retain_model_snapshots(checkpoint, outer, *, world_size=8):
+    """Verify the newly committed recovery point before demoting older points."""
+    checkpoint = Path(checkpoint)
+    parent = checkpoint.parent
+    marker = parent / "latest_checkpointed_iteration.txt"
+    if int(marker.read_text()) != outer or checkpoint.name != f"global_step_{outer}":
+        raise RuntimeError("Latest recovery pointer does not identify the new checkpoint")
+    for kind in ("model", "optim", "extra_state"):
+        expected = {f"{kind}_world_size_{world_size}_rank_{rank}.pt" for rank in range(world_size)}
+        files = list((checkpoint / "actor").glob(f"{kind}_world_size*"))
+        if {path.name for path in files} != expected or any(path.stat().st_size == 0 for path in files):
+            raise RuntimeError(f"Incomplete new checkpoint {kind}; retain previous recovery state")
+    for name in ("data.pt", "reuse_control.json", "trainer_state.json"):
+        if not (checkpoint / name).is_file() or (checkpoint / name).stat().st_size == 0:
+            raise RuntimeError(f"Missing recovery payload {name}; retain previous recovery state")
+    state = json.loads((checkpoint / "trainer_state.json").read_text())
+    atomic(checkpoint / "snapshot.json", {"kind": "full", "applied_update": state["actor_optimizer_step"]})
+    for folder in parent.glob("global_step_*"):
+        if not folder.is_dir() or int(folder.name.removeprefix("global_step_")) >= outer:
+            continue
+        old_state = folder / "trainer_state.json"
+        if old_state.exists():
+            applied = json.loads(old_state.read_text())["actor_optimizer_step"]
+            # Mark the point non-resumable before removing any recovery bytes.
+            atomic(folder / "snapshot.json", {"kind": "model_only", "applied_update": applied})
+        elif not (folder / "snapshot.json").exists():
+            raise RuntimeError(f"Missing checkpoint identity: {folder}")
+        for kind in ("optim", "extra_state"):
+            for path in (folder / "actor").glob(f"{kind}_world_size*"):
+                path.unlink()
+        for name in ("data.pt", "reuse_control.json", "trainer_state.json"):
+            (folder / name).unlink(missing_ok=True)
+        transfer_queue = folder / "transfer_queue"
+        if transfer_queue.exists():
+            shutil.rmtree(transfer_queue)
+
+
 def _dataset_specs(panel_dir):
     specs = []
     for source, _ in SOURCES:
