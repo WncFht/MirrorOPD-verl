@@ -80,11 +80,12 @@ class PerInnerReadout(EvaluationCoordinator):
                 self.fixed[bank] = [ref for ref in self.fixed[bank] if ref["source_id"] in set(ids)]
                 if len(self.fixed[bank]) != len(ids):
                     raise ValueError(f"Compact panel not covered by bootstrap: {bank}")
-            baseline = select_rows(
-                pd.read_parquet(self.panel_root / "reuse8/evaluation/events/outer-000/rkl.parquet"),
-                self.compact_panel,
-            )
-            self.baselines = {bank: group.to_dict("records") for bank, group in baseline.groupby("bank")}
+            if "baseline" in self.compact_panel:
+                baseline = select_rows(
+                    pd.read_parquet(self.panel_root / "reuse8/evaluation/events/outer-000/rkl.parquet"),
+                    self.compact_panel,
+                )
+                self.baselines = {bank: group.to_dict("records") for bank, group in baseline.groupby("bank")}
 
     def validate(self, trainer, **kwargs):
         if not isinstance(trainer.logger, UpdateTracking):
@@ -107,12 +108,19 @@ class PerInnerReadout(EvaluationCoordinator):
             from .reuse_panel import PREFIX, weighted_means
 
             weighted_means(metrics)
-            for bank in self.compact_panel["banks"]:
-                baseline = self.compact_panel["baseline"][f"{PREFIX}/{bank}/all/question_mean"]
-                for domain in ("all", "math"):
-                    stem = f"eval/rkl/{bank}/{domain}"
-                    metrics[f"{stem}/absolute_reduction"] = baseline - metrics[f"{stem}/question_mean"]
-                    metrics[f"{stem}/reduction_percent"] = 100 * (1 - metrics[f"{stem}/question_mean"] / baseline)
+            if "baseline" not in self.compact_panel:
+                # Fresh model pairs establish their own measured inner0 baseline.
+                self.compact_panel["baseline"] = {
+                    f"{PREFIX}/{bank}/all/question_mean": metrics[f"eval/rkl/{bank}/all/question_mean"]
+                    for bank in self.compact_panel["banks"]
+                }
+            if "baseline" in self.compact_panel:
+                for bank in self.compact_panel["banks"]:
+                    baseline = self.compact_panel["baseline"][f"{PREFIX}/{bank}/all/question_mean"]
+                    for domain in ("all", "math"):
+                        stem = f"eval/rkl/{bank}/{domain}"
+                        metrics[f"{stem}/absolute_reduction"] = baseline - metrics[f"{stem}/question_mean"]
+                        metrics[f"{stem}/reduction_percent"] = 100 * (1 - metrics[f"{stem}/question_mean"] / baseline)
             for key in list(metrics):
                 if key.startswith("eval/rkl/"):
                     metrics[key.replace("eval/rkl/", PREFIX + "/", 1)] = metrics.pop(key)
@@ -336,6 +344,9 @@ def _env(root, log_dir=None):
 def _phase(root, stage, producer=None, arm=None):
     config_path = root / (arm or "reuse8") / "config.yaml"
     env = _env(root, root / arm if arm else root / "shared")
+    ray_directory = OmegaConf.select(OmegaConf.load(config_path), "ray_kwargs.ray_init._temp_dir")
+    if ray_directory:
+        env["SMOKE_RAY_TMPDIR"] = ray_directory
     if stage == "bootstrap":
         subprocess.run(
             [
