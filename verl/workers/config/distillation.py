@@ -23,7 +23,7 @@ from omegaconf import OmegaConf
 from verl.base_config import BaseConfig
 from verl.utils.config import omega_conf_to_dataclass
 
-from .distillation_spec import FutureCreditConfig, MirrorConfig
+from .distillation_spec import FutureCreditConfig, MirrorConfig, validate_prefix_weighting
 from .engine import FSDPEngineConfig
 from .rollout import RolloutConfig
 
@@ -47,6 +47,12 @@ class FullVocabConfig(BaseConfig):
     # Explicit equivalence class of tokens that all terminate this single-turn rollout.
     termination_token_ids: list[int] = field(default_factory=list)
     future: FutureCreditConfig = field(default_factory=FutureCreditConfig)
+    # Detached prefix density ratio; no change to the local KL or its denominator.
+    prefix_weighting: str = "none"
+    prefix_power: float = 0.5
+    prefix_gamma_shape: float = 2.0
+    prefix_gamma_rate: float = 3.0
+    prefix_rational_lambda: float = 1.0
 
     @property
     def distribution_spec(self):
@@ -60,6 +66,15 @@ class FullVocabConfig(BaseConfig):
         self._distribution_spec = DistributionSpec.parse(self.distribution)
         if not isinstance(self.future, FutureCreditConfig):
             object.__setattr__(self, "future", FutureCreditConfig(**dict(self.future)))
+        validate_prefix_weighting(
+            self.prefix_weighting,
+            alpha=self.prefix_power,
+            gamma_shape=self.prefix_gamma_shape,
+            gamma_rate=self.prefix_gamma_rate,
+            rational_lambda=self.prefix_rational_lambda,
+        )
+        if self.prefix_weighting != "none" and (self.future.mode != "none" or self.backend == "liger"):
+            raise ValueError("Prefix weighting requires future=none and a row-weighted KL backend")
         if self.input_id_mapping not in {"identity", "token_semantics"}:
             raise ValueError("input_id_mapping must be identity or token_semantics")
         if self.forward_teacher_support not in ("equal", "student"):
@@ -490,6 +505,20 @@ class DistillationConfig(BaseConfig):
         """Reject unsupported shared lifecycles before creating Ray workers."""
         if not self.enabled or self.execution_mode != "shared_sync":
             return
+        if self.distillation_loss.full_vocab.prefix_weighting != "none":
+            if not self.distillation_loss.loss_settings.teacher_only_kl:
+                raise ValueError("Prefix weighting currently supports pure full-vocabulary reverse KL")
+            required_prefix = {
+                "actor_rollout_ref.actor.fsdp_config.forward_implementation": "vllm_aligned",
+                "actor_rollout_ref.rollout.temperature": 1.0,
+                "actor_rollout_ref.rollout.top_p": 1.0,
+                "actor_rollout_ref.rollout.top_k": -1,
+                "actor_rollout_ref.rollout.calculate_log_probs": True,
+                "actor_rollout_ref.rollout.repetition_penalty": 1.0,
+            }
+            for path, expected in required_prefix.items():
+                if OmegaConf.select(config, path, default=expected) != expected:
+                    raise ValueError(f"Exact prefix IS requires {path}={expected}")
         if self.distillation_loss.full_vocab.termination_token_ids and OmegaConf.select(
             config, "actor_rollout_ref.rollout.ignore_eos", default=False
         ):

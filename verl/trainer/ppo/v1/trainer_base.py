@@ -2053,6 +2053,8 @@ class PPOTrainer(ABC):
         if self._uses_full_vocab():
             # Only small sample fields enter the bridge; hidden payload is read per micro-batch.
             batch.fields = ["input_ids", "position_ids", "loss_mask", "response_mask", "prompts", "responses"]
+            if self.distillation_config.distillation_loss.full_vocab.prefix_weighting != "none":
+                batch.fields.append("rollout_log_probs")
         elif self._uses_mirror():
             batch.fields = [
                 "input_ids",

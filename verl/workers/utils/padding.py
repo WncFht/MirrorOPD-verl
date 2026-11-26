@@ -65,11 +65,11 @@ def response_target_coordinates(input_ids, responses, predictions):
     return (torch.cat(targets), torch.cat(lengths)) if targets else (empty, empty)
 
 
-def full_vocab_reduction(input_ids, responses, predictions, packed, *, mode, future):
+def full_vocab_reduction(input_ids, responses, predictions, packed, *, mode, future, state_weights=None):
     """Build the head-loss layout once; select sampled targets with one shift."""
     from verl.trainer.distillation.reduction import PackedReduction
 
-    if mode != "seq-mean-token-mean" and future.mode == "none":
+    if mode != "seq-mean-token-mean" and future.mode == "none" and state_weights is None:
         return None
     targets, _ = response_target_coordinates(input_ids, responses, predictions)
     return PackedReduction(
@@ -78,6 +78,7 @@ def full_vocab_reduction(input_ids, responses, predictions, packed, *, mode, fut
         actions=input_ids.values().index_select(0, packed + 1),
         mode=mode,
         future=future,
+        state_weights=state_weights,
     )
 
 

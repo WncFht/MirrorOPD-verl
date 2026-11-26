@@ -99,6 +99,7 @@ class PackedReduction:
     actions: torch.Tensor
     mode: str = "token-mean"
     future: FutureCreditConfig | None = None
+    state_weights: torch.Tensor | None = None
     segments: torch.Tensor = field(init=False, repr=False, compare=False)
 
     def __post_init__(self):
@@ -118,6 +119,13 @@ class PackedReduction:
             ),
         )
         reduction_scale(self.mode, num_tokens=1, num_sequences=1, fixed_scale=1)
+        if self.state_weights is not None:
+            if self.state_weights.shape != self.times.shape or self.state_weights.requires_grad:
+                raise ValueError("State weights must be detached and aligned with packed rows")
+            torch._assert_async(
+                (torch.isfinite(self.state_weights) & (self.state_weights >= 0)).all(),
+                "State weights must be finite and nonnegative",
+            )
         torch._assert_async((self.times >= 0).all(), "Response times must be nonnegative")
         offset = 0
         for count in self.counts:
@@ -136,12 +144,13 @@ class PackedReduction:
     def row_weights(self, dtype):
         """Only sequence token means need length-dependent local row weights."""
         if self.mode != "seq-mean-token-mean":
-            return None
-        return (
+            return None if self.state_weights is None else self.state_weights.to(dtype)
+        length_weights = (
             torch.cat([torch.full((n,), 1 / n, device=self.times.device, dtype=dtype) for n in self.counts if n])
             if len(self.times)
             else torch.empty(0, device=self.times.device, dtype=dtype)
         )
+        return length_weights if self.state_weights is None else length_weights * self.state_weights.to(dtype)
 
     def blocks(self, chunk):
         """Continuous reverse chunks; answer boundaries constrain scans, not GEMMs."""

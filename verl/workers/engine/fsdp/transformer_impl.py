@@ -1305,6 +1305,12 @@ class FSDPEngineWithLMHead(FSDPEngine):
             raise ValueError("Full-vocabulary execution requires an explicit hidden-payload objective")
         self.full_vocab_spec = spec
         self.full_vocab_config = config
+        if config.prefix_weighting != "none" and (
+            not spec.teacher_only_kl
+            or self.engine_config.forward_implementation != "vllm_aligned"
+            or self.engine_config.ulysses_sequence_parallel_size != 1
+        ):
+            raise ValueError("Exact prefix IS requires teacher-only RKL with aligned FSDP2/SP1 execution")
         from verl.trainer.distillation.reduction import reduction_scale
 
         reduction_scale(loss_agg_mode, num_tokens=1, num_sequences=1, fixed_scale=loss_scale_factor)
@@ -1462,17 +1468,25 @@ class FSDPEngineWithLMHead(FSDPEngine):
             anchor_hidden = micro_batch["anchor_hidden"].values().to(selected.dtype)
             anchor_weight = head_snapshot.get(selected.device, selected.dtype)
 
-        reduction = full_vocab_reduction(
-            micro_batch["input_ids"],
-            micro_batch["responses"],
-            positions,
-            packed,
-            mode=self.full_vocab_agg_mode,
-            future=config.future,
-        )
+        prefix_observations = {}
 
         def compute(h, w):
             with torch.autocast(device_type=h.device.type, enabled=False):
+                state_weights = None
+                if config.prefix_weighting != "none":
+                    state_weights, observations = self._full_vocab_prefix_weights(
+                        h, w, head, micro_batch, positions, packed
+                    )
+                    prefix_observations.update(observations)
+                reduction = full_vocab_reduction(
+                    micro_batch["input_ids"],
+                    micro_batch["responses"],
+                    positions,
+                    packed,
+                    mode=self.full_vocab_agg_mode,
+                    future=config.future,
+                    state_weights=state_weights,
+                )
                 return full_vocab_objective_result(
                     h,
                     w.to(h.dtype),
@@ -1502,24 +1516,69 @@ class FSDPEngineWithLMHead(FSDPEngine):
                 micro_batch["input_ids"], micro_batch["responses"], positions
             )
             bins = relative_position_bins(targets, lengths)
-        return {
-            "full_vocab": FullVocabOutput.from_result(
-                result,
-                spec,
-                packed.numel(),
-                num_sequences=sum(bool(len(p)) for p in positions),
-                bins=bins,
-                termination=bool(self.full_vocab_space.termination_ids)
-                if spec.teacher_only_kl
-                else bool(config.termination_token_ids),
-                measure_name=(
-                    ("conditional" if self.full_vocab_space.spec.mode == "common_conditioned" else "native")
-                    + ("_coarsened_rkl" if self.full_vocab_space.termination_ids else "_rkl")
-                )
-                if spec.teacher_only_kl
-                else None,
+        output = FullVocabOutput.from_result(
+            result,
+            spec,
+            packed.numel(),
+            num_sequences=sum(bool(len(p)) for p in positions),
+            bins=bins,
+            termination=bool(self.full_vocab_space.termination_ids)
+            if spec.teacher_only_kl
+            else bool(config.termination_token_ids),
+            measure_name=(
+                ("conditional" if self.full_vocab_space.spec.mode == "common_conditioned" else "native")
+                + ("_coarsened_rkl" if self.full_vocab_space.termination_ids else "_rkl")
             )
-        }
+            if spec.teacher_only_kl
+            else None,
+        )
+        output.observations.update(prefix_observations)
+        if prefix_observations:
+            from verl.utils.metric.observations import Observation
+
+            output.observations["distillation/prefix/weighted_surrogate"] = Observation.ratio(
+                result.loss_sum.detach(), packed.numel()
+            )
+        return {"full_vocab": output}
+
+    @torch.no_grad()
+    def _full_vocab_prefix_weights(self, hidden, weight, head, micro_batch, positions, packed):
+        """Score detached current actions inside the existing wrapped head forward.
+
+        Exact per-response weights need no batch fitting or second backbone pass.
+        Logits are bounded by token chunks; readout and support match rollout.
+        """
+        from verl.models.transformers.vllm_aligned import action_logprobs
+        from verl.trainer.distillation.prefix_weighting import prefix_weights
+        from verl.utils.linear import project
+        from verl.workers.utils.padding import response_target_coordinates
+
+        times, _ = response_target_coordinates(micro_batch["input_ids"], micro_batch["responses"], positions)
+        counts = tuple(len(p) for p in positions)
+        for count, indices, response in zip(
+            counts, times.split(counts), micro_batch["responses"].unbind(), strict=True
+        ):
+            if count != len(response) or not torch.equal(indices, torch.arange(count, device=indices.device)):
+                raise ValueError("Exact prefix IS requires complete contiguous single-turn action histories")
+        behavior = torch.cat([lp[:n] for lp, n in zip(micro_batch["rollout_log_probs"].unbind(), counts, strict=True)])
+        actions = micro_batch["input_ids"].values().index_select(0, packed + 1)
+        current = hidden.new_empty(len(hidden), dtype=torch.float32)
+        scoring_weight = weight.to(hidden.dtype)
+        for start in range(0, len(hidden), self.full_vocab_config.token_chunk_size):
+            stop = min(start + self.full_vocab_config.token_chunk_size, len(hidden))
+            logits = project(hidden[start:stop], scoring_weight)
+            logits.index_fill_(-1, head._tim_illegal.to(logits.device), -torch.inf)
+            current[start:stop] = action_logprobs(logits, actions[start:stop])
+        return prefix_weights(
+            current,
+            behavior,
+            counts,
+            mode=self.full_vocab_config.prefix_weighting,
+            alpha=self.full_vocab_config.prefix_power,
+            gamma_shape=self.full_vocab_config.prefix_gamma_shape,
+            gamma_rate=self.full_vocab_config.prefix_gamma_rate,
+            rational_lambda=self.full_vocab_config.prefix_rational_lambda,
+        )
 
     def prepare_model_inputs(self, micro_batch: TensorDict):
         distillation_use_topk = tu.get_non_tensor_data(data=micro_batch, key="distillation_use_topk", default=False)

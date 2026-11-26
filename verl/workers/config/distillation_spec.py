@@ -7,6 +7,31 @@ from dataclasses import dataclass
 
 from verl.base_config import BaseConfig
 
+PREFIX_WEIGHTING_MODES = frozenset(
+    (
+        "none",
+        "exact",
+        "geometric_prefix",
+        "geometric_sequence",
+        "power_prefix",
+        "vespo_prefix",
+        "vespo_sequence",
+        "rational_prefix",
+    )
+)
+
+
+def validate_prefix_weighting(mode, *, alpha=0.5, gamma_shape=2.0, gamma_rate=3.0, rational_lambda=1.0):
+    """One parameter contract for config validation and direct tensor callers."""
+    if mode not in PREFIX_WEIGHTING_MODES:
+        raise ValueError(f"Unsupported prefix_weighting: {mode}")
+    if not math.isfinite(alpha) or not 0 <= alpha <= 1:
+        raise ValueError("prefix_power must be finite and in [0, 1]")
+    if any(not math.isfinite(x) or x <= 0 for x in (gamma_shape, gamma_rate)):
+        raise ValueError("prefix Gamma shape and rate must be finite and positive")
+    if not math.isfinite(rational_lambda) or rational_lambda < 0:
+        raise ValueError("prefix_rational_lambda must be finite and nonnegative")
+
 
 @dataclass
 class FutureCreditConfig(BaseConfig):
