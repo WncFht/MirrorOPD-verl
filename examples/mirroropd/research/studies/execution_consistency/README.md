@@ -73,7 +73,7 @@ OMP_NUM_THREADS=2 .venv-tim/bin/python -m examples.mirroropd.research execution_
   --run runs/tim-full-vocab-50outer-20261121 --output runs/tim-trainable-20261122
 ```
 
-这里的原生 GPU guardian 支持临时释放前两卡；在上述命令外使用 `python -m examples.mirroropd.research.runtime.old_occupancy_run --output runs/gpu-occupancy --gpus 0,1 -- <command>`。它等待后六卡占用就绪，结束时清理本次子进程并等待指定 old occupy 恢复全八卡；现有 reservation 未回收时拒绝启动另一任务。
+这里的原生 GPU guardian 支持临时释放前两卡；在上述命令外使用 `python -m gpu_queue submit --wait --inherit-env --log runs/tim-probe/worker.log --gpus 0,1 -- <command>`。先按`../cluster_tools/gpu_queue/README.md`（路径相对训练仓库根目录）安装并启动守护进程。任务串行排队；释放前两卡时后六卡保持占用，结束时清理自有子进程并验证指定旧脚本恢复整个分配。
 
 架构探针沿用同一 `--run`，输出到 `runs/tim-architecture-20261122`。`runtime_probe` 使用 `--model runs/tim-trainable-20261122/kernel-investigation/checkpoint30-bf16`；FSDP 输入沿用上一组训练探针输出。`publish` 根据该目录的 `runtime-comparison.json` 发布共置／FSDP 指标到 SwanLab。
 
@@ -90,8 +90,8 @@ TIM_HEAD_REPORT="$PWD/runs/tim-architecture-20261122/native-head.json" \
 新环境使用仓库锁文件的 FSDP＋vLLM extras，CUDA 13 的进程级兼容库和安装方法归[部署说明](../../../../../meituan/README.md#python-与-vllm-028-环境)。先用 `make native-check NATIVE_ENV=.venv-vllm028` 与 `uv --no-config pip check --python .venv-vllm028/bin/python` 核对依赖和扩展，再申请前两卡运行：
 
 ```bash
-.venv-tim/bin/python -m examples.mirroropd.research.runtime.old_occupancy_run \
-  --output runs/gpu-occupancy --gpus 0,1 -- \
+.venv-tim/bin/python -m gpu_queue submit --wait --inherit-env \
+  --log runs/tim-probe/worker.log --gpus 0,1 -- \
   .venv-vllm028/bin/python -m examples.mirroropd.research.studies.execution_consistency.environment_probe \
   --model runs/tim-trainable-20261122/kernel-investigation/checkpoint30-bf16 \
   --output runs/tim-architecture-20261122/environment
@@ -101,7 +101,7 @@ TIM_HEAD_REPORT="$PWD/runs/tim-architecture-20261122/native-head.json" \
 
 ## 生产接入验证
 
-在 `.venv-vllm028` 环境中执行。GPU 任务通过 `research.runtime.old_occupancy_run` 取得所需卡，退出后由 guardian 恢复指定旧脚本占用全部八卡；下面是传给 wrapper 的 workload：
+在 `.venv-vllm028` 环境中执行。GPU 任务通过 `gpu_queue submit --wait` 取得所需卡，退出后由 guardian 恢复指定旧脚本占用全部八卡；下面是传给 wrapper 的 workload：
 
 ```bash
 .venv-vllm028/bin/python -m examples.mirroropd.research.studies.execution_consistency.production_probe \
@@ -115,7 +115,7 @@ TIM_HEAD_REPORT="$PWD/runs/tim-architecture-20261122/native-head.json" \
 
 `production_probe` 先在真实 V2 引擎生成两条 256-token 轨迹，再经生产 adapter 与 root/head callback 评分，要求 512 个动作概率逐位一致。随后执行一次 synthetic full-vocab KL 更新、保存/恢复 model+optimizer，导出更新后参数，通过 sleep/wake/refit 验证新参数评分。`--graphs` 验证生产的 `mode=0`、FULL CUDA Graph 与原生 custom ops；省略时测 eager。两条轨迹的 ESS 是闭环检查；长 prefix 的统计结论仍来自原历史轨迹。`--debug` 才保存逐层输出。
 
-`campaign --output <新目录> prepare --original <原50outer目录>` 复用原科学设置和 514 题面板，发布 `setting-differences.json`，重新构建与执行身份相符的 bootstrap banks。`launch` 启动八卡 guardian wrapper 和独立监控进程；监控每 20 分钟向当前 Codex thread 排入巡检消息，supervisor 退出后仍会核验占用恢复。`run` 依次执行 bootstrap 与正式训练；`inspect` 检查指标及 checkpoint；`hook` 可单独检查队列连通性。执行产物均在输出目录，代码与说明维护在本包。
+`campaign --output <新目录> prepare --original <原50outer目录>` 复用原科学设置和 514 题面板，发布 `setting-differences.json`，重新构建与执行身份相符的 bootstrap banks。`launch` 向独立 GPU 队列提交八卡任务，并启动独立监控进程；监控每 20 分钟向当前 Codex thread 排入巡检消息，supervisor 退出后仍会核验占用恢复。`run` 依次执行 bootstrap 与正式训练；`inspect` 检查指标及 checkpoint；`hook` 可单独检查队列连通性。执行产物均在输出目录，代码与说明维护在本包。
 
 ## 正式训练的长历史 TIM / weight lag
 
@@ -127,8 +127,8 @@ TIM_HEAD_REPORT="$PWD/runs/tim-architecture-20261122/native-head.json" \
 export LD_LIBRARY_PATH="$PWD/.venv-vllm028/cuda-compat/usr/local/cuda-13.0/compat${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export CUBLAS_WORKSPACE_CONFIG=:16:8 CUBLASLT_WORKSPACE_SIZE=1
 OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2 \
-  .venv-tim/bin/python -m examples.mirroropd.research.runtime.old_occupancy_run \
-  --output runs/gpu-occupancy --gpus 0,1 -- \
+  .venv-tim/bin/python -m gpu_queue submit --wait --inherit-env \
+  --log runs/tim-probe/worker.log --gpus 0,1 -- \
   .venv-vllm028/bin/python -u -m examples.mirroropd.research.studies.execution_consistency.lag_probe \
   --run runs/tim-aligned-full-vocab-50outer-20261122 --output runs/tim-aligned-lag-20261122
 

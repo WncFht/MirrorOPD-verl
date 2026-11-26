@@ -15,7 +15,7 @@ python -m examples.mirroropd.research.studies.spectral.scan \
   --threads 2 --stop-paths runs/spectral-scan-new/STOP
 ```
 
-上例是 worker 内的分析命令；预约 GPU 时通过 `research.runtime.broker.run_leased` 启动。`--device cuda:0` 表示 guard 映射后的逻辑设备。CPU 使用 `--device cpu` 并省略 `--driver`；算术固定 FP64。`--job-ids` 可限制配对，`--pattern` 可限制层和矩阵。报告面板沿用 `absorption.cohort.report_eligible`；显式请求污染条件或不存在的 ID 会报错。
+上例是 worker 内的分析命令；预约 GPU 时通过独立包的 `gpu_queue.run_leased` 启动。`--device cuda:0` 表示 guard 映射后的逻辑设备。CPU 使用 `--device cpu` 并省略 `--driver`；算术固定 FP64。`--job-ids` 可限制配对，`--pattern` 可限制层和矩阵。报告面板沿用 `absorption.cohort.report_eligible`；显式请求污染条件或不存在的 ID 会报错。
 
 ## 指标与计算路径
 

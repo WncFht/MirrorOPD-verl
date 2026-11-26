@@ -7,8 +7,9 @@ import os
 import time
 from pathlib import Path
 
+from gpu_queue import occupied
+
 from examples.mirroropd.research.core.io import dump, read
-from examples.mirroropd.research.runtime.broker import occupied
 from examples.mirroropd.research.runtime.processes import identity
 
 from ..absorption.queue import run

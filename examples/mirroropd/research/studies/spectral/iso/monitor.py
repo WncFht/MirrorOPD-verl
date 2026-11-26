@@ -10,8 +10,9 @@ import time
 import traceback
 from pathlib import Path
 
+from gpu_queue import occupied
+
 from examples.mirroropd.research.core.io import dump, read
-from examples.mirroropd.research.runtime.broker import occupied
 from examples.mirroropd.research.runtime.processes import identity
 
 from .analyze import publish, queues, summarize
@@ -34,7 +35,7 @@ def run(root, resource, docs, interval=120):
             for index in range(8):
                 progress = root / f"scan-v1/shard-{index}/progress.json"
                 scans.append(dict(shard=index, progress=read(progress) if progress.exists() else None))
-            broker = read(resource / "status.json")
+            guardian = read(resource / "status.json")
             health = []
             for task in queue:
                 if task["status"] == "running":
@@ -55,8 +56,10 @@ def run(root, resource, docs, interval=120):
                 scan=scans,
                 running=health,
                 gpus={
-                    k: dict(phase=v["phase"], owner=v.get("owner"), occupier_alive=v.get("occupier_alive"))
-                    for k, v in broker["gpus"].items()
+                    str(gpu): dict(
+                        phase=guardian["state"], owner=guardian.get("job"), occupier_alive=occupied(resource, gpu)
+                    )
+                    for gpu in guardian["all_gpus"]
                 },
                 failed=[
                     dict(task=t, error=str(Path(t["queue_root"]) / "errors" / f"task-{t['task_id']}.json"))
@@ -83,7 +86,7 @@ def run(root, resource, docs, interval=120):
             if previous == signature and all((path / "exit.json").exists() for path in queue_roots):
                 exit_record = {str(path): read(path / "exit.json") for path in queue_roots}
                 allocation = root / "allocation.json"
-                required = read(allocation)["physical_gpus"] if allocation.exists() else list(map(int, broker["gpus"]))
+                required = read(allocation)["physical_gpus"] if allocation.exists() else guardian["all_gpus"]
                 restored = all(occupied(resource, int(gpu)) for gpu in required)
                 if restored:
                     dump(

@@ -1,6 +1,6 @@
 # Copyright 2026 MirrorOPD-verl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Durable absorption queue using existing broker leases and frozen package code.
+"""Durable absorption queue using the independent GPU queue and frozen package code.
 
 Tasks explicitly name job ID, phase, input attempt and output attempt. A queue
 owns its own lock/STOP and never discovers or takes over other supervisors.
@@ -16,8 +16,9 @@ import time
 import traceback
 from pathlib import Path
 
+from gpu_queue import occupied, run_leased
+
 from examples.mirroropd.research.core.io import dump, read
-from examples.mirroropd.research.runtime.broker import occupied, run_leased
 from examples.mirroropd.research.runtime.processes import identity
 from examples.mirroropd.research.runtime.source import freeze
 

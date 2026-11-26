@@ -185,7 +185,9 @@ def watch(output):
             atomic(output / "monitor-error.json", dict(time=time.time(), error=str(exc)))
             alive = True
         if not alive:
-            guardian = json.loads((Path.cwd() / "runs/gpu-occupancy/status.json").read_text())
+            from gpu_queue import default_state, read
+
+            guardian = read(default_state() / "status.json", {})
             atomic(output / "monitor-terminal.json", dict(time=time.time(), guardian=guardian))
         if not alive or time.monotonic() >= next_hook:
             try:
@@ -215,9 +217,16 @@ def launch(output):
             [
                 str(Path.cwd() / ".venv-tim/bin/python"),
                 "-m",
-                "examples.mirroropd.research.runtime.old_occupancy_run",
-                "--output",
-                "runs/gpu-occupancy",
+                "gpu_queue",
+                "submit",
+                "--inherit-env",
+                "--cwd",
+                str(Path.cwd()),
+                "--log",
+                str(output / "queue-worker.log"),
+                "--receipt",
+                str(output / "queue-job.json"),
+                "--wait",
                 "--gpus",
                 "0,1,2,3,4,5,6,7",
                 "--",
@@ -315,9 +324,10 @@ def supervise(output):
     owned = {}
 
     def cleanup():
-        from examples.mirroropd.research.runtime.old_occupancy import g
+        from gpu_queue import cleanup as cleanup_processes
+        from gpu_queue import identity
 
-        g.cleanup_owned(owned)
+        cleanup_processes([identity(process) for process in owned.values() if process.is_running()])
         owned.clear()
 
     def stop(number, frame):

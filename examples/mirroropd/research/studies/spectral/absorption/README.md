@@ -19,7 +19,7 @@
 | `analyze*.py`、`plot.py`                         | 配对统计、层级聚合、论文图                 | 不可变结果 → JSON/CSV/图                    |
 | `benchmark.py`、`benchmark_model.py`、`infra.py` | 真实方向与真实反向的性能/一致性验收        | FP64 CPU 参考 → 误差、耗时、显存            |
 
-通用投影位于 `research/backends/direction_projection.py`；资源适配位于 `research/runtime/broker.py`。两者不包含 teacher 标签或科学参数。矩阵数学复用上级 `spectral/decomposition.py`，checkpoint 流式读取复用 `spectral/weights.py`，模型执行复用 `teacher_difference/runtime.py`。
+通用投影位于 `research/backends/direction_projection.py`；资源管理直接使用独立的 `../cluster_tools/gpu_queue/README.md`（路径相对训练仓库根目录），本仓库不保留适配层。两者不包含 teacher 标签或科学参数。矩阵数学复用上级 `spectral/decomposition.py`，checkpoint 流式读取复用 `spectral/weights.py`，模型执行复用 `teacher_difference/runtime.py`。
 
 ## 实际测量协议
 

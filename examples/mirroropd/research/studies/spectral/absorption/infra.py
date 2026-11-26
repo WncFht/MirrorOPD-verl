@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from examples.mirroropd.research.runtime.broker import run_leased
+from gpu_queue import run_leased
 
 
 def main():

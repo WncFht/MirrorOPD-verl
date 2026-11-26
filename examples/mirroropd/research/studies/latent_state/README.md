@@ -58,12 +58,12 @@ python -m examples.mirroropd.research.studies.latent_state report \
 
 `extract` 和 `analyze` 需对计划中的每个 pair 分别完成，随后生成报告。准备和提取使用与原 Parquet 兼容的 PyArrow，本机为 `/root/.local/share/mirroropd/venvs/profile-cu128/bin/python`，含 Torch／Transformers。CPU 分析需要 NumPy／scikit-learn，报告另需 matplotlib；本机 `/usr/bin/python` 满足这些依赖。报告沿用 `research.core.plotting`，设置 `FIGURE_VIZ_MPL` 为 figure-viz skill 的 `assets/mpl` 目录。命令不自动安装依赖；GPU 提取须在资源租约内执行。
 
-`queue` 通过现有 broker 等待空闲占位卡，每个 pair 租用一张卡，默认在前四卡中用三张并行。提取结束归还卡，再顺序执行 CPU 分析；所有 pair 就绪后才生成报告。`--workers 1` 可串行，`--extract-only` 仅做提取。不会重分配现有模型租约，默认等待上限 24 小时。
+`queue` 通过独立的 `gpu_queue` 等待空闲占位卡，每个 pair 使用一张卡。`--workers` 指定提交 lane 数；资源服务按 FIFO 串行执行，默认从前四卡中选择三张作为 lane。安装和服务启动见`../cluster_tools/gpu_queue/README.md`（路径相对训练仓库根目录）。提取结束归还卡，再顺序执行 CPU 分析；所有 pair 就绪后才生成报告。`--workers 1` 可串行，`--extract-only` 仅做提取。不会重分配现有模型租约，默认等待上限 24 小时。
 
 ```bash
 /path/to/gpu-python -m examples.mirroropd.research.studies.latent_state.queue \
   --plan runs/my-training-reference/plan.json \
-  --broker /path/to/existing-idle-occupancy --gpus 0 1 2 3 --workers 3 \
+  --resource /path/to/host-queue-state --gpus 0 1 2 3 --workers 3 \
   --analysis-python /usr/bin/python --output /path/to/report.html
 ```
 

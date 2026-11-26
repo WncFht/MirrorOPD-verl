@@ -280,3 +280,7 @@ TQ 的 `sample_keys/sample_partition`、预测位置、response 布局及 mask �
 共享运行约束由当前配置与模型校验裁决，新增模型的实际范围见[兼容性](../model-compatibility/README.md)。原 2026-10-22 的拒绝清单不作为后续 Qwen3-MoE teacher、MiMo 或 Olmo3 接入的依据；通用 fused 模型开关与 KL 专用 backend 分别解释。
 
 目标环境已观察到共享八卡短训练，见[两次运行对照](../../archive/2026-10-23-历史八卡与One-Shot运行对照.md#4-八卡历史与one-shot对照)；后续重点是完整验证、恢复和固定预算周期成本，具体通过条件与证据见[指标与验收](../../settings/指标口径.md)。上游组件的取舍和论文 baseline 来源仍在[调研记录](../../literature/infra/2026-10-21-上游实现与论文基线.md)，不再重复一份待实施文件清单。
+
+## GPU 任务排队
+
+研究任务直接使用独立的 `../cluster_tools/gpu_queue/README.md`（路径相对训练仓库根目录），安装、提交、取消与故障恢复以该工具说明为准。资源服务只调用 `gpu_occupy_old.sh`；科学实验顺序仍由各研究包负责。切换资源服务前，须确认旧资源管理器的任务已结束并释放管理权；不在训练中途接管。

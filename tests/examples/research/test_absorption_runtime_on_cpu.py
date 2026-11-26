@@ -1,6 +1,6 @@
 # Copyright 2026 MirrorOPD-verl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Fault injection for interrupted queues, corrupted groups and broker rollback."""
+"""Fault injection for interrupted queues, corrupted groups and committed-group recovery."""
 
 import os
 import subprocess
@@ -65,58 +65,6 @@ def test_performance_exclusive_phases_and_wall_gaps(tmp_path):
     assert report["sites_per_minute"] == 24
 
 
-@pytest.mark.parametrize("failure", ["launch", "attach", "reserve"])
-def test_broker_setup_failure_rolls_back_only_own_reservation(tmp_path, monkeypatch, failure):
-    from examples.mirroropd.research.runtime import broker
-
-    commands = []
-    child = Mock(pid=123)
-    child.poll.return_value = None
-
-    def wait(timeout):
-        child.poll.return_value = -15
-        return -15
-
-    child.wait.side_effect = wait
-
-    def run(command, **kwargs):
-        action = command[2]
-        commands.append(command)
-        if action == failure:
-            raise subprocess.CalledProcessError(1, command)
-        return Mock(returncode=0)
-
-    monkeypatch.setattr(broker, "occupied", lambda *args: True)
-    monkeypatch.setattr(broker.subprocess, "run", run)
-
-    def popen(*args, **kwargs):
-        if failure == "launch":
-            raise OSError("injected launch failure")
-        return child
-
-    monkeypatch.setattr(broker.subprocess, "Popen", popen)
-    with pytest.raises((OSError, subprocess.CalledProcessError)):
-        broker.run_leased(
-            resource=tmp_path,
-            repo=tmp_path,
-            gpu=2,
-            owner="only-this-owner",
-            output=tmp_path / "attempt",
-            command=["unused"],
-        )
-    actions = [cmd[2] for cmd in commands]
-    assert (
-        actions
-        == {"reserve": ["reserve"], "launch": ["reserve", "release"], "attach": ["reserve", "attach", "release"]}[
-            failure
-        ]
-    )
-    assert all(cmd[cmd.index("--owner") + 1] == "only-this-owner" for cmd in commands)
-    assert not (tmp_path / "attempt/ATTACHED").exists()
-    if failure != "reserve":
-        assert read(tmp_path / "attempt/occupancy.json")["verified"]
-
-
 def test_external_stop_prevents_claim(tmp_path):
     from examples.mirroropd.research.studies.spectral.absorption.queue import claim
 
@@ -126,45 +74,6 @@ def test_external_stop_prevents_claim(tmp_path):
     external.touch()
     assert claim(tmp_path, 0) is None
     assert read(tmp_path / "queue.json")["jobs"][0]["status"] == "pending"
-
-
-def test_stop_during_attach_never_opens_gate(tmp_path, monkeypatch):
-    from examples.mirroropd.research.runtime import broker
-
-    stop = tmp_path / "STOP"
-    child = Mock(pid=123)
-    child.poll.return_value = None
-
-    def wait(timeout):
-        child.poll.return_value = -15
-        return -15
-
-    child.wait.side_effect = wait
-    commands = []
-
-    def run(command, **kwargs):
-        commands.append(command[2])
-        if command[2] == "attach":
-            stop.touch()
-        return Mock(returncode=0)
-
-    monkeypatch.setattr(broker, "occupied", lambda *args: True)
-    monkeypatch.setattr(broker.subprocess, "run", run)
-    monkeypatch.setattr(broker.subprocess, "Popen", lambda *args, **kwargs: child)
-    with pytest.raises(InterruptedError, match="during broker attach"):
-        broker.run_leased(
-            resource=tmp_path,
-            repo=tmp_path,
-            gpu=1,
-            owner="this-owner",
-            output=tmp_path / "attempt",
-            command=["unused"],
-            stop_paths=[stop],
-        )
-    assert commands == ["reserve", "attach"]
-    child.terminate.assert_called_once()
-    assert not (tmp_path / "attempt/ATTACHED").exists()
-    assert read(tmp_path / "attempt/occupancy.json")["verified"]
 
 
 def test_gradient_pipeline_keeps_results_and_resumes_committed_group(tmp_path, monkeypatch):
@@ -261,25 +170,6 @@ def test_worker_timeout_reaps_child_and_preserves_failed_attempt(tmp_path, monke
     assert read(tmp_path / "queue.json")["jobs"][0]["status"] == "failed"
     assert (out / "command.json").exists()
     assert (tmp_path / "errors/task-0.json").exists()
-
-
-def test_unrestored_gpu_cannot_report_success(tmp_path, monkeypatch):
-    from examples.mirroropd.research.runtime import broker
-
-    checks = iter([True, False])
-    monkeypatch.setattr(broker, "occupied", lambda *args: next(checks))
-    child = Mock(pid=123)
-    child.poll.return_value = 0
-    child.wait.return_value = 0
-    monkeypatch.setattr(broker.subprocess, "Popen", lambda *args, **kwargs: child)
-    monkeypatch.setattr(broker.subprocess, "run", lambda *args, **kwargs: Mock(returncode=0))
-    ticks = iter([0, 241])
-    monkeypatch.setattr(broker.time, "monotonic", lambda: next(ticks))
-    with pytest.raises(RuntimeError, match="occupancy not restored"):
-        broker.run_leased(
-            resource=tmp_path, repo=tmp_path, gpu=1, owner="this-owner", output=tmp_path / "attempt", command=["unused"]
-        )
-    assert not read(tmp_path / "attempt/occupancy.json")["verified"]
 
 
 def test_stage_scope_releases_parameters_before_next_model(tmp_path, monkeypatch):

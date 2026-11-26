@@ -1,6 +1,6 @@
 # Copyright 2026 MirrorOPD-verl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Wait for broker-owned idle capacity, replay saved tokens, then publish CPU analysis."""
+"""Wait for guardian-owned idle capacity, replay saved tokens, then publish CPU analysis."""
 
 import argparse
 import fcntl
@@ -11,8 +11,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from gpu_queue import occupied, run_leased
+
 from examples.mirroropd.research.core.io import dump, read
-from examples.mirroropd.research.runtime.broker import occupied, run_leased
 
 
 def run(args):
@@ -29,19 +30,19 @@ def run(args):
     while True:
         if stop.exists():
             raise InterruptedError(f"Stop requested via {stop}")
-        available = [gpu for gpu in args.gpus if occupied(args.broker, gpu)]
+        available = [gpu for gpu in args.gpus if occupied(args.resource, gpu)]
         if len(available) >= min(args.workers, len(pairs)):
             break
-        dump(root / "queue-status.json", dict(state="waiting_for_broker", updated_at=time.time()))
+        dump(root / "queue-status.json", dict(state="waiting_for_guardian", updated_at=time.time()))
         if time.monotonic() >= deadline:
-            raise TimeoutError("No broker-owned idle capacity before the queue deadline")
+            raise TimeoutError("No guardian-owned idle capacity before the queue deadline")
         time.sleep(15)
 
     def lane(gpu, assigned):
         for pair in assigned:
             allocation = root / "allocations" / f"{pair}-{time.time_ns()}"
             code = run_leased(
-                resource=args.broker,
+                resource=args.resource,
                 repo=repo,
                 gpu=gpu,
                 owner=f"latent-reference-{pair}",
@@ -81,7 +82,7 @@ def run(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", type=Path, required=True)
-    parser.add_argument("--broker", type=Path, required=True)
+    parser.add_argument("--resource", type=Path, required=True)
     parser.add_argument("--analysis-python", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--gpus", type=int, nargs="+", default=[0, 1, 2, 3])
