@@ -16,6 +16,7 @@ import json
 import logging
 import math
 import os
+import time
 import uuid
 from abc import ABC, abstractmethod
 from concurrent.futures import ThreadPoolExecutor
@@ -2045,15 +2046,102 @@ class PPOTrainer(ABC):
 
         return batch
 
+    def _select_training_prefix(self, batch: KVBatchMeta, metrics: dict):
+        """Freeze a compact training view once; leave full rollout and heldout intact."""
+        budget = OmegaConf.select(self.config, "distillation.distillation_loss.full_vocab.training_prefix_budget")
+        if budget is None:
+            return
+        sampling = self.config.actor_rollout_ref.rollout
+        if (
+            not self._uses_full_vocab()
+            or sampling.temperature != 1
+            or sampling.top_p != 1
+            or sampling.top_k not in (-1, 0)
+            or sampling.multi_turn.enable
+            or self.config.actor_rollout_ref.actor.strategy not in ("fsdp", "fsdp2")
+        ):
+            raise ValueError("Training prefix selection requires FSDP single-turn full-vocab, T=1 and full sampling")
+        started = time.monotonic()
+        request = replace(
+            batch,
+            fields=["input_ids", "position_ids", "loss_mask", "response_mask", "prompts", "responses"],
+            extra_info=dict(
+                temperature=1.0,
+                compute_loss=False,
+                calculate_entropy=False,
+                full_vocab_score=True,
+                retain_sample_identity=True,
+                full_vocab_prefetch=True,
+                global_token_num=None,
+                select_training_prefix_budget=budget,
+            ),
+        )
+        self.actor_rollout_wg.begin_rkl_readout()
+        # An unresolved RPC is fatal: do not switch models or clear TQ on failure.
+        self.actor_rollout_wg.score_full_vocab(request)
+        self.actor_rollout_wg.end_rkl_readout()
+        keys = [key for key, tag in zip(batch.keys, batch.tags, strict=True) if not tag.get("is_padding", False)]
+        values = tq.kv_batch_get(
+            keys=keys,
+            partition_id=batch.partition_id,
+            select_fields=["training_prefix_length", "training_prefix_cost", "training_prefix_full_cost"],
+        )
+        retained = values["training_prefix_length"].double()
+        generated = torch.tensor([tag["response_len"] for tag in batch.tags if not tag.get("is_padding", False)])
+        directory = os.path.join(self.config.trainer.default_local_dir, "prefix-selections")
+        os.makedirs(directory, exist_ok=True)
+        path = os.path.join(directory, f"outer-{self.global_steps:05d}.json")
+        with open(path + ".tmp", "w") as stream:
+            json.dump(
+                dict(
+                    budget=float(budget),
+                    outer=self.global_steps,
+                    optimizer_step_before=self.actor_optimizer_step,
+                    rule="positive_expected_fp64_v1",
+                    crossing_token="excluded",
+                    frozen_across_reuse=True,
+                    distribution_role="current_pre_update_recomputed",
+                    behavior_verified=False,
+                    keys=keys,
+                    generated_lengths=generated.tolist(),
+                    retained_lengths=retained.long().tolist(),
+                    retained_costs=values["training_prefix_cost"].tolist(),
+                    full_costs=values["training_prefix_full_cost"].tolist(),
+                ),
+                stream,
+            )
+        os.replace(path + ".tmp", path)
+        metrics.update(
+            {
+                "distill/prefix_selection/budget": float(budget),
+                "distill/prefix_selection/retained_tokens": retained.sum().item(),
+                "distill/prefix_selection/generated_tokens": generated.sum().item(),
+                "distill/prefix_selection/retained_fraction": (retained.sum() / generated.sum().clamp_min(1)).item(),
+                "distill/prefix_selection/retained_p50": retained.median().item(),
+                "distill/prefix_selection/cut_fraction": (retained < generated).double().mean().item(),
+                "distill/prefix_selection/empty_fraction": (retained == 0).double().mean().item(),
+                "distill/prefix_selection/retained_cost_mean": values["training_prefix_cost"].mean().item(),
+                "distill/prefix_selection/full_cost_mean": values["training_prefix_full_cost"].mean().item(),
+                "distill/prefix_selection/behavior_verified": 0.0,
+                "timing_s/prefix_selection": time.monotonic() - started,
+            }
+        )
+
     def _update_actor(self, batch: KVBatchMeta, metrics: dict) -> KVBatchMeta:
         """Update the actor network."""
         budget = getattr(self, "update_budget", None)
         epochs = self.config.actor_rollout_ref.actor.ppo_epochs
         if budget is not None:
             epochs = budget.epochs(self.actor_optimizer_step, self.reuse_controller.current)
+        self._select_training_prefix(batch, metrics)
         if self._uses_full_vocab():
             # Only small sample fields enter the bridge; hidden payload is read per micro-batch.
             batch.fields = ["input_ids", "position_ids", "loss_mask", "response_mask", "prompts", "responses"]
+            if (
+                OmegaConf.select(self.config, "distillation.distillation_loss.full_vocab.training_prefix_budget")
+                is not None
+            ):
+                batch.fields.append("training_prefix_length")
             if self.distillation_config.distillation_loss.full_vocab.prefix_weighting != "none":
                 batch.fields.append("rollout_log_probs")
         elif self._uses_mirror():

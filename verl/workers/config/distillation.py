@@ -43,6 +43,8 @@ class FullVocabConfig(BaseConfig):
     # Fresh-rollout pre-update paired readout; no loss mask or rollout stopping.
     prefix_statistics: bool = False
     prefix_trace_directory: str | None = None
+    # One pre-update selection per fresh rollout, frozen across its reuse epochs.
+    training_prefix_budget: float | None = None
     # Equal is strict. Student explicitly conditions a wider teacher on student rows.
     forward_teacher_support: str = "equal"
     distribution: dict = field(default_factory=dict)
@@ -68,7 +70,14 @@ class FullVocabConfig(BaseConfig):
         from verl.trainer.distillation.execution import resolve_execution
 
         self._distribution_spec = DistributionSpec.parse(self.distribution)
-        if self.prefix_statistics and (
+        selecting_prefix = self.training_prefix_budget is not None
+        if selecting_prefix and (
+            isinstance(self.training_prefix_budget, bool)
+            or not math.isfinite(self.training_prefix_budget)
+            or self.training_prefix_budget < 0
+        ):
+            raise ValueError("training_prefix_budget must be finite and nonnegative")
+        if (self.prefix_statistics or selecting_prefix) and (
             self.backend not in ("precompute", "precompute_fused")
             or self._distribution_spec.mode != "native"
             or self.termination_token_ids
@@ -80,8 +89,10 @@ class FullVocabConfig(BaseConfig):
             raise ValueError("Prefix normalization requires prefix weighting")
         if not isinstance(self.future, FutureCreditConfig):
             object.__setattr__(self, "future", FutureCreditConfig(**dict(self.future)))
-        if self.prefix_statistics and self.future.mode != "none":
+        if (self.prefix_statistics or selecting_prefix) and self.future.mode != "none":
             raise ValueError("Prefix statistics require future=none")
+        if selecting_prefix and (self.prefix_weighting != "none" or self.input_id_mapping != "identity"):
+            raise ValueError("Training prefix selection requires unweighted, identical token coordinates")
         validate_prefix_weighting(
             self.prefix_weighting,
             alpha=self.prefix_power,

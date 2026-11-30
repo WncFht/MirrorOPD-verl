@@ -783,6 +783,10 @@ class FSDPEngine(BaseEngine):
             yield
 
     def forward_backward_batch(self, data: TensorDict, loss_function: Callable, forward_only=False) -> list[TensorDict]:
+        if not forward_only and "training_prefix_length" in data:
+            from verl.trainer.distillation.prefix_selection import training_prefix_view
+
+            data = training_prefix_view(data)
         # note that the global_batch_size should include data on all the dp
         tu.assign_non_tensor(data, sp_size=self.ulysses_sequence_parallel_size)
         return_model_output = tu.get_non_tensor_data(data=data, key="return_model_output", default=False)
@@ -1482,6 +1486,28 @@ class FSDPEngineWithLMHead(FSDPEngine):
 
         def readout(h, w):
             with torch.autocast(device_type=h.device.type, enabled=False):
+                budget = tu.get_non_tensor_data(micro_batch, "select_training_prefix_budget", default=None)
+                if budget is not None:
+                    from verl.trainer.distillation.prefix_selection import select_training_prefix
+                    from verl.workers.utils.padding import prediction_positions
+
+                    if not self.full_vocab_spec.teacher_only_kl or self.ulysses_sequence_parallel_size != 1:
+                        raise ValueError(
+                            "Training prefix selection requires teacher-only KL and no sequence parallelism"
+                        )
+                    _, packed = prediction_positions(micro_batch["input_ids"], micro_batch["loss_mask"])
+                    actions = micro_batch["input_ids"].values().index_select(0, packed + 1).long()
+                    return select_training_prefix(
+                        h,
+                        w,
+                        teacher_hidden,
+                        weight,
+                        actions,
+                        [len(p) for p in positions],
+                        budget=budget,
+                        chunk=config.token_chunk_size,
+                        excluded_ids=getattr(head, "_tim_illegal", None),
+                    )
                 values = score_distribution_rows(
                     h,
                     w.to(h.dtype),

@@ -84,6 +84,25 @@ class HiddenBatchIO:
                 future = None
             batch.update(payload)
             try:
+                if "training_prefix_length" in batch and tu.get_non_tensor_data(
+                    batch, "full_vocab_train", default=False
+                ):
+                    from verl.workers.utils.padding import prediction_positions
+
+                    positions, _ = prediction_positions(batch["input_ids"], batch["loss_mask"])
+                    for source in ("teacher", "anchor"):
+                        if f"{source}_hidden" not in payload:
+                            continue
+                        old = batch[f"{source}_positions"].unbind()
+                        if any(
+                            not torch.equal(p, original[: len(p)]) for p, original in zip(positions, old, strict=True)
+                        ):
+                            raise ValueError("Selected prefix is not a prefix of frozen teacher prediction rows")
+                        for name in (f"{source}_hidden", f"{source}_positions"):
+                            batch[name] = torch.nested.as_nested_tensor(
+                                [row[: len(p)] for row, p in zip(batch[name].unbind(), positions, strict=True)],
+                                layout=torch.jagged,
+                            )
                 yield batch
             finally:
                 # Release every injected source even when forward/backward raises.

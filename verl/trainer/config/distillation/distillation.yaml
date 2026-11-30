@@ -53,6 +53,7 @@ distillation_loss:
     prefetch: false
     prefix_statistics: false
     prefix_trace_directory: null
+    training_prefix_budget: null
     # FKL: equal requires matching head widths; student explicitly renormalizes the teacher.
     forward_teacher_support: equal
     # Empty keeps vocabulary KL. Nonempty coarsens this class of stopping actions.

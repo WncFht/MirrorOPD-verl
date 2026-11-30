@@ -874,6 +874,7 @@ distillation:
       prefetch: false
       prefix_statistics: false
       prefix_trace_directory: null
+      training_prefix_budget: null
       forward_teacher_support: equal
       termination_token_ids: []
       distribution: {}

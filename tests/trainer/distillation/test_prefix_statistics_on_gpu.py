@@ -113,3 +113,29 @@ def test_actual_laboratory_statistics_modes(wider_teacher):
     torch.testing.assert_close(diagnostics["fused"], diagnostics["separate"], atol=2e-5, rtol=2e-5)
     torch.testing.assert_close(diagnostics["direct"], diagnostics["separate"], atol=2e-5, rtol=2e-5)
     assert diagnostics["decision"] == 0
+
+
+@pytest.mark.parametrize("chunk", [1, 7, 32])
+def test_training_prefix_projection_matches_fp64_decisions(chunk):
+    from verl.trainer.distillation.prefix_selection import select_training_prefix
+    from verl.trainer.distillation.prefix_statistics import paired_statistics
+
+    torch.manual_seed(19)
+    student = torch.randn(32, 16, device="cuda", dtype=torch.bfloat16) * 0.2
+    teacher = torch.randn_like(student) * 0.3
+    student_head = torch.randn(4099, 16, device="cuda", dtype=torch.bfloat16)
+    teacher_head = torch.randn_like(student_head)
+    actions = torch.zeros(32, device="cuda", dtype=torch.long)
+    values = paired_statistics(
+        student.double() @ student_head.double().T, teacher.double() @ teacher_head.double().T, actions
+    )
+    budget = 0.25
+    expected = []
+    for rows in values.split([19, 13]):
+        costs = rows[:, 6].clamp_min(0).cumsum(0)
+        expected.append(int((costs <= budget).sum()))
+    got = select_training_prefix(
+        student, student_head, teacher, teacher_head, actions, [19, 13], budget=budget, chunk=chunk
+    )
+    assert got["training_prefix_length"].tolist() == expected
+    assert (got["training_prefix_cost"] <= budget).all()
