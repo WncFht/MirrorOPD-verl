@@ -1,0 +1,460 @@
+{
+  "source_commit": "e753b37a47f588906744a2074abfea7f426e9fe9",
+  "source_checkout": "/tmp/mirroropd-clean-e753b37a4",
+  "preservation": {
+    "original_untracked": 431,
+    "all_paths_preserved": true,
+    "now_tracked": 390,
+    "preserved_local": 41,
+    "missing": []
+  },
+  "cpu_clean_tests": 32,
+  "cuda_tests": 76,
+  "numerics": {
+    "device": "NVIDIA H800",
+    "torch": "2.13.0+cu130",
+    "cases": [
+      {
+        "name": "random",
+        "max_absolute_error": 7.466850528992097e-07
+      },
+      {
+        "name": "identical",
+        "max_absolute_error": 8.72792713435544e-07
+      },
+      {
+        "name": "near_identical",
+        "max_absolute_error": 8.083686378057564e-07
+      },
+      {
+        "name": "sharp",
+        "max_absolute_error": 6.69588649770958e-05
+      },
+      {
+        "name": "masked",
+        "max_absolute_error": 8.177644199580669e-07
+      },
+      {
+        "name": "shifted",
+        "max_absolute_error": 1.1479486734522482e-06
+      }
+    ],
+    "chunk_equivalence": true,
+    "timing": {
+      "paired_tiled": {
+        "milliseconds": 0.6672768115997314,
+        "additional_peak_mib": 2.38134765625
+      },
+      "torch_dense_fp64": {
+        "milliseconds": 11.010037740071615,
+        "additional_peak_mib": 2670.763671875
+      },
+      "kl_only": {
+        "milliseconds": 0.5976079940795899,
+        "additional_peak_mib": 297.1640625
+      },
+      "kl_and_paired": {
+        "milliseconds": 1.2325424194335937,
+        "additional_peak_mib": 297.1640625
+      },
+      "paired_with_fused_rkl": {
+        "milliseconds": 0.6046175956726074,
+        "additional_peak_mib": 2.15380859375
+      },
+      "head_kl": {
+        "milliseconds": 1.2149951934814454,
+        "additional_peak_mib": 519.7265625
+      },
+      "head_kl_and_paired": {
+        "milliseconds": 1.8764415740966798,
+        "additional_peak_mib": 519.7265625
+      }
+    },
+    "fused_rkl_reference_checked": true,
+    "loss_and_gradients_bitwise_equal": true,
+    "fields": [
+      "teacher_logprob",
+      "student_logprob",
+      "entropy",
+      "varentropy",
+      "expected_student",
+      "expected_teacher",
+      "expected_delta",
+      "sampling_variance"
+    ]
+  },
+  "training": {
+    "train-full": {
+      "applied_updates": 2,
+      "retained_tokens": 81920,
+      "full_tokens": 81920,
+      "records": [
+        {
+          "step": 0,
+          "phase": "heldout",
+          "loss": 0.09947851300239563,
+          "seconds": 3.64910626411438
+        },
+        {
+          "step": 1,
+          "phase": "train",
+          "loss": 0.11825235188007355,
+          "grad_norm": 1.330148696899414,
+          "lr": 1e-06,
+          "seconds": 5.481851577758789
+        },
+        {
+          "step": 1,
+          "phase": "heldout",
+          "loss": 0.09952240437269211,
+          "seconds": 0.12067580223083496
+        },
+        {
+          "step": 2,
+          "phase": "train",
+          "loss": 0.11829013377428055,
+          "grad_norm": 1.3308181762695312,
+          "lr": 1e-06,
+          "seconds": 0.7731418609619141
+        },
+        {
+          "step": 2,
+          "phase": "heldout",
+          "loss": 0.09928335249423981,
+          "seconds": 0.11835384368896484
+        }
+      ],
+      "weight_change_verified_all_ranks": true,
+      "budget_contract": "positive_expected_fp64_v1",
+      "checkpoint_shards": 8,
+      "capture": {
+        "trajectories": 40,
+        "tokens": 81920,
+        "shards": 16,
+        "rank_rows": {
+          "0": 5,
+          "1": 5,
+          "2": 5,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 5,
+          "7": 5
+        },
+        "exactly_once": true,
+        "sha256_verified": true,
+        "distribution_role": "current_pre_update_recomputed",
+        "behavior_verified": false
+      },
+      "swanlab": "https://swanlab.cn/@wnc/prefix-budget-pilot/runs/2tvxpctw",
+      "sampled_card_peak_gib": 16.469970703125,
+      "sampled_peak_util": 100
+    },
+    "train-budget": {
+      "applied_updates": 2,
+      "retained_tokens": 41167,
+      "full_tokens": 81920,
+      "records": [
+        {
+          "step": 0,
+          "phase": "heldout",
+          "loss": 0.09947851300239563,
+          "seconds": 2.2975692749023438
+        },
+        {
+          "step": 1,
+          "phase": "train",
+          "loss": 0.108199343085289,
+          "grad_norm": 1.2682067155838013,
+          "lr": 1e-06,
+          "seconds": 4.049365282058716
+        },
+        {
+          "step": 1,
+          "phase": "heldout",
+          "loss": 0.09939713031053543,
+          "seconds": 0.12036466598510742
+        },
+        {
+          "step": 2,
+          "phase": "train",
+          "loss": 0.10816607624292374,
+          "grad_norm": 1.2680984735488892,
+          "lr": 1e-06,
+          "seconds": 0.43436622619628906
+        },
+        {
+          "step": 2,
+          "phase": "heldout",
+          "loss": 0.0992206484079361,
+          "seconds": 0.1122133731842041
+        }
+      ],
+      "weight_change_verified_all_ranks": true,
+      "budget_contract": "positive_expected_fp64_v1",
+      "checkpoint_shards": 8,
+      "capture": {
+        "trajectories": 40,
+        "tokens": 41167,
+        "shards": 8,
+        "rank_rows": {
+          "0": 5,
+          "1": 5,
+          "2": 5,
+          "3": 5,
+          "4": 5,
+          "5": 5,
+          "6": 5,
+          "7": 5
+        },
+        "exactly_once": true,
+        "sha256_verified": true,
+        "distribution_role": "current_pre_update_recomputed",
+        "behavior_verified": false
+      },
+      "swanlab": "https://swanlab.cn/@wnc/prefix-budget-pilot/runs/rbkmpiup",
+      "sampled_card_peak_gib": 10.704345703125,
+      "sampled_peak_util": 100
+    }
+  },
+  "evaluation": {
+    "original_complete": {
+      "responses": 12,
+      "scores": 12,
+      "expected": 12,
+      "completed": 1796036709.5706456
+    },
+    "sha256": {
+      "responses.jsonl": "5c04e7589cc8659d7f91af56e442e70e6b0cee9bfa3ca04bbccc063731bc690f",
+      "scores.jsonl": "515ae73ddeb807c9ff6affc5b44e10a29f9a5c4bcf2d8ffdf38febdc30a4c71a"
+    },
+    "resume": {
+      "valid_without_newline": {
+        "responses": 12,
+        "scores": 12,
+        "unchanged_complete_rows": true,
+        "no_new_generation": true,
+        "repair_receipt": false
+      },
+      "incomplete_tail": {
+        "responses": 12,
+        "scores": 12,
+        "unchanged_complete_rows": true,
+        "no_new_generation": true,
+        "repair_receipt": true
+      }
+    }
+  },
+  "job103": {
+    "tasks": [
+      {
+        "id": 0,
+        "state": "finished"
+      },
+      {
+        "id": 1,
+        "state": "finished"
+      },
+      {
+        "id": 2,
+        "state": "finished"
+      },
+      {
+        "id": 3,
+        "state": "finished"
+      },
+      {
+        "id": 4,
+        "state": "failed"
+      },
+      {
+        "id": 5,
+        "state": "aborted"
+      },
+      {
+        "id": 6,
+        "state": "aborted"
+      },
+      {
+        "id": 7,
+        "state": "aborted"
+      },
+      {
+        "id": 8,
+        "state": "aborted"
+      },
+      {
+        "id": 9,
+        "state": "aborted"
+      }
+    ],
+    "executions": [
+      {
+        "key": "ERbOYp:103:0",
+        "occupancy_restored": true,
+        "reclaim_seconds": 8.409484624862671
+      },
+      {
+        "key": "ERbOYp:103:1",
+        "occupancy_restored": true,
+        "reclaim_seconds": 8.37200665473938
+      },
+      {
+        "key": "ERbOYp:103:2",
+        "occupancy_restored": true,
+        "reclaim_seconds": 8.109431743621826
+      },
+      {
+        "key": "ERbOYp:103:3",
+        "occupancy_restored": true,
+        "reclaim_seconds": 8.459539890289307
+      },
+      {
+        "key": "ERbOYp:103:4",
+        "occupancy_restored": true,
+        "reclaim_seconds": 7.101213693618774
+      }
+    ]
+  },
+  "job104": {
+    "tasks": [
+      {
+        "id": 0,
+        "state": "finished"
+      },
+      {
+        "id": 1,
+        "state": "finished"
+      },
+      {
+        "id": 2,
+        "state": "finished"
+      },
+      {
+        "id": 3,
+        "state": "finished"
+      },
+      {
+        "id": 4,
+        "state": "finished"
+      },
+      {
+        "id": 5,
+        "state": "failed"
+      }
+    ],
+    "executions": [
+      {
+        "key": "ERbOYp:104:0",
+        "occupancy_restored": true,
+        "reclaim_seconds": 11.3836030960083
+      },
+      {
+        "key": "ERbOYp:104:2",
+        "occupancy_restored": true,
+        "reclaim_seconds": 20.61335062980652
+      },
+      {
+        "key": "ERbOYp:104:3",
+        "occupancy_restored": true,
+        "reclaim_seconds": 23.685393810272217
+      },
+      {
+        "key": "ERbOYp:104:5",
+        "occupancy_restored": true,
+        "reclaim_seconds": 8.178890466690063
+      }
+    ]
+  },
+  "job105": {
+    "tasks": [
+      {
+        "id": 0,
+        "state": "finished"
+      }
+    ],
+    "executions": [
+      {
+        "key": "ERbOYp:105:0",
+        "occupancy_restored": true,
+        "reclaim_seconds": 8.13736891746521
+      }
+    ]
+  },
+  "fusion": {
+    "cases": [
+      {
+        "alpha": 0.0,
+        "temperature": 1.0,
+        "top_k": -1,
+        "top_p": 1.0,
+        "token": 1249,
+        "actual_logprob": -1.1098047494888306,
+        "oracle_logprob": -1.1098054791033376,
+        "absolute_error": 7.296145070334603e-07,
+        "probability_error": 1.8266863488491936e-07,
+        "support_equal": true,
+        "passed": true
+      },
+      {
+        "alpha": 0.5,
+        "temperature": 1.0,
+        "top_k": -1,
+        "top_p": 1.0,
+        "token": 1249,
+        "actual_logprob": -0.6480008959770203,
+        "oracle_logprob": -0.6480010475030618,
+        "absolute_error": 1.5152604149193394e-07,
+        "probability_error": 4.808319920002191e-08,
+        "support_equal": true,
+        "passed": true
+      },
+      {
+        "alpha": 1.0,
+        "temperature": 1.0,
+        "top_k": -1,
+        "top_p": 1.0,
+        "token": 1249,
+        "actual_logprob": -0.35203108191490173,
+        "oracle_logprob": -0.35203041115737455,
+        "absolute_error": 6.707575271880373e-07,
+        "probability_error": 5.225250043761065e-08,
+        "support_equal": true,
+        "passed": true
+      },
+      {
+        "alpha": 0.5,
+        "temperature": 0.7,
+        "top_k": 20,
+        "top_p": 0.9,
+        "token": 1249,
+        "actual_logprob": -0.5002508163452148,
+        "oracle_logprob": -0.5002510060123496,
+        "absolute_error": 1.8966713477563957e-07,
+        "probability_error": 2.8920819378219775e-07,
+        "support_equal": true,
+        "passed": true
+      },
+      {
+        "alpha": 0.5,
+        "temperature": 1.0,
+        "top_k": 1,
+        "top_p": 0.5,
+        "token": 1249,
+        "actual_logprob": 0.0,
+        "oracle_logprob": 0.0,
+        "absolute_error": 0.0,
+        "probability_error": 0.0,
+        "support_equal": true,
+        "passed": true
+      }
+    ],
+    "tolerance": 2e-06
+  },
+  "guardian_final": {
+    "state": "ready",
+    "occupied_gpus": 8,
+    "occupy_script": "gpu_occupy_old.sh",
+    "active_experiment_executions": 0
+  }
+}

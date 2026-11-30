@@ -51,7 +51,7 @@ python -m examples.mirroropd.research production.refresh_tables --logs-repo ../w
 
 ## 公共实现与实验差异
 
-IO 统一从 `core.io` 导入，包含严格 JSON、JSONL/gzip、原子替换与 CSV。产物指纹、完整回执和追加记录修复位于 `core.artifacts`；这些是自动生成的运行证据，不是人工登记目录。通用日志坐标和统计位于 `core.logs`，实验 inventory 的读取位于 `core.inventory`；运行与验证 Markdown 只由 `production.refresh_tables` 生成。
+IO 统一从 `core.io` 导入，包含严格 JSON、JSONL/gzip、原子替换与 CSV。产物指纹与完整回执位于 `core.artifacts`；JSONL 续写与尾部修复直接使用主线 `verl.trainer.evaluation.jsonl`，不保留研究侧转发接口。这些是自动生成的运行证据，不是人工登记目录。通用日志坐标和统计位于 `core.logs`，实验 inventory 的读取位于 `core.inventory`；运行与验证 Markdown 只由 `production.refresh_tables` 生成。
 
 `core.metrics` 计算原生支持上的分布距离，调用者决定轨迹和聚合分母。条件共享支持、原生完整支持、概率排序和 logits 排序有不同含义，协议显式保留。`core.statistics` 与 `core.transfer_metrics` 分别实现已有配对统计和 GapRecovery，不把不同实验的置信区间规则混用。
 

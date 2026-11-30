@@ -74,4 +74,29 @@ B=1 的保留长度 min/median/max 为 13/21/40，八条都在第一个 64-token
 
 另用 job102 运行 `studies.prefix_training --capture-prefix-statistics`，验证本轮迁出的 worker writer。八卡完成两次真实更新与 checkpoint；只在首次更新前记录，16 个 microbatch shard 共含 40 条互不重复轨迹、81920 个 token，各 rank 恰好 5 条。逐 shard manifest 与 Parquet SHA 检查通过，第二次更新未重复写盘；metadata 保留 `current_pre_update_recomputed` 与 `behavior_verified=false`。[统计 smoke](https://swanlab.cn/@wnc/prefix-budget-pilot/runs/hpovmnse) 只验证接线，不与前两组跨进程训练作逐位相同声明。原始验证收据为同根 `capture-smoke-verification.json`。
 
+### 干净 Git 源码的依赖与真实更新复验
+
+完成未提交源码、研究材料和证据归属整理后，以提交 `e753b37a47f588906744a2074abfea7f426e9fe9` 的独立干净 checkout 复验，模块加载路径核对来自该 checkout。输入仍为上述 1.5B pair 的固定 48×2048 batch，40 条训练、8 条 heldout；两组均启用首次更新前的 worker 统计捕获。原始配置、日志与核验收据保存在 `runs/git-closure-20261130/`。这组覆盖评测依赖闭包和真实更新，不新增 placement 或预算优劣结论。
+
+| 验收                 | 实际条件                                                           | 观察                                                                                                                |
+| -------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
+| 干净源码 CPU 合同    | JSONL/恢复、评测 transport、launcher、observer/hook、原生采样诊断  | 32 项通过                                                                                                           |
+| CUDA 数值与梯度      | 六类配对分布、whole/chunk cut、条件目标、prefix VJP 与加权 teacher | 76 项 CUDA 回归与两组独立梯度探针通过；开启统计前后 loss/梯度逐位一致                                               |
+| 评测生成、评分与恢复 | MATH500/AMC23/AIME24 各 2 题×2 samples，response cap128            | 12 response、12 score；评分均正常返回，全部因长度结束且得分为 0；缺换行与半条尾记录恢复后原记录 hash 不变，无新生成 |
+| 八卡 full            | LR 1e-6、2 updates、81920 训练 token                               | applied=2，全部 rank 权重变化；8 checkpoint shards 与快照完成                                                       |
+| 八卡 B=128           | 同批输入与 LR，41167 保留 token                                    | applied=2，全部 rank 权重变化；8 checkpoint shards 与快照完成                                                       |
+
+评测仅验证传输、判分和续跑，不采用标准长 response 协议，因此 0/12 不用于模型能力判断。首次独立验收 job103 漏传正式 launcher 已使用的 `VLLM_WORKER_MULTIPROC_METHOD=spawn`，vLLM 在模型生成前因 fork 后 CUDA 重初始化失败；补齐启动环境后 job104 重试，保留原失败与 guardian 收据，不修改已绑定输入或覆盖完成记录。
+
+| 方案  | 完整 heldout RKL：初始→第 2 步 | 首次/第二次更新 | 采样单卡显存峰值 | SwanLab                                                                |
+| ----- | ------------------------------ | --------------- | ---------------- | ---------------------------------------------------------------------- |
+| full  | 0.099479→0.099283              | 5.482 / 0.773 s | 16.47 GiB        | [full](https://swanlab.cn/@wnc/prefix-budget-pilot/runs/2tvxpctw)      |
+| B=128 | 0.099479→0.099221              | 4.049 / 0.434 s | 10.70 GiB        | [budget128](https://swanlab.cn/@wnc/prefix-budget-pilot/runs/rbkmpiup) |
+
+首次更新包含统计传输与落盘，不能与不捕获的历史耗时直接比较。两组梯度范数约 1.33/1.27，均有限。训练曲线只有两次更新，不能依据末点的细小差异排序质量；冻结批筛选也不节省原始生成或 teacher 评分成本。
+
+两组统计逐文件核验 SHA-256 与轨迹 hash：分别 16/8 个 shard、各 40 条不重复轨迹，八个 rank 各 5 条，token 总量分别为 81920/41167，第二次更新没有重复捕获。产物保留 `current_pre_update_recomputed`、`behavior_verified=false`。原生 V2 fusion 另以 α=0/0.5/1 和温度/top-k/top-p 共五个单位置 case 对照独立 FP64 oracle，支持集全部一致，最大 action logprob 误差 7.30e-7，最大概率误差 2.90e-7；这不覆盖任意 pair、TP 或长轨迹。首次 fusion 探针误用了普通评测的禁插件环境，spawned worker 未注册模型；按既有 fusion launcher 配置启用专用插件后 job105 通过。
+
+job103–105 所有实际启动的 GPU 任务均有占用恢复收据；失败评测和失败 fusion 的回收分别为 7.10/8.18 秒，八卡训练最大 23.69 秒，最终 fusion 为 8.14 秒。数值、训练、恢复和回收的[紧凑核验结果](data/prefix-clean-source-acceptance.json)保留源码身份与实际观测，完整日志仍在原始运行根。
+
 当前代码结构验收已完成。正式 online trainer、全局空保留批次跳过更新、任意模型/词表/TP 组合仍按原提案独立门控；没有为通过实验而 clamp 长度、重采样或伪造 applied/behavior 事实。
