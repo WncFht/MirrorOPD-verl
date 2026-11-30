@@ -65,7 +65,7 @@ def submit_training(plan, root):
                 "--standalone",
                 "--nproc_per_node=8",
                 "-m",
-                "examples.mirroropd.benchmarks.gpu_scheduling.prefix_training",
+                "examples.mirroropd.benchmarks.gpu_scheduling.studies.prefix_training",
                 "--case",
                 str(source),
                 "--student",
@@ -154,7 +154,7 @@ def prepare_training_readouts(plan, root, *, label_prefix="prefix16k"):
 
 
 def publish_training_reports(plan, root):
-    from examples.mirroropd.benchmarks.gpu_scheduling.training_report import analyze, publish
+    from examples.mirroropd.benchmarks.gpu_scheduling.analysis.training_report import analyze, publish
 
     for report in plan.get("training_reports", []):
         done = root / f"published-{report['name']}.json"

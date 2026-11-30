@@ -2,28 +2,30 @@
 
 本工具比较真实 vLLM 生成、HF teacher forward、全词表统计与训练交接。它是独立性能实验，不替换训练主线，也不启动长期训练。
 
-查已有运行与负结果用[实验导航](../../docs/infra/performance/prefix-execution.md)，查主线与实验的调用边界用[代码地图](../../docs/infra/architecture/prefix-execution.md)，未来接入按[资源边界提案](../../.agents/notes/proposed/architecture/2026-11-29-Signal停止与Chunk资源边界.md)进行。本包不是生产 trainer：当前 driver 和冻结批选择仍有各自的预算扫描，尚未接入公共 `PrefixBudgetState`。
+查已有运行与负结果用[实验导航](../../docs/infra/performance/prefix-execution.md)，查主线与实验的调用边界用[代码地图](../../docs/infra/architecture/prefix-execution.md)，未来接入按[资源边界提案](../../.agents/notes/proposed/architecture/2026-11-29-Signal停止与Chunk资源边界.md)进行。本包不是生产 trainer：当前 scorer GPU 和冻结批选择共用 `PrefixBudgetState`，独立 NumPy 参考仅用于数值验收。
 
-公共测量工具 `common/telemetry.py` 负责八张物理设备的 NVML 采样，`run.py`、`actor.py` 与 `prefix_training.py` 直接调用它；不要为使用该工具反向依赖 CLI driver。字段与采样间隔沿用已有产物。它不拥有 GPU 作业，不计算逐进程 allocator 或精确 kernel bubble。
+公共测量工具 `common/telemetry.py` 负责八张物理设备的 NVML 采样，`run.py`、`harness/actor.py` 与 `studies/prefix_training.py` 直接调用它；不要为使用该工具反向依赖 CLI driver。字段与采样间隔沿用已有产物。它不拥有 GPU 作业，不计算逐进程 allocator 或精确 kernel bubble。
 
 ## 模块职责与调用顺序
 
-| 模块                                       | 唯一职责                                                            |
-| ------------------------------------------ | ------------------------------------------------------------------- |
-| `run.py`                                   | 显式 plan、进程启动、启动等待、逐 case 调用和退出清理，保留已有 CLI |
-| `trial.py`                                 | 一个 case 的收集、停止与 actor 交接；不拥有整个 campaign            |
-| `rpc.py` / `transport.py`                  | 有超时的控制请求与 launch 身份；不加载模型                          |
-| `batching.py`                              | collective-safe 波次、dummy rank 和独立副本队列                     |
-| `worker.py`                                | 单 rank 进程入口、阶段 barrier、事件记录和 RPC 分发                 |
-| `decoder.py`                               | vLLM 引擎、事件循环、请求续传和生成 KV/session                      |
-| `scorer.py`                                | 冻结模型/head、评分 KV、配对统计与 teacher 监督                     |
-| `actor.py` / `prefix_training.py`          | LR0 生命周期 / 非零 LR 冻结批试验，共用 `common.training`           |
-| `*_path.py` / `*_plan.py` / `pairs.py`     | 构造显式对照，不自行启动模型                                        |
-| `*_report.py` / `analyze.py` / `report.py` | 读取落盘证据、比较和绘图，不启动训练                                |
+`harness/` 拥有模型、RPC、KV 和单 case 执行；`analysis/` 只读产物并生成报告；`studies/` 维护实验矩阵与训练交接。顶层保留唯一运行入口和有界观察入口，旧模块路径已删除，不提供 import 或 CLI 别名。报告格式化共用 `common/publication.py`，不再依赖 campaign。
+
+| 模块                                       | 唯一职责                                                        |
+| ------------------------------------------ | --------------------------------------------------------------- |
+| `run.py`                                   | 显式 plan、进程启动、启动等待、逐 case 调用和退出清理，唯一 CLI |
+| `trial.py`                                 | 一个 case 的收集、停止与 actor 交接；不拥有整个 campaign        |
+| `rpc.py` / `transport.py`                  | 有超时的控制请求与 launch 身份；不加载模型                      |
+| `batching.py`                              | collective-safe 波次、dummy rank 和独立副本队列                 |
+| `worker.py`                                | 单 rank 进程入口、阶段 barrier、事件记录和 RPC 分发             |
+| `decoder.py`                               | vLLM 引擎、事件循环、请求续传和生成 KV/session                  |
+| `scorer.py`                                | 冻结模型/head、评分 KV、配对统计与 teacher 监督                 |
+| `actor.py` / `prefix_training.py`          | LR0 生命周期 / 非零 LR 冻结批试验，共用 `common.training`       |
+| `*_path.py` / `*_plan.py` / `pairs.py`     | 构造显式对照，不自行启动模型                                    |
+| `*_report.py` / `analyze.py` / `report.py` | 读取落盘证据、比较和绘图，不启动训练                            |
 
 `Laboratory` 显式组合 Decoder 与 Scorer，不通过 mixin 或属性转发共享隐式状态。模型驻留与 FSDP collective 的阶段边界仍由 worker 协调；缓存和 head 属于 Scorer，生成 session 属于 Decoder。worker 仅在作为进程入口执行时绑定设备，普通导入不改变 `CUDA_VISIBLE_DEVICES`。
 
-新运行冻结 benchmark 包而非仅拷贝一个大 worker；子进程使用该包的 PYTHONPATH overlay，原 `source/worker.py`、`source/actor.py` 路径继续保留。生产模块仍从 checkout 导入并记录指定 hash；冻结范围以 `source-sha256.json` 为准。旧运行的源码与 JSON 格式不重写。
+新运行复用 `research/runtime/source.py` 冻结完整 `verl` 与显式项目依赖，子进程从冻结包以 `python -m` 启动，PYTHONPATH 只指向该源码根。源码哈希使用 bundle 相对路径，包含未跟踪依赖；不保留 flat worker/actor 路径或从 checkout 混合导入。旧运行的源码与 JSON 格式不重写。
 
 `prefix_training.py` 是独立的非零学习率冻结 batch 筛选：从明确 case 的完整 `labels/` 和连续 `scores.json` 选择 prefix，真实裁短 response、输入和 teacher hidden，训练 16 次并在独立 prompts 的完整轨迹上读出共同 RKL。支持 `full`、`budget`、`matched_fixed`；预算首次越界位置不保留，零有效行显式拒绝。它核实实际 LR、optimizer applied 和各 rank 权重变化，保存模型与逐阶段 NVML；`--swanlab` 按 train、eval、perf、prefix 分类上传，另在 step0 上传一次 `rollout_frozen/` 的冻结行为信号，具体口径见[训练协议](../../docs/experiments/rollout-policy/gpu-scheduling/training.md#信号与上传口径)。只有 rank0 读取完整评分 JSON、在 GPU 汇总保留位置，再广播长度和少量标量，避免八个 rank 重复解析；失败也广播，避免其余 rank 卡在等待。这些诊断不增加全词表 forward。这个 pilot 没有下一 outer 的权重同步，不能作为生产在线训练或 rollout 加速结论。
 
@@ -36,7 +38,7 @@
 ## 测量边界
 
 - `phased`：生成后 sleep rollout，加载 scorer，评分后卸载；下一 chunk 再 wake。`resident_round`：模型常驻，整轮生成与评分仍有 barrier。`resident_pipeline` / `split_pipeline`：每条请求生成、等待评分、继续生成，其他请求可以前进。
-- `teacher_count=8` 让八卡同时承载 rollout 与 scorer；1、2、4 分别把最后若干卡留给 scorer。`teacher_parallel=fsdp` 为默认；`tp` 使用 HF 自动 TP plan，不等同于 FSDP data parallel。TP 宽度需满足模型 attention/head 约束。`replica` 则每卡保留完整 teacher，使用独立队列和组批，不执行跨 rank 评分 barrier；其显存按完整模型而非分片计算。
+- 每个 case 必须显式给出 `teacher_ranks` 和 `rollout_ranks`，`teacher_count` 与前者长度一致；共享与分卡从角色集合直接读取，不从卡数猜测。计划生成器可以用 `device_roles` 构造常用映射。`teacher_parallel=fsdp` 为默认；`tp` 使用 HF 自动 TP plan，不等同于 FSDP data parallel。TP 宽度需满足模型 attention/head 约束。`replica` 则每卡保留完整 teacher，使用独立队列和组批，不执行跨 rank 评分 barrier；其显存按完整模型而非分片计算。
 - `stats_mode=labels` 只准备 teacher hidden，联合统计可在真实 actor forward 计算；其他模式额外重算 student 并计算完整 (H)、方差、(a,b,\delta) 与 RKL。只有后者允许 signal stopping。
 - `compute_rkl` 默认开启以保留诊断。collector 路径将 RKL 融合进 paired kernel 的第二轮词表读取，direct 对照保留独立归约。设为 `false` 会省去 RKL 计算，但保留 H、方差、(a,b,\delta)、健康检查和停止边界。`chunk512-budget512-decision-only` 是对应的隔离消融；返回记录中的 `rkl_computed=false` 和 RKL 的 `null` 表示未记录。
 - `rkl_impl=separate` 保持 collector 的八列计算不变，但额外执行原来的独立 RKL 归约，用于与默认 `fused` 做匹配对照。driver 将这两个开关的实际默认值写入 resolved plan/config，避免把跨源码版本的结果混作同一实现。
@@ -77,7 +79,7 @@ Plan 的 `numa_local=true` 要求分配横跨两个 NUMA 的 CPU，在分配范�
 `illustrate.py` 从指定的已完成 case 生成流程解释图：`stages-g1.png` 分解阶段墙钟，`activity-g1.png` 对齐请求窗口、逐卡 NVML 与显存，`lengths.png` 区分 response cap、生成长度与保留长度。它读取正在运行的 campaign 时只分析已有 `summary.json` 的明确输入，不把未完成结果填为零；最后一条尚未写完整的采样行忽略。请求窗口按并集绘图，pipeline 阶段单列联合墙钟，不累加有重叠的请求耗时。调用示例：
 
 ```bash
-.venv-tim/bin/python -m examples.mirroropd.benchmarks.gpu_scheduling.illustrate \
+.venv-tim/bin/python -m examples.mirroropd.benchmarks.gpu_scheduling.analysis.illustrate \
   --root runs/gpu-scheduling-20261129/flash-g1-01 \
   --qwen-case runs/gpu-scheduling-20261129/pilot-05/small-actor8-dynamic-teacher-resident-outer1 \
   --output runs/gpu-scheduling-20261129/process-illustrations

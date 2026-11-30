@@ -6,6 +6,8 @@ import argparse
 import json
 from pathlib import Path
 
+from examples.mirroropd.benchmarks.gpu_scheduling.harness.topology import device_roles
+
 
 def build(seed, *, pilot=False):
     student = seed["student"]
@@ -92,6 +94,7 @@ def build(seed, *, pilot=False):
                             actor_steps=0,
                         )
                     )
+    cases = [case | device_roles(case["teacher_count"]) for case in cases]
     return dict(
         student=student,
         prompts=seed["prompts"],

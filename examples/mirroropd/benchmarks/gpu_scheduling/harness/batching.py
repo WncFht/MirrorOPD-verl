@@ -7,7 +7,7 @@ import queue
 import threading
 import time
 
-from .rpc import gather
+from examples.mirroropd.benchmarks.gpu_scheduling.harness.rpc import gather
 
 
 class Broker:

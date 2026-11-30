@@ -23,7 +23,7 @@ from pathlib import Path
 import torch
 from torch.multiprocessing.reductions import reduce_tensor
 
-from examples.mirroropd.benchmarks.gpu_scheduling.transport import authkey, initialize_transport
+from examples.mirroropd.benchmarks.common.transport import authkey, initialize_transport
 
 
 def identity(device=0):

@@ -6,7 +6,7 @@ import concurrent.futures as cf
 import json
 from multiprocessing.connection import Client
 
-from .transport import authkey
+from examples.mirroropd.benchmarks.common.transport import authkey
 
 
 def gather(futures):

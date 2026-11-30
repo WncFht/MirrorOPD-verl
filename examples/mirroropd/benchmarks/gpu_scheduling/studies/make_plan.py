@@ -6,6 +6,8 @@ import argparse
 import json
 from pathlib import Path
 
+from examples.mirroropd.benchmarks.gpu_scheduling.harness.topology import device_roles
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -59,6 +61,7 @@ def main():
                             ignore_eos=True,
                         )
                     )
+    plan["cases"] = [case | device_roles(case["teacher_count"]) for case in plan["cases"]]
     args.output.write_text(json.dumps(plan, indent=2) + "\n")
 
 

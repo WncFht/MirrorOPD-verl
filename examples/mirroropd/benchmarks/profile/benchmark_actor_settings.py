@@ -12,6 +12,7 @@ import copy
 import hashlib
 import inspect
 import json
+import os
 import time
 from dataclasses import replace
 from pathlib import Path
@@ -78,6 +79,11 @@ def run(args):
         no_sync=args.no_sync,
         forward_precision="bf16",
     )
+    if args.checkpoint_stride != 1:
+        if not args.checkpoint:
+            raise ValueError("Selective checkpointing requires checkpoint-enabled initialization")
+        for index, layer in enumerate(actor.engine.module.model.layers):
+            layer.gradient_checkpointing = index % args.checkpoint_stride == 0
     initial_hash = parameters_hash(actor)
     loss = DistillationLossConfig(
         loss_mode="mirror",
@@ -301,6 +307,8 @@ def main():
         "--paired-cases", type=Path, help="JSON cases; run each alternative against baseline in ABBA order"
     )
     parser.add_argument("--warmups", type=int, default=2)
+    parser.add_argument("--checkpoint-stride", type=int, default=1)
+    parser.add_argument("--expandable-segments", action="store_true")
     parser.add_argument("--checkpoint", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--diagnostics", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--no-sync", action="store_true")
@@ -310,6 +318,11 @@ def main():
         parser.error("Input repeat, reuse, samples and token budgets must be positive")
     if args.paired_cases and args.trace:
         parser.error("Trace the single-case probe separately from paired timing")
+    if args.checkpoint_stride < 1:
+        parser.error("checkpoint-stride must be positive")
+    if args.expandable_segments:
+        os.environ.pop("PYTORCH_CUDA_ALLOC_CONF", None)
+        os.environ["PYTORCH_ALLOC_CONF"] = "expandable_segments:True"
     run(args)
 
 

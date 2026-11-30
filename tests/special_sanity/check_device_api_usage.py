@@ -59,6 +59,9 @@ CUDA_KEYWORD_CHECK_WHITELIST = [
     "verl/utils/modelopt/megatron_qat_patch.py",  # appear in torch.cuda.empty_cache()
     "verl/models/transformers/vllm_aligned.py",  # Explicit CUDA inference kernels and Hopper BLAS contract
     "verl/models/mcore/patch.py",  # checkpoint patch only on cuda
+    "verl/trainer/distillation/prefix_statistics_triton.py",  # Triton CUDA libdevice paired reductions
+    "verl/workers/rollout/vllm_rollout/hidden_capture.py",  # CUDA-only V2 hidden export and synchronization
+    "verl/workers/rollout/vllm_rollout/decoder_hidden_client.py",  # CUDA IPC tensor transport
     "verl/trainer/distillation/full_vocab_triton.py",  # Triton CUDA libdevice kernels
     "verl/trainer/distillation/forward_vocab_triton.py",  # Triton CUDA libdevice kernels
     "verl/trainer/distillation/profiling.py",  # CUDA NVTX profiling ranges

@@ -10,8 +10,9 @@ from pathlib import Path
 
 import numpy as np
 
-from .campaign import canonical_block, completed_actor
-from .critical_report import analyze, completed_cases
+from examples.mirroropd.benchmarks.common.publication import canonical_block
+from examples.mirroropd.benchmarks.gpu_scheduling.analysis.critical_report import analyze, completed_cases
+from examples.mirroropd.benchmarks.gpu_scheduling.campaign import completed_actor
 
 BEGIN, END = "<!-- BEGIN CRITICAL PATH RESULTS -->", "<!-- END CRITICAL PATH RESULTS -->"
 

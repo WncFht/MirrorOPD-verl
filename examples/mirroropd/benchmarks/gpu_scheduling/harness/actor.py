@@ -25,7 +25,7 @@ from tensordict import TensorDict
 
 from examples.mirroropd.benchmarks.common.telemetry import sampler
 from examples.mirroropd.benchmarks.common.training import loss_fn, worker
-from examples.mirroropd.benchmarks.gpu_scheduling.topology import pin_local_gpu
+from examples.mirroropd.benchmarks.gpu_scheduling.harness.topology import pin_local_gpu
 from verl.trainer.distillation.hidden_io import HiddenBatchIO
 from verl.utils import tensordict_utils as tu
 from verl.utils.distributed import initialize_global_process_group

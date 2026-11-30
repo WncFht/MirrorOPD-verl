@@ -25,6 +25,7 @@ from tensordict import TensorDict
 
 from examples.mirroropd.benchmarks.common.training import loss_fn
 from verl.trainer.distillation.hidden_io import HiddenBatchIO
+from verl.trainer.distillation.prefix_budget import PrefixBudgetState
 from verl.utils import tensordict_utils as tu
 from verl.utils.distributed import initialize_global_process_group
 from verl.workers.config import (
@@ -54,27 +55,27 @@ def read_statistics(case):
     return values
 
 
-def cut_lengths(values, rows, budget):
-    """First budget-crossing token is excluded; no positive cost can recover."""
+def cut_lengths(values, rows, budget, *, device):
+    """Apply the shared GPU budget scan to complete frozen trajectories."""
     lengths = {}
     for row in rows:
         stats = values[row["id"]]
         if len(stats) != len(row["response"]):
             raise ValueError("Selection requires complete frozen trajectories")
-        cumulative, end = 0.0, len(stats)
-        for index, item in enumerate(stats):
-            if not all(math.isfinite(v) for v in item):
-                raise ValueError("Nonfinite selection statistics")
-            cumulative += max(item[6], 0)
-            if budget is not None and cumulative > budget:
-                end = index
-                break
-        lengths[row["id"]] = end
+        tensor = torch.tensor(stats, dtype=torch.float64, device=device).reshape(-1, 8)
+        if not torch.isfinite(tensor).all().item():
+            raise ValueError("Nonfinite selection statistics")
+        if budget is None:
+            lengths[row["id"]] = len(stats)
+            continue
+        state = PrefixBudgetState(measure=row["id"], budget=budget, device=device)
+        state.advance(tensor, offset=0, measure=state.measure)
+        lengths[row["id"]] = int(state.retained_tokens.item())
     return lengths
 
 
-def cuts(case, rows, budget):
-    return cut_lengths(read_statistics(case), rows, budget)
+def cuts(case, rows, budget, *, device):
+    return cut_lengths(read_statistics(case), rows, budget, device=device)
 
 
 def frozen_signal_summary(values, rows, lengths, *, device):
@@ -198,7 +199,7 @@ def run(args):
     if rank == 0:
         try:
             values = read_statistics(args.case)
-            lengths = cut_lengths(values, rows, args.budget)
+            lengths = cut_lengths(values, rows, args.budget, device=torch.device("cuda", 0))
             if args.rule == "full":
                 lengths = {r["id"]: len(r["response"]) for r in rows}
             elif args.rule == "matched_fixed":

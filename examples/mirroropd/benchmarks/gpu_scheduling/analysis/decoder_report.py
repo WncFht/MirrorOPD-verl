@@ -13,7 +13,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from .critical_report import completed_cases, gpu_metrics
+from examples.mirroropd.benchmarks.gpu_scheduling.analysis.critical_report import completed_cases, gpu_metrics
 
 
 def read(path):

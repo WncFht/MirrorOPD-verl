@@ -8,9 +8,10 @@ import shutil
 import time
 from pathlib import Path
 
-from .campaign import canonical_block, completed_actor
-from .critical_report import completed_cases
-from .decoder_report import analyze
+from examples.mirroropd.benchmarks.common.publication import canonical_block
+from examples.mirroropd.benchmarks.gpu_scheduling.analysis.critical_report import completed_cases
+from examples.mirroropd.benchmarks.gpu_scheduling.analysis.decoder_report import analyze
+from examples.mirroropd.benchmarks.gpu_scheduling.campaign import completed_actor
 
 BEGIN, END = "<!-- BEGIN DECODER PATH RESULTS -->", "<!-- END DECODER PATH RESULTS -->"
 

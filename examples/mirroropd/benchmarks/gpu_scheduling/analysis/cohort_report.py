@@ -8,8 +8,8 @@ from pathlib import Path
 
 import numpy as np
 
-from .critical_report import score_rows
-from .decoder_report import analyze
+from examples.mirroropd.benchmarks.gpu_scheduling.analysis.critical_report import score_rows
+from examples.mirroropd.benchmarks.gpu_scheduling.analysis.decoder_report import analyze
 
 
 def main():

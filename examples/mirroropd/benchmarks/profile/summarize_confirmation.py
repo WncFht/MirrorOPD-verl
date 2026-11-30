@@ -43,8 +43,7 @@ def summarize(root):
                 "source": str(path),
             }
         )
-    # Offline evidence keeps its original labels; live tools emit canonical backend names.
-    candidate = "precompute_fused" if any(r["backend"] == "precompute_fused" for r in runs) else "fused_candidate"
+    candidate = "precompute_fused"
     assert [r["backend"] for r in runs] == ["precompute", candidate, candidate, "precompute"]
     medians = {
         name: {k: statistics.median(r[k] for r in rows) for k in ("teacher_s", "actor_s", "wall_s")}

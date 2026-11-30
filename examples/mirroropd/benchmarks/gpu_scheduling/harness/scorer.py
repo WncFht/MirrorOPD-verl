@@ -15,6 +15,7 @@ from torch.distributed.device_mesh import DeviceMesh
 from torch.distributed.fsdp import MixedPrecisionPolicy, fully_shard
 
 from verl.trainer.distillation.hidden import FrozenTeacherHead
+from verl.trainer.distillation.prefix_budget import PrefixBudgetState
 from verl.trainer.distillation.prefix_statistics import PrefixStatisticsCollector
 from verl.utils.fsdp_utils import load_fsdp_model_to_gpu, offload_fsdp_model_to_cpu
 from verl.utils.linear import project
@@ -26,6 +27,7 @@ class Scorer:
 
         self.rank, self.lock, self.stage = rank, lock, stage
         self.models, self.caches, self.labels = {}, {}, {}
+        self.budgets = {}
         self.student = AutoModel.from_pretrained(
             args.student, local_files_only=True, dtype=torch.bfloat16, attn_implementation="flash_attention_2"
         ).eval()
@@ -38,10 +40,9 @@ class Scorer:
     def configure(self, command):
         from transformers import AutoModel
 
-        teacher_count = command["teacher_count"]
         parallel = command.get("teacher_parallel", "fsdp")
-        key = (command["teacher"], teacher_count, parallel)
-        teacher_ranks = list(range(8 - teacher_count, 8))
+        key = (command["teacher"], tuple(command["teacher_ranks"]), parallel)
+        teacher_ranks = command["teacher_ranks"]
         if key not in self.models:
             mesh = DeviceMesh("cuda", teacher_ranks, mesh_dim_names=("tp" if parallel == "tp" else "dp",))
             if self.rank in teacher_ranks:
@@ -75,7 +76,7 @@ class Scorer:
                 self.models[key] = (None, None)
         self.teacher, self.teacher_head = self.models[key]
         if command.get("offload_policy") in ("cpu_mirror", "cpu_alias") and self.teacher is not None:
-            from examples.mirroropd.benchmarks.gpu_scheduling.frozen import FrozenCPUImage
+            from examples.mirroropd.benchmarks.gpu_scheduling.harness.frozen import FrozenCPUImage
 
             if not hasattr(self.teacher, "_benchmark_cpu_image"):
                 self.teacher._benchmark_cpu_image = FrozenCPUImage(self.teacher)
@@ -84,6 +85,7 @@ class Scorer:
 
     def unload(self):
         self.caches.clear()
+        self.budgets.clear()
         if self.teacher is not None:
             if hasattr(self.teacher, "reshard"):
                 self.teacher.reshard()
@@ -170,6 +172,29 @@ class Scorer:
             rkl = collector.rkl.sum(dtype=torch.float64)
         return values, rkl
 
+    def decision(self, row, values):
+        """Advance one scorer-owned GPU state; transfer only the chunk decision."""
+        if self.current["stats_mode"] == "labels":
+            if self.current["budget"] is not None:
+                raise ValueError("Signal stopping requires paired statistics")
+            return None
+        if values.shape != (len(row["response"]) - row["offset"], 8):
+            raise ValueError("Stopping statistics/action alignment failure")
+        if not torch.isfinite(values).all().item():
+            raise ValueError("Invalid score statistics")
+        budget = self.current["budget"]
+        if budget is None:
+            return dict(cumulative=float(values[:, 6].double().clamp_min(0).sum().item()), stopped=False)
+        measure = f"{self.current['name']}:{row['id']}"
+        state = self.budgets.get(row["id"])
+        if state is None:
+            state = self.budgets[row["id"]] = PrefixBudgetState(measure=measure, budget=budget, device=values.device)
+        state.advance(values, offset=row["offset"], measure=measure)
+        window = values[-self.current.get("chunk_rate_window", len(values)) :, 6].double().clamp_min(0)
+        scalars = torch.stack((state.totals[0], state.retained_tokens.double(), state.stopped.double(), window.mean()))
+        cumulative, retained, stopped, rate = scalars.cpu().tolist()
+        return dict(cumulative=cumulative, retained=int(retained), stopped=bool(stopped), positive_delta_rate=rate)
+
     @torch.no_grad()
     def score(self, command):
         with self.lock, self.stage("paired_score"):
@@ -244,6 +269,7 @@ class Scorer:
             return dict(
                 id=row["id"],
                 offset=offset,
+                decision=self.decision(row, values) if command.get("row") is not None else None,
                 values=values.cpu().tolist(),
                 rkl_sum=rkl.item() if self.current.get("compute_rkl", True) else None,
                 seconds=time.time() - start,
@@ -295,7 +321,7 @@ class Scorer:
                 sh = [h[len(r["prompt"]) - 1 + r["offset"] :] for h, r in zip(student, rows, strict=True)]
                 actions = torch.tensor([t for r in rows for t in r["response"][r["offset"] :]], device="cuda")
                 values, rkl = self.statistics(torch.cat(sh), torch.cat(th), actions)
-                chunks = values.cpu().split([len(h) for h in th])
+                chunks = values.split([len(h) for h in th])
             rkl_computed = self.current.get("stats_mode") != "labels" and self.current.get("compute_rkl", True)
             result = []
             for row, h, value, length in zip(rows, th, chunks, lengths, strict=True):
@@ -305,7 +331,8 @@ class Scorer:
                     dict(
                         id=row["id"],
                         offset=row["offset"],
-                        values=value.tolist() if isinstance(value, torch.Tensor) else value,
+                        decision=self.decision(row, value) if command["rows"] else None,
+                        values=value.cpu().tolist() if isinstance(value, torch.Tensor) else value,
                         forwarded_tokens=length,
                         useful_tokens=len(h) if command["rows"] else 0,
                         label_bytes=h.numel() * h.element_size() if command["rows"] else 0,
@@ -384,7 +411,7 @@ class Scorer:
                     [token for row in rows for token in row["response"][row["offset"] :]], device="cuda"
                 )
                 values, rkl = self.statistics(torch.cat(sh), torch.cat(th), actions)
-                chunks = values.cpu().split([len(h) for h in th])
+                chunks = values.split([len(h) for h in th])
             elif student is None:
                 chunks, rkl = [[] for _ in rows], torch.zeros(())
             else:
@@ -393,7 +420,7 @@ class Scorer:
                     [token for row in rows for token in row["response"][row["offset"] :]], device="cuda"
                 )
                 values, rkl = self.statistics(torch.cat(sh), torch.cat(th), actions)
-                chunks = values.cpu().split([len(h) for h in th])
+                chunks = values.split([len(h) for h in th])
             rkl_computed = (student is not None or reuse_hidden) and self.current.get("compute_rkl", True)
             result = []
             for row, h, value, sequence in zip(rows, th, chunks, sequences, strict=True):
@@ -406,7 +433,8 @@ class Scorer:
                         id=row["id"],
                         offset=row["offset"],
                         gpu=self.rank,
-                        values=value.tolist() if isinstance(value, torch.Tensor) else value,
+                        decision=self.decision(row, value) if command["rows"] else None,
+                        values=value.cpu().tolist() if isinstance(value, torch.Tensor) else value,
                         started=start,
                         ended=time.time(),
                         seconds=time.time() - start,

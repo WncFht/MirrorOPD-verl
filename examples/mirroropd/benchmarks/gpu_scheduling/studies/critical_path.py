@@ -6,6 +6,8 @@ import argparse
 import json
 from pathlib import Path
 
+from examples.mirroropd.benchmarks.gpu_scheduling.harness.topology import device_roles
+
 
 def build(seed, root):
     """Keep prompts/models fixed; freeze responses before comparing scorers."""
@@ -79,6 +81,7 @@ def build(seed, root):
                     actor_statistics=actor_statistics,
                 )
             )
+    cases = [case | device_roles(case["teacher_count"]) for case in cases]
     return dict(
         student=seed["student"],
         prompts=seed["prompts"],

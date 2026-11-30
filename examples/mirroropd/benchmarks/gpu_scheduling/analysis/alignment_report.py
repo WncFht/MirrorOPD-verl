@@ -12,7 +12,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from .decoder_report import analyze
+from examples.mirroropd.benchmarks.gpu_scheduling.analysis.decoder_report import analyze
 
 
 def main():

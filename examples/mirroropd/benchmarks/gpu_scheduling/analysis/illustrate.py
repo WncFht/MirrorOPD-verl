@@ -19,7 +19,7 @@ from matplotlib.colors import Normalize
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
-from examples.mirroropd.benchmarks.gpu_scheduling.report import read, save
+from examples.mirroropd.benchmarks.gpu_scheduling.analysis.report import read, save
 
 LAYOUTS = (
     ("phased-8", "Staged 8"),

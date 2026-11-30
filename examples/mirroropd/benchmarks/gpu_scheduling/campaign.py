@@ -12,8 +12,9 @@ import shutil
 import subprocess
 import sys
 import time
-from functools import lru_cache
 from pathlib import Path
+
+from examples.mirroropd.benchmarks.common.publication import canonical_block
 
 BEGIN = "<!-- BEGIN GPU CAMPAIGN RESULTS -->"
 END = "<!-- END GPU CAMPAIGN RESULTS -->"
@@ -28,23 +29,6 @@ def completed_actor(path):
         return "residency" in read(path)
     except (OSError, json.JSONDecodeError):
         return False  # A live actor may be replacing its incremental summary.
-
-
-@lru_cache(maxsize=16)
-def canonical_block(block, document):
-    formatter = Path(__file__).resolve().parents[2] / "tools/maintenance/format.cjs"
-    script = (
-        "let s='';process.stdin.on('data',x=>s+=x);"
-        "process.stdin.on('end',async()=>process.stdout.write("
-        "await require(process.argv[1]).format(s,process.argv[2])));"
-    )
-    return subprocess.run(
-        ["node", "-e", script, str(formatter), str(document)],
-        input=block,
-        text=True,
-        capture_output=True,
-        check=True,
-    ).stdout.strip()
 
 
 def publish(document, jobs, results):
@@ -167,7 +151,12 @@ def main():
                         ("report", ["--pair-analysis", str(analysis), "--actor", str(root), "--output", str(report)]),
                     ):
                         subprocess.run(
-                            [sys.executable, "-m", f"examples.mirroropd.benchmarks.gpu_scheduling.{module}", *options],
+                            [
+                                sys.executable,
+                                "-m",
+                                f"examples.mirroropd.benchmarks.gpu_scheduling.analysis.{module}",
+                                *options,
+                            ],
                             check=True,
                             stdout=log,
                             stderr=subprocess.STDOUT,

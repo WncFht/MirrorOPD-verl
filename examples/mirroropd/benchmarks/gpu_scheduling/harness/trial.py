@@ -6,16 +6,14 @@ import concurrent.futures as cf
 import hashlib
 import json
 import math
-import os
 import subprocess
 import sys
 import time
 from pathlib import Path
 
 from examples.mirroropd.benchmarks.common.artifacts import write_json as write
-from examples.mirroropd.benchmarks.common.snapshot import snapshot_environment
-
-from .batching import Broker, ReplicaBroker
+from examples.mirroropd.benchmarks.gpu_scheduling.harness.batching import Broker, ReplicaBroker
+from examples.mirroropd.research.runtime.source import environment as source_environment
 
 
 def trial(clients, config, prompts, output):
@@ -40,8 +38,8 @@ def trial(clients, config, prompts, output):
     output.mkdir()
     ranks = list(range(8))
     tc = config["teacher_count"]
-    teacher_ranks = list(range(8 - tc, 8))
-    rollout_ranks = ranks if tc == 8 else list(range(8 - tc))
+    teacher_ranks = config["teacher_ranks"]
+    rollout_ranks = config["rollout_ranks"]
     if capture and math.ceil(len(prompts) / len(rollout_ranks)) * config["chunk"] > 8192:
         raise ValueError("A decode wave exceeds the bounded hidden capacity on a rollout replica")
     definition = dict(config, op="configure", rollout_ranks=rollout_ranks)
@@ -147,17 +145,19 @@ def trial(clients, config, prompts, output):
             raise ValueError("Invalid score statistics")
         if config.get("stats_mode") == "labels" and config["budget"] is not None:
             raise ValueError("Signal stopping requires paired statistics")
-        crossing = None
-        for index, value in enumerate(values):
-            row["cumulative"] += max(value[6], 0)
-            if config["budget"] is not None and row["cumulative"] > config["budget"] and crossing is None:
-                crossing = row["offset"] + index
-        if config.get("chunk_policy") == "budget_rate":
-            window = values[-config["chunk_rate_window"] :]
-            row["recent_positive_delta_rate"] = sum(max(value[6], 0) for value in window) / len(window)
+        decision = scored.get("decision")
+        if config["stats_mode"] != "labels":
+            if decision is None:
+                raise ValueError("Current paired scoring requires an explicit GPU budget decision")
+            if config["budget"] is None:
+                row["cumulative"] += decision["cumulative"]
+            else:
+                row["cumulative"] = decision["cumulative"]
+            if config.get("chunk_policy") == "budget_rate":
+                row["recent_positive_delta_rate"] = decision["positive_delta_rate"]
         score_records.append(scored)
-        if crossing is not None:
-            row["retained"] = crossing
+        if decision is not None and decision["stopped"]:
+            row["retained"] = decision["retained"]
             row["finish"] = "signal"
             return False
         if generated["finish_reason"] == "stop" or len(row["response"]) >= cap:
@@ -197,7 +197,7 @@ def trial(clients, config, prompts, output):
                 score_inputs = [dict(row) for row in active]
                 if capture:
                     if alignment == "batched":
-                        from examples.mirroropd.benchmarks.gpu_scheduling.hidden_alignment import (
+                        from examples.mirroropd.benchmarks.gpu_scheduling.harness.hidden_alignment import (
                             align_chunk,
                             index_wave,
                         )
@@ -327,7 +327,7 @@ def trial(clients, config, prompts, output):
                 raise ValueError("Dedicated teacher comparison needs an equal actor batch per rank")
             if config.get("handoff") not in ("retain", "teacher_resident") or actor_count + tc != 8:
                 raise ValueError("Split actor validation must preserve the dedicated teacher partition")
-            environment = snapshot_environment(clients.root / "source", os.environ)
+            environment = source_environment(clients.root / "source", Path(__file__).resolve().parents[5])
             environment["CUDA_VISIBLE_DEVICES"] = ",".join(environment["CUDA_VISIBLE_DEVICES"].split(",")[:actor_count])
             command = [
                 sys.executable,
@@ -335,7 +335,8 @@ def trial(clients, config, prompts, output):
                 "torch.distributed.run",
                 "--standalone",
                 f"--nproc-per-node={actor_count}",
-                str(clients.root / "source/actor.py"),
+                "--module",
+                "examples.mirroropd.benchmarks.gpu_scheduling.harness.actor",
                 "--case",
                 str(output),
                 "--student",

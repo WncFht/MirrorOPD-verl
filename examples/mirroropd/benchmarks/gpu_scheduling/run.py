@@ -12,11 +12,14 @@ import time
 from pathlib import Path
 
 from examples.mirroropd.benchmarks.common.artifacts import write_json as write
-from examples.mirroropd.benchmarks.common.snapshot import freeze_benchmarks, snapshot_environment
+from examples.mirroropd.benchmarks.common.snapshot import source_hashes
 from examples.mirroropd.benchmarks.common.telemetry import sampler
-from examples.mirroropd.benchmarks.gpu_scheduling.rpc import Clients
-from examples.mirroropd.benchmarks.gpu_scheduling.transport import initialize_transport
-from examples.mirroropd.benchmarks.gpu_scheduling.trial import trial
+from examples.mirroropd.benchmarks.common.transport import initialize_transport
+from examples.mirroropd.benchmarks.gpu_scheduling.harness.rpc import Clients
+from examples.mirroropd.benchmarks.gpu_scheduling.harness.topology import validate_case
+from examples.mirroropd.benchmarks.gpu_scheduling.harness.trial import trial
+from examples.mirroropd.research.runtime.source import environment, freeze
+from verl.trainer.distillation.prefix_budget import BUDGET_CONTRACT
 
 
 def main():
@@ -45,6 +48,8 @@ def main():
             omp_num_threads=os.environ.get("OMP_NUM_THREADS"),
         )
     for config in plan["cases"]:
+        validate_case(config)
+        config["budget_contract"] = BUDGET_CONTRACT
         config.setdefault("rkl_impl", "fused")
         config.setdefault("compute_rkl", True)
     write(root / "plan.json", plan)
@@ -58,17 +63,12 @@ def main():
         ),
     )
     frozen = root / "source"
-    production_sources = (
-        Path("verl/workers/engine/fsdp/transformer_impl.py"),
-        Path("verl/trainer/distillation/prefix_statistics.py"),
-        Path("verl/trainer/distillation/prefix_statistics_triton.py"),
-        Path("verl/trainer/distillation/full_vocab_triton.py"),
-        Path("verl/utils/fsdp_utils.py"),
-        Path("verl/utils/linear.py"),
-        Path("verl/workers/rollout/vllm_rollout/hidden_capture.py"),
-        Path("verl/workers/rollout/vllm_rollout/decoder_hidden_client.py"),
+    freeze(
+        Path(__file__).resolve().parents[4],
+        frozen,
+        packages=("benchmarks", "research", "assets", "rewards", "launchers", "tools"),
     )
-    identity = freeze_benchmarks(frozen, production_sources=production_sources)
+    identity = source_hashes(frozen)
     write(root / "source-sha256.json", identity)
     stopped = threading.Event()
     thread = threading.Thread(target=sampler, args=(root, stopped), daemon=True)
@@ -100,16 +100,22 @@ def main():
             "--output=" + str(root / "kernels-%q{RANK}"),
             sys.executable,
         ]
-    command += [str(frozen / "worker.py"), "--root", str(root), "--student", plan["student"]]
+    command += [
+        "-m" if args.nsys else "--module",
+        "examples.mirroropd.benchmarks.gpu_scheduling.harness.worker",
+        "--root",
+        str(root),
+        "--student",
+        plan["student"],
+    ]
     command += ["--memory-fraction", str(plan.get("memory_fraction", 0.35))]
     if plan.get("cuda_graph"):
         command.append("--cuda-graph")
     if plan.get("decoder_hidden_capture"):
         command.append("--decoder-hidden")
-    worker_env = snapshot_environment(
-        frozen, dict(os.environ, OPD_BENCH_NUMA_LOCAL=str(int(plan.get("numa_local", False))))
-    )
-    workers = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=worker_env)
+    worker_env = environment(frozen, Path(__file__).resolve().parents[4])
+    worker_env["OPD_BENCH_NUMA_LOCAL"] = str(int(plan.get("numa_local", False)))
+    workers = subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, env=worker_env, cwd=frozen)
     code = 1
     try:
         deadline = time.monotonic() + 1200

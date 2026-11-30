@@ -99,7 +99,7 @@ def analyze(sources, output):
 
 def publish(report, output, document, assets, name):
     """Publish one owned result block; leave other experiment writers untouched."""
-    from examples.mirroropd.benchmarks.gpu_scheduling.campaign import canonical_block
+    from examples.mirroropd.benchmarks.common.publication import canonical_block
 
     assets.mkdir(parents=True, exist_ok=True)
     shutil.copy2(output / "prefix-training.png", assets / f"{name}.png")

@@ -10,6 +10,8 @@ import argparse
 import json
 from pathlib import Path
 
+from examples.mirroropd.benchmarks.gpu_scheduling.harness.topology import device_roles
+
 
 def cases(teacher, cap):
     common = dict(
@@ -293,6 +295,7 @@ def main():
             "Unequal native head widths: actor uses full-support RKL with prefix-statistics capture disabled. "
             "Its timings do not measure the optional actor statistics overhead."
         )
+    plan["cases"] = [case | device_roles(case["teacher_count"]) for case in plan["cases"]]
     args.output.write_text(json.dumps(plan, indent=2) + "\n")
     print(f"Wrote {len(plan['cases'])} cases / {len(prompts)} prompts: {args.output}")
 

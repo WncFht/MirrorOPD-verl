@@ -7,9 +7,12 @@ import shutil
 from pathlib import Path
 
 
-def freeze(repo, destination):
-    """Copy research and its production dependencies, never datasets or model weights."""
+def freeze(repo, destination, *, packages=("research", "assets", "rewards", "launchers", "tools")):
+    """Freeze production code and explicitly selected project packages, including untracked sources."""
     repo, destination = Path(repo), Path(destination)
+    allowed = {"research", "assets", "rewards", "launchers", "tools", "benchmarks"}
+    if not set(packages) <= allowed:
+        raise ValueError(f"Unknown source packages: {set(packages) - allowed}")
     destination.mkdir(parents=True, exist_ok=False)
     ignore = shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache")
     shutil.copytree(repo / "verl", destination / "verl", ignore=ignore)
@@ -19,7 +22,7 @@ def freeze(repo, destination):
         source = repo / relative
         if source.exists():
             shutil.copy2(source, destination / relative)
-    for directory in ("research", "assets", "rewards", "launchers", "tools"):
+    for directory in packages:
         origin = repo / "examples/mirroropd" / directory
         if origin.exists():
             shutil.copytree(origin, target / directory, ignore=ignore)

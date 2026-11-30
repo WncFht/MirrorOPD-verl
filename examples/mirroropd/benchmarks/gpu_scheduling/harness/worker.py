@@ -25,7 +25,7 @@ def bind_device():
     local_rank = int(os.environ.get("LOCAL_RANK", "0"))
     devices = os.environ.get("CUDA_VISIBLE_DEVICES", "0,1,2,3,4,5,6,7").split(",")
     if os.environ.get("OPD_BENCH_NUMA_LOCAL") == "1":
-        from examples.mirroropd.benchmarks.gpu_scheduling.topology import pin_local_gpu
+        from examples.mirroropd.benchmarks.gpu_scheduling.harness.topology import pin_local_gpu
 
         pin_local_gpu(devices, local_rank)
     os.environ["CUDA_VISIBLE_DEVICES"] = devices[local_rank]
@@ -37,8 +37,8 @@ if __name__ == "__main__":
 import torch
 import torch.distributed as dist
 
-from examples.mirroropd.benchmarks.gpu_scheduling.decoder import Decoder
-from examples.mirroropd.benchmarks.gpu_scheduling.scorer import Scorer
+from examples.mirroropd.benchmarks.gpu_scheduling.harness.decoder import Decoder
+from examples.mirroropd.benchmarks.gpu_scheduling.harness.scorer import Scorer
 
 
 class Laboratory:
@@ -79,15 +79,14 @@ class Laboratory:
 
     def configure(self, command):
         with self.lock, self.stage("configure"):
-            teacher_count = command["teacher_count"]
             parallel = command.get("teacher_parallel", "fsdp")
-            key = (command["teacher"], teacher_count, parallel)
+            key = (command["teacher"], tuple(command["teacher_ranks"]), parallel)
             reuse = command.get("reuse_residency", False)
             if reuse:
                 previous = self.scorer.current or {}
                 prior_key = (
                     previous.get("teacher"),
-                    previous.get("teacher_count"),
+                    tuple(previous["teacher_ranks"]),
                     previous.get("teacher_parallel", "fsdp"),
                 )
                 if key != prior_key or previous.get("handoff") not in ("retain", "teacher_resident"):
@@ -143,12 +142,9 @@ class Laboratory:
             self.stopped.set()
             return {}
         if op == "train":
-            import importlib.util
             from types import SimpleNamespace
 
-            spec = importlib.util.spec_from_file_location("frozen_scheduling_actor", self.args.root / "source/actor.py")
-            module = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(module)
+            from examples.mirroropd.benchmarks.gpu_scheduling.harness.actor import run
 
             with self.lock, self.stage("real_actor"):
                 # vLLM children must not inherit the laboratory rank, while the
@@ -159,7 +155,7 @@ class Laboratory:
                     LOCAL_RANK="0",
                     LOCAL_WORLD_SIZE="1",
                 )
-                self.actor = module.run(
+                self.actor = run(
                     SimpleNamespace(
                         case=Path(command["case"]),
                         student=self.args.student,
@@ -217,7 +213,8 @@ class Laboratory:
             return self.scorer.score_batch(command)
         if op == "release":
             with self.lock:
-                from examples.mirroropd.benchmarks.gpu_scheduling.cohort_cache import release_owner
+                self.scorer.budgets.pop(command["id"], None)
+                from examples.mirroropd.benchmarks.gpu_scheduling.harness.cohort_cache import release_owner
 
                 if self.scorer.current.get("cohort_prune", False):
                     with self.stage("cohort_prune"):
@@ -254,6 +251,7 @@ class Laboratory:
                 self.scorer.unload()
             elif op == "reset":
                 self.scorer.caches.clear()
+                self.scorer.budgets.clear()
                 torch.cuda.reset_peak_memory_stats()
             elif op == "trim":
                 gc.collect()
@@ -272,7 +270,7 @@ def main():
     parser.add_argument("--cuda-graph", action="store_true")
     parser.add_argument("--decoder-hidden", action="store_true")
     args = parser.parse_args()
-    from examples.mirroropd.benchmarks.gpu_scheduling.transport import authkey, initialize_transport
+    from examples.mirroropd.benchmarks.common.transport import authkey, initialize_transport
 
     initialize_transport()
     torch.set_num_threads(2)
