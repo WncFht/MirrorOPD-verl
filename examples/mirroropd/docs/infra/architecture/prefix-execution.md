@@ -9,8 +9,12 @@ flowchart TB
     subgraph CURRENT["当前训练主线"]
         T["PPOTrainer / TQ"] --> R["完整 response rollout"]
         R --> Q["SharedTeacherScorer<br/>完整序列 teacher hidden"]
-        Q --> W["TrainingWorker / FSDPEngine<br/>reuse 更新"]
-        W --> K["首次更新前复用 head logits<br/>配对统计，不裁剪训练"]
+        Q --> S{"training_prefix_budget<br/>是否配置？"}
+        S -->|否| W["TrainingWorker / FSDPEngine<br/>完整 response reuse 更新"]
+        S -->|是| V["只读 student forward + 配对 GPU 归约<br/>每 outer 固定一次 prefix 长度"]
+        V --> C["训练 view 裁短输入、mask 与 hidden<br/>沿用原 optimizer / reuse / heldout"]
+        C --> W
+        W --> K["可选 prefix_statistics<br/>复用训练 head logits 捕获统计"]
         K --> O["Observation + Parquet<br/>SwanLab 选择适配器"]
     end
     subgraph LAB["独立八卡实验"]
@@ -23,26 +27,43 @@ flowchart TB
     B["PrefixBudgetState<br/>实验 Scorer 与训练 mask 共用"]
 ```
 
-**读图说明。** 两条链共用数值 primitive，尚未共用在线编排。主线 `prefix_statistics=true` 是观测开关，不是 signal-stop 开关。实验 scorer 在 GPU 上维护 `PrefixBudgetState`，只把紧凑的累计量、保留数与停止决定送回 driver；冻结批训练 mask 同样复用该状态。正式 rollout 尚未接入。不能用实验的停止长度解释当前主线已节省的生成时间。
+**读图说明。** 主线支持完整生成后的训练 prefix 裁剪，在线生成编排仍属于独立实验。`prefix_statistics=true` 仅控制观测；`training_prefix_budget` 才选择训练 prefix。二者及实验 scorer 共用配对统计 primitive，训练选择与实验停止共用 `PrefixBudgetState`。完整 rollout 和 teacher 打分已经发生，裁剪长度不能解释为生成时间节省。
+
+## 完整生成后的训练 prefix
+
+在 `distillation.distillation_loss.full_vocab` 中设置 `training_prefix_budget: 128`，即可启用单预算选择；默认 `null` 保留完整训练。128 是实验候选，不是推荐最优阈值。该路径要求原生同 token 坐标、precompute 或 precompute_fused、无 termination coarsening、future=none、无 prefix weighting，且为 FSDP、无 sequence parallelism、单轮文本、temperature=1、top_p=1、无 top-k 的 teacher-only reverse KL。
+
+每个新 outer 先完整生成，再由已有 shared teacher 输出完整 teacher hidden。trainer 通过现有 `score_full_vocab` RPC 做一次更新前 student forward，在包裹的 head callback 内调用 `prefix_selection.select_training_prefix`：分块投影和 GPU 配对归约得到 $a_i-b_i$，公共预算状态以 FP64 累计 $R_t=\sum_i(a_i-b_i)_+$，保留首次严格超过预算之前的位置，越界 token 排除，等于预算的位置允许保留。选出的长度作为 TQ 的独立标量字段保存，整个 reuse 周期固定，下一 outer 才重新选择。
+
+`training_prefix_view` 在训练 token 归一化和动态 microbatch 拆分之前裁短输入、position IDs、response 和 mask；`HiddenBatchIO` 按相同预测位置裁短当前 microbatch 的冻结 hidden。原始 TQ 轨迹与完整 teacher payload 不覆盖，heldout 不携带训练长度字段。允许单条轨迹保留零 token；全局零有效 token 的 optimizer batch 在 AdamW 更新前报错，不补一个 token、不伪造 EOS。训练 normalization 按保留 token 计算，原生 optimizer、reuse 和每更新 readout 路径保持一致。
+
+该方案每 outer 增加一次只读 student forward 与配对投影，换取后续 reuse 更新中的后缀 forward/backward 和 head-loss 计算节省；净收益需要真实测量。teacher 的完整打分、原始 hidden 存储和 TQ 读取成本仍在，不能以 retained fraction 直接推算总时长加速。
+
+配对分布目前声明为 `current_pre_update_recomputed`，`behavior_verified=false`。同一更新前权重不等于已验证与 vLLM 的数值采样分布相同，因此此候选尚不能直接声称满足真实 behavior 分布下的精确预算保证。Qwen3 专用的 `vllm_aligned` 不适用于基于 Qwen2 的 R1/JustRL pair，应沿用该 pair 支持的原生 forward。
+
+每个 outer 的 `prefix-selections/outer-*.json` 保存样本 key、生成和保留长度、累计成本、更新前 optimizer step、规则及分布声明。`distill/prefix_selection/*` 汇报预算、保留 token 比例、长度中位数、截断/空 prefix 比例、成本与 behavior 核验状态；`perf/timing/prefix_selection_seconds` 单列选择开销。它们是每 outer 的选择事实，不是每次 reuse 重新计算的停止点。原始 `prefix_statistics` 仍可独立启用，且在裁剪训练时只观察实际训练 view。
+
+这条路径提供了未来 chunk rollout 可复用的预算扫描合同，尚未把 teacher 在线评分、KV cache、续写和取消接入正式生成循环。
 
 ## 本轮研究相关的主线改动在哪里
 
 以下按功能归组，表内当前代码均已入库。早期改动范围的工作树快照为 `runs/prefix-critical-path-20261130/infra-audit/source-map.json`：基点 `f35136346`，`verl/` 下 21 个 tracked 文件有修改、16 个文件 untracked。该清单是相对本地 HEAD 的状态与内容 hash，不是作者归属、上游完整 diff 或部署证明；没有把共享工作树所有改动归因给一次实验。
 
-| 功能                | 代码位置                                                                                                                                                                                  | 实际改动与接入边界                                                                                  |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| 配对数值归约        | `verl/trainer/distillation/prefix_statistics.py`、`prefix_statistics_triton.py`                                                                                                           | 新增八字段公共 primitive、块 collector、健康检查及可选融合 RKL；CPU 是测试参考，CUDA 是生产计算路径 |
-| 复用已投影 logits   | `full_vocab.py`、`reverse_vocab.py`、`rows.py`、`full_vocab_triton.py`                                                                                                                    | 增加可选 statistics sink；不改 loss/VJP，不为统计重新投影；当前支持有配置限制                       |
-| 跨 chunk 预算状态   | `verl/trainer/distillation/prefix_budget.py`                                                                                                                                              | 新增身份、offset、首次越界和累计状态；实验评分与冻结批训练已复用；正式 rollout 尚未接入             |
-| 主线统计接线        | `verl/workers/engine/fsdp/transformer_impl.py`、`verl/workers/engine_workers.py`、`verl/trainer/ppo/v1/trainer_base.py`                                                                   | 首次更新前捕获、拼接 microbatch 位置、flush 与 Observation；reuse 后不重复宣称 behavior 统计        |
-| 配置与约束          | `verl/workers/config/distillation.py`、distillation YAML                                                                                                                                  | 增加默认关闭的 `prefix_statistics`，拒绝不支持的目标、backend、future、采样条件与 SP；不静默退化    |
-| 本地统计产物        | `verl/trainer/evaluation/prefix_statistics.py`                                                                                                                                            | Parquet/manifest 和可合并观测；worker 调用级 scope 拥有 writer；engine 仅发出 detached 紧凑统计     |
-| 单 teacher 不确定性 | `verl/trainer/distillation/surprisal.py`、`shared_teacher.py`、`verl/trainer/evaluation/surprisal.py`、engine 的 `_teacher_statistics`                                                    | teacher-only H/方差/NLL，以及 T+1 状态接口；不同于 paired 的 T 个动作前状态                         |
-| SwanLab 筛选        | `verl/utils/tracking.py`、`ppo_trainer.yaml` 及四份生成配置                                                                                                                               | 白名单、重命名与按坐标去重；保留完整本地指标，不改训练时间坐标                                      |
-| 生成请求分散        | `verl/trainer/ppo/v1/agent_loop_tq.py`                                                                                                                                                    | 分 worker 之前补齐全局 priority，避免确定性请求身份/调度集中；不改变 teacher 调度算法               |
-| RoPE 数值生命周期   | `verl/models/transformers/vllm_aligned.py`、FSDP engine 的 `rebuild_cache` 调用                                                                                                           | 指定实际 accelerator 上重建派生 cache，避免 CPU trig 舍入后搬卡；是执行一致性修复                   |
-| Decoder hidden 原型 | `verl/workers/rollout/vllm_rollout/hidden_capture.py`、`decoder_hidden_client.py`                                                                                                         | engine hook、紧凑导出、token 坐标对齐；目前由 benchmark 加载，正式 vLLM server 未接入               |
-| 相邻研究与评测      | `prefix_weighting.py`、`prefix_trace.py`、`conditional.py`、`verl/trainer/evaluation/{offline,standalone,jsonl,math_grading,sample_grading}.py`、`verl/utils/reward_score/math_verify.py` | 加权归一化/诊断、条件支持实验及公共离线评测；属于相邻功能，不应打包成动态停止主线变更               |
+| 功能                | 代码位置                                                                                                                                                                                  | 实际改动与接入边界                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 配对数值归约        | `verl/trainer/distillation/prefix_statistics.py`、`prefix_statistics_triton.py`                                                                                                           | 新增八字段公共 primitive、块 collector、健康检查及可选融合 RKL；CPU 是测试参考，CUDA 是生产计算路径        |
+| 复用已投影 logits   | `full_vocab.py`、`reverse_vocab.py`、`rows.py`、`full_vocab_triton.py`                                                                                                                    | 增加可选 statistics sink；不改 loss/VJP，不为统计重新投影；当前支持有配置限制                              |
+| 跨 chunk 预算状态   | `verl/trainer/distillation/prefix_budget.py`                                                                                                                                              | 新增身份、offset、首次越界和累计状态；实验评分、冻结批训练与主线每 outer 选择已复用；在线 rollout 尚未接入 |
+| 主线统计接线        | `verl/workers/engine/fsdp/transformer_impl.py`、`verl/workers/engine_workers.py`、`verl/trainer/ppo/v1/trainer_base.py`                                                                   | 可选统计捕获；额外只读选择 RPC 固定训练 prefix，reuse 使用同一 view；分布声明不冒充 behavior 核验          |
+| 配置与约束          | `verl/workers/config/distillation.py`、distillation YAML                                                                                                                                  | 默认关闭 `prefix_statistics` 与 `training_prefix_budget`；显式拒绝不支持的分布、目标和执行条件             |
+| 训练 prefix view    | `verl/trainer/distillation/prefix_selection.py`、`hidden_io.py`                                                                                                                           | 选择、只读训练 view 与冻结 hidden 的预测位置对齐；原生成数据不覆盖                                         |
+| 本地统计产物        | `verl/trainer/evaluation/prefix_statistics.py`                                                                                                                                            | Parquet/manifest 和可合并观测；worker 调用级 scope 拥有 writer；engine 仅发出 detached 紧凑统计            |
+| 单 teacher 不确定性 | `verl/trainer/distillation/surprisal.py`、`shared_teacher.py`、`verl/trainer/evaluation/surprisal.py`、engine 的 `_teacher_statistics`                                                    | teacher-only H/方差/NLL，以及 T+1 状态接口；不同于 paired 的 T 个动作前状态                                |
+| SwanLab 筛选        | `verl/utils/tracking.py`、`ppo_trainer.yaml` 及四份生成配置                                                                                                                               | 白名单、重命名与按坐标去重；保留完整本地指标，不改训练时间坐标                                             |
+| 生成请求分散        | `verl/trainer/ppo/v1/agent_loop_tq.py`                                                                                                                                                    | 分 worker 之前补齐全局 priority，避免确定性请求身份/调度集中；不改变 teacher 调度算法                      |
+| RoPE 数值生命周期   | `verl/models/transformers/vllm_aligned.py`、FSDP engine 的 `rebuild_cache` 调用                                                                                                           | 指定实际 accelerator 上重建派生 cache，避免 CPU trig 舍入后搬卡；是执行一致性修复                          |
+| Decoder hidden 原型 | `verl/workers/rollout/vllm_rollout/hidden_capture.py`、`decoder_hidden_client.py`                                                                                                         | engine hook、紧凑导出、token 坐标对齐；目前由 benchmark 加载，正式 vLLM server 未接入                      |
+| 相邻研究与评测      | `prefix_weighting.py`、`prefix_trace.py`、`conditional.py`、`verl/trainer/evaluation/{offline,standalone,jsonl,math_grading,sample_grading}.py`、`verl/utils/reward_score/math_verify.py` | 加权归一化/诊断、条件支持实验及公共离线评测；属于相邻功能，不应打包成动态停止主线变更                      |
 
 精确文件列表由快照提供，表中只解释职责。已有主线里还包含早于本次实验的 full-vocab、教师生命周期与评估框架；不能把它们的全部代码算作新增贡献。
 
@@ -69,4 +90,4 @@ flowchart TB
 
 当前已完成代码地图、实验导航，以及 benchmark 的 common 支持、RPC/组批、单 case、Decoder/Scorer 与进程入口拆分，详见[目录合同](../../../benchmarks/README.md)。新运行冻结拆出的 benchmark 包依赖，历史产物保持原位。预算扫描合同显式标记为 `positive_expected_fp64_v1`；沿用 FP64 累计、首次越界排除的定义，不为边界加 epsilon。GPU 验收证据在性能页更新。结构重构的 GPU 生命周期已单独验收，结果与干净 Git 源码复验见上述性能页；生产性能仍需在正式调用链独立测量。
 
-下一步按[资源边界提案](../../../.agents/notes/proposed/architecture/2026-11-29-Signal停止与Chunk资源边界.md#最小架构与迁移顺序)逐步收敛：公共契约 → scorer/session adapter → coordinator → 正式 trainer 接线。每一步都以固定输入及现有测试验收；模块接入和性能实验分别完成，不能以目录重排宣布生产化。
+下一步按[资源边界提案](../../../.agents/notes/proposed/architecture/2026-11-29-Signal停止与Chunk资源边界.md#最小架构与迁移顺序)逐步收敛：公共契约 → scorer/session adapter → coordinator → 正式在线 rollout 接线。每一步都以固定输入及现有测试验收；模块接入和性能实验分别完成，不能以目录重排宣布生产化。

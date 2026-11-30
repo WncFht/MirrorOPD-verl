@@ -1,6 +1,6 @@
 # Paired prefix 统计与预算状态
 
-当前实现从首次更新前的 full-vocab head 计算 teacher 熵、方差，以及 student/teacher 对正 excess 的期望。它复用训练的两个 logits 投影，保存每位置标量并输出少量合并指标；不额外采样 teacher，不做 CPU 模型回放。在线 chunk rollout 和实际训练后缀裁剪尚未启用，后续资源取舍见 [设计记录](../../../.agents/notes/proposed/architecture/2026-11-29-Signal停止与Chunk资源边界.md)，公开源码比较见 [调研](../../literature/infra/signal-stopping.md)。
+当前实现从首次更新前的 full-vocab head 计算 teacher 熵、方差，以及 student/teacher 对正 excess 的期望。它复用训练的两个 logits 投影，保存每位置标量并输出少量合并指标；不额外采样 teacher，不做 CPU 模型回放。主线另支持完整生成后按 `training_prefix_budget` 裁剪训练 view，接线与成本见[执行架构](prefix-execution.md#完整生成后的训练-prefix)；在线 chunk rollout 尚未接入。后续资源取舍见 [设计记录](../../../.agents/notes/proposed/architecture/2026-11-29-Signal停止与Chunk资源边界.md)，公开源码比较见 [调研](../../literature/infra/signal-stopping.md)。
 
 ## 启用与适用范围
 
@@ -32,7 +32,7 @@ Engine 只负责位置与 head 接线及 detached 观测发出；数值观测归
 
 [PrefixBudgetState](../../../../../verl/trainer/distillation/prefix_budget.py) 接收 `[tokens,8]` 统计和 `offset/measure`，输出 retain mask 与累计 $R,P,G,\sum(u-a)$。measure 由调用方绑定 trajectory、模型版本及采样契约。它检查 chunk 连续位置、身份和有限性；重复、乱序、缺口或换版本在修改状态前失败。状态不拥有请求、KV cache 或 GPU lease。
 
-越界 token 排除，$R_{i-1}+\rho_i\le B$ 才保留。状态记录 `retained_cost`、`retained_tokens`、`stopped`；触发后不会恢复。已评分但被丢弃位置仍可进入诊断曲线，不能混入训练成本。此接口可用于完整轨迹离线模拟及未来在线 checkpoint；主线当前不自动修改 loss mask。实验 scorer 与冻结批训练 mask 已共用该状态；新 benchmark plan 写入 `positive_expected_fp64_v1` 合同，独立 NumPy 参考保留用于验算。
+越界 token 排除，$R_{i-1}+\rho_i\le B$ 才保留。状态记录 `retained_cost`、`retained_tokens`、`stopped`；触发后不会恢复。已评分但被丢弃位置仍可进入诊断曲线，不能混入训练成本。此接口可用于完整轨迹离线模拟及未来在线 checkpoint；观测开关本身不修改 loss mask；显式设置 `training_prefix_budget` 时，主线复用该状态选择固定的每 outer 训练 view。实验 scorer 与冻结批训练 mask 也共用该状态；新 benchmark plan 写入 `positive_expected_fp64_v1` 合同，独立 NumPy 参考保留用于验算。
 
 ## SwanLab 与本地产物
 
