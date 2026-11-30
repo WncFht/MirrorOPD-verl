@@ -13,14 +13,40 @@
 # limitations under the License.
 
 import asyncio
+from types import SimpleNamespace
 
 import pytest
 import torch
 from omegaconf import OmegaConf
+from tensordict import TensorDict
 
 import verl.trainer.ppo.v1.agent_loop_tq as agent_loop_tq_module
 from verl.experimental.agent_loop.agent_loop import AgentLoopMetrics, AgentLoopOutput, AgentLoopWorker
-from verl.trainer.ppo.v1.agent_loop_tq import AgentLoopWorkerTQ, _settle_session_tasks, apply_greedy_sampling_params
+from verl.trainer.ppo.v1.agent_loop_tq import (
+    AgentLoopManagerTQ,
+    AgentLoopWorkerTQ,
+    _settle_session_tasks,
+    apply_greedy_sampling_params,
+)
+
+
+@pytest.mark.parametrize("provided", [False, True])
+def test_tq_dispatch_preserves_global_request_priorities(monkeypatch, provided):
+    chunks = []
+    workers = [SimpleNamespace(generate_sequences=SimpleNamespace(remote=chunks.append)) for _ in range(3)]
+    manager = SimpleNamespace(agent_loop_workers=workers)
+    prompts = TensorDict({"index": torch.arange(8)}, batch_size=[8])
+    expected = torch.arange(8, dtype=torch.int64) + (100 if provided else 0)
+    if provided:
+        prompts["priority"] = expected.clone()
+    monkeypatch.setattr(agent_loop_tq_module.ray, "get", lambda refs: None)
+
+    AgentLoopManagerTQ.generate_sequences(manager, prompts)
+
+    priorities = torch.cat([chunk["priority"] for chunk in chunks])
+    assert priorities.dtype == torch.int64
+    assert torch.equal(priorities, expected)
+    assert len({f"det-{int(priority)}" for priority in priorities}) == len(prompts)
 
 
 def test_settle_session_tasks_waits_for_siblings_after_failure():

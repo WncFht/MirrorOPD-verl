@@ -159,7 +159,7 @@ class AgentLoopWorkerTQ(AgentLoopWorker):
 
     async def drain_sessions(self, timeout):
         """A separate acknowledgement survives cancellation of the submission RPC."""
-        from verl.experimental.rollout_policy.collector import UnsafeDrainError
+        from verl.workers.rollout.lifecycle import UnsafeDrainError
 
         tasks = list(getattr(self, "background_tasks", ()))
         if tasks:
@@ -342,6 +342,11 @@ class AgentLoopManagerTQ(AgentLoopManager):
         Args:
             prompts (TensorDict): Input batch from train or validation dataset.
         """
+        # Match AgentLoopManager: assign before chunking so deterministic request
+        # IDs and scheduling priorities remain distinct across all workers.
+        if "priority" not in prompts:
+            prompts["priority"] = torch.arange(len(prompts), dtype=torch.int64)
+
         chunkes = prompts.chunk(len(self.agent_loop_workers))
         ray.get(
             [
