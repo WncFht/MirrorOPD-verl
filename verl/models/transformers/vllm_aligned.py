@@ -263,19 +263,21 @@ def _decoder(self, hidden_states, residual=None, position_embeddings=None, tim_p
     return self.mlp(hidden_states), residual
 
 
-def rebuild_cache(model):
+def rebuild_cache(model, *, device=None):
     """Recreate derived buffers after FSDP meta materialization, including to_empty."""
     if not getattr(model, "_verl_vllm_aligned", False):
         return
     from vllm.config import VllmConfig, set_current_vllm_config
     from vllm.model_executor.layers.rotary_embedding import get_rope
 
-    device = next(model.parameters()).device
+    device = torch.device(device) if device is not None else next(model.parameters()).device
     if device.type == "meta":
         return
     model.lm_head._tim_illegal = torch.tensor(model.lm_head._tim_illegal_ids, device=device, dtype=torch.long)
     config = model.config
-    # vLLM caches RoPE objects globally. Clone to keep lifecycle ownership local.
+    # get_rope's global key omits the device. FSDP installs on CPU before CUDA
+    # materialization, so a cache hit can retain CPU trig rounding. Recompute
+    # on the target device; moving the rounded CPU cache cannot align vLLM.
     with set_current_vllm_config(VllmConfig()), torch.device(device):
         rope = get_rope(
             config.head_dim,
@@ -283,7 +285,8 @@ def rebuild_cache(model):
             rope_parameters=config.rope_parameters,
             dtype=torch.bfloat16,
         )
-    model.model.rotary_emb._tim_cache = rope.cos_sin_cache.to(device=device, dtype=torch.bfloat16).clone()
+        cache = rope._compute_cos_sin_cache().to(dtype=torch.bfloat16)
+    model.model.rotary_emb._tim_cache = cache.clone()
 
 
 def _backbone(

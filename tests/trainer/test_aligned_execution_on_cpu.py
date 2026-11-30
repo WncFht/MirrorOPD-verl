@@ -93,3 +93,64 @@ def test_packed_boundaries_are_checked_once():
     assert meta.offsets.dtype == torch.int32
     with pytest.raises(ValueError, match="nonempty"):
         packed_attention(torch.tensor([0, 0, 8]), torch.tensor([0, 0, 8]), "cpu")
+
+
+def test_rope_rebuild_ignores_preexisting_global_cache(monkeypatch):
+    import sys
+    from contextlib import nullcontext
+    from types import ModuleType, SimpleNamespace
+
+    from verl.models.transformers.vllm_aligned import rebuild_cache
+
+    # Simulate get_rope returning a prototype cached before materialization.
+    # Its stored values must never be copied into the learner's rebuilt cache.
+    stored = torch.full((8, 4), 42.0, dtype=torch.bfloat16)
+    fresh = torch.arange(32, dtype=torch.float32).reshape(8, 4)
+    calls = []
+
+    def recompute():
+        calls.append(torch.empty(0).device)
+        return fresh.clone()
+
+    rope = SimpleNamespace(cos_sin_cache=stored, _compute_cos_sin_cache=recompute)
+    rope_module = ModuleType("vllm.model_executor.layers.rotary_embedding")
+    rope_module.get_rope = lambda *args, **kwargs: rope
+    config_module = ModuleType("vllm.config")
+    config_module.VllmConfig = lambda: None
+    config_module.set_current_vllm_config = lambda config: nullcontext()
+    monkeypatch.setitem(sys.modules, rope_module.__name__, rope_module)
+    monkeypatch.setitem(sys.modules, config_module.__name__, config_module)
+
+    model = torch.nn.Module()
+    model.register_parameter("weight", torch.nn.Parameter(torch.ones(1)))
+    model._verl_vllm_aligned = True
+    model.lm_head = SimpleNamespace(_tim_illegal_ids=(3,))
+    model.model = SimpleNamespace(rotary_emb=SimpleNamespace(_tim_cache=None))
+    model.config = SimpleNamespace(head_dim=4, max_position_embeddings=8, rope_parameters={"rope_type": "default"})
+    rebuild_cache(model)
+    assert calls == [torch.device("cpu")]
+    assert torch.equal(model.model.rotary_emb._tim_cache, fresh.bfloat16())
+    assert torch.equal(stored, torch.full_like(stored, 42.0))
+    fresh.add_(1)
+    rebuild_cache(model)
+    assert len(calls) == 2
+    assert torch.equal(model.model.rotary_emb._tim_cache, fresh.bfloat16())
+    # Buffer placement follows the explicit execution target, not shard storage.
+    model.weight = torch.nn.Parameter(torch.empty(1, device="meta"))
+    rebuild_cache(model, device="cpu")
+    assert len(calls) == 3
+    assert model.model.rotary_emb._tim_cache.device.type == "cpu"
+    assert torch.equal(model.model.rotary_emb._tim_cache, fresh.bfloat16())
+
+
+def test_aligned_forward_bridge_preserves_visible_values_and_parameter_gradients():
+    from verl.models.transformers.vllm_aligned import _forward
+
+    x = torch.randn(3, 4, dtype=torch.float64, requires_grad=True)
+    weight = torch.randn(2, 4, dtype=torch.float64, requires_grad=True)
+    upstream = torch.randn(3, 2, dtype=torch.float64)
+    result = _forward(lambda x, w: x @ w.T + 0.125, lambda x, w: x @ w.T, x, weight)
+    assert torch.equal(result, x @ weight.T + 0.125)
+    result.backward(upstream)
+    torch.testing.assert_close(x.grad, upstream @ weight)
+    torch.testing.assert_close(weight.grad, upstream.T @ x)
