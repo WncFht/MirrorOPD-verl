@@ -25,7 +25,7 @@ from tensordict import TensorDict
 
 from examples.mirroropd.benchmarks.common.training import loss_fn
 from verl.trainer.distillation.hidden_io import HiddenBatchIO
-from verl.trainer.distillation.prefix_budget import PrefixBudgetState
+from verl.trainer.distillation.prefix_budget import BUDGET_CONTRACT, PrefixBudgetState
 from verl.utils import tensordict_utils as tu
 from verl.utils.distributed import initialize_global_process_group
 from verl.workers.config import (
@@ -152,6 +152,25 @@ def batch(records, lengths):
     return data
 
 
+def attach_behavior(data, case):
+    """Attach actual frozen rollout action scores; never fabricate behavior scores."""
+    chunks = {}
+    for row in read(case / "generation.json"):
+        chunks.setdefault(row["id"], []).append(row)
+    values = []
+    for key, response in zip(data["sample_keys"], data["responses"].unbind(), strict=True):
+        tokens, logprobs = [], []
+        for row in sorted(chunks[str(key)], key=lambda row: row["offset"]):
+            if row["offset"] != len(tokens) or len(row["tokens"]) != len(row["sampled_logprobs"]):
+                raise ValueError("Capture requires complete, contiguous rollout action logprobs")
+            tokens.extend(row["tokens"])
+            logprobs.extend(row["sampled_logprobs"])
+        if tokens[: len(response)] != response.tolist():
+            raise ValueError("Capture behavior actions do not match the training prefix")
+        values.append(torch.tensor(logprobs[: len(response)], dtype=torch.float32))
+    data["rollout_log_probs"] = nested(values)
+
+
 @contextmanager
 def labels(data):
     lookup = {key: i for i, key in enumerate(data["sample_keys"])}
@@ -246,7 +265,11 @@ def run(args):
     )
     actor = TrainingWorker(worker_config)
     actor.reset()
-    full = FullVocabConfig(backend="precompute_fused", token_chunk_size=256)
+    full = FullVocabConfig(
+        backend="precompute_fused", token_chunk_size=256, prefix_statistics=args.capture_prefix_statistics
+    )
+    if args.capture_prefix_statistics:
+        attach_behavior(training, args.case)
     dcfg = DistillationConfig(
         distillation_loss=DistillationLossConfig(
             loss_mode="mirror",
@@ -265,6 +288,8 @@ def run(args):
         source_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
         source=str(args.case),
         rule=args.rule,
+        budget_contract=BUDGET_CONTRACT,
+        capture_prefix_statistics=args.capture_prefix_statistics,
         budget=args.budget,
         lr=args.lr,
         seed=args.seed,
@@ -320,6 +345,21 @@ def run(args):
             tu.assign_non_tensor(
                 data, temperature=1.0, compute_loss=False, full_vocab_train=True, disable_auto_offload=True
             )
+            if args.capture_prefix_statistics:
+                tu.assign_non_tensor(
+                    data,
+                    capture_prefix_statistics=step == 0,
+                    prefix_statistics_context=dict(
+                        directory=str(args.output / "prefix-statistics"),
+                        outer=0,
+                        optimizer_step_before=0,
+                        student=args.student,
+                        teacher=config["teacher"],
+                        distribution_role="current_pre_update_recomputed",
+                        behavior_verified=False,
+                        sampling=dict(temperature=1, top_p=1, top_k=-1),
+                    ),
+                )
             started = time.time()
             with labels(training):
                 output = actor.train_batch(data)
@@ -376,6 +416,9 @@ def main():
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--token-budget", type=int, default=8192)
     parser.add_argument("--swanlab", action="store_true")
+    parser.add_argument(
+        "--capture-prefix-statistics", action="store_true", help="Validate first-update worker-owned Parquet capture"
+    )
     args = parser.parse_args()
     if args.lr <= 0 or args.steps < 1 or args.eval_every < 1 or args.budget < 0:
         parser.error("Positive learning rate/steps/eval interval and nonnegative budget required")

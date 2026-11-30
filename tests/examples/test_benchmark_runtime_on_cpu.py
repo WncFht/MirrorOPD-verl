@@ -151,3 +151,18 @@ def test_scorer_budget_state_has_contiguous_ownership_and_excludes_crossing():
     assert decision["retained"] == 2 and decision["stopped"]
     with pytest.raises(ValueError, match="offset"):
         scorer.decision(dict(id="owner", offset=0, response=[1, 2, 3]), values)
+
+
+def test_freeze_excludes_dependency_caches_but_keeps_runtime_inputs(tmp_path):
+    repo = tmp_path / "checkout"
+    (repo / "verl").mkdir(parents=True)
+    (repo / "verl/__init__.py").write_text("")
+    tools = repo / "examples/mirroropd/tools"
+    (tools / "node_modules/dependency").mkdir(parents=True)
+    (tools / "node_modules/dependency/index.js").write_text("dependency cache")
+    (tools / "runner.py").write_text("input = 'preserved'\n")
+    (tools / "input.json").write_text("{}")
+    source = freeze(repo, tmp_path / "frozen", packages=("tools",))
+    assert not (source / "examples/mirroropd/tools/node_modules").exists()
+    assert (source / "examples/mirroropd/tools/input.json").read_text() == "{}"
+    assert (source / "examples/mirroropd/tools/runner.py").exists()

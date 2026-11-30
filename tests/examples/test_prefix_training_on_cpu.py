@@ -57,3 +57,19 @@ def test_frozen_telemetry_excludes_discarded_tokens():
     assert summary["rollout_frozen/teacher_varentropy"] == 2
     assert summary["rollout_frozen/excess_surprisal"] == 2
     assert summary["rollout_frozen/expected_delta"] == 3
+
+
+def test_capture_uses_contiguous_actual_rollout_scores(tmp_path):
+    from examples.mirroropd.benchmarks.gpu_scheduling.studies.prefix_training import attach_behavior
+
+    record = dict(row=dict(id="r", prompt=[1], response=[2, 3]), teacher_hidden=torch.zeros(2, 2))
+    data = batch([record], {"r": 1})
+    generation = [dict(id="r", offset=0, tokens=[2, 3], sampled_logprobs=[-0.3, -0.4])]
+    path = tmp_path / "generation.json"
+    path.write_text(json.dumps(generation))
+    attach_behavior(data, tmp_path)
+    torch.testing.assert_close(data["rollout_log_probs"].unbind()[0], torch.tensor([-0.3]))
+    generation[0]["sampled_logprobs"] = []
+    path.write_text(json.dumps(generation))
+    with pytest.raises(ValueError, match="contiguous"):
+        attach_behavior(data, tmp_path)

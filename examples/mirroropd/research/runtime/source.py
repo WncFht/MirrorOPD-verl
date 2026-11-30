@@ -14,7 +14,9 @@ def freeze(repo, destination, *, packages=("research", "assets", "rewards", "lau
     if not set(packages) <= allowed:
         raise ValueError(f"Unknown source packages: {set(packages) - allowed}")
     destination.mkdir(parents=True, exist_ok=False)
-    ignore = shutil.ignore_patterns("__pycache__", "*.pyc", ".pytest_cache")
+    ignore = shutil.ignore_patterns(
+        "__pycache__", "*.pyc", ".pytest_cache", ".ruff_cache", ".mypy_cache", "node_modules"
+    )
     shutil.copytree(repo / "verl", destination / "verl", ignore=ignore)
     target = destination / "examples/mirroropd"
     target.mkdir(parents=True)
