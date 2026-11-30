@@ -74,3 +74,14 @@ def test_state_directory_override_does_not_bypass_singleton(tmp_path):
     with lock(tmp_path / "monitor" / socket.gethostname() / "monitor.lock", wait=False):
         with pytest.raises(BlockingIOError):
             monitor(tmp_path, directory=tmp_path / "other-state")
+
+
+def test_terminal_owned_job_stops_monitor_after_exit_ack(tmp_path, monkeypatch):
+    from gpu_guard import scheduler
+
+    from examples.mirroropd.research.studies.rkl_optimizers import reuse_monitor as m
+
+    monkeypatch.setattr(m, "tick", lambda *a, **k: {"previous": None, "hook_sent": "exit_check"})
+    monkeypatch.setattr(scheduler, "job_status", lambda _: {"state": "finished"})
+    monkeypatch.setattr(m.time, "sleep", lambda _: (_ for _ in ()).throw(AssertionError("terminal monitor slept")))
+    m.monitor(tmp_path, job=110)

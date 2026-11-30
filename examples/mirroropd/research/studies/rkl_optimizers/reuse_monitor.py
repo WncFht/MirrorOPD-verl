@@ -115,7 +115,8 @@ def tick(root, directory, saved, *, now, interval=1200, exit_grace=120, remote=N
     if action:
         try:
             command = [sys.executable, "-m", MODULE, "--root", str(root), "inspect"]
-            if (root / "weight-sweep-plan.json").exists():
+            sweep = read(root / "weight-sweep-plan.json")
+            if sweep and sweep.get("kind") != "prefix_budget_longrun":
                 command.append("--sweep-only")
             result = subprocess.run(
                 command,
@@ -137,7 +138,7 @@ def tick(root, directory, saved, *, now, interval=1200, exit_grace=120, remote=N
     return record
 
 
-def monitor(root, *, directory=None, interval=1200, exit_grace=120, remote=None):
+def monitor(root, *, directory=None, interval=1200, exit_grace=120, remote=None, job=None):
     """One monitor per host and experiment, across process restarts."""
     root = Path(root).resolve()
     directory = Path(directory) if directory else root / "monitor" / socket.gethostname()
@@ -149,6 +150,12 @@ def monitor(root, *, directory=None, interval=1200, exit_grace=120, remote=None)
             saved = tick(
                 root, directory, saved, now=time.time(), interval=interval, exit_grace=exit_grace, remote=remote
             )
+            if job is not None:
+                from gpu_guard.scheduler import job_status
+
+                status = job_status(job)
+                if status["state"] not in {"running", "queued", "waiting"} and not saved.get("previous"):
+                    return
             time.sleep(30)
 
 
@@ -159,10 +166,18 @@ def main():
     parser.add_argument("--interval", type=float, default=1200)
     parser.add_argument("--exit-grace", type=float, default=120)
     parser.add_argument("--remote", default=os.environ.get("CODEX_QUEUE_REMOTE"))
+    parser.add_argument("--job", type=int, help="Exit after this owned HQ job and its final exit inspection")
     args = parser.parse_args()
     if args.interval <= 0 or args.exit_grace < 0:
         parser.error("interval must be positive and exit-grace nonnegative")
-    monitor(args.root, directory=args.state_dir, interval=args.interval, exit_grace=args.exit_grace, remote=args.remote)
+    monitor(
+        args.root,
+        directory=args.state_dir,
+        interval=args.interval,
+        exit_grace=args.exit_grace,
+        remote=args.remote,
+        job=args.job,
+    )
 
 
 if __name__ == "__main__":
