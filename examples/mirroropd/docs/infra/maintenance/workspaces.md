@@ -43,3 +43,24 @@ Actor benchmark 整合的正常提交 hooks、Ruff、mypy、生成配置及文�
 - 提交 hooks、Ruff、类型检查、配置生成及文档检查通过。文档检查明确列出的仓外历史证据未在本工作树验证。
 
 这些检查验证接口整合、梯度、更新与恢复，不代表重新完成 50 outer 正式实验，也不提供新的整轮性能结论。旧模型配对验收仍按其记录的源码 hash 解释，见[动作空间与模型兼容](../model-compatibility/action-space.md)。此前工作区清理记录见[2026-10-31 回执](../rollout/fusion/archive/workspaces-20261031.md)。
+
+## 运行资产与维护内容的归属
+
+2026-11-26 盘点的 `runs/` 约 710 GiB，磁盘占用会随训练增长。其内容按用途保留，容量不是清理许可：
+
+| 运行资产                          | 当时容量约值   | 保存理由                                                              |
+| --------------------------------- | -------------- | --------------------------------------------------------------------- |
+| `reuse-compare-20261124/`         | 444 GiB        | 活动消融队列、分支 checkpoint／optimizer、逐 inner 评测、冻结执行源码 |
+| 两个 `tim-*-full-vocab-50outer-*` | 各 97 GiB      | 原始和执行对齐训练、恢复状态、轨迹与对照证据                          |
+| `tim-production-20261122/`        | 39 GiB         | 生产闭环与保存恢复验证输出                                            |
+| `opd-prefix-study-20261123/`      | 27 GiB         | 固定历史、权重分支与诊断输出                                          |
+| `tim-trainable-20261122/`         | 7.2 GiB        | 可训练短批、部署快照与性能测量                                        |
+| 其他目录                          | 合计不足 1 GiB | 文献来源、算子测量、图表中间产物、日志和本地依赖                      |
+
+checkpoint、原始观测、运行计划和冻结源码继续位于 `runs/`；活动实验依赖的绝对路径不随文档整理移动。`shared/*source/` 是执行时的冻结证据，不作为维护入口。文献抓取的第三方代码、HTML/PDF 及其依赖也不作为项目自研源码迁入 research。
+
+可复用绘图和本地论文解析已归 `research/checks/rollout_policy/` 的 `plot_ratio_rules.py`、`read_paper_html.py`、`fetch_paper_metadata.py`，输出位置由参数明确指定。weighted-teacher 的复算命令归[研究包](../../../research/studies/off_policy/README.md#weighted-teacher-结果复算)。一次性修改源码／正文的 apply、sync、rewrite 脚本在修改结果已进入维护文件后删除，不作为第二套生成源。带固定旧 PID 和退役资源入口的临时启动脚本不继续保留为可执行入口。
+
+复用训练的代码位置和第二台机器的 online 交接统一归[研究包](../../../research/studies/rkl_optimizers/README.md)。`runs/reuse-compare-20261124/handoff/CONTEXT.md` 已迁入该包，原运行目录不保留转发层。执行目录内的 README 只识别该目录原始资产，不承担当前启动和运维契约。
+
+GPU 调度使用仓库同级 `cluster_tools/gpu_guard/` 与 HyperQueue；按主机隔离的 journal、执行收据及日志放 `cluster_tools/state/<host>/`。历史 `runs/gpu-occupancy/` 只保留证据，不作新运行状态。详见[运行说明](../training/runtime.md#gpu-任务排队)。

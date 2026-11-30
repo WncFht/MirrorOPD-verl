@@ -1,0 +1,298 @@
+{
+  "Historical reuse16 \u00b7 Math128": {
+    "reuse": 16,
+    "metric": "eval/rkl/public_initial/dataset/math/question_mean",
+    "sources": {
+      "initial": [
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/research-evidence/reuse-and-optimizers/fixed16-inner-bank-20261116/training/reuse-fixed16-shuffle-innerbank-s42/metrics.jsonl",
+          "sha256": "dbb128915ec4ecb0ce7dd6c8300c70db1370fd482e5f1aad8e132118b1e6a390"
+        }
+      ]
+    },
+    "banks": {
+      "initial": {
+        "complete_outers": 80,
+        "final_update": 1280,
+        "mean": 10.8875,
+        "first10_mean": 14.9,
+        "last10_mean": 10.3,
+        "at_zero": 0,
+        "at_cap": 7,
+        "data": "00-initial-outers.csv"
+      }
+    }
+  },
+  "Reuse8 + fork8 \u00b7 Math256": {
+    "reuse": 8,
+    "metric": "eval/rkl_256_64/public_initial/math/question_mean",
+    "sources": {
+      "initial": [
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/reuse-compare-20261124/shared/heldout-256-64-history.jsonl",
+          "sha256": "ccd2a60cd6dade5b64105c7a5f1e29a3a603c0ec10c33656e84f1a49a8640365"
+        },
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/reuse-compare-20261124/reuse8/metrics.jsonl",
+          "sha256": "3baa6bd27fb21b5f323939696aadc161fd70394030da1e0e7f7506c7935959da"
+        },
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/reuse-compare-20261124/fork8/metrics.jsonl",
+          "sha256": "25a42143e67da41003b8a023ada01a77287cf960d1f41f1dff801c201564f33e"
+        }
+      ]
+    },
+    "banks": {
+      "initial": {
+        "complete_outers": 80,
+        "final_update": 640,
+        "mean": 6.1375,
+        "first10_mean": 7.9,
+        "last10_mean": 4.3,
+        "at_zero": 8,
+        "at_cap": 40,
+        "data": "01-initial-outers.csv"
+      }
+    }
+  },
+  "Unweighted": {
+    "reuse": 16,
+    "metric": "eval/rkl_256_64/public_{bank}/all/question_mean",
+    "sources": {
+      "initial": [
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/unweighted-reuse16-480u-20261127-glrm7/unweighted_reuse16/metrics.jsonl",
+          "sha256": "e5a48b6c835906be9c0f16514449870a5a2505575ece64ae1ca4ec34532d028a"
+        }
+      ],
+      "teacher": [
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/unweighted-reuse16-480u-20261127-glrm7/unweighted_reuse16/metrics.jsonl",
+          "sha256": "e5a48b6c835906be9c0f16514449870a5a2505575ece64ae1ca4ec34532d028a"
+        }
+      ]
+    },
+    "banks": {
+      "initial": {
+        "complete_outers": 30,
+        "final_update": 480,
+        "mean": 12.5,
+        "first10_mean": 14.6,
+        "last10_mean": 9.8,
+        "at_zero": 0,
+        "at_cap": 7,
+        "data": "02-initial-outers.csv"
+      },
+      "teacher": {
+        "complete_outers": 30,
+        "final_update": 480,
+        "mean": 9.933333333333334,
+        "first10_mean": 10.4,
+        "last10_mean": 8.7,
+        "at_zero": 6,
+        "at_cap": 7,
+        "data": "02-teacher-outers.csv"
+      }
+    }
+  },
+  "Power25": {
+    "reuse": 16,
+    "metric": "eval/rkl_256_64/public_{bank}/all/question_mean",
+    "sources": {
+      "initial": [
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/power25-reuse16-480u-20261127-glrm7/power25_reuse16/metrics.jsonl",
+          "sha256": "1e894f13ad387b53a455cdc0c2d69517fcd9928b4e7e1b782fc13244bec68ebb"
+        }
+      ],
+      "teacher": [
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/power25-reuse16-480u-20261127-glrm7/power25_reuse16/metrics.jsonl",
+          "sha256": "1e894f13ad387b53a455cdc0c2d69517fcd9928b4e7e1b782fc13244bec68ebb"
+        }
+      ]
+    },
+    "banks": {
+      "initial": {
+        "complete_outers": 30,
+        "final_update": 480,
+        "mean": 11.2,
+        "first10_mean": 16.0,
+        "last10_mean": 7.4,
+        "at_zero": 2,
+        "at_cap": 13,
+        "data": "03-initial-outers.csv"
+      },
+      "teacher": {
+        "complete_outers": 30,
+        "final_update": 480,
+        "mean": 8.7,
+        "first10_mean": 9.0,
+        "last10_mean": 9.5,
+        "at_zero": 6,
+        "at_cap": 7,
+        "data": "03-teacher-outers.csv"
+      }
+    }
+  },
+  "Normalized Power25": {
+    "reuse": 16,
+    "metric": "eval/rkl_256_64/public_{bank}/all/question_mean",
+    "sources": {
+      "initial": [
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/power25-normalized-reuse16-480u-20261127-bsud-quicksilver-glrm-7/power25_normalized_reuse16/metrics.jsonl",
+          "sha256": "e3d59ff3542f8c298a52186ad15369f89d36911fa97852549bc234b77abfbf41"
+        }
+      ],
+      "teacher": [
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/power25-normalized-reuse16-480u-20261127-bsud-quicksilver-glrm-7/power25_normalized_reuse16/metrics.jsonl",
+          "sha256": "e3d59ff3542f8c298a52186ad15369f89d36911fa97852549bc234b77abfbf41"
+        }
+      ]
+    },
+    "banks": {
+      "initial": {
+        "complete_outers": 30,
+        "final_update": 480,
+        "mean": 13.5,
+        "first10_mean": 15.8,
+        "last10_mean": 10.5,
+        "at_zero": 1,
+        "at_cap": 9,
+        "data": "04-initial-outers.csv"
+      },
+      "teacher": {
+        "complete_outers": 30,
+        "final_update": 480,
+        "mean": 10.166666666666666,
+        "first10_mean": 13.0,
+        "last10_mean": 7.5,
+        "at_zero": 5,
+        "at_cap": 11,
+        "data": "04-teacher-outers.csv"
+      }
+    }
+  },
+  "Rational3": {
+    "reuse": 16,
+    "metric": "eval/rkl_256_64/public_{bank}/all/question_mean",
+    "sources": {
+      "initial": [
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/rational3-reuse16-480u-20261127-glrm7/rational3_reuse16/metrics.jsonl",
+          "sha256": "df9408a9e70b020482165e39ee32b725d754d647065d8426d6eeaf1c12bc8623"
+        }
+      ],
+      "teacher": [
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/rational3-reuse16-480u-20261127-glrm7/rational3_reuse16/metrics.jsonl",
+          "sha256": "df9408a9e70b020482165e39ee32b725d754d647065d8426d6eeaf1c12bc8623"
+        }
+      ]
+    },
+    "banks": {
+      "initial": {
+        "complete_outers": 30,
+        "final_update": 480,
+        "mean": 11.7,
+        "first10_mean": 15.0,
+        "last10_mean": 8.1,
+        "at_zero": 0,
+        "at_cap": 8,
+        "data": "05-initial-outers.csv"
+      },
+      "teacher": {
+        "complete_outers": 30,
+        "final_update": 480,
+        "mean": 8.766666666666667,
+        "first10_mean": 9.1,
+        "last10_mean": 9.5,
+        "at_zero": 8,
+        "at_cap": 10,
+        "data": "05-teacher-outers.csv"
+      }
+    }
+  },
+  "R1 / Polaris": {
+    "reuse": 16,
+    "metric": "eval/rkl_256_64/public_{bank}/all/question_mean",
+    "sources": {
+      "initial": [
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/r1-polaris-unweighted-reuse16-480u-20261127-glrm7/reuse8/metrics.jsonl",
+          "sha256": "d2034e89869fa0aff0c548a5b80f62eda1d6a791e2aac2d8822a6bb215d10e6e"
+        }
+      ],
+      "teacher": [
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/r1-polaris-unweighted-reuse16-480u-20261127-glrm7/reuse8/metrics.jsonl",
+          "sha256": "d2034e89869fa0aff0c548a5b80f62eda1d6a791e2aac2d8822a6bb215d10e6e"
+        }
+      ]
+    },
+    "banks": {
+      "initial": {
+        "complete_outers": 30,
+        "final_update": 480,
+        "mean": 10.5,
+        "first10_mean": 11.0,
+        "last10_mean": 8.3,
+        "at_zero": 5,
+        "at_cap": 6,
+        "data": "06-initial-outers.csv"
+      },
+      "teacher": {
+        "complete_outers": 30,
+        "final_update": 480,
+        "mean": 11.0,
+        "first10_mean": 14.9,
+        "last10_mean": 9.0,
+        "at_zero": 0,
+        "at_cap": 18,
+        "data": "06-teacher-outers.csv"
+      }
+    }
+  },
+  "R1 / JustRL": {
+    "reuse": 16,
+    "metric": "eval/rkl_256_64/public_{bank}/all/question_mean",
+    "sources": {
+      "initial": [
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/metrics.jsonl",
+          "sha256": "45ae78639bed2399a8c961c3b7153a28103c7c4b3159c44c5ed2fb6577fd0818"
+        }
+      ],
+      "teacher": [
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/metrics.jsonl",
+          "sha256": "45ae78639bed2399a8c961c3b7153a28103c7c4b3159c44c5ed2fb6577fd0818"
+        }
+      ]
+    },
+    "banks": {
+      "initial": {
+        "complete_outers": 30,
+        "final_update": 480,
+        "mean": 16.0,
+        "first10_mean": 16.0,
+        "last10_mean": 16.0,
+        "at_zero": 0,
+        "at_cap": 30,
+        "data": "07-initial-outers.csv"
+      },
+      "teacher": {
+        "complete_outers": 30,
+        "final_update": 480,
+        "mean": 15.766666666666667,
+        "first10_mean": 16.0,
+        "last10_mean": 15.5,
+        "at_zero": 0,
+        "at_cap": 24,
+        "data": "07-teacher-outers.csv"
+      }
+    }
+  }
+}

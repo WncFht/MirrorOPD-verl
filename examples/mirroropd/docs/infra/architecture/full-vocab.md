@@ -4,6 +4,8 @@ Full-vocab reverse KL（下称 Full-KL）默认在 student rollout 得到的固�
 
 本文沿实际 head-loss 路径展开。公共训练循环见[训练循环](training-loop.md)，与 sampled current-IS 的关系见[梯度推导](sampled-opd.md#与-full-kl-的梯度关系)。
 
+首次更新前的配对熵与正 excess 期望通过同一投影归约，配置、产物、预算 chunk 状态与验证边界见 [Prefix 统计](prefix-statistics.md)。观察模式不会自动改变训练 mask 或停止生成。
+
 ## 统一目标分派
 
 方法与数学目标的对应关系见[三方法比较](full-kl-walkthrough.md#71-梯度与极小值对照)；配置解析和数值分派分别沿[执行路线第 2 项](代码走读.md)与[算子 dispatcher](full-kl-kernel-walkthrough.md#1-dispatcher-的逐段阅读)阅读。本页维护 full-vocab 在 engine 中的接入合同、hidden 运输和 head 调用边界。

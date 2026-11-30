@@ -1,0 +1,262 @@
+{
+  "environment": {
+    "versions": {
+      "vllm": "0.28.0",
+      "torch": "2.13.0+cu130",
+      "transformers": "5.12.1"
+    },
+    "git_head": "f3513634629514b49dbe78d3623100834756eaca",
+    "model_config": {
+      "architectures": [
+        "Qwen3ForCausalLM"
+      ],
+      "attention_bias": false,
+      "attention_dropout": 0.0,
+      "bos_token_id": null,
+      "dtype": "bfloat16",
+      "eos_token_id": 151645,
+      "head_dim": 128,
+      "hidden_act": "silu",
+      "hidden_size": 2048,
+      "initializer_range": 0.02,
+      "intermediate_size": 6144,
+      "layer_types": [
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention",
+        "full_attention"
+      ],
+      "max_position_embeddings": 40960,
+      "max_window_layers": 28,
+      "model_type": "qwen3",
+      "num_attention_heads": 16,
+      "num_hidden_layers": 28,
+      "num_key_value_heads": 8,
+      "pad_token_id": 151643,
+      "rms_norm_eps": 1e-06,
+      "rope_parameters": {
+        "rope_theta": 1000000,
+        "rope_type": "default"
+      },
+      "sliding_window": null,
+      "tie_word_embeddings": true,
+      "transformers_version": "5.12.1",
+      "use_cache": true,
+      "use_sliding_window": false,
+      "vocab_size": 151936
+    },
+    "host": "bsud-quicksilver-glrm-7",
+    "gpu": "0, NVIDIA H800, 550.163.01\n1, NVIDIA H800, 550.163.01\n2, NVIDIA H800, 550.163.01\n3, NVIDIA H800, 550.163.01\n4, NVIDIA H800, 550.163.01\n5, NVIDIA H800, 550.163.01\n6, NVIDIA H800, 550.163.01\n7, NVIDIA H800, 550.163.01\n"
+  },
+  "canary": {
+    "source": "runs/eval-infra-canary-20261128",
+    "coverage": {
+      "AMC23": 16,
+      "MATH-500": 8,
+      "AIME24": 16
+    },
+    "responses": 40,
+    "scores": 40,
+    "tokens": 47964,
+    "legal_token_ids": true,
+    "protocols": {
+      "math": {
+        "temperature": 1,
+        "top_p": 0.95,
+        "top_k": -1,
+        "max_new_tokens": 24576,
+        "prompt_limit": 8192,
+        "repetition_penalty": 1.0,
+        "repetition_detection": {
+          "min_pattern_size": 16,
+          "max_pattern_size": 128,
+          "min_count": 8
+        },
+        "seed": 42,
+        "model_family": "auto",
+        "template_json": "{}",
+        "stop_token_ids": [
+          151643
+        ],
+        "answer_channel": "after_thinking"
+      }
+    },
+    "generation": {
+      "elapsed": 77.36318874359131,
+      "engine_startup_seconds": 65.60316362977028,
+      "engine_step_seconds": 10.451921619474888,
+      "consumer_seconds": 0.06799225509166718,
+      "decode_steps": 2939,
+      "completed": 40,
+      "inflight": 0
+    },
+    "resume": {
+      "returncode": 0,
+      "seconds": 26.800353460013866,
+      "before": {
+        "responses.jsonl": "c240248e1aae92c3145ead18e44fcef1fdb77bf87938de021453f9dd5113b097",
+        "scores.jsonl": "d1e9715e56f2d981637ab28b604459ff0d2ea29238897f42ac919234779d7eac"
+      },
+      "after": {
+        "responses.jsonl": "c240248e1aae92c3145ead18e44fcef1fdb77bf87938de021453f9dd5113b097",
+        "scores.jsonl": "d1e9715e56f2d981637ab28b604459ff0d2ea29238897f42ac919234779d7eac"
+      },
+      "cuda_visible_devices": "",
+      "regeneration": false
+    }
+  },
+  "cpu_grading": {
+    "spawn": {
+      "phase": "score",
+      "elapsed": 57.6199734210968,
+      "scores": 40,
+      "start_method": "spawn",
+      "verifier_function_seconds": 3.5414188653230667
+    },
+    "forkserver": {
+      "phase": "score",
+      "elapsed": 23.563006162643433,
+      "scores": 40,
+      "start_method": "forkserver",
+      "verifier_function_seconds": 3.3736522868275642
+    },
+    "same_scores_answers_status": true
+  },
+  "queue_receipts": {
+    "eager128": {
+      "id": "c00aebbc4fb14035b85a9ec1fab093e7",
+      "state": "complete",
+      "returncode": 0,
+      "error": null,
+      "occupancy_restored": true,
+      "reclaim_seconds": 7.839946746826172
+    },
+    "graph128": {
+      "id": "de3aec9ecf80410aa8a37c1d50b8634a",
+      "state": "interrupted",
+      "returncode": 0,
+      "error": "Guardian restarted; no automatic retry",
+      "occupancy_restored": true,
+      "reclaim_seconds": 14.113152980804443
+    },
+    "graph256": {
+      "id": "001907fdefb746298efc16ee57e10483",
+      "state": "complete",
+      "returncode": 0,
+      "error": null,
+      "occupancy_restored": true,
+      "reclaim_seconds": 5.9958107471466064
+    },
+    "canary": {
+      "id": "ee6c5db5704c4015a43296f45119fdd7",
+      "state": "complete",
+      "returncode": 0,
+      "error": null,
+      "occupancy_restored": true,
+      "reclaim_seconds": 10.00731897354126
+    },
+    "saturation128_256": {
+      "id": "515e24bd35bd420db70d8fc1366c4e60",
+      "state": "complete",
+      "returncode": 0,
+      "error": null,
+      "occupancy_restored": true,
+      "reclaim_seconds": 8.429955959320068
+    },
+    "saturation64": {
+      "id": "843c6c4d386141e3976df2ce31fca3b3",
+      "state": "complete",
+      "returncode": 0,
+      "error": null,
+      "occupancy_restored": true,
+      "reclaim_seconds": 5.803224325180054
+    },
+    "long_context": {
+      "id": "9a8d147b1cb641c99ab5b9b8533f62f0",
+      "state": "complete",
+      "returncode": 0,
+      "error": null,
+      "occupancy_restored": true,
+      "reclaim_seconds": 6.414125204086304
+    }
+  },
+  "source_sha256": {
+    "verl/trainer/evaluation/offline.py": "92c5c62d68fe9ee9fea6acaa095e76f317954d8b889458218ff88852bb53dc88",
+    "examples/mirroropd/research/studies/fixed_transfer/teacher_construction_reeval.py": "c4fffdc4afa5ace177ae903a4ccbe3664c925f9aeec4a1980f7f488e1587a66c",
+    "examples/mirroropd/research/studies/rkl_optimizers/checkpoint_accuracy_queue.py": "2497b40614a0ce900de7a52ba6f035a66afb5968f03adc86294dcf0ada60eadf",
+    "examples/mirroropd/docs/infra/performance/checkpoint-evaluation/analyze.py": "1bef0c908312635a6e0df8b0e903a774d156827cdc9db8b9eb228bc06e656727",
+    "examples/mirroropd/docs/infra/performance/checkpoint-evaluation/benchmark.py": "2460b7841c3f48125013217972edd10b848612febd68cdcbb57fa0dc1a775120",
+    "examples/mirroropd/docs/infra/performance/checkpoint-evaluation/long_context.py": "eb72b13da1425e61a528ef86bd745f699f33072568b0c40cf12207c0f4444fcd"
+  },
+  "queue_note": "graph128 computation exited 0 and its JSON/trace completed; guardian restarted during restoration, so the receipt is interrupted. All eight GPUs were subsequently reclaimed in 14.11 seconds. Other listed jobs completed normally.",
+  "final_gpu_ownership": {
+    "time": 1795878190.1359708,
+    "workers": {
+      "0": {
+        "pid": 3456056,
+        "created": 1795875778.27,
+        "guardian": true
+      },
+      "1": {
+        "pid": 3459864,
+        "created": 1795876030.3,
+        "guardian": true
+      },
+      "2": {
+        "pid": 3463477,
+        "created": 1795876280.45,
+        "guardian": true
+      },
+      "3": {
+        "pid": 3464625,
+        "created": 1795876396.22,
+        "guardian": true
+      },
+      "4": {
+        "pid": 3473083,
+        "created": 1795877118.13,
+        "guardian": true
+      },
+      "5": {
+        "pid": 3473084,
+        "created": 1795877118.2,
+        "guardian": true
+      },
+      "6": {
+        "pid": 3480376,
+        "created": 1795877845.83,
+        "guardian": true
+      },
+      "7": {
+        "pid": 3482078,
+        "created": 1795877983.08,
+        "guardian": true
+      }
+    },
+    "snapshot": "0, 100 %, 77236 MiB\n1, 100 %, 77236 MiB\n2, 100 %, 77236 MiB\n3, 100 %, 77236 MiB\n4, 100 %, 77236 MiB\n5, 100 %, 77236 MiB\n6, 100 %, 77236 MiB\n7, 100 %, 77236 MiB\n"
+  }
+}

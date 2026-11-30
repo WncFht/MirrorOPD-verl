@@ -11,7 +11,7 @@
 | 查模型、数据、公共训练/验证参数与指标 | [模型来源](settings/模型与师生配对.md)；[设置参考](settings/README.md)                               |
 | 理解目标、估计器、镜像下降与迁移理论  | [理论](theory/README.md)                                                                             |
 | 准备资产、启动、恢复和扩展实现        | [工程](infra/README.md)                                                                              |
-| 查论文、公开实现与模型来源            | [文献](literature/README.md)                                                                         |
+| 查论文、公开实现与模型来源            | [文献](literature/README.md)、[分类论文清单](literature/paper-list.md)                               |
 | 阅读按时间冻结的汇报                  | [周报](progress/README.md)                                                                           |
 | 复算研究结果与维护文档                | [实验维护](experiments/维护说明.md)、[文档维护](infra/maintenance/README.md)                         |
 | 查旧接口、历史设计及迁移位置          | [历史依据](infra/maintenance/history.md)                                                             |

@@ -1,8 +1,44 @@
 # 从 REINFORCE-Zero 到 Full-vocab OPD：TIM、修正与代码改造
 
-**TIM 已在新 50-outer run 的长轨迹上消除，weight lag 仍需单独控制；当前不打开通用 rollout IS / TIS。** 生产 adapter 对 checkpoint 29–31 的三批真实 rollout 重评分，950,622 个动作 logprob 全部逐位一致，inner 0 的 4096-prefix ESS 均为 100%。16 次真实更新后的 4096-prefix ESS 为 2.44% / 5.07%，但单步 token 权重 ESS 仍约 94.5%；长连乘集中与 token IS 可用性是不同问题。
+**CPU 初始化路径的 RoPE 缓存缺陷已修复，并通过两卡 FSDP2 长响应评分回放。** 普通分片和 CPUOffloadPolicy 两组各评分同一批 30,816 个动作，与真实 behavior logprob 逐位一致，实际 Power25 prefix 权重全部为 1；CPU-cache 负对照逐位重现历史错误评分，见[缓存生命周期排查](#cpu-初始化与-rope-缓存生命周期)。此前独立 GPU adapter 在 checkpoint 29–31 的三批真实 rollout 上也验证了 950,622 个动作零失配；16 次真实更新后的 4096-prefix ESS 为 2.44% / 5.07%，但单步 token 权重 ESS 仍约 94.5%。历史回放保持原条件解释，新修复尚未完成 optimizer/refit 长序列闭环。
 
 当前结论先看[生产验证](#vllm-028-生产验证)与[lag 两层指标](#对齐以后weight-lag-可以准确计算但长-prefix-修正仍会退化)；概念见[REINFORCE-Zero](#1-reinforce-zero-在做什么)，代码和下一步见[当前接入](#当前生产接入与剩余工作)。后半保留 0.18 阶段的算子定位、成本和共置实验，按当时条件解释。[50 outer 训练与 heldout](training-heldout.md)解释训练收益；[研究代码](../../../../research/studies/execution_consistency/README.md)提供复算入口。
+
+## CPU 初始化与 RoPE 缓存生命周期
+
+`power25-prefix-distribution-bsud-quicksilver-glrm-7` 的两个起点均开启了 aligned adapter、BI、FP32 head、TRITON_ATTN 和约定的 BLAS 环境，但 inner 0 仍有失配。按 prompt 加 response 的绝对 token 位置统计，两组在目标位置 460 之前的全部已记录动作逐位一致，首次失配均在目标位置 460；对应的预测 hidden 位于位置 459，位置从 0 开始。
+
+FSDP 的模型初始化上下文是 CPU，`install()` 首次调用 `rebuild_cache()` 时会在 CPU 上生成 vLLM RoPE。vLLM 0.28 的 `get_rope()` 全局缓存键包含模型参数和 dtype，却不包含 device。FSDP 完成 GPU materialization 后，旧 `rebuild_cache()` 再次调用 `get_rope()`，会命中同一个 CPU 对象，然后仅把已经舍入的 BF16 cos/sin 搬到 GPU。它没有在 GPU 上重新计算三角函数。
+
+采用同一 Qwen3-1.7B 的 head_dim=128、theta=1000000，在 CPU 复算 cache，与已有真实 vLLM GPU cache 对照：首个 BF16 差异恰为位置 459、列 82，CPU 值为 -0.000904083251953125，GPU 值为 -0.0009002685546875。40960 个位置中共 2076 行、2078 个元素不同。位置 459 的旋转差异经网络传播到目标 token 460，与两个起点的实际评分失配起点一致。下面的受控回放进一步验证：只替换 cache 即可复现或消除所测响应的失配。
+
+旧长轨迹回放先将模型移到 GPU，再安装 adapter，所以没有经过先构建 CPU cache 的初始化顺序；旧短批 FSDP 闭环覆盖的实际长度也不足以暴露本次位置边界。因而旧验收结果与此次问题可以同时成立，旧报告的“生产对齐”适用范围需要收窄。
+
+当前修复在目标设备上下文内重新计算 cos/sin，避免复制全局对象中预先舍入的值，也不修改全局缓存。FSDP 完成 materialization 后显式传入当前 accelerator device；不能从首个参数推断执行设备，因为 CPUOffloadPolicy 可能把参数分片留在 CPU。CPU 生命周期回归测试注入错误的已有 cache，验证重建忽略旧值、不污染共享对象，且执行设备可以独立于参数存储设备；实际 GPU 评分验收见下表。运行中的进程不会因此重建缓存，已完成训练的实际 prefix 权重也不会被追溯修正。
+
+相关 CPU 回归共 56 项通过，覆盖 aligned forward 的梯度桥接、prefix exclusive scan、全 optimizer batch 的归一化、trace、词表支持集与 padding。走读确认 prefix action readout 使用相同支持集和 V2 scorer，head 在关闭 autocast 后产生 FP32 logits，非持久 RoPE buffer 不从模型 checkpoint 恢复旧值。检查未发现这些路径上的第二个已确认缺陷；尚未做新旧完整训练的效果比较。
+
+长序列 GPU 验证入口为 [`prefix_alignment_probe.py`](../../../../research/studies/execution_consistency/prefix_alignment_probe.py)。它固定使用 origin0 已采集的八条最长真实响应，实际长度为 3181–4632 token，共 30,816 个动作；两卡调用正式注册的 `FSDPEngineWithLMHead`，保留 CPU 初始化、FSDP2 materialization、root/head hooks 与 prefix callback。普通分片和 CPUOffloadPolicy 各在独立进程中执行以下对照（[逐组结果](data/rope-cache-replay.json)）：
+
+| Cache 条件       | 每组动作数 | 与 behavior 不同的动作数 | 最大 logprob 绝对差 | 与历史 trainer 不同的动作数 | Power25 权重全为 1 |
+| ---------------- | ---------: | -----------------------: | ------------------: | --------------------------: | ------------------ |
+| CPU-cache 负对照 |     30,816 |                   21,003 |          0.29802942 |                           0 | 否                 |
+| GPU 重算         |     30,816 |                        0 |                   0 |                      21,003 | 是                 |
+
+两种 offload 条件得到相同结果；GPU 重算组保存的所有 `log_omega` 也严格为 0，重复 cache 重建不改变结果。首次验证因脚本误用缺少 prefix 方法的基础 `FSDPEngine` 而在评分前退出，改用正式 LM-head 引擎后通过；这次入口错误不涉及训练端的 RoPE 修复。原始失败记录和修正后的 rank 报告分别保存在运行目录 `runs/prefix-tim-rope-audit-20261128-bsud-quicksilver-glrm-7` 与其 `gpu-replay-v2/` 子目录。
+
+这些结果验证了所测 origin0 长响应在两种 FSDP2 条件下的前向评分，以及 CPU cache 对历史失配的因果作用。该回放不更新参数，尚未验证 checkpoint160、新采样、optimizer 恢复或更新后的 refit；这些由新的 prefix 采集运行继续检查。
+
+CPU 证据可复算，不启动 GPU：
+
+```bash
+OMP_NUM_THREADS=2 .venv-tim/bin/python -m examples.mirroropd.research.studies.execution_consistency.rope_cache_audit \
+  --capture runs/power25-prefix-distribution-bsud-quicksilver-glrm-7 \
+  --engine-cache runs/tim-posttrain-20261121/kernel-investigation/vllm-rope-cache.pt \
+  --output runs/prefix-tim-rope-audit-20261128-bsud-quicksilver-glrm-7/audit.json
+```
+
+原始采集保留其实际失配；减去同条响应 inner 0 的 logweight 仅用于分离训练端参数变化，不能作为修复训练执行的替代。
 
 ## vLLM 0.28 生产验证
 
@@ -82,6 +118,46 @@ $$
 因此当前实现继续使用未加权的旧历史局部 KL，不把通用 token TIS 接到 full-vocab loss。若要改变目标历史分布，需要把 detached、严格 prefix 权重与 full-vocab 的每个 hidden row 对齐，在 loss 聚合前应用，并处理 EOS、存活、截断与 token-mean 归一化；仅有公式和高 ESS 不构成训练验收。下一项有判别力的实验是从相同 optimizer 状态测 inner 1/2/4/8，比较更短 reuse 的 RKL、真实 lag 和吞吐，而不是先给长连乘加一个上界。
 
 精选结果见 [aligned TIM / lag 数据](data/aligned-lag.json)和 [SwanLab](https://swanlab.cn/@wnc/MirrorOPD-verl/runs/ez6uvgmn)，完整分数位于 `runs/tim-aligned-lag-20261122`；复算入口为 [`lag_probe.py`](../../../../research/studies/execution_consistency/lag_probe.py)。新 50-outer 已完成 800 次有效更新，51 次固定库 heldout 覆盖均完整，未出现非有限更新或跳过；最终按题 RKL 为 initial **0.2489**、teacher **0.2744**。这些训练指标说明链路稳定，TIM 的判断来自上面的同权重概率比较。
+
+### 在真实 reuse=16 轨迹上回放 CTPO、MinPRO、GSPO、VESPO
+
+使用上面的 TIM 对齐 run，不重新生成或更新模型。分母固定为生成该批轨迹时的 aligned learner，分子取更新后的 checkpoint，因此只测 weight lag。复算包含三个 inner 0 对照、两个 16-update 端点及一个跨批 32-update 端点；不是这些算法各自训练后的结果。没有保存对应 RL advantage，下面将整批分别设为 $A=+1$、$A=-1$，观察两种分支的系数。
+
+下表在零基 action index 4096 上计算，分别有 41、37 条历史存活；严格 prefix 使用此前 4096 个动作。ESS 除以该列的存活历史数。Sequence 方法使用各条**完整保存回答**的 ratio，再在同一存活子集上比较。它们不具有相同的测度或梯度目标。
+
+| 系数 / 分支                              | rollout 30，29→30，16 更新 | rollout 31，30→31，16 更新 |
+| ---------------------------------------- | -------------------------: | -------------------------: |
+| 当前 token ratio                         |                     98.74% |                     98.40% |
+| 严格 prefix IS                           |                      2.44% |                      5.07% |
+| 完整 sequence IS                         |                      3.69% |                      2.70% |
+| CTPO 正分支：局部累计 ratio              |                      2.44% |                      5.07% |
+| CTPO 正分支：反传到当前 score 的累计系数 |                      2.44% |                      2.90% |
+| CTPO 负分支：当前 score 系数             |                       全零 |                       全零 |
+| MinPRO，系数截到 $[0,5]$                 |                     10.58% |                     17.20% |
+| GSPO，几何平均 ratio，尚未 clip          |                    99.991% |                    99.989% |
+| GSPO 正分支 score 系数，$\epsilon=0.002$ |                     98.43% |                     98.37% |
+| GSPO 负分支 score 系数，$\epsilon=0.002$ |                       全零 |                       全零 |
+| VESPO 正分支                             |                      2.68% |                      2.70% |
+| VESPO 负分支                             |                      2.49% |                      2.70% |
+
+**CTPO 在这批长历史上没有解除连乘退化。** 使用论文设置 $\epsilon_{\rm low}=0.025$、$\epsilon_{\rm high}=0.05$、$\nu=1/2$。在 4096 附近，负分支的下界约为 $e^{-1.6}=0.202$，实际累计 ratio 远低于它，当前及以后位置的负分支梯度全部被截掉。正分支对小 ratio 仍保留原始值，集中度没有因此改善。原 loss 对累计 ratio 求导，表中的 score 系数是 $H_i^{-1}\sum_{u\ge t}W_{i,\le u}$，只累加未被 clip 屏蔽的位置；这与 detached 当前 prefix 权重不同。
+
+**MinPRO 缓解了集中，但仍明显抑制长历史。** 使用 v2 论文主要设置 $[1-1,1+4]=[0,5]$，在这个位置的平均系数分别约为 0.00642、0.00660。它用历史最小 token ratio 代替连乘，所以 ESS 高于严格 prefix，但不是恢复当前 prefix 分布。作为敏感性对照，改为 $[0.8,1.2]$ 时两批所有系数都变成 0.8，ESS 为 100%；这个数只是下界抹平了差异。
+
+**GSPO 保留可用尺度，代价是主动弱化换分布。** 几何平均 ratio 的均值约为 0.980、0.977，所以接近等权。score 行包含真实求导的 $1/H_i$，这也解释了它比 ratio 行稍低的 ESS；即使 inner 0，此处变长回答的 GSPO score 系数 ESS 也不是 100%。当 clip 半宽为 0.002，负分支在该存活子集全部关闭；放宽到 0.2 时两种分支均保留，ESS 分别为 98.43%、98.37%。不能把 clip 之前的高 ESS 当作负分支仍在学习。
+
+**VESPO 在这里不是提高 ESS 的方案。** 使用官方实现执行默认参数：正分支 $(a,c)=(2,3)$，负分支 $(3,2)$。这些回答的完整 sequence ratio 极小，$\Phi(W)\simeq e^cW^a$，相当于继续锐化已有权重。两批正分支平均系数的自然对数为 −102.54、−95.48；负分支为 −154.51、−143.92。ESS 描述的是这种极小权重之间的相对集中度，不能忽略绝对训练信号已很弱。
+
+三个 inner 0 的原始 ratio 均为 1。跨批 32-update 对照在 4096 位置的 prefix ESS 为 2.45%、MinPRO 为 15.60%、GSPO ratio 为 99.97%、VESPO 两种分支均约 2.44%，没有改变上述判断。现有轨迹支持优先补 inner 1/2/4/8 的实际更新测量，再选择 reuse 预算；不能从端点判断第一次更新在哪里开始退化。Full-vocab OPD 已经对当前动作精确求和，接入这些 RL loss 也不能替代对 prefix 测度的明确选择。
+
+算法公式与原文引用见[统一算法参考](../../../literature/learning-signal/TIM与离策略校正算法参考.md#52-ctpo累计-token-ratio-加位置自适应-clipping)。[精选实测数据](data/off-policy-replay.json)包含 ESS、零支持比例、log mean 和最大归一化权重。CPU 复算入口：
+
+```bash
+OMP_NUM_THREADS=2 .venv-tim/bin/python \
+  -m examples.mirroropd.research.studies.off_policy.replay_weights \
+  --scores runs/tim-aligned-lag-20261122 \
+  --output runs/off-policy-replay-20261123/weights.json
+```
 
 ## 1. REINFORCE-Zero 在做什么
 

@@ -1,0 +1,38 @@
+{
+  "kernel": "void device_kernel<enable_sm90_or_later<FlashAttnFwdSm90<CollectiveMainloopFwdSm90<2, tuple<C<1>, C<1>, C<1>>, tuple<C<64>, C<128>, C<128>>, 128, bfloat16_t, float, Sm90, 1, 0, 0, 1, 1, 0, 0, 1, 1, 1, 1, 0, bfloat16_t, 1>, CollectiveEpilogueFwd<tuple<C<64>, C<128>, C<128>>, tuple<C<1>, C<1>, C<1>>, bfloat16_t, Sm90, 128, 1, 1, 1, 0, 1>, VarlenDynamicPersistentTileScheduler<64, 128, 128, 128, 1, 1, 1, 1, 0, 1>>>>(Params)",
+  "metrics": {
+    "gpu__time_duration.sum": {
+      "value": "768.800000",
+      "unit": "us"
+    },
+    "dram__throughput.avg.pct_of_peak_sustained_elapsed": {
+      "value": "93.898619",
+      "unit": "%"
+    },
+    "sm__throughput.avg.pct_of_peak_sustained_elapsed": {
+      "value": "20.770668",
+      "unit": "%"
+    },
+    "sm__warps_active.avg.pct_of_peak_sustained_active": {
+      "value": "12.498088",
+      "unit": "%"
+    },
+    "launch__grid_size": {
+      "value": "132",
+      "unit": ""
+    },
+    "launch__block_size": {
+      "value": "256",
+      "unit": ""
+    },
+    "launch__waves_per_multiprocessor": {
+      "value": "1",
+      "unit": ""
+    },
+    "profiler__replayer_passes": {
+      "value": "9.000000",
+      "unit": "pass"
+    }
+  },
+  "source": "runs/eval-infra-hardware-profile-20261128-retry3/metrics.csv"
+}

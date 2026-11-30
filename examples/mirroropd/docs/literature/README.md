@@ -2,6 +2,14 @@
 
 本目录整理论文、公开实现与模型卡，记录版本、设置、原文位置和适用范围。项目自己的结果见[实验研究](../experiments/README.md)，数学推导见[理论](../theory/README.md)，当前接口见[工程](../infra/README.md)。
 
+按信号停止和 chunk rollout 的请求、KV、版本与 GPU 所有权实现比较，见 [vLLM / SGLang / verl / AReaL / slime / KAT 调研](infra/signal-stopping.md)。
+
+## 统一论文清单
+
+[分类论文清单](paper-list.md)汇总 TIM、SC、IS、低精度、OPD，以及以往会话讨论的回放、泛化和技术报告。每篇保留标题、链接与简短摘要，类别内优先读的放在前面；深入比较见[阅读路线](learning-signal/2026-11-22-重要论文精读路线.md)。
+
+[TIM 与离策略校正算法参考](learning-signal/TIM与离策略校正算法参考.md)提取各方法的核心 loss 与更新规则，统一 behavior、proximal reference、token/prefix/sequence ratio 的符号，并注明 stop-gradient、clipping 和 KL 的实际作用。
+
 ## 按问题阅读
 
 | 读者问题                                | 资料与覆盖范围                                                                                                                                                                                                         |
@@ -15,7 +23,7 @@
 | 相对策略变化有哪些方法                  | [Delta OPD 分类与证据](teacher-transfer/2026-10-31-Delta-OPD论文分类与研究问题综述.md)：15 篇主线，涵盖不同师生关系、输出/表示/梯度方法与解码前驱                                                                      |
 | 训练和评估采用谁的 rollout              | [Rollout 来源与分布指标](teacher-transfer/2026-10-31-OPD的Rollout来源与分布评估指标调研.md)：12 篇论文与 1 篇技术文章，区分固定前缀拟合、当前行为、教师覆盖和任务能力                                                  |
 | 长序列旧策略数据怎样做 IS               | [Prefix 与 sequence IS 调研](learning-signal/2026-11-16-prefix与sequence-IS调研.md)：经典 RL 的 per-decision、Retrace/V-trace 与 LLM 的 GSPO、VESPO、CTPO、prefix/segment 方法；映射到 MirrorOPD full-vocab state 目标 |
-| 最近重要论文怎样按优先级精读            | [重要论文精读路线](learning-signal/2026-11-22-重要论文精读路线.md)：REINFORCE-Zero、CTPO、REVO、OPD、ESS/稳定化与经典 off-policy 理论的分层阅读清单                                                                    |
+| 最近重要论文怎样按优先级精读            | [重要论文精读路线](learning-signal/2026-11-22-重要论文精读路线.md)：按执行一致性、SC、估计目标与 OPD 安排阅读顺序，论文条目统一回到分类清单                                                                            |
 | 同家族尺寸如何影响蒸馏                  | [2609.32722 图解笔记](teacher-transfer/2026-10-31-同家族OPD缩放规律精读与实验启发.md)：七张原图、三个 RQ、策略位移与拟合残差                                                                                           |
 | 后期拟合与任务成绩是否同步              | [Vanilla OPD 曲线核查](teacher-transfer/2026-10-31-VanillaOPD后期拟合与任务成绩核查.md)：2609.32722 的 25 组峰值/末值、对 S0 的 KL、训练 proxy 与 teacher-validation KL                                                |
 | Gold score 指什么                       | [Gold/proxy 与奖励过优化](teacher-transfer/2026-10-31-Gold-score的来源与奖励过优化研究脉络.md)：术语和研究沿革；平方根 KL 命题与反例见[数学推导](../theory/accuracy-and-kl.md)                                         |

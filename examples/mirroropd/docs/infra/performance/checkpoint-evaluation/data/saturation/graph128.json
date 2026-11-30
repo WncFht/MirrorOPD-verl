@@ -1,0 +1,5379 @@
+{
+  "variant": "graph128",
+  "requests": 512,
+  "runtime": {
+    "max_num_seqs": 128,
+    "max_num_batched_tokens": 8192,
+    "request_window": 256,
+    "gpu_memory_utilization": 0.88,
+    "enforce_eager": false,
+    "max_model_len": 32768
+  },
+  "startup_seconds": 88.99479269236326,
+  "seconds": 589.8815777972341,
+  "tokens": 2243797,
+  "completions": [
+    {
+      "slot": [
+        "MATH-500",
+        "0a7c03f0c14c66d5b5500e0b6176002d31411703cf1e175d3dce24a636f6e372",
+        2
+      ],
+      "tokens": 133,
+      "finish": "stop",
+      "seconds": 1.1479620859026909
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "3931eb69840457cbc05224c691935bdd10261b8b54ffb459eacc87144a36c5ce",
+        3
+      ],
+      "tokens": 145,
+      "finish": "stop",
+      "seconds": 1.2043044120073318
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "0a7c03f0c14c66d5b5500e0b6176002d31411703cf1e175d3dce24a636f6e372",
+        1
+      ],
+      "tokens": 155,
+      "finish": "stop",
+      "seconds": 1.2571436688303947
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "92eef59d56b632392c5db459c02ade32935695daf57341f6af3e3369ea278553",
+        1
+      ],
+      "tokens": 173,
+      "finish": "stop",
+      "seconds": 1.3389583006501198
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "9eb5f833ae9fa88812f1d2cd6ea40191a54bb13d0239823bc52a274a7e01e569",
+        1
+      ],
+      "tokens": 187,
+      "finish": "stop",
+      "seconds": 1.4072796404361725
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b5d891348e9d1c8f730625c1eb5ba9152a167469cfa316dc24dbb8176c03d8ee",
+        0
+      ],
+      "tokens": 206,
+      "finish": "stop",
+      "seconds": 1.5006868243217468
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "539d443ca21b3d402a9d10094d4f78b583d0d8a0d40bc97f5f897620dbe1474c",
+        3
+      ],
+      "tokens": 217,
+      "finish": "stop",
+      "seconds": 1.5559118166565895
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "aa2ce8ef3c4f7ad86fed9fb2fa9028ee1a7e6da985fe322b4bfa98c734634517",
+        2
+      ],
+      "tokens": 230,
+      "finish": "stop",
+      "seconds": 1.6433456912636757
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "d7b511e248331173ec6591ef9a19ca07c8bdcc98c2213ae71d10b5a97cc74fa9",
+        0
+      ],
+      "tokens": 235,
+      "finish": "stop",
+      "seconds": 1.6639980599284172
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "794427b6b40d154af1bd77dbe6f128881f2f4fda82016e876eae0c2b5b4db7fb",
+        1
+      ],
+      "tokens": 240,
+      "finish": "stop",
+      "seconds": 1.6947840452194214
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "398c1fb90caf77ac7b76bfd49d37e202893f895f2412324d845ca2d9f2d7e84d",
+        0
+      ],
+      "tokens": 269,
+      "finish": "stop",
+      "seconds": 1.8386548310518265
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "aa357a4ade0316add97134b638126a8205732907a2b5247125bce0b2e8bb713c",
+        2
+      ],
+      "tokens": 283,
+      "finish": "stop",
+      "seconds": 1.9114597514271736
+    },
+    {
+      "slot": [
+        "AMC23",
+        "b53f47ea9c7eb80c1a6c300e749a857e04eb0b33ed4d0125c74fa51e5f59fac1",
+        13
+      ],
+      "tokens": 290,
+      "finish": "stop",
+      "seconds": 1.9530420675873756
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "586401ffc187177149c23d4d61fc9dd2192a512835961cfdcf8688e420b536d4",
+        3
+      ],
+      "tokens": 293,
+      "finish": "stop",
+      "seconds": 1.9639164879918098
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "398c1fb90caf77ac7b76bfd49d37e202893f895f2412324d845ca2d9f2d7e84d",
+        2
+      ],
+      "tokens": 297,
+      "finish": "stop",
+      "seconds": 1.9849976599216461
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "416dce604caf6c24e0c0f68609d5ad254090a92cacd58dd0b64f988de32d515e",
+        0
+      ],
+      "tokens": 299,
+      "finish": "stop",
+      "seconds": 1.99602572619915
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "6aa4ba6a27b20e951009866b6ce20db8873cb165208e64a669f4df207003b70d",
+        2
+      ],
+      "tokens": 307,
+      "finish": "stop",
+      "seconds": 2.0428847149014473
+    },
+    {
+      "slot": [
+        "AMC23",
+        "285785a8a06ff9570229061b7ce39a4627f24eefda8c9c61a27ceaf7f6afbb1e",
+        11
+      ],
+      "tokens": 313,
+      "finish": "stop",
+      "seconds": 2.0691904574632645
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "47fd6e7e35cd4ae5cad4394713ad3704d09a338a0fe7b6f5c0217e6cc0d76738",
+        1
+      ],
+      "tokens": 316,
+      "finish": "stop",
+      "seconds": 2.0851555317640305
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "7f609f302a5dd0202053251577b0d0ccc3e2e51ab89be6f56656ce3026bfa407",
+        2
+      ],
+      "tokens": 325,
+      "finish": "stop",
+      "seconds": 2.132418468594551
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "72b4ed34a1b7bffe08d0dc812482607bc98f38a8d453d9711c45200bc72d8eba",
+        3
+      ],
+      "tokens": 217,
+      "finish": "stop",
+      "seconds": 2.270294077694416
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "1d182911b31514e13c30d594e2ab8011f64259218e6b550db512899efa6675ee",
+        0
+      ],
+      "tokens": 352,
+      "finish": "stop",
+      "seconds": 2.2757940366864204
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "59ad0a5b4fe28ce3a298734cdbb596a9195dd66c8106a1be4a86214e8a31a990",
+        0
+      ],
+      "tokens": 368,
+      "finish": "stop",
+      "seconds": 2.362395241856575
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b9d5b5f2d9042e5f4b72d3d088b736f67b0c920c97354c79ea20e8a52cd798e9",
+        2
+      ],
+      "tokens": 371,
+      "finish": "stop",
+      "seconds": 2.3954682648181915
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "223476d030fd64511589dae9c4ffe7ca2b6acbe261acd62a1df35fed61ce35bd",
+        2
+      ],
+      "tokens": 382,
+      "finish": "stop",
+      "seconds": 2.461258292198181
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "a4a279f219031d925533380ae70110c480b92617a22a42e33a89797ec9b35fb9",
+        3
+      ],
+      "tokens": 388,
+      "finish": "stop",
+      "seconds": 2.504425786435604
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b4e6c97d9641a5c13132dcd0980fd75c4145b9d87e8c468008cda4ab230a0918",
+        2
+      ],
+      "tokens": 390,
+      "finish": "stop",
+      "seconds": 2.529014006257057
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "a8780cde89afca14d93489514bcf71349c0479cc338f8801c90b6b3fe380669d",
+        1
+      ],
+      "tokens": 413,
+      "finish": "stop",
+      "seconds": 2.657053291797638
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b4e6c97d9641a5c13132dcd0980fd75c4145b9d87e8c468008cda4ab230a0918",
+        0
+      ],
+      "tokens": 415,
+      "finish": "stop",
+      "seconds": 2.6719930768013
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "6e8c26ecd487ccd511a90ae31cc20207a3572bd58736807ae3f966ee225e2a20",
+        1
+      ],
+      "tokens": 434,
+      "finish": "stop",
+      "seconds": 2.7831453680992126
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "be2055fcc2f877dc6779967da8d256906ccc5486cea3a9dbeb06271187a0b072",
+        3
+      ],
+      "tokens": 453,
+      "finish": "stop",
+      "seconds": 2.8918748572468758
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "13c0e01dad6764e78932afea342446782c86aafe21f7f2b9f81d45529451017b",
+        0
+      ],
+      "tokens": 469,
+      "finish": "stop",
+      "seconds": 2.98702110350132
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c391f9f74444b736d1165b6dac814b604cf9123f4c1877368cdbc3f1cf217232",
+        1
+      ],
+      "tokens": 481,
+      "finish": "stop",
+      "seconds": 3.0505097433924675
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c76da7d10c2f422a4c94eb4abd0dda14a0efa013710f017b9ea982cdeb43aad8",
+        0
+      ],
+      "tokens": 483,
+      "finish": "stop",
+      "seconds": 3.0628908425569534
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "2bbbcd6125b403f96fcaddb0ffbc90541249c954c4897535b67dcaec8a0f45ca",
+        0
+      ],
+      "tokens": 485,
+      "finish": "stop",
+      "seconds": 3.0805039778351784
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "9eb20304017a4e3d2f504b948872734ffd26d913927db7c69b898602e45136f7",
+        0
+      ],
+      "tokens": 489,
+      "finish": "stop",
+      "seconds": 3.098258100450039
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "0e2cd031ce491ca3e42259cac1651ae137ba5c99c2a2fc963b844671faad3438",
+        3
+      ],
+      "tokens": 490,
+      "finish": "stop",
+      "seconds": 3.110322244465351
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "da64fc70ec251ab1bd1873aecbd9ffb57bb0e1b69021f3a443dc37a0c257ccb1",
+        2
+      ],
+      "tokens": 494,
+      "finish": "stop",
+      "seconds": 3.1337582617998123
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "9eb20304017a4e3d2f504b948872734ffd26d913927db7c69b898602e45136f7",
+        2
+      ],
+      "tokens": 498,
+      "finish": "stop",
+      "seconds": 3.1589303016662598
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "5d2d1c1e614b220ac64586ab7d4b95653163e641c7634e7b76eb2da3ab528a7a",
+        0
+      ],
+      "tokens": 516,
+      "finish": "stop",
+      "seconds": 3.263973481953144
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e443fe4e11d793f9e84e1175a51bb02ba3197288968dadddd940031afc2c9ade",
+        2
+      ],
+      "tokens": 521,
+      "finish": "stop",
+      "seconds": 3.2877189591526985
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "8857c6fa596fc8192b32bcb4ddf9aac557c7e49c35023c05c7372dbc78e6ad0a",
+        0
+      ],
+      "tokens": 208,
+      "finish": "stop",
+      "seconds": 3.3658130392432213
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "4e201b6592521640727a91cd28738f626935db3422ccdc4d6c30e66cd7ac3ef1",
+        1
+      ],
+      "tokens": 121,
+      "finish": "stop",
+      "seconds": 3.371726118028164
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c0bb00836833a55ebb1b3c29667e800d4470e1ed1335e7554d6b298906460326",
+        2
+      ],
+      "tokens": 539,
+      "finish": "stop",
+      "seconds": 3.4016770496964455
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "5a5d48dc093018fc362458abac043a587ced459ad43c4411202881aaa2beb3a8",
+        0
+      ],
+      "tokens": 405,
+      "finish": "stop",
+      "seconds": 3.5323264822363853
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "83102da5929e4045092b8d964b525c5044acd246a61a65af8282a2dcb34c2ca5",
+        2
+      ],
+      "tokens": 592,
+      "finish": "stop",
+      "seconds": 3.713664583861828
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "443611c55bde3ae8b563144c343810d1b9b43f925821a17227805632f333a3fa",
+        0
+      ],
+      "tokens": 639,
+      "finish": "stop",
+      "seconds": 4.007003799080849
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b12b0ae22dab962e7b9f69b775fe411249bea35174cdbe8bf4d9b79a81a7f041",
+        2
+      ],
+      "tokens": 664,
+      "finish": "stop",
+      "seconds": 4.165306508541107
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "1d040e8a5876fc0fa728b8880d047e5ebe5b2982ded429c281182a008a819a21",
+        1
+      ],
+      "tokens": 674,
+      "finish": "stop",
+      "seconds": 4.229252435266972
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "3e4eb14be87ba1c380d118019e57e2949e9afdd67c80e5d9d430d48c70c6a50f",
+        3
+      ],
+      "tokens": 701,
+      "finish": "stop",
+      "seconds": 4.402837999165058
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e5ad9b7e71f7497c1f2a9e60d22e9318d39592218e3052ebf6c1afa3cb8cd53e",
+        3
+      ],
+      "tokens": 705,
+      "finish": "stop",
+      "seconds": 4.428992427885532
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "21bdf003294429eeda43a48a76db9b656dfd2e259853b814f372128366d19308",
+        0
+      ],
+      "tokens": 715,
+      "finish": "stop",
+      "seconds": 4.494302920997143
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e44b3a66e80a09db4862f0ceb00ba36a3a5dd56d3b809712907ada6a25c78a45",
+        0
+      ],
+      "tokens": 432,
+      "finish": "stop",
+      "seconds": 4.5534578114748
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "bee04dc40966026c3c49342adf705d42a5995075a653066fc652b80a8689db75",
+        1
+      ],
+      "tokens": 191,
+      "finish": "stop",
+      "seconds": 4.624130584299564
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "7b6aae537955ee090c736ddd1f6d8c6b7e007eedd90d6a5a79bcc969e21a2a70",
+        2
+      ],
+      "tokens": 755,
+      "finish": "stop",
+      "seconds": 4.783901639282703
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c3506fa11c9efff68e9c34b7359eff061318284b50e90697347099d9d5bd3efe",
+        2
+      ],
+      "tokens": 402,
+      "finish": "stop",
+      "seconds": 4.903681859374046
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "9b8187eda8306f556a1a569ea93e05a22f3cbe259844955602c320f7a8e4ea22",
+        0
+      ],
+      "tokens": 777,
+      "finish": "stop",
+      "seconds": 4.931211784482002
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b12b0ae22dab962e7b9f69b775fe411249bea35174cdbe8bf4d9b79a81a7f041",
+        3
+      ],
+      "tokens": 784,
+      "finish": "stop",
+      "seconds": 4.971398316323757
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "79c7c5e973ab0f75e791bcdbca2e95b3a5fd105f8b5a9166975a6ff7502085da",
+        0
+      ],
+      "tokens": 302,
+      "finish": "stop",
+      "seconds": 5.0384366735816
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e38a0e336ffaa0a0ece83cd4536b1cec1b99e8a2398240104802ab490b8cbe9a",
+        1
+      ],
+      "tokens": 338,
+      "finish": "stop",
+      "seconds": 5.14030884206295
+    },
+    {
+      "slot": [
+        "AMC23",
+        "6e58bd3a0ece79e876a7fada25dbd6476d2fae118857687bde8b452603d6ae94",
+        11
+      ],
+      "tokens": 824,
+      "finish": "stop",
+      "seconds": 5.243014425039291
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "a198d1d16584dadf310ed6f4fd4f22dd469d575a52b634361eecb323fb83ff01",
+        1
+      ],
+      "tokens": 836,
+      "finish": "stop",
+      "seconds": 5.32787199318409
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "211f665c85b0fc4b0bb65b7f2e0b428a448e961a30b81361c76476898a7889f4",
+        2
+      ],
+      "tokens": 380,
+      "finish": "stop",
+      "seconds": 5.542439021170139
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "25d90d7124b1640971acfb032b61f1c18f7fa2e055ba59ecd0fc5db0a23924e1",
+        2
+      ],
+      "tokens": 423,
+      "finish": "stop",
+      "seconds": 5.619594760239124
+    },
+    {
+      "slot": [
+        "AIME24",
+        "b3425b0756927d12f67a97dac8e9825a5237ba1afb5315f310b4d3c58e6f344d",
+        12
+      ],
+      "tokens": 880,
+      "finish": "stop",
+      "seconds": 5.633816994726658
+    },
+    {
+      "slot": [
+        "AMC23",
+        "12a38ca6bf6dbb9d6d68341951b18e125ec22c434568003a6346e09f04c32e84",
+        15
+      ],
+      "tokens": 880,
+      "finish": "stop",
+      "seconds": 5.6338206604123116
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "74430015933bd3f8162684dccaca8b312a7b29e4577a1113636cb11f7ec4d315",
+        0
+      ],
+      "tokens": 881,
+      "finish": "stop",
+      "seconds": 5.6650038212537766
+    },
+    {
+      "slot": [
+        "AMC23",
+        "6e58bd3a0ece79e876a7fada25dbd6476d2fae118857687bde8b452603d6ae94",
+        13
+      ],
+      "tokens": 887,
+      "finish": "stop",
+      "seconds": 5.708667665719986
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "313ae3d580ada4c131973d390cb0c1d6ae5ccfeaf5f2f39c67b0bba8c39a912a",
+        1
+      ],
+      "tokens": 889,
+      "finish": "stop",
+      "seconds": 5.716353893280029
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "27f184fefa9e9935363a26fcf9ab9540ca7581fee91c85eae11d1017b42fb61e",
+        1
+      ],
+      "tokens": 941,
+      "finish": "stop",
+      "seconds": 6.080847233533859
+    },
+    {
+      "slot": [
+        "AMC23",
+        "ea4bda3f8d6571aaaf1b639d728bdbb81167fa042e53b91e0da95366116ffe80",
+        0
+      ],
+      "tokens": 945,
+      "finish": "stop",
+      "seconds": 6.109619811177254
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "f854828556cc54d5f7d29bb3ea855b86da9b18933139193987d213f0deceaddf",
+        0
+      ],
+      "tokens": 713,
+      "finish": "stop",
+      "seconds": 6.109623074531555
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "12075d3ad034cc2b8c2e1d48e92b26e297e65d55eb2ff3a5bf248061da5a8c96",
+        0
+      ],
+      "tokens": 231,
+      "finish": "stop",
+      "seconds": 6.124071292579174
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "5023364b2cb6ebf4ed9a2aaec2c38cabed64ab8fe98e1db99d70fde85c9cba9f",
+        0
+      ],
+      "tokens": 961,
+      "finish": "stop",
+      "seconds": 6.233008645474911
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "5392cc513c544cc823a39914cec0f773b23ae0a6f57ee66f2cd3e070ac1e92a2",
+        2
+      ],
+      "tokens": 467,
+      "finish": "stop",
+      "seconds": 6.537519082427025
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "069c147ef7f637ff883aa4de1962b6c539fe40cc0760f85ec3df2f3f09956678",
+        3
+      ],
+      "tokens": 257,
+      "finish": "stop",
+      "seconds": 6.790029153227806
+    },
+    {
+      "slot": [
+        "AIME24",
+        "b3425b0756927d12f67a97dac8e9825a5237ba1afb5315f310b4d3c58e6f344d",
+        4
+      ],
+      "tokens": 1037,
+      "finish": "stop",
+      "seconds": 6.798425957560539
+    },
+    {
+      "slot": [
+        "AMC23",
+        "5deca049bbe07e95f03064efe175cf98024563bc0b1a4a86be00e743414638fe",
+        1
+      ],
+      "tokens": 733,
+      "finish": "stop",
+      "seconds": 6.8514586836099625
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "60a10408e4d7933be4b3041a015624cc34fc6fc70055f565894b03b6f4c3f162",
+        2
+      ],
+      "tokens": 1050,
+      "finish": "stop",
+      "seconds": 6.910776115953922
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c3fc18f1cd314a98bf819082117dec8a06992da5064c83796259418b5add0567",
+        0
+      ],
+      "tokens": 881,
+      "finish": "stop",
+      "seconds": 6.948141284286976
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "95faf34b64335699fa998f999e27c81a6936d7e8df2d655f02ba388e2825f6a8",
+        1
+      ],
+      "tokens": 837,
+      "finish": "stop",
+      "seconds": 7.082052581012249
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "02c6762b356ae0492a946735e5ce9d8677a242ce57567033874976fa2a0e8f30",
+        1
+      ],
+      "tokens": 368,
+      "finish": "stop",
+      "seconds": 7.090159147977829
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "4dbee72fef13c9d29efe702134eef54e328c41ae82555eda1f261b4bed3a24b8",
+        0
+      ],
+      "tokens": 266,
+      "finish": "stop",
+      "seconds": 7.1052035093307495
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "31ab0ce3b9feb76b33fb06429a87de3a264908e6ffbe05f04efcc01989daba3b",
+        3
+      ],
+      "tokens": 591,
+      "finish": "stop",
+      "seconds": 7.142187863588333
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "ba1c19f746127f8fe7bf55a5a48c6df52693aca359b83a45ab706a02157a5482",
+        2
+      ],
+      "tokens": 591,
+      "finish": "stop",
+      "seconds": 7.199641101062298
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "23b4cf0703b2bddb111aa4abb26ff1a8135e3d06b81f64d67108df7faf5230b7",
+        3
+      ],
+      "tokens": 624,
+      "finish": "stop",
+      "seconds": 7.358138591051102
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "193c181032a984103effbbf15203e7966b8ca9d54b96aa1e8184f93fe8663290",
+        1
+      ],
+      "tokens": 230,
+      "finish": "stop",
+      "seconds": 7.38093114644289
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b50a938d244f08342fb04fab2433a915974341dbc0df052c506d05e21471dfd8",
+        0
+      ],
+      "tokens": 1113,
+      "finish": "stop",
+      "seconds": 7.396803744137287
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "24980b4af8f37c541829b4c2b93ec84d26077a8c6174a202d4dc2e0b9da5a270",
+        3
+      ],
+      "tokens": 508,
+      "finish": "stop",
+      "seconds": 7.662247948348522
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "ee65baf2fea3b675af149b547e273363f161871e30ce7ff76a67db4aff0bf36f",
+        1
+      ],
+      "tokens": 1159,
+      "finish": "stop",
+      "seconds": 7.74750329554081
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b12b0ae22dab962e7b9f69b775fe411249bea35174cdbe8bf4d9b79a81a7f041",
+        1
+      ],
+      "tokens": 1159,
+      "finish": "stop",
+      "seconds": 7.755585454404354
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "f26c71c98e4dc32fed720d9e605301576330a11322716fefdc7f38020d78d846",
+        3
+      ],
+      "tokens": 275,
+      "finish": "stop",
+      "seconds": 7.786032892763615
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e085291551f9cdb8ba16acde2a04dbaf151906491d993974774ec5a390c0acfa",
+        0
+      ],
+      "tokens": 392,
+      "finish": "stop",
+      "seconds": 7.808956600725651
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "00531af046b3378cfaa4119924347a3242396afe0b2fb766a1d5de224dbcb306",
+        0
+      ],
+      "tokens": 1177,
+      "finish": "stop",
+      "seconds": 7.8853926956653595
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c16d5bd4b336a30c0374b78dc19c621559ee63f9a6379fc01cdde2208551e7cc",
+        1
+      ],
+      "tokens": 884,
+      "finish": "stop",
+      "seconds": 7.8930371180176735
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "bba140e70bcdadc08e39f79a9946f749b10c9b3163911fde18627aab2939add7",
+        0
+      ],
+      "tokens": 143,
+      "finish": "stop",
+      "seconds": 7.970897004008293
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "aff498b2706ca41562c31e5a43defb6d13b99cda3e0f69816b875d61c22f1d1a",
+        2
+      ],
+      "tokens": 151,
+      "finish": "stop",
+      "seconds": 8.093429625034332
+    },
+    {
+      "slot": [
+        "AMC23",
+        "0d077fd6452dac75b9467ce82aa5146857873312311b2559eb503868824133d6",
+        5
+      ],
+      "tokens": 1211,
+      "finish": "stop",
+      "seconds": 8.163161285221577
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "6a86a3e7f5da719caad7936720045900ecc56c3de7d86c6f3b379e3710bf3e01",
+        2
+      ],
+      "tokens": 710,
+      "finish": "stop",
+      "seconds": 8.32621768862009
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "10bd93471785eff51e5882f059a96c81673edf88c832c11171273fd80cce01f7",
+        0
+      ],
+      "tokens": 1253,
+      "finish": "stop",
+      "seconds": 8.491789110004902
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "f25bcad3a921322d2cc523fcc9a20daa5ff2a9962e13700099229e976cd4575d",
+        3
+      ],
+      "tokens": 1328,
+      "finish": "stop",
+      "seconds": 9.092322714626789
+    },
+    {
+      "slot": [
+        "AIME24",
+        "05fce4c4f4f7c65611517d46442baa5503721e06934e508b8b7ded2c700d2b97",
+        4
+      ],
+      "tokens": 1331,
+      "finish": "stop",
+      "seconds": 9.11735861748457
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "4f5e65d309266e2dde9b4c78ce90ad704c19e675fac5d013637a591293f9f69b",
+        3
+      ],
+      "tokens": 506,
+      "finish": "stop",
+      "seconds": 9.117360837757587
+    },
+    {
+      "slot": [
+        "AIME24",
+        "05fce4c4f4f7c65611517d46442baa5503721e06934e508b8b7ded2c700d2b97",
+        14
+      ],
+      "tokens": 1367,
+      "finish": "stop",
+      "seconds": 9.412777364253998
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "f854828556cc54d5f7d29bb3ea855b86da9b18933139193987d213f0deceaddf",
+        3
+      ],
+      "tokens": 420,
+      "finish": "stop",
+      "seconds": 9.421233415603638
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b9f77ada3e62735dbafdb2a6b8059df5db4e38569bd1b149d8fd59acc4ea00a7",
+        0
+      ],
+      "tokens": 640,
+      "finish": "stop",
+      "seconds": 9.46268031001091
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "869e1faf1e530b73cc4ec4acf9fe7503b65f6ad8538647a51a560099b924fdbc",
+        0
+      ],
+      "tokens": 340,
+      "finish": "stop",
+      "seconds": 9.803471967577934
+    },
+    {
+      "slot": [
+        "AMC23",
+        "acce1584ac31423f43964a720d466a6ae04b750e5faae0dfbc15e2b6d4dba883",
+        1
+      ],
+      "tokens": 1432,
+      "finish": "stop",
+      "seconds": 9.955101735889912
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "0f22ec705e9aea3b02dfa8ed202b66fb4c347596fa7fc98dd591b950f5d36724",
+        2
+      ],
+      "tokens": 320,
+      "finish": "stop",
+      "seconds": 9.95510520040989
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "089205cff85aa573b004956a951f6c6c202e9817462c29b4554aab090cb9594c",
+        0
+      ],
+      "tokens": 271,
+      "finish": "stop",
+      "seconds": 9.95510708540678
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "794427b6b40d154af1bd77dbe6f128881f2f4fda82016e876eae0c2b5b4db7fb",
+        2
+      ],
+      "tokens": 383,
+      "finish": "stop",
+      "seconds": 10.208078943192959
+    },
+    {
+      "slot": [
+        "AMC23",
+        "771b551481cc24aa348e718e1ec189ed31e5ae49679df1669dc8d65f04e5c234",
+        2
+      ],
+      "tokens": 306,
+      "finish": "stop",
+      "seconds": 10.304656989872456
+    },
+    {
+      "slot": [
+        "AMC23",
+        "31ee4c991c955b6ea8e5a0a48256298f0995b840de4e24a56eac9cf1943fbf71",
+        11
+      ],
+      "tokens": 541,
+      "finish": "stop",
+      "seconds": 10.442527323961258
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "bc28c6954fbfbefb6b438fca4e8c1d6f88380387f64b4ab557190be6e94a644b",
+        0
+      ],
+      "tokens": 560,
+      "finish": "stop",
+      "seconds": 10.57248155027628
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c25e308c797b3794d248b96b04d3d057ffc06e749d5aaaec3f7cf0711f6d486f",
+        3
+      ],
+      "tokens": 391,
+      "finish": "stop",
+      "seconds": 10.598888397216797
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "23b4cf0703b2bddb111aa4abb26ff1a8135e3d06b81f64d67108df7faf5230b7",
+        1
+      ],
+      "tokens": 638,
+      "finish": "stop",
+      "seconds": 10.607516035437584
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "02706a9be9c9a2d66dca5c5bb53dcb0317f22d01e533c5dd1c298c5c14446912",
+        1
+      ],
+      "tokens": 1316,
+      "finish": "stop",
+      "seconds": 10.75710478425026
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "1c9be15f604bcc2fe8e1d4bf1dc46de462f36d1d045f109f017950b9d1c7d211",
+        3
+      ],
+      "tokens": 429,
+      "finish": "stop",
+      "seconds": 10.887012146413326
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "d951bb549e1ebe4bd5180cc8279d2e9ec50501c1dd7f2a8194f19dd613f6c121",
+        1
+      ],
+      "tokens": 464,
+      "finish": "stop",
+      "seconds": 10.89564834535122
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "40d3dd7dae12ca44608b4094731331b48721885d9d89be8eac5731cd7d8efb62",
+        3
+      ],
+      "tokens": 1563,
+      "finish": "stop",
+      "seconds": 11.113711379468441
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "223476d030fd64511589dae9c4ffe7ca2b6acbe261acd62a1df35fed61ce35bd",
+        0
+      ],
+      "tokens": 427,
+      "finish": "stop",
+      "seconds": 11.386131629347801
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "0069fb74fba92bda4c835cb8f36881abb76aeb6a9c9828474d1dcb1de53ed9a8",
+        1
+      ],
+      "tokens": 724,
+      "finish": "stop",
+      "seconds": 11.493309527635574
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "7e330db5aa5bdb3c72dacf09385714de55769f744c3cfa8a5bfed2077669ee0d",
+        1
+      ],
+      "tokens": 1303,
+      "finish": "stop",
+      "seconds": 11.622410885989666
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "dcf1b1bf1643feadd8ea9e9bd0520612f37045e0edc6eacd52db839848efdcfa",
+        1
+      ],
+      "tokens": 1187,
+      "finish": "stop",
+      "seconds": 11.658915810286999
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "80a32497c38cd499a76219417b5fbe6ddd1fe21164384f90c665887b11b62a87",
+        2
+      ],
+      "tokens": 1362,
+      "finish": "stop",
+      "seconds": 11.991851918399334
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "044466fbb5badd77e60b1088fc223537904f0fabc3598a419fae2128cfb6760d",
+        0
+      ],
+      "tokens": 338,
+      "finish": "stop",
+      "seconds": 12.081695757806301
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "9f0b04875741e1212672a2a4dc188ccb419882e63c04ef9dcf51caab6423e8a7",
+        3
+      ],
+      "tokens": 208,
+      "finish": "stop",
+      "seconds": 12.317781828343868
+    },
+    {
+      "slot": [
+        "AMC23",
+        "5deca049bbe07e95f03064efe175cf98024563bc0b1a4a86be00e743414638fe",
+        7
+      ],
+      "tokens": 820,
+      "finish": "stop",
+      "seconds": 12.345432564616203
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "18960bc3af467f8f34f178c9f4db87c1e374bc1a272e786b99bdcfad82e9ff6c",
+        0
+      ],
+      "tokens": 1733,
+      "finish": "stop",
+      "seconds": 12.659803800284863
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "4ee1958b3f9bd3b5013ff8fe462be217a3ccce2f52fd33a5ac7145296354ff2c",
+        3
+      ],
+      "tokens": 306,
+      "finish": "stop",
+      "seconds": 12.71420805156231
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "aa357a4ade0316add97134b638126a8205732907a2b5247125bce0b2e8bb713c",
+        0
+      ],
+      "tokens": 287,
+      "finish": "stop",
+      "seconds": 13.409551598131657
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "8854ee8c1ef22dba1e2dbc9ba7addf8a296a5e7aec11c36590ede8f290e98de1",
+        3
+      ],
+      "tokens": 659,
+      "finish": "stop",
+      "seconds": 13.752379462122917
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "3847cb4c5a1c50d054fd04a7517b59c26812fd43f767a3f40871e7bf549a5a3f",
+        0
+      ],
+      "tokens": 361,
+      "finish": "stop",
+      "seconds": 13.92791074514389
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "41d83a2143065278fb340dda169593cb28bf1a8b619843ff9688594e7c1aae36",
+        0
+      ],
+      "tokens": 1867,
+      "finish": "stop",
+      "seconds": 13.958864353597164
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "39a5f926693c40f00b9e9663a3abc437adb40e353da75b32171386db11799a51",
+        1
+      ],
+      "tokens": 1874,
+      "finish": "stop",
+      "seconds": 14.035932958126068
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b21c10f5ffd4dc1e08d738e68ba25b1a1fdbfa84f96f4eebcb75cc673a37d749",
+        2
+      ],
+      "tokens": 699,
+      "finish": "stop",
+      "seconds": 14.055303111672401
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "85b095b765a595b1b61e97373dfe2afee1da460e08c5b1dd3e19a1a05c9859e7",
+        3
+      ],
+      "tokens": 265,
+      "finish": "stop",
+      "seconds": 14.142888940870762
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "1185c039ac6fc82ecdf9ce9666ea965b51a90ff1826181b6eb13e5bbc0ab7356",
+        2
+      ],
+      "tokens": 458,
+      "finish": "stop",
+      "seconds": 14.575241357088089
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "da64fc70ec251ab1bd1873aecbd9ffb57bb0e1b69021f3a443dc37a0c257ccb1",
+        0
+      ],
+      "tokens": 536,
+      "finish": "stop",
+      "seconds": 14.783692017197609
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "2bddc730ba55c918c7eb68be45b106dcc682d28c9a8e4edc6061246cbbd2da64",
+        0
+      ],
+      "tokens": 257,
+      "finish": "stop",
+      "seconds": 16.35821173340082
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b3342e0c3e33b264e7fd7fa3ee3f2532cdb77d851076dc43cc5929dedffa7242",
+        1
+      ],
+      "tokens": 2106,
+      "finish": "stop",
+      "seconds": 16.390536680817604
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "3c1ec35915cca401aac88259bce6b7884b28f721d064948072d5b1b1d3e0f40b",
+        1
+      ],
+      "tokens": 2135,
+      "finish": "stop",
+      "seconds": 16.688434578478336
+    },
+    {
+      "slot": [
+        "AMC23",
+        "6e58bd3a0ece79e876a7fada25dbd6476d2fae118857687bde8b452603d6ae94",
+        14
+      ],
+      "tokens": 731,
+      "finish": "stop",
+      "seconds": 16.99799606204033
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "f25bcad3a921322d2cc523fcc9a20daa5ff2a9962e13700099229e976cd4575d",
+        2
+      ],
+      "tokens": 1393,
+      "finish": "stop",
+      "seconds": 17.14861834794283
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "11e3a9b7ae7649f03e98340e29964cacd26be63b4cdb6d3aa26afdec405f4dae",
+        0
+      ],
+      "tokens": 317,
+      "finish": "stop",
+      "seconds": 17.191649727523327
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "a8bb561734e94a7001cabc353b1c713315d5f24dedd33a50366cf2d50c5c43a4",
+        1
+      ],
+      "tokens": 332,
+      "finish": "stop",
+      "seconds": 17.47271502763033
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "91a3d230cedace23aaff99320c3f5968ef33b6b1b44efbaaa4f17bd408cbea22",
+        0
+      ],
+      "tokens": 1860,
+      "finish": "stop",
+      "seconds": 17.70229196548462
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "014dc3625403824f159b5e2542556f0d55de44f1b762c706b7ef8f030dfe7291",
+        1
+      ],
+      "tokens": 1843,
+      "finish": "stop",
+      "seconds": 18.031468711793423
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "92eef59d56b632392c5db459c02ade32935695daf57341f6af3e3369ea278553",
+        2
+      ],
+      "tokens": 167,
+      "finish": "stop",
+      "seconds": 18.207423642277718
+    },
+    {
+      "slot": [
+        "AMC23",
+        "cd72d4e1fbf78ef47b43da8079c62b7badc69bf24daafea478a511423e4a6398",
+        4
+      ],
+      "tokens": 2279,
+      "finish": "stop",
+      "seconds": 18.251658335328102
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "cc4fabf1afa359d76f1f7bcc6f46556fedad7e770d79157c1885e11650cef9ed",
+        1
+      ],
+      "tokens": 1904,
+      "finish": "stop",
+      "seconds": 18.4280486702919
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "ee65baf2fea3b675af149b547e273363f161871e30ce7ff76a67db4aff0bf36f",
+        0
+      ],
+      "tokens": 1700,
+      "finish": "stop",
+      "seconds": 19.2070654630661
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "09d85343d69a8c8063cd995e8f76c6f51989789c6c2703270d884af546ecfebc",
+        2
+      ],
+      "tokens": 2407,
+      "finish": "stop",
+      "seconds": 19.683909885585308
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "18f73127e99d9f185492751bc7e266db68b7160e48257ba29a623180f6cee001",
+        3
+      ],
+      "tokens": 1435,
+      "finish": "stop",
+      "seconds": 20.03680570423603
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "86a2f1bed16fe3a712fd26841a2732d90a58200c5b2c2ab63d81c1c3d2ecf261",
+        0
+      ],
+      "tokens": 991,
+      "finish": "stop",
+      "seconds": 20.19751340150833
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "ec82774414d53cae0077e70ded2d52ea4c90e18033bdb8a66e653cafaa3ad947",
+        0
+      ],
+      "tokens": 573,
+      "finish": "stop",
+      "seconds": 20.28899323940277
+    },
+    {
+      "slot": [
+        "AMC23",
+        "28f96718c17ec9acb712371abc033c17d262ecaca52a5f168631d72d86067f46",
+        4
+      ],
+      "tokens": 771,
+      "finish": "stop",
+      "seconds": 20.380858026444912
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "18bf083775a75815548394e69013b6f94067dcf578272486595219564c3ac1cc",
+        3
+      ],
+      "tokens": 2353,
+      "finish": "stop",
+      "seconds": 21.242244362831116
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "0ef50d296c59acfbfa4c3b7d63c51f434069edc998602092c06cc094f91f9e8d",
+        3
+      ],
+      "tokens": 968,
+      "finish": "stop",
+      "seconds": 21.65388485789299
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "f35ea676f738adb889916b630e8e971844d127ac6060873e9048cb0bdeb1b584",
+        3
+      ],
+      "tokens": 300,
+      "finish": "stop",
+      "seconds": 21.70117510855198
+    },
+    {
+      "slot": [
+        "AMC23",
+        "922386a53eb924f7dad891931178953f43afde182ca73b0d9eb8be103964d692",
+        0
+      ],
+      "tokens": 2586,
+      "finish": "stop",
+      "seconds": 21.772566981613636
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "065db00459fe88f79152eebeafd762115e81fe420987ccaadba8917ffac1482e",
+        3
+      ],
+      "tokens": 2070,
+      "finish": "stop",
+      "seconds": 22.009372636675835
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "22f283e8815341e65d8285407eb22143e7815f35bc153a4232667b75977ed993",
+        1
+      ],
+      "tokens": 474,
+      "finish": "stop",
+      "seconds": 22.056830085814
+    },
+    {
+      "slot": [
+        "AMC23",
+        "0d077fd6452dac75b9467ce82aa5146857873312311b2559eb503868824133d6",
+        3
+      ],
+      "tokens": 924,
+      "finish": "stop",
+      "seconds": 22.22272126376629
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "47c0b0a4c3e1a7ef84116cfcad81da788b9217775e352b5b8e6656c0c4df3563",
+        0
+      ],
+      "tokens": 2330,
+      "finish": "stop",
+      "seconds": 22.46079747378826
+    },
+    {
+      "slot": [
+        "AMC23",
+        "acce1584ac31423f43964a720d466a6ae04b750e5faae0dfbc15e2b6d4dba883",
+        12
+      ],
+      "tokens": 2335,
+      "finish": "stop",
+      "seconds": 22.974377125501633
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "d951bb549e1ebe4bd5180cc8279d2e9ec50501c1dd7f2a8194f19dd613f6c121",
+        3
+      ],
+      "tokens": 436,
+      "finish": "stop",
+      "seconds": 23.082489773631096
+    },
+    {
+      "slot": [
+        "AMC23",
+        "285785a8a06ff9570229061b7ce39a4627f24eefda8c9c61a27ceaf7f6afbb1e",
+        5
+      ],
+      "tokens": 361,
+      "finish": "stop",
+      "seconds": 23.96967463195324
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "1923865d0aa60a63d2f8bc653b54355bb0f3eabb9fd2574667eae94f75bef407",
+        1
+      ],
+      "tokens": 2288,
+      "finish": "stop",
+      "seconds": 24.426949568092823
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c9e88b94f901bb2941dc80a33b935131821123a73a0c908085650f34862a1ce3",
+        0
+      ],
+      "tokens": 228,
+      "finish": "stop",
+      "seconds": 24.839083328843117
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "7b6aae537955ee090c736ddd1f6d8c6b7e007eedd90d6a5a79bcc969e21a2a70",
+        0
+      ],
+      "tokens": 1370,
+      "finish": "stop",
+      "seconds": 26.062820695340633
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "99e717e56d9526f42552b62ec5f3784e446e0972f7d6dee0ebcb41c4357134d3",
+        0
+      ],
+      "tokens": 570,
+      "finish": "stop",
+      "seconds": 26.075509674847126
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "02e67670ef2cd666f55d71bf128f4a7114a2b5e5920bdf04745b032397ad5167",
+        3
+      ],
+      "tokens": 646,
+      "finish": "stop",
+      "seconds": 26.152910754084587
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b09745d4cbd4a5738ad99ed84cff4f52ce6c5d915e01f9fe2ea9f0b25f25e538",
+        3
+      ],
+      "tokens": 1678,
+      "finish": "stop",
+      "seconds": 27.00086358189583
+    },
+    {
+      "slot": [
+        "AMC23",
+        "0d077fd6452dac75b9467ce82aa5146857873312311b2559eb503868824133d6",
+        13
+      ],
+      "tokens": 806,
+      "finish": "stop",
+      "seconds": 27.105982080101967
+    },
+    {
+      "slot": [
+        "AMC23",
+        "acce1584ac31423f43964a720d466a6ae04b750e5faae0dfbc15e2b6d4dba883",
+        4
+      ],
+      "tokens": 1514,
+      "finish": "stop",
+      "seconds": 27.622095227241516
+    },
+    {
+      "slot": [
+        "AMC23",
+        "5bc7d8920a064c8675a7cde4663869ac8169b4b71f7579f425573e59f4db7d2f",
+        13
+      ],
+      "tokens": 1288,
+      "finish": "stop",
+      "seconds": 28.236137732863426
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "fb85cdcf3afa7088d72200b81af1605afcdb0003d460c9662460fd598674186e",
+        0
+      ],
+      "tokens": 1245,
+      "finish": "stop",
+      "seconds": 28.411118745803833
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "9eb20304017a4e3d2f504b948872734ffd26d913927db7c69b898602e45136f7",
+        3
+      ],
+      "tokens": 457,
+      "finish": "stop",
+      "seconds": 28.844199247658253
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "bb57dabc79b669c92ac19eab8823f13ca330582d9243337abed80d4a3907183c",
+        0
+      ],
+      "tokens": 2060,
+      "finish": "stop",
+      "seconds": 28.88497582823038
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e5ad9b7e71f7497c1f2a9e60d22e9318d39592218e3052ebf6c1afa3cb8cd53e",
+        2
+      ],
+      "tokens": 716,
+      "finish": "stop",
+      "seconds": 29.170179441571236
+    },
+    {
+      "slot": [
+        "AMC23",
+        "ea4bda3f8d6571aaaf1b639d728bdbb81167fa042e53b91e0da95366116ffe80",
+        13
+      ],
+      "tokens": 2514,
+      "finish": "stop",
+      "seconds": 30.589894711971283
+    },
+    {
+      "slot": [
+        "AMC23",
+        "69a31b1e8f3981ee2355b97501626c37db1072b1e6bfb596fa3e7469de1e7567",
+        6
+      ],
+      "tokens": 1347,
+      "finish": "stop",
+      "seconds": 30.98304607719183
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "323836ab23e7683a4d795590e21c764fb7d0e1d1e2acdbb21cc072c3dc07f58d",
+        0
+      ],
+      "tokens": 3304,
+      "finish": "stop",
+      "seconds": 31.067668989300728
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "6a083cbd233f376e416c4f0425bf3ab3a085e04794bda3ece872ba6bca9e8372",
+        2
+      ],
+      "tokens": 1952,
+      "finish": "stop",
+      "seconds": 31.36120656132698
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c3fc18f1cd314a98bf819082117dec8a06992da5064c83796259418b5add0567",
+        3
+      ],
+      "tokens": 869,
+      "finish": "stop",
+      "seconds": 31.419110514223576
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "60d4c394f4d7b4d32771e9b67c2c2e3844bfb3e6e740267e69f72219122f2300",
+        2
+      ],
+      "tokens": 3143,
+      "finish": "stop",
+      "seconds": 31.854381769895554
+    },
+    {
+      "slot": [
+        "AMC23",
+        "5deca049bbe07e95f03064efe175cf98024563bc0b1a4a86be00e743414638fe",
+        3
+      ],
+      "tokens": 691,
+      "finish": "stop",
+      "seconds": 33.27535779774189
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b2b7060a0861fa90b46a87723a9d9b0a31ec220e7af75b860e4f909f1061ca08",
+        2
+      ],
+      "tokens": 140,
+      "finish": "stop",
+      "seconds": 33.41941310465336
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "2ab7fc040f3baa168719517e161fe0a2e13bd20fbe260b71c6b57e0f9256d83b",
+        1
+      ],
+      "tokens": 473,
+      "finish": "stop",
+      "seconds": 34.250347442924976
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "5461da4514a596345469c9f34116f3e7727f94a6238d45b9039af791655a4934",
+        0
+      ],
+      "tokens": 450,
+      "finish": "stop",
+      "seconds": 34.782186627388
+    },
+    {
+      "slot": [
+        "AMC23",
+        "5bc7d8920a064c8675a7cde4663869ac8169b4b71f7579f425573e59f4db7d2f",
+        5
+      ],
+      "tokens": 1454,
+      "finish": "stop",
+      "seconds": 35.60577470064163
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "a8780cde89afca14d93489514bcf71349c0479cc338f8801c90b6b3fe380669d",
+        0
+      ],
+      "tokens": 376,
+      "finish": "stop",
+      "seconds": 36.46982531994581
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "74036928f87a74e8325b4fd01eb32a24be8cf73b3d6aa0143b31a3595ed0701b",
+        3
+      ],
+      "tokens": 3692,
+      "finish": "stop",
+      "seconds": 36.716095857322216
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c3506fa11c9efff68e9c34b7359eff061318284b50e90697347099d9d5bd3efe",
+        3
+      ],
+      "tokens": 687,
+      "finish": "stop",
+      "seconds": 36.883621506392956
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b778ea6da3c6b5914b9c85bc81f7e805614d3b1094a1cd405f9d13251e9683e1",
+        2
+      ],
+      "tokens": 234,
+      "finish": "stop",
+      "seconds": 36.929209023714066
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e44b3a66e80a09db4862f0ceb00ba36a3a5dd56d3b809712907ada6a25c78a45",
+        2
+      ],
+      "tokens": 433,
+      "finish": "stop",
+      "seconds": 37.435195341706276
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "3f851e82d86546f3137898cb23b2afa21a08a89ff2888fb71407bac7e0b71ec7",
+        3
+      ],
+      "tokens": 3779,
+      "finish": "stop",
+      "seconds": 38.07009847462177
+    },
+    {
+      "slot": [
+        "AMC23",
+        "263864cb9666392f15bfa7a1491ede0a254fe34128d79f348ca5312b51840d68",
+        2
+      ],
+      "tokens": 1201,
+      "finish": "stop",
+      "seconds": 38.50546485185623
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "2e9a25be88f62d4eb64e09735699a9894ced4b60aeef47c617d97facb1e74fe8",
+        3
+      ],
+      "tokens": 1769,
+      "finish": "stop",
+      "seconds": 39.53857531398535
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "a1289c35796cd64c32a7e1ea9a26f21af56a44281793bd2a96c6a073ebae0949",
+        2
+      ],
+      "tokens": 255,
+      "finish": "stop",
+      "seconds": 40.45887743681669
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "3e4eb14be87ba1c380d118019e57e2949e9afdd67c80e5d9d430d48c70c6a50f",
+        0
+      ],
+      "tokens": 792,
+      "finish": "stop",
+      "seconds": 40.555214650928974
+    },
+    {
+      "slot": [
+        "AMC23",
+        "cd72d4e1fbf78ef47b43da8079c62b7badc69bf24daafea478a511423e4a6398",
+        11
+      ],
+      "tokens": 3447,
+      "finish": "stop",
+      "seconds": 41.71933871507645
+    },
+    {
+      "slot": [
+        "AMC23",
+        "97b47e8137b79abc0d5bf28458853b4e6d3c8fc3ca41bdb69a59377dcca98dd5",
+        14
+      ],
+      "tokens": 1847,
+      "finish": "stop",
+      "seconds": 41.98028491437435
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "eed77c15456df6f8be01fb8c953809334f77c0546278059722cd7334dd5dd4ad",
+        3
+      ],
+      "tokens": 418,
+      "finish": "stop",
+      "seconds": 42.173317201435566
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "f115215057673953c6e4076eaa40b0aede448b913b87df31463ddaa5755ff3c1",
+        2
+      ],
+      "tokens": 101,
+      "finish": "stop",
+      "seconds": 42.206151872873306
+    },
+    {
+      "slot": [
+        "AIME24",
+        "dac5b2899a6dea9badd9ff86126aaed2b41947c528ee4885cc0e4cb732d63767",
+        1
+      ],
+      "tokens": 4087,
+      "finish": "stop",
+      "seconds": 42.99499486386776
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c710b9fabc1c24e81a40853f33b8d13900d0d437d9a645e55a8a046e5b911be8",
+        0
+      ],
+      "tokens": 3443,
+      "finish": "stop",
+      "seconds": 43.928947530686855
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "39a5f926693c40f00b9e9663a3abc437adb40e353da75b32171386db11799a51",
+        0
+      ],
+      "tokens": 2585,
+      "finish": "stop",
+      "seconds": 45.615366496145725
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "02c6762b356ae0492a946735e5ce9d8677a242ce57567033874976fa2a0e8f30",
+        0
+      ],
+      "tokens": 360,
+      "finish": "stop",
+      "seconds": 46.41053152829409
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "cf80cf4deefff35e1904089bae42fa02133ad0ed3dd67e82bb9fb943e7755d49",
+        2
+      ],
+      "tokens": 2245,
+      "finish": "stop",
+      "seconds": 48.75286126881838
+    },
+    {
+      "slot": [
+        "AMC23",
+        "af8df7a91849764a3b2cf33b6b14f3578ac9034a9fd731778287efd4dbbbbc61",
+        7
+      ],
+      "tokens": 3093,
+      "finish": "stop",
+      "seconds": 49.335737369954586
+    },
+    {
+      "slot": [
+        "AMC23",
+        "31ee4c991c955b6ea8e5a0a48256298f0995b840de4e24a56eac9cf1943fbf71",
+        0
+      ],
+      "tokens": 591,
+      "finish": "stop",
+      "seconds": 49.423130072653294
+    },
+    {
+      "slot": [
+        "AIME24",
+        "957414da2f75c1ed24d56cb70654c717243a62f45d6d10e89a8f2935159ffe7d",
+        2
+      ],
+      "tokens": 4479,
+      "finish": "stop",
+      "seconds": 49.653624176979065
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c3489101f100a42fa5383ff1111f1183c989b6e7036fd9fae18c1b1bd0c871c5",
+        0
+      ],
+      "tokens": 393,
+      "finish": "stop",
+      "seconds": 49.70572730153799
+    },
+    {
+      "slot": [
+        "AIME24",
+        "957414da2f75c1ed24d56cb70654c717243a62f45d6d10e89a8f2935159ffe7d",
+        12
+      ],
+      "tokens": 4223,
+      "finish": "stop",
+      "seconds": 51.37322795391083
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "ba8746b3938c6f278b8fe06521ef7d8445f39fd73c3dc104e7ffeb6c77eddf58",
+        2
+      ],
+      "tokens": 2866,
+      "finish": "stop",
+      "seconds": 51.90888522565365
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "ec3e2443fabe0c8bd065427171010f965f1a11b1e76e4ef4fc1b3ed65c37c972",
+        3
+      ],
+      "tokens": 1049,
+      "finish": "stop",
+      "seconds": 52.05147099494934
+    },
+    {
+      "slot": [
+        "AMC23",
+        "02a5d5d57e357c7a6d68770405b069f0d5bde902fb408d966816ab1156c4c395",
+        7
+      ],
+      "tokens": 3819,
+      "finish": "stop",
+      "seconds": 52.80415127426386
+    },
+    {
+      "slot": [
+        "AMC23",
+        "39f0d5d5159961c7d76cfb2cdd726a08c923f92458d36070f787240a857fc67b",
+        15
+      ],
+      "tokens": 1209,
+      "finish": "stop",
+      "seconds": 53.07267098873854
+    },
+    {
+      "slot": [
+        "AIME24",
+        "0913891e98b08944871da8a19d70f3ac8a209a6ff3f5b26a792bf7c3cff7ec4e",
+        13
+      ],
+      "tokens": 4728,
+      "finish": "stop",
+      "seconds": 54.100946225225925
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "016306152ee5ddf3dc4bee4dfd5c1df4a64bfe245f046461dff0ae391ecbe24f",
+        2
+      ],
+      "tokens": 2621,
+      "finish": "stop",
+      "seconds": 56.34670339524746
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "a5a5c59d9fd4a9d51dba35999629a1e18aa6b6f49d4a5eb506665f766d77a549",
+        3
+      ],
+      "tokens": 4870,
+      "finish": "stop",
+      "seconds": 56.71684863418341
+    },
+    {
+      "slot": [
+        "AIME24",
+        "957414da2f75c1ed24d56cb70654c717243a62f45d6d10e89a8f2935159ffe7d",
+        5
+      ],
+      "tokens": 4685,
+      "finish": "stop",
+      "seconds": 57.75302591174841
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "2ab7fc040f3baa168719517e161fe0a2e13bd20fbe260b71c6b57e0f9256d83b",
+        0
+      ],
+      "tokens": 2469,
+      "finish": "stop",
+      "seconds": 60.89684933423996
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "5c83905d67ace8956d3bf26454b389d2603f4a9c63fddd87c4d478a32fc6e825",
+        0
+      ],
+      "tokens": 638,
+      "finish": "stop",
+      "seconds": 61.357393346726894
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "2e9a25be88f62d4eb64e09735699a9894ced4b60aeef47c617d97facb1e74fe8",
+        2
+      ],
+      "tokens": 2591,
+      "finish": "stop",
+      "seconds": 61.645438104867935
+    },
+    {
+      "slot": [
+        "AMC23",
+        "cd72d4e1fbf78ef47b43da8079c62b7badc69bf24daafea478a511423e4a6398",
+        8
+      ],
+      "tokens": 2734,
+      "finish": "stop",
+      "seconds": 62.416763320565224
+    },
+    {
+      "slot": [
+        "AMC23",
+        "02a5d5d57e357c7a6d68770405b069f0d5bde902fb408d966816ab1156c4c395",
+        9
+      ],
+      "tokens": 3286,
+      "finish": "stop",
+      "seconds": 63.2691724896431
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "9eb20304017a4e3d2f504b948872734ffd26d913927db7c69b898602e45136f7",
+        1
+      ],
+      "tokens": 444,
+      "finish": "stop",
+      "seconds": 64.81151106208563
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e8c0272fe42c9ba40e46230bb102126e92003cc0e9f58bfbfba3aad437d195c6",
+        1
+      ],
+      "tokens": 4442,
+      "finish": "stop",
+      "seconds": 65.52515482902527
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "430b7b2c3c13c224a7da3d426186f25d6650d3fd3a3351f869cebcc44d190d09",
+        3
+      ],
+      "tokens": 531,
+      "finish": "stop",
+      "seconds": 66.9342885389924
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b26269e623eccaf7328870b0cd54a914b3054e20698e7da61e83a2061d542a6b",
+        0
+      ],
+      "tokens": 199,
+      "finish": "stop",
+      "seconds": 68.8166122585535
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "2f430c54d9947d4acb8d3ea7b539885343221dc75a3f47a1598f7015352322e8",
+        2
+      ],
+      "tokens": 428,
+      "finish": "stop",
+      "seconds": 70.17533925920725
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e05e947372a4f600bccbb6565e14300050c13168ca190266b0d558d1881f26d5",
+        1
+      ],
+      "tokens": 5679,
+      "finish": "stop",
+      "seconds": 72.63222928345203
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "59e3f1754ca96022f7c0b89f5611347f0a69c7cd0b7152d65e71e1d1a300cf35",
+        2
+      ],
+      "tokens": 2390,
+      "finish": "stop",
+      "seconds": 73.43831627815962
+    },
+    {
+      "slot": [
+        "AMC23",
+        "39f0d5d5159961c7d76cfb2cdd726a08c923f92458d36070f787240a857fc67b",
+        12
+      ],
+      "tokens": 2565,
+      "finish": "stop",
+      "seconds": 73.81967208534479
+    },
+    {
+      "slot": [
+        "AIME24",
+        "fd169d78a36e71b85dc87491d37d3f3a59cbfbce9cf31f0649952f70485865ae",
+        0
+      ],
+      "tokens": 5113,
+      "finish": "stop",
+      "seconds": 74.94846580922604
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "7a721f7e0770c7ecc7486305d4ceddd07c917520c68fc08de542515a95011dc7",
+        2
+      ],
+      "tokens": 1838,
+      "finish": "stop",
+      "seconds": 76.25540214031935
+    },
+    {
+      "slot": [
+        "AIME24",
+        "0abbd1c380c135203c28d58d2b22eb7e3398a8182513b65238e642913162113b",
+        13
+      ],
+      "tokens": 3218,
+      "finish": "stop",
+      "seconds": 77.67337090522051
+    },
+    {
+      "slot": [
+        "AMC23",
+        "02a5d5d57e357c7a6d68770405b069f0d5bde902fb408d966816ab1156c4c395",
+        13
+      ],
+      "tokens": 5972,
+      "finish": "stop",
+      "seconds": 78.91279210150242
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c502808b593109e26abad0f9026c918c0059b20aa6206884884464a0b2fe291c",
+        2
+      ],
+      "tokens": 487,
+      "finish": "stop",
+      "seconds": 79.17206358909607
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "40eecd18aa9a5f61ea718b18d27f464d892be1357e1fb7145fd4f233cb4bca5c",
+        2
+      ],
+      "tokens": 5994,
+      "finish": "stop",
+      "seconds": 79.41132618486881
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "089205cff85aa573b004956a951f6c6c202e9817462c29b4554aab090cb9594c",
+        2
+      ],
+      "tokens": 328,
+      "finish": "stop",
+      "seconds": 80.90642935782671
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "20f149e334de922371b503d34e2e3ce24d8290af302dfcacfeeff4c7c405f4ca",
+        1
+      ],
+      "tokens": 3602,
+      "finish": "stop",
+      "seconds": 81.05973032861948
+    },
+    {
+      "slot": [
+        "AIME24",
+        "13b192d74deef536293807a8f00540657b407fe70e18b958b76a32abccb9783b",
+        10
+      ],
+      "tokens": 6110,
+      "finish": "stop",
+      "seconds": 81.91023702174425
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b6ae31286171c74a25270666cdae7afb8f9a540d5ec4559c2f5dd106175afa42",
+        0
+      ],
+      "tokens": 4946,
+      "finish": "stop",
+      "seconds": 82.75922925025225
+    },
+    {
+      "slot": [
+        "AMC23",
+        "69a31b1e8f3981ee2355b97501626c37db1072b1e6bfb596fa3e7469de1e7567",
+        4
+      ],
+      "tokens": 6155,
+      "finish": "stop",
+      "seconds": 82.91128253936768
+    },
+    {
+      "slot": [
+        "AMC23",
+        "acce1584ac31423f43964a720d466a6ae04b750e5faae0dfbc15e2b6d4dba883",
+        3
+      ],
+      "tokens": 1727,
+      "finish": "stop",
+      "seconds": 82.91128572076559
+    },
+    {
+      "slot": [
+        "AMC23",
+        "5bc7d8920a064c8675a7cde4663869ac8169b4b71f7579f425573e59f4db7d2f",
+        12
+      ],
+      "tokens": 1037,
+      "finish": "stop",
+      "seconds": 84.09596984088421
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "5159f51b5a008df58e957ed22f2c10417c2b867fa6404d9b67b0a3947c7f3606",
+        0
+      ],
+      "tokens": 1769,
+      "finish": "stop",
+      "seconds": 84.5302351936698
+    },
+    {
+      "slot": [
+        "AIME24",
+        "3d38d363a74520c699a7b0ae297006c88b789471f2d9cf6d7d552f0af8372c4c",
+        13
+      ],
+      "tokens": 4735,
+      "finish": "stop",
+      "seconds": 84.76982535421848
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "441cd024b303a8ce234b678682913782fffecd79cdbd920b511d0f4967ff633f",
+        2
+      ],
+      "tokens": 5300,
+      "finish": "stop",
+      "seconds": 84.85623688995838
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "539d443ca21b3d402a9d10094d4f78b583d0d8a0d40bc97f5f897620dbe1474c",
+        2
+      ],
+      "tokens": 181,
+      "finish": "stop",
+      "seconds": 85.00545047223568
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "2bbbcd6125b403f96fcaddb0ffbc90541249c954c4897535b67dcaec8a0f45ca",
+        2
+      ],
+      "tokens": 386,
+      "finish": "stop",
+      "seconds": 87.30053164809942
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "2bddc730ba55c918c7eb68be45b106dcc682d28c9a8e4edc6061246cbbd2da64",
+        1
+      ],
+      "tokens": 229,
+      "finish": "stop",
+      "seconds": 87.89308322966099
+    },
+    {
+      "slot": [
+        "AMC23",
+        "31ee4c991c955b6ea8e5a0a48256298f0995b840de4e24a56eac9cf1943fbf71",
+        12
+      ],
+      "tokens": 490,
+      "finish": "stop",
+      "seconds": 88.33392481505871
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "a889fb10fea23cba794f8d15961d57456dbfc7242f6dbf0b01f96bb757df7e75",
+        2
+      ],
+      "tokens": 265,
+      "finish": "stop",
+      "seconds": 88.53273959457874
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "fb614a8555a8b11f81f8db8a59d7b21bc0d0476af9b193fb322a79852f7471d6",
+        2
+      ],
+      "tokens": 1201,
+      "finish": "stop",
+      "seconds": 88.6214202940464
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "9680ad5b4a21628ac160f16acddbc68fb6ebd31051f42d77690b15dd8c0f61d3",
+        2
+      ],
+      "tokens": 1691,
+      "finish": "stop",
+      "seconds": 88.64366971701384
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c486503670dd9bc21ecc20a4b3dec90d945a3f3382b67f00ee87e7b21c543c9a",
+        0
+      ],
+      "tokens": 4949,
+      "finish": "stop",
+      "seconds": 90.15139810740948
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b9f77ada3e62735dbafdb2a6b8059df5db4e38569bd1b149d8fd59acc4ea00a7",
+        2
+      ],
+      "tokens": 713,
+      "finish": "stop",
+      "seconds": 91.83006913214922
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "4fc239353f2b32f6ec78516d510870ff1dad385e8995b32cf79f5eefe37f9961",
+        1
+      ],
+      "tokens": 254,
+      "finish": "stop",
+      "seconds": 94.25453098118305
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "50061267d50d91b06162d12b8eb5b6752092602129238b2699181e32bdf22626",
+        3
+      ],
+      "tokens": 6749,
+      "finish": "stop",
+      "seconds": 96.08179679512978
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "2e9a25be88f62d4eb64e09735699a9894ced4b60aeef47c617d97facb1e74fe8",
+        0
+      ],
+      "tokens": 3055,
+      "finish": "stop",
+      "seconds": 96.38248610496521
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "1c9be15f604bcc2fe8e1d4bf1dc46de462f36d1d045f109f017950b9d1c7d211",
+        2
+      ],
+      "tokens": 457,
+      "finish": "stop",
+      "seconds": 97.65387603640556
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "aabd1dfa14b8ba90e7711237068cd1a27b1256c697fd8a32e3d44707687fba97",
+        3
+      ],
+      "tokens": 462,
+      "finish": "stop",
+      "seconds": 99.17398270964622
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "005a09515cedb3f8f2323a847ae6be3cdbd8c3b602fcce10ebe6d309169399aa",
+        3
+      ],
+      "tokens": 5524,
+      "finish": "stop",
+      "seconds": 100.95153811573982
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "d951bb549e1ebe4bd5180cc8279d2e9ec50501c1dd7f2a8194f19dd613f6c121",
+        2
+      ],
+      "tokens": 407,
+      "finish": "stop",
+      "seconds": 101.2829749584198
+    },
+    {
+      "slot": [
+        "AMC23",
+        "02a5d5d57e357c7a6d68770405b069f0d5bde902fb408d966816ab1156c4c395",
+        15
+      ],
+      "tokens": 3687,
+      "finish": "stop",
+      "seconds": 103.14924543350935
+    },
+    {
+      "slot": [
+        "AMC23",
+        "44b99f298cde2bacfaee66e87c7f81148757fbe058f874c057040ff97e73afcb",
+        2
+      ],
+      "tokens": 7119,
+      "finish": "stop",
+      "seconds": 104.86679139733315
+    },
+    {
+      "slot": [
+        "AIME24",
+        "dac5b2899a6dea9badd9ff86126aaed2b41947c528ee4885cc0e4cb732d63767",
+        3
+      ],
+      "tokens": 6845,
+      "finish": "stop",
+      "seconds": 105.46585046499968
+    },
+    {
+      "slot": [
+        "AIME24",
+        "829caa2632f0ee6d4656608a38dcd8c989cfa617e548a0c2c00ec3cd36dec409",
+        5
+      ],
+      "tokens": 1751,
+      "finish": "stop",
+      "seconds": 105.70225156098604
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "ba1c19f746127f8fe7bf55a5a48c6df52693aca359b83a45ab706a02157a5482",
+        3
+      ],
+      "tokens": 771,
+      "finish": "stop",
+      "seconds": 106.25186318159103
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c54edb279ee9d3262496457fd766b4a982b37111bb1a7e6d8d67aeab2feca481",
+        1
+      ],
+      "tokens": 969,
+      "finish": "stop",
+      "seconds": 106.32411739975214
+    },
+    {
+      "slot": [
+        "AMC23",
+        "02a5d5d57e357c7a6d68770405b069f0d5bde902fb408d966816ab1156c4c395",
+        14
+      ],
+      "tokens": 5513,
+      "finish": "stop",
+      "seconds": 106.39635737985373
+    },
+    {
+      "slot": [
+        "AMC23",
+        "56e19d96a5f7019bbb6dc613a7173e70fc532d3d33578b33631fbfe7d5866d77",
+        12
+      ],
+      "tokens": 6172,
+      "finish": "stop",
+      "seconds": 106.99325018376112
+    },
+    {
+      "slot": [
+        "AIME24",
+        "f36b9f75e63b4487b2c0f647fad7204e5cc90edacc89772652bf80fdf276c30e",
+        0
+      ],
+      "tokens": 7233,
+      "finish": "stop",
+      "seconds": 107.56192874908447
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "0f9d0272abc489ef99833a25172426ca7fc02ef5e19d65ae326dd0f6b875a6da",
+        3
+      ],
+      "tokens": 6793,
+      "finish": "stop",
+      "seconds": 108.55497249215841
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "4b7b8481167b352224b68dbf1f7b011c98526f4bf03477b576cda356e3cc16b0",
+        0
+      ],
+      "tokens": 7330,
+      "finish": "stop",
+      "seconds": 109.87316308170557
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "86a2f1bed16fe3a712fd26841a2732d90a58200c5b2c2ab63d81c1c3d2ecf261",
+        1
+      ],
+      "tokens": 614,
+      "finish": "stop",
+      "seconds": 110.95440891385078
+    },
+    {
+      "slot": [
+        "AIME24",
+        "13b192d74deef536293807a8f00540657b407fe70e18b958b76a32abccb9783b",
+        4
+      ],
+      "tokens": 7379,
+      "finish": "stop",
+      "seconds": 111.02551685273647
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "6f153bce9df9f968b164cd3b7e5d48e0ba6f56819231f56acf4398ded208c824",
+        1
+      ],
+      "tokens": 1157,
+      "finish": "stop",
+      "seconds": 111.49424506723881
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "f0de16242bab9029826017d29738eec339313ae058e87c9b96cd5cb4866ca4cd",
+        1
+      ],
+      "tokens": 457,
+      "finish": "stop",
+      "seconds": 111.84537461400032
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "55bc1669e6593e8694b7bf7205f64ad3260a0d28576cdfb6f326252676a95297",
+        0
+      ],
+      "tokens": 321,
+      "finish": "stop",
+      "seconds": 113.85493038594723
+    },
+    {
+      "slot": [
+        "AMC23",
+        "169a5f0d988a383b246849be4752f70098c22078e7fe07d6cc4df0515b0a1459",
+        6
+      ],
+      "tokens": 1724,
+      "finish": "stop",
+      "seconds": 114.16535530984402
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "a8780cde89afca14d93489514bcf71349c0479cc338f8801c90b6b3fe380669d",
+        3
+      ],
+      "tokens": 449,
+      "finish": "stop",
+      "seconds": 116.13151103258133
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "13beb2a86a91ac8ba6724dc5c562db6e8bd064ee0d12e95066ffce77da0341c6",
+        2
+      ],
+      "tokens": 493,
+      "finish": "stop",
+      "seconds": 117.4427759423852
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "8dc86d167bd6f48b27eb09b82dfb88b56359a755ca6c98c8cf5dab59aa2e1982",
+        2
+      ],
+      "tokens": 2347,
+      "finish": "stop",
+      "seconds": 118.20194775611162
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "0b718af4ba6d3f66c2830155ad6d3ba67272dbd7afc5e6824fe03197ae1ff7e2",
+        2
+      ],
+      "tokens": 683,
+      "finish": "stop",
+      "seconds": 119.50309778004885
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "aa357a4ade0316add97134b638126a8205732907a2b5247125bce0b2e8bb713c",
+        3
+      ],
+      "tokens": 302,
+      "finish": "stop",
+      "seconds": 121.2406508103013
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "a8bb561734e94a7001cabc353b1c713315d5f24dedd33a50366cf2d50c5c43a4",
+        0
+      ],
+      "tokens": 292,
+      "finish": "stop",
+      "seconds": 121.31595139950514
+    },
+    {
+      "slot": [
+        "AMC23",
+        "28d146c30b72f20d18da93869063f4bb22ed6bf7712486b8c6fd2df526aad441",
+        9
+      ],
+      "tokens": 7693,
+      "finish": "stop",
+      "seconds": 122.14663512259722
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "977e8e81c24255654640ed530df0b04b96d0798c13ddeb01826e81a9fdc1772d",
+        0
+      ],
+      "tokens": 5263,
+      "finish": "stop",
+      "seconds": 122.26858519762754
+    },
+    {
+      "slot": [
+        "AMC23",
+        "28f96718c17ec9acb712371abc033c17d262ecaca52a5f168631d72d86067f46",
+        0
+      ],
+      "tokens": 904,
+      "finish": "stop",
+      "seconds": 123.06136775761843
+    },
+    {
+      "slot": [
+        "AMC23",
+        "2828b9b0640ee213c914f1bcc70bca893af3ddc556b195daf49cef82c08ac088",
+        11
+      ],
+      "tokens": 7885,
+      "finish": "stop",
+      "seconds": 123.28616628795862
+    },
+    {
+      "slot": [
+        "AMC23",
+        "4dc34acc0a3231bfb04dab03740a47cac9c52236e5a9457326081cdf63b3262e",
+        11
+      ],
+      "tokens": 7125,
+      "finish": "stop",
+      "seconds": 124.14901432394981
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "75d5b703dfb4fc357cc0318c75dac2f96a4a82fd76288e1f345cf314c834252e",
+        1
+      ],
+      "tokens": 174,
+      "finish": "stop",
+      "seconds": 128.49779038876295
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e616e0fa1e3ace5b0e4ab4b2794e0d3f0700c693214de54d0e3219191816c643",
+        0
+      ],
+      "tokens": 323,
+      "finish": "stop",
+      "seconds": 129.3841570019722
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "a6026c41863b926b5c4ee9a81e3dd479ee6097afca4d6afdafac797a923e145b",
+        1
+      ],
+      "tokens": 961,
+      "finish": "stop",
+      "seconds": 129.8111011236906
+    },
+    {
+      "slot": [
+        "AIME24",
+        "61b5fb7d68d3f84a844025232fdb95ab69b8b8151770daddf723ab750a0328a4",
+        4
+      ],
+      "tokens": 2136,
+      "finish": "stop",
+      "seconds": 133.55267779529095
+    },
+    {
+      "slot": [
+        "AIME24",
+        "0c0672ed8206c67ea6876da9df3a08b354ba62880de48bd0f093445dcc8ec8f7",
+        3
+      ],
+      "tokens": 8391,
+      "finish": "stop",
+      "seconds": 136.07342405617237
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "9ec815ec0b6003b1c38c811b52db55c9f5961e74df630318d2f50353f0d5b70d",
+        2
+      ],
+      "tokens": 7331,
+      "finish": "stop",
+      "seconds": 140.46507285535336
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c83dcd162af78f2e6d048df2229a8d6f1b8d9835977bc5503142dee092d7455e",
+        2
+      ],
+      "tokens": 4488,
+      "finish": "stop",
+      "seconds": 142.26696210354567
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "beb7625dd488d07d6df37c9e4e17295c6f31f9063bb9406fe41afadf642a90b2",
+        2
+      ],
+      "tokens": 8641,
+      "finish": "stop",
+      "seconds": 142.48362094163895
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "27936cd1dd5aa511d777aa284f99e2e956c51a4d28f1bd880956681bd0f5f92e",
+        3
+      ],
+      "tokens": 3733,
+      "finish": "stop",
+      "seconds": 143.01905000954866
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "9c78269231427e1ec8b2d093e939f8cfe62dd8dadb306437cc5d1144b3f9e58e",
+        1
+      ],
+      "tokens": 4291,
+      "finish": "stop",
+      "seconds": 145.47825282812119
+    },
+    {
+      "slot": [
+        "AIME24",
+        "cd55ee7f82c56e7d2d1bb4aa60932948b48134e391457bbfe922e04b541ac839",
+        10
+      ],
+      "tokens": 2823,
+      "finish": "stop",
+      "seconds": 146.76010939478874
+    },
+    {
+      "slot": [
+        "AMC23",
+        "af8df7a91849764a3b2cf33b6b14f3578ac9034a9fd731778287efd4dbbbbc61",
+        8
+      ],
+      "tokens": 8842,
+      "finish": "stop",
+      "seconds": 147.6285482943058
+    },
+    {
+      "slot": [
+        "AIME24",
+        "97af60536cf2f1c3cb18a693e6571362c895b05feee078e2ade537d7e552f018",
+        0
+      ],
+      "tokens": 8888,
+      "finish": "stop",
+      "seconds": 148.83735816180706
+    },
+    {
+      "slot": [
+        "AMC23",
+        "872b5f8185362874663fb186673692a54501ca152302b8121554c0e8f6168857",
+        0
+      ],
+      "tokens": 8027,
+      "finish": "stop",
+      "seconds": 149.3905136808753
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "d03ceb3377312c52da406070b2ccddf84b661852a30557fd59d6b78d76e44553",
+        1
+      ],
+      "tokens": 7752,
+      "finish": "stop",
+      "seconds": 149.53682208061218
+    },
+    {
+      "slot": [
+        "AIME24",
+        "37363c491e92eefde526c547406cbf0ede33e969fd54aeb848626c459bb16c03",
+        3
+      ],
+      "tokens": 7295,
+      "finish": "stop",
+      "seconds": 149.7560590878129
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "9ec815ec0b6003b1c38c811b52db55c9f5961e74df630318d2f50353f0d5b70d",
+        1
+      ],
+      "tokens": 8972,
+      "finish": "stop",
+      "seconds": 151.1105411350727
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "0d1f490aa174b7f897625dce4125602b4d48ab32079b399d8976068b704f5f5f",
+        1
+      ],
+      "tokens": 9011,
+      "finish": "stop",
+      "seconds": 152.10215329378843
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "18f73127e99d9f185492751bc7e266db68b7160e48257ba29a623180f6cee001",
+        1
+      ],
+      "tokens": 692,
+      "finish": "stop",
+      "seconds": 152.803309135139
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "014dc3625403824f159b5e2542556f0d55de44f1b762c706b7ef8f030dfe7291",
+        0
+      ],
+      "tokens": 1725,
+      "finish": "stop",
+      "seconds": 153.60813876241446
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "17863b96c63f65479c457f61e65a17ef8a9283adb2798479734e499bfb7c5618",
+        2
+      ],
+      "tokens": 388,
+      "finish": "stop",
+      "seconds": 153.6081421226263
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "cf2b864b86e511f6975915ce50aeb7e5e6dd69cec159379ee60745454548d38b",
+        1
+      ],
+      "tokens": 450,
+      "finish": "stop",
+      "seconds": 154.8701951354742
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "a67f899c477292060ee9afcead09e408f233fb193bef754d503941b6cf5a7558",
+        3
+      ],
+      "tokens": 247,
+      "finish": "stop",
+      "seconds": 155.3526078686118
+    },
+    {
+      "slot": [
+        "AIME24",
+        "b3425b0756927d12f67a97dac8e9825a5237ba1afb5315f310b4d3c58e6f344d",
+        8
+      ],
+      "tokens": 598,
+      "finish": "stop",
+      "seconds": 156.31807346642017
+    },
+    {
+      "slot": [
+        "AMC23",
+        "922386a53eb924f7dad891931178953f43afde182ca73b0d9eb8be103964d692",
+        5
+      ],
+      "tokens": 1713,
+      "finish": "stop",
+      "seconds": 158.14634253829718
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "705c3e10da69ce08121119f89e0f641ecbb598b183c2ea4a39c75f57bdecc99e",
+        1
+      ],
+      "tokens": 3684,
+      "finish": "stop",
+      "seconds": 161.0366234332323
+    },
+    {
+      "slot": [
+        "AIME24",
+        "cd55ee7f82c56e7d2d1bb4aa60932948b48134e391457bbfe922e04b541ac839",
+        6
+      ],
+      "tokens": 8868,
+      "finish": "stop",
+      "seconds": 161.1568747535348
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "4b00d37ca0cb4e88bcb14a5c4e01d9e148238ea54b45c271ea9f252e0646f3d7",
+        0
+      ],
+      "tokens": 1462,
+      "finish": "stop",
+      "seconds": 163.07711917161942
+    },
+    {
+      "slot": [
+        "AMC23",
+        "4f50127498e1b502269c3247641f94036b9f10582d7d170d7e413a594b35900c",
+        6
+      ],
+      "tokens": 6542,
+      "finish": "stop",
+      "seconds": 164.02331456542015
+    },
+    {
+      "slot": [
+        "AMC23",
+        "4dc34acc0a3231bfb04dab03740a47cac9c52236e5a9457326081cdf63b3262e",
+        8
+      ],
+      "tokens": 2505,
+      "finish": "stop",
+      "seconds": 164.30728751420975
+    },
+    {
+      "slot": [
+        "AIME24",
+        "ab278e0271e023623c3ab6de7c9d142e80da51c07e29f748f35f95692f7beabc",
+        5
+      ],
+      "tokens": 9493,
+      "finish": "stop",
+      "seconds": 164.42299287766218
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "2c563733af7c1bc7655acb05e78dea0839e72b06a6fdf02b80cc6401042d9bd2",
+        2
+      ],
+      "tokens": 266,
+      "finish": "stop",
+      "seconds": 164.98073042929173
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "4fc239353f2b32f6ec78516d510870ff1dad385e8995b32cf79f5eefe37f9961",
+        2
+      ],
+      "tokens": 250,
+      "finish": "stop",
+      "seconds": 165.21059615910053
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e3c9db6843cccfb885ba0b0ee0d9e4e7a638ecb1ceb3823cb3298647d8507f0f",
+        0
+      ],
+      "tokens": 9535,
+      "finish": "stop",
+      "seconds": 165.542636834085
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e3a8746c4dee50db1b44a77b51c72e0f3623cc22f81b5016079a3852b64fa0af",
+        2
+      ],
+      "tokens": 9546,
+      "finish": "stop",
+      "seconds": 165.8456393033266
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "1703eb393f7bb515950c4abf5d5554210e30f98df22deca1b68a567afcede8df",
+        2
+      ],
+      "tokens": 271,
+      "finish": "stop",
+      "seconds": 166.24760568886995
+    },
+    {
+      "slot": [
+        "AMC23",
+        "4f50127498e1b502269c3247641f94036b9f10582d7d170d7e413a594b35900c",
+        0
+      ],
+      "tokens": 9594,
+      "finish": "stop",
+      "seconds": 167.0584189146757
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "de50662bd4c411bd1c5aa62d3ec76a3cb5ec0d709772a133ae6428eea7a4570e",
+        1
+      ],
+      "tokens": 96,
+      "finish": "stop",
+      "seconds": 167.479455165565
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "d401249fc36aaaced2bd58a01587e80a09c49601ce2e6043f12b04a5ae596cb8",
+        0
+      ],
+      "tokens": 320,
+      "finish": "stop",
+      "seconds": 169.03879449516535
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "3b7dde1bb23182289ca113f02ce4d15cbc8cd253608f718d08f8797f857d9c4f",
+        2
+      ],
+      "tokens": 9830,
+      "finish": "stop",
+      "seconds": 173.02248454093933
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "5b4d471c1ef30a8b3dfb7f20243cea4dc80b80bc7c33a8d2ec70653b21a3bb6d",
+        0
+      ],
+      "tokens": 547,
+      "finish": "stop",
+      "seconds": 174.47164114564657
+    },
+    {
+      "slot": [
+        "AMC23",
+        "094bd5c81bab0bfb17d8b5cfc25e8c123279f9fb07985d1888a098f9179cab9b",
+        3
+      ],
+      "tokens": 8944,
+      "finish": "stop",
+      "seconds": 177.38693568110466
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "746428e980144d256def7b946c08bdcbb253deb6308a2b052ab1a8004309138a",
+        3
+      ],
+      "tokens": 737,
+      "finish": "stop",
+      "seconds": 177.60752774775028
+    },
+    {
+      "slot": [
+        "AIME24",
+        "13b192d74deef536293807a8f00540657b407fe70e18b958b76a32abccb9783b",
+        7
+      ],
+      "tokens": 9768,
+      "finish": "stop",
+      "seconds": 178.39669310301542
+    },
+    {
+      "slot": [
+        "AIME24",
+        "cd55ee7f82c56e7d2d1bb4aa60932948b48134e391457bbfe922e04b541ac839",
+        9
+      ],
+      "tokens": 7493,
+      "finish": "stop",
+      "seconds": 179.26128210127354
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "737a3a03880c774afafcbe7d0e757f7c3470678cbde2fcd78ccf58da3e11e98f",
+        1
+      ],
+      "tokens": 9108,
+      "finish": "stop",
+      "seconds": 179.30218090116978
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "416dce604caf6c24e0c0f68609d5ad254090a92cacd58dd0b64f988de32d515e",
+        1
+      ],
+      "tokens": 254,
+      "finish": "stop",
+      "seconds": 181.43620478361845
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "d8a788ff3bdbe51716bd5c24a82ca188ad889ed5352ed58d81e856c95db5c343",
+        2
+      ],
+      "tokens": 5616,
+      "finish": "stop",
+      "seconds": 182.40329526364803
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "951d4dd530937c19700f856f466870297f7d86263a860a0042547512c23256ab",
+        2
+      ],
+      "tokens": 415,
+      "finish": "stop",
+      "seconds": 182.98155461996794
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "d89d08f56110f98c1ac8fc98ea568b2e533da76a913edefa9dbb3c611aecd07a",
+        1
+      ],
+      "tokens": 452,
+      "finish": "stop",
+      "seconds": 184.22647042572498
+    },
+    {
+      "slot": [
+        "AMC23",
+        "094bd5c81bab0bfb17d8b5cfc25e8c123279f9fb07985d1888a098f9179cab9b",
+        1
+      ],
+      "tokens": 5152,
+      "finish": "stop",
+      "seconds": 184.40911582112312
+    },
+    {
+      "slot": [
+        "AIME24",
+        "0abbd1c380c135203c28d58d2b22eb7e3398a8182513b65238e642913162113b",
+        0
+      ],
+      "tokens": 2513,
+      "finish": "stop",
+      "seconds": 185.14681869745255
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "5d6ea74a1738237e2eb861ff838929190d84437adbe8f5fc58347ee93429f54d",
+        3
+      ],
+      "tokens": 10690,
+      "finish": "stop",
+      "seconds": 195.05119456350803
+    },
+    {
+      "slot": [
+        "AMC23",
+        "e555cc12d27ab208339d71df8940a95a390caf5e3f505200926b2a60ae49b608",
+        2
+      ],
+      "tokens": 10968,
+      "finish": "stop",
+      "seconds": 202.1262410879135
+    },
+    {
+      "slot": [
+        "AMC23",
+        "e555cc12d27ab208339d71df8940a95a390caf5e3f505200926b2a60ae49b608",
+        7
+      ],
+      "tokens": 9796,
+      "finish": "stop",
+      "seconds": 203.16148281097412
+    },
+    {
+      "slot": [
+        "AMC23",
+        "af8df7a91849764a3b2cf33b6b14f3578ac9034a9fd731778287efd4dbbbbc61",
+        11
+      ],
+      "tokens": 8432,
+      "finish": "stop",
+      "seconds": 212.279778547585
+    },
+    {
+      "slot": [
+        "AMC23",
+        "4f50127498e1b502269c3247641f94036b9f10582d7d170d7e413a594b35900c",
+        2
+      ],
+      "tokens": 4706,
+      "finish": "stop",
+      "seconds": 216.44422607123852
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "441cd024b303a8ce234b678682913782fffecd79cdbd920b511d0f4967ff633f",
+        0
+      ],
+      "tokens": 10848,
+      "finish": "stop",
+      "seconds": 217.52615440636873
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "eb010a5008497c89e4c0621375a7c6f8122cd3fb13d43ff0c384669244b825f5",
+        0
+      ],
+      "tokens": 11579,
+      "finish": "stop",
+      "seconds": 217.74301166832447
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "0765d0c8a8600dffa98d7fded7c81140be95f485b68591a7f3a9437cfb53dec4",
+        1
+      ],
+      "tokens": 11685,
+      "finish": "stop",
+      "seconds": 220.48770988732576
+    },
+    {
+      "slot": [
+        "AIME24",
+        "97af60536cf2f1c3cb18a693e6571362c895b05feee078e2ade537d7e552f018",
+        10
+      ],
+      "tokens": 8877,
+      "finish": "stop",
+      "seconds": 221.36562425643206
+    },
+    {
+      "slot": [
+        "AIME24",
+        "13b192d74deef536293807a8f00540657b407fe70e18b958b76a32abccb9783b",
+        12
+      ],
+      "tokens": 11832,
+      "finish": "stop",
+      "seconds": 224.29797719419003
+    },
+    {
+      "slot": [
+        "AMC23",
+        "56e19d96a5f7019bbb6dc613a7173e70fc532d3d33578b33631fbfe7d5866d77",
+        4
+      ],
+      "tokens": 7334,
+      "finish": "stop",
+      "seconds": 227.10327874869108
+    },
+    {
+      "slot": [
+        "AMC23",
+        "872b5f8185362874663fb186673692a54501ca152302b8121554c0e8f6168857",
+        3
+      ],
+      "tokens": 8915,
+      "finish": "stop",
+      "seconds": 230.23489172756672
+    },
+    {
+      "slot": [
+        "AMC23",
+        "9e853feeac54e24e7653c229e66dc2f718dc1607f93e3ca439f214ca7fd581cd",
+        8
+      ],
+      "tokens": 11036,
+      "finish": "stop",
+      "seconds": 233.32604749500751
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "8dc86d167bd6f48b27eb09b82dfb88b56359a755ca6c98c8cf5dab59aa2e1982",
+        3
+      ],
+      "tokens": 12276,
+      "finish": "stop",
+      "seconds": 235.70438268780708
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "6784a9010830d2167a1ec544de84cb4fafff995542731f182f84bb5877bdf8dc",
+        3
+      ],
+      "tokens": 12338,
+      "finish": "stop",
+      "seconds": 237.33206623792648
+    },
+    {
+      "slot": [
+        "AMC23",
+        "28ff3e90c6aca8b9f6ea7a79d065029aa1c0f8c93c8bf62dd56c460a24e0b44c",
+        5
+      ],
+      "tokens": 10970,
+      "finish": "stop",
+      "seconds": 237.332077100873
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "99fe86f0ad0dd01a57471e882caa1fd7339f2f441cbf67c20d9f595616904e10",
+        2
+      ],
+      "tokens": 5652,
+      "finish": "stop",
+      "seconds": 237.79931220412254
+    },
+    {
+      "slot": [
+        "AMC23",
+        "6e58bd3a0ece79e876a7fada25dbd6476d2fae118857687bde8b452603d6ae94",
+        8
+      ],
+      "tokens": 911,
+      "finish": "stop",
+      "seconds": 238.12659258395433
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "869e1faf1e530b73cc4ec4acf9fe7503b65f6ad8538647a51a560099b924fdbc",
+        1
+      ],
+      "tokens": 427,
+      "finish": "stop",
+      "seconds": 239.08757152408361
+    },
+    {
+      "slot": [
+        "AIME24",
+        "55aa2bf20f2c8bebb6a3d9beee5101d4e4f490521a547ea45e8e88ad00491258",
+        1
+      ],
+      "tokens": 12418,
+      "finish": "stop",
+      "seconds": 239.44369631260633
+    },
+    {
+      "slot": [
+        "AIME24",
+        "37363c491e92eefde526c547406cbf0ede33e969fd54aeb848626c459bb16c03",
+        9
+      ],
+      "tokens": 8694,
+      "finish": "stop",
+      "seconds": 239.8451482653618
+    },
+    {
+      "slot": [
+        "AMC23",
+        "c222fafc7250bab95df2f2e35c1427576b35b13067b63dd640cab62f5f2324d9",
+        7
+      ],
+      "tokens": 7814,
+      "finish": "stop",
+      "seconds": 241.14184822887182
+    },
+    {
+      "slot": [
+        "AIME24",
+        "05fce4c4f4f7c65611517d46442baa5503721e06934e508b8b7ded2c700d2b97",
+        3
+      ],
+      "tokens": 1456,
+      "finish": "stop",
+      "seconds": 242.62871173769236
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "9eb5f833ae9fa88812f1d2cd6ea40191a54bb13d0239823bc52a274a7e01e569",
+        0
+      ],
+      "tokens": 224,
+      "finish": "stop",
+      "seconds": 243.12777817994356
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "ca6f3d409fe98111c3979274bbc1ef08ecbe7559d325605c2f7322518d26b9fc",
+        1
+      ],
+      "tokens": 286,
+      "finish": "stop",
+      "seconds": 244.68724118173122
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "d53070642302d36b3731710a94867afcc566d1b30e9022106007ed9852ec7275",
+        0
+      ],
+      "tokens": 488,
+      "finish": "stop",
+      "seconds": 245.1691978275776
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "f1b22cfe601f72489df10d072359001b19adc3443b98fd6fb81056a2802c76ad",
+        1
+      ],
+      "tokens": 307,
+      "finish": "stop",
+      "seconds": 245.52437022328377
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e38a0e336ffaa0a0ece83cd4536b1cec1b99e8a2398240104802ab490b8cbe9a",
+        3
+      ],
+      "tokens": 342,
+      "finish": "stop",
+      "seconds": 246.10788476467133
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "4b7b8481167b352224b68dbf1f7b011c98526f4bf03477b576cda356e3cc16b0",
+        3
+      ],
+      "tokens": 806,
+      "finish": "stop",
+      "seconds": 246.82057164609432
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "25d90d7124b1640971acfb032b61f1c18f7fa2e055ba59ecd0fc5db0a23924e1",
+        1
+      ],
+      "tokens": 390,
+      "finish": "stop",
+      "seconds": 247.33559015393257
+    },
+    {
+      "slot": [
+        "AIME24",
+        "04974972bb801dfb2c98bce78c51af2e05f2cdd1771a1e76a8eff166c9c3313a",
+        10
+      ],
+      "tokens": 12811,
+      "finish": "stop",
+      "seconds": 249.3160149231553
+    },
+    {
+      "slot": [
+        "AMC23",
+        "263864cb9666392f15bfa7a1491ede0a254fe34128d79f348ca5312b51840d68",
+        3
+      ],
+      "tokens": 4938,
+      "finish": "stop",
+      "seconds": 255.4505441263318
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "79aedd0095846a316596ead8d53ba046b7f153dff443fa86865a176c9f817355",
+        2
+      ],
+      "tokens": 12800,
+      "finish": "stop",
+      "seconds": 258.8546892106533
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e3c9db6843cccfb885ba0b0ee0d9e4e7a638ecb1ceb3823cb3298647d8507f0f",
+        1
+      ],
+      "tokens": 6009,
+      "finish": "stop",
+      "seconds": 260.54503793269396
+    },
+    {
+      "slot": [
+        "AIME24",
+        "b6dd25fd045ed8789949ffc9d34e3705d2ea4c9fcf2f59640320398e8acf23f0",
+        11
+      ],
+      "tokens": 9265,
+      "finish": "stop",
+      "seconds": 261.68786104768515
+    },
+    {
+      "slot": [
+        "AIME24",
+        "957414da2f75c1ed24d56cb70654c717243a62f45d6d10e89a8f2935159ffe7d",
+        14
+      ],
+      "tokens": 7306,
+      "finish": "stop",
+      "seconds": 263.73207207769156
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "1f07f1c62af4a107385a06efa4be806faf86c3c3fb71863d19993c8db32ffbcc",
+        0
+      ],
+      "tokens": 1068,
+      "finish": "stop",
+      "seconds": 265.28679890185595
+    },
+    {
+      "slot": [
+        "AIME24",
+        "ab9c98dece32274de50ee611076ee9e9a8dfdab617c501c19d985ef938559746",
+        7
+      ],
+      "tokens": 12393,
+      "finish": "stop",
+      "seconds": 266.4075061529875
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "129813b264593963c8a465cd5f73c9c20c641ab1a83a897830820167af471429",
+        1
+      ],
+      "tokens": 610,
+      "finish": "stop",
+      "seconds": 266.62917649000883
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e443fe4e11d793f9e84e1175a51bb02ba3197288968dadddd940031afc2c9ade",
+        3
+      ],
+      "tokens": 486,
+      "finish": "stop",
+      "seconds": 266.9871660247445
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "f328f86b0214d6d301fe8cb166418eb1cd01501c3db04f5b24e9d2febb7e21f8",
+        0
+      ],
+      "tokens": 1855,
+      "finish": "stop",
+      "seconds": 269.8681927546859
+    },
+    {
+      "slot": [
+        "AIME24",
+        "0c0672ed8206c67ea6876da9df3a08b354ba62880de48bd0f093445dcc8ec8f7",
+        7
+      ],
+      "tokens": 13635,
+      "finish": "stop",
+      "seconds": 270.5363652333617
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "cdaebf34bfb76185b71e595c797e6b342d599d98c268284a78e183d63061c4f1",
+        1
+      ],
+      "tokens": 8045,
+      "finish": "stop",
+      "seconds": 273.85122453421354
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "1036130c7ca6d360e4f4e8cade22cb8be357b193716c75df5eae25ebbdbebd65",
+        3
+      ],
+      "tokens": 7660,
+      "finish": "stop",
+      "seconds": 274.29848401248455
+    },
+    {
+      "slot": [
+        "AMC23",
+        "263864cb9666392f15bfa7a1491ede0a254fe34128d79f348ca5312b51840d68",
+        12
+      ],
+      "tokens": 1305,
+      "finish": "stop",
+      "seconds": 275.5778209641576
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "a6173522cd8d6b6b5525d43620acd138b9ac603c82eb7ee68d97c5f4218b0430",
+        0
+      ],
+      "tokens": 1071,
+      "finish": "stop",
+      "seconds": 275.6025437414646
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c83dcd162af78f2e6d048df2229a8d6f1b8d9835977bc5503142dee092d7455e",
+        3
+      ],
+      "tokens": 1565,
+      "finish": "stop",
+      "seconds": 276.5257387012243
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "848fe77576907fcd85f880443e86cb207a5f3761637ac522f0a180985d69848d",
+        1
+      ],
+      "tokens": 590,
+      "finish": "stop",
+      "seconds": 276.81122706085443
+    },
+    {
+      "slot": [
+        "AIME24",
+        "f0049f03ff03ba4fed07a036c2c1e89ddb7f9511c6ae05eddec891b60d3e0acc",
+        6
+      ],
+      "tokens": 13074,
+      "finish": "stop",
+      "seconds": 282.75704634934664
+    },
+    {
+      "slot": [
+        "AMC23",
+        "263864cb9666392f15bfa7a1491ede0a254fe34128d79f348ca5312b51840d68",
+        15
+      ],
+      "tokens": 1476,
+      "finish": "stop",
+      "seconds": 282.92923283576965
+    },
+    {
+      "slot": [
+        "AMC23",
+        "922386a53eb924f7dad891931178953f43afde182ca73b0d9eb8be103964d692",
+        4
+      ],
+      "tokens": 2893,
+      "finish": "stop",
+      "seconds": 284.59551125764847
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e06dce60d483b2cd3687d44c98d86e99e0b4a636a8ff94de6e130968c49b2aab",
+        0
+      ],
+      "tokens": 9954,
+      "finish": "stop",
+      "seconds": 291.0203734487295
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "28fff1591e1224a26fcc69a8ffe5c9c2e90c32736426c79235f8a26f2e3e263a",
+        3
+      ],
+      "tokens": 13604,
+      "finish": "stop",
+      "seconds": 299.78132120519876
+    },
+    {
+      "slot": [
+        "AMC23",
+        "d2b9ca1d969ddaa756d2300936de8554d9511401e85c423b49c201f5461c34ef",
+        10
+      ],
+      "tokens": 12208,
+      "finish": "stop",
+      "seconds": 305.68536246567965
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "20f149e334de922371b503d34e2e3ce24d8290af302dfcacfeeff4c7c405f4ca",
+        2
+      ],
+      "tokens": 4004,
+      "finish": "stop",
+      "seconds": 306.51025269180536
+    },
+    {
+      "slot": [
+        "AMC23",
+        "774eac0006d091a4884ab915079aaf40eb4469e29a30e46c48ba8473ee77135d",
+        5
+      ],
+      "tokens": 11544,
+      "finish": "stop",
+      "seconds": 307.2243013083935
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "18960bc3af467f8f34f178c9f4db87c1e374bc1a272e786b99bdcfad82e9ff6c",
+        2
+      ],
+      "tokens": 6346,
+      "finish": "stop",
+      "seconds": 311.6583093702793
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b2e6ada554bda16cff10adaf94d979ef21fc3c117649b66bddf9a526742bd12a",
+        3
+      ],
+      "tokens": 11062,
+      "finish": "stop",
+      "seconds": 314.41903211921453
+    },
+    {
+      "slot": [
+        "AIME24",
+        "01dc59f8f6f09a971600eda5ea91b69c62ea64b4c9e2c7489951713ed4820e38",
+        0
+      ],
+      "tokens": 15385,
+      "finish": "stop",
+      "seconds": 315.20749275386333
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "39a5f926693c40f00b9e9663a3abc437adb40e353da75b32171386db11799a51",
+        3
+      ],
+      "tokens": 1524,
+      "finish": "stop",
+      "seconds": 317.6814765557647
+    },
+    {
+      "slot": [
+        "AMC23",
+        "44b99f298cde2bacfaee66e87c7f81148757fbe058f874c057040ff97e73afcb",
+        1
+      ],
+      "tokens": 14210,
+      "finish": "stop",
+      "seconds": 319.25440979003906
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "2012ca0d2313549f50ad6f85c005adbf019f04eb3c338674d69098d42f8a6d5d",
+        2
+      ],
+      "tokens": 13703,
+      "finish": "stop",
+      "seconds": 320.31763412058353
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "17863b96c63f65479c457f61e65a17ef8a9283adb2798479734e499bfb7c5618",
+        3
+      ],
+      "tokens": 345,
+      "finish": "stop",
+      "seconds": 321.21416936069727
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "8a4edade99800a6b367fa6a0ecedbe3950fc0fb3753791654a6e1b88dce72701",
+        2
+      ],
+      "tokens": 483,
+      "finish": "stop",
+      "seconds": 322.4541556611657
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "ec570d380d05bc551fcf9237022844582b65053c85037eb397487b414dc9ba21",
+        2
+      ],
+      "tokens": 895,
+      "finish": "stop",
+      "seconds": 323.72152238339186
+    },
+    {
+      "slot": [
+        "AIME24",
+        "f36b9f75e63b4487b2c0f647fad7204e5cc90edacc89772652bf80fdf276c30e",
+        14
+      ],
+      "tokens": 9433,
+      "finish": "stop",
+      "seconds": 323.92934564501047
+    },
+    {
+      "slot": [
+        "AMC23",
+        "28f96718c17ec9acb712371abc033c17d262ecaca52a5f168631d72d86067f46",
+        11
+      ],
+      "tokens": 827,
+      "finish": "stop",
+      "seconds": 324.40760899335146
+    },
+    {
+      "slot": [
+        "AMC23",
+        "ac901cb7bfd6d03e1e65529147a437adf26b6fd5c188d8b9197bc57559feb29b",
+        12
+      ],
+      "tokens": 13517,
+      "finish": "repetition",
+      "seconds": 325.74571277201176
+    },
+    {
+      "slot": [
+        "AMC23",
+        "0d077fd6452dac75b9467ce82aa5146857873312311b2559eb503868824133d6",
+        0
+      ],
+      "tokens": 1084,
+      "finish": "stop",
+      "seconds": 327.72352980077267
+    },
+    {
+      "slot": [
+        "AMC23",
+        "4dc34acc0a3231bfb04dab03740a47cac9c52236e5a9457326081cdf63b3262e",
+        4
+      ],
+      "tokens": 16081,
+      "finish": "stop",
+      "seconds": 332.99089703708887
+    },
+    {
+      "slot": [
+        "AMC23",
+        "771b551481cc24aa348e718e1ec189ed31e5ae49679df1669dc8d65f04e5c234",
+        12
+      ],
+      "tokens": 322,
+      "finish": "stop",
+      "seconds": 333.1307057440281
+    },
+    {
+      "slot": [
+        "AMC23",
+        "169a5f0d988a383b246849be4752f70098c22078e7fe07d6cc4df0515b0a1459",
+        5
+      ],
+      "tokens": 726,
+      "finish": "stop",
+      "seconds": 334.9961194396019
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "7fcec732d1479873eb039db0bb8858c38a363367be83964ad816a0e9eb230833",
+        0
+      ],
+      "tokens": 1792,
+      "finish": "stop",
+      "seconds": 339.17962620407343
+    },
+    {
+      "slot": [
+        "AMC23",
+        "ac901cb7bfd6d03e1e65529147a437adf26b6fd5c188d8b9197bc57559feb29b",
+        0
+      ],
+      "tokens": 15751,
+      "finish": "stop",
+      "seconds": 339.68846958875656
+    },
+    {
+      "slot": [
+        "AMC23",
+        "69a31b1e8f3981ee2355b97501626c37db1072b1e6bfb596fa3e7469de1e7567",
+        5
+      ],
+      "tokens": 6514,
+      "finish": "stop",
+      "seconds": 339.77854745835066
+    },
+    {
+      "slot": [
+        "AMC23",
+        "e555cc12d27ab208339d71df8940a95a390caf5e3f505200926b2a60ae49b608",
+        6
+      ],
+      "tokens": 6912,
+      "finish": "stop",
+      "seconds": 340.13666619360447
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "a198d1d16584dadf310ed6f4fd4f22dd469d575a52b634361eecb323fb83ff01",
+        3
+      ],
+      "tokens": 865,
+      "finish": "stop",
+      "seconds": 340.48336628079414
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "1923865d0aa60a63d2f8bc653b54355bb0f3eabb9fd2574667eae94f75bef407",
+        2
+      ],
+      "tokens": 1068,
+      "finish": "stop",
+      "seconds": 340.63149716705084
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "3d2ee5fec58bba8ae44ff552ce5c699aa784a930f422573b46ca32b9d05bd289",
+        0
+      ],
+      "tokens": 700,
+      "finish": "stop",
+      "seconds": 342.5219059288502
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c25e308c797b3794d248b96b04d3d057ffc06e749d5aaaec3f7cf0711f6d486f",
+        1
+      ],
+      "tokens": 499,
+      "finish": "stop",
+      "seconds": 342.82140722870827
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "3c1ec35915cca401aac88259bce6b7884b28f721d064948072d5b1b1d3e0f40b",
+        2
+      ],
+      "tokens": 2696,
+      "finish": "stop",
+      "seconds": 345.7896817922592
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c16d5bd4b336a30c0374b78dc19c621559ee63f9a6379fc01cdde2208551e7cc",
+        0
+      ],
+      "tokens": 759,
+      "finish": "stop",
+      "seconds": 345.9983401671052
+    },
+    {
+      "slot": [
+        "AMC23",
+        "ac901cb7bfd6d03e1e65529147a437adf26b6fd5c188d8b9197bc57559feb29b",
+        6
+      ],
+      "tokens": 14941,
+      "finish": "stop",
+      "seconds": 348.06603027135134
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "ba8746b3938c6f278b8fe06521ef7d8445f39fd73c3dc104e7ffeb6c77eddf58",
+        0
+      ],
+      "tokens": 4347,
+      "finish": "stop",
+      "seconds": 351.49741054326296
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "065db00459fe88f79152eebeafd762115e81fe420987ccaadba8917ffac1482e",
+        1
+      ],
+      "tokens": 971,
+      "finish": "stop",
+      "seconds": 353.9178219214082
+    },
+    {
+      "slot": [
+        "AIME24",
+        "9981062bca8e8c62848c3a00f83c9084f0ad4bd9869c34100abf45a45148e442",
+        3
+      ],
+      "tokens": 16942,
+      "finish": "stop",
+      "seconds": 354.80575129389763
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c486503670dd9bc21ecc20a4b3dec90d945a3f3382b67f00ee87e7b21c543c9a",
+        3
+      ],
+      "tokens": 6428,
+      "finish": "stop",
+      "seconds": 354.90726831555367
+    },
+    {
+      "slot": [
+        "AIME24",
+        "fd169d78a36e71b85dc87491d37d3f3a59cbfbce9cf31f0649952f70485865ae",
+        5
+      ],
+      "tokens": 11870,
+      "finish": "stop",
+      "seconds": 355.39941788464785
+    },
+    {
+      "slot": [
+        "AMC23",
+        "774eac0006d091a4884ab915079aaf40eb4469e29a30e46c48ba8473ee77135d",
+        11
+      ],
+      "tokens": 12355,
+      "finish": "stop",
+      "seconds": 356.5412182658911
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "b3342e0c3e33b264e7fd7fa3ee3f2532cdb77d851076dc43cc5929dedffa7242",
+        3
+      ],
+      "tokens": 1106,
+      "finish": "stop",
+      "seconds": 358.64517394453287
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "80a3cef6e19be52c8e0c7398f7b7ff8d48cb4f63cbcff5c7f7388036e764b13c",
+        0
+      ],
+      "tokens": 16776,
+      "finish": "stop",
+      "seconds": 360.21291217952967
+    },
+    {
+      "slot": [
+        "AMC23",
+        "774eac0006d091a4884ab915079aaf40eb4469e29a30e46c48ba8473ee77135d",
+        4
+      ],
+      "tokens": 15593,
+      "finish": "stop",
+      "seconds": 360.7799330279231
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "977e8e81c24255654640ed530df0b04b96d0798c13ddeb01826e81a9fdc1772d",
+        1
+      ],
+      "tokens": 3897,
+      "finish": "stop",
+      "seconds": 362.6563095152378
+    },
+    {
+      "slot": [
+        "AMC23",
+        "774eac0006d091a4884ab915079aaf40eb4469e29a30e46c48ba8473ee77135d",
+        14
+      ],
+      "tokens": 13582,
+      "finish": "stop",
+      "seconds": 363.0278339534998
+    },
+    {
+      "slot": [
+        "AMC23",
+        "44b99f298cde2bacfaee66e87c7f81148757fbe058f874c057040ff97e73afcb",
+        5
+      ],
+      "tokens": 17312,
+      "finish": "stop",
+      "seconds": 363.6209542453289
+    },
+    {
+      "slot": [
+        "AMC23",
+        "69a31b1e8f3981ee2355b97501626c37db1072b1e6bfb596fa3e7469de1e7567",
+        10
+      ],
+      "tokens": 1622,
+      "finish": "stop",
+      "seconds": 364.08795416355133
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "da8ecc2653b3b815047625dff3fb53a30b0ec9fe054515354d21b8bf066470ab",
+        2
+      ],
+      "tokens": 1221,
+      "finish": "stop",
+      "seconds": 365.15651772916317
+    },
+    {
+      "slot": [
+        "AMC23",
+        "f85e810fecbd1a8b9bf6b5e974b7c1e779543ec125377a98a72b82c035fe462e",
+        13
+      ],
+      "tokens": 9909,
+      "finish": "stop",
+      "seconds": 367.85701440274715
+    },
+    {
+      "slot": [
+        "AMC23",
+        "f85e810fecbd1a8b9bf6b5e974b7c1e779543ec125377a98a72b82c035fe462e",
+        9
+      ],
+      "tokens": 17695,
+      "finish": "stop",
+      "seconds": 372.1603003293276
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c83dcd162af78f2e6d048df2229a8d6f1b8d9835977bc5503142dee092d7455e",
+        0
+      ],
+      "tokens": 5919,
+      "finish": "stop",
+      "seconds": 373.7152875736356
+    },
+    {
+      "slot": [
+        "AIME24",
+        "55aa2bf20f2c8bebb6a3d9beee5101d4e4f490521a547ea45e8e88ad00491258",
+        2
+      ],
+      "tokens": 12230,
+      "finish": "stop",
+      "seconds": 374.3046707138419
+    },
+    {
+      "slot": [
+        "AMC23",
+        "4f50127498e1b502269c3247641f94036b9f10582d7d170d7e413a594b35900c",
+        7
+      ],
+      "tokens": 6101,
+      "finish": "stop",
+      "seconds": 375.09831177443266
+    },
+    {
+      "slot": [
+        "AIME24",
+        "01dc59f8f6f09a971600eda5ea91b69c62ea64b4c9e2c7489951713ed4820e38",
+        1
+      ],
+      "tokens": 17572,
+      "finish": "stop",
+      "seconds": 375.65343721956015
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "f7c390f5f12f7f83451e5276515b90af0b41432183db68e78b1fea9e367766ed",
+        2
+      ],
+      "tokens": 14878,
+      "finish": "stop",
+      "seconds": 381.82985223829746
+    },
+    {
+      "slot": [
+        "AIME24",
+        "9981062bca8e8c62848c3a00f83c9084f0ad4bd9869c34100abf45a45148e442",
+        14
+      ],
+      "tokens": 15773,
+      "finish": "stop",
+      "seconds": 387.4782298207283
+    },
+    {
+      "slot": [
+        "AMC23",
+        "4f50127498e1b502269c3247641f94036b9f10582d7d170d7e413a594b35900c",
+        15
+      ],
+      "tokens": 7045,
+      "finish": "stop",
+      "seconds": 387.8737253844738
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "40eecd18aa9a5f61ea718b18d27f464d892be1357e1fb7145fd4f233cb4bca5c",
+        1
+      ],
+      "tokens": 11975,
+      "finish": "stop",
+      "seconds": 387.9150805324316
+    },
+    {
+      "slot": [
+        "AIME24",
+        "0c416de77898aa688b66afe81c57e4624ceb23b620cc84298581c6cc7bf109f0",
+        9
+      ],
+      "tokens": 4332,
+      "finish": "stop",
+      "seconds": 389.5608224645257
+    },
+    {
+      "slot": [
+        "AMC23",
+        "cd72d4e1fbf78ef47b43da8079c62b7badc69bf24daafea478a511423e4a6398",
+        14
+      ],
+      "tokens": 3213,
+      "finish": "stop",
+      "seconds": 391.50935638695955
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "40eecd18aa9a5f61ea718b18d27f464d892be1357e1fb7145fd4f233cb4bca5c",
+        0
+      ],
+      "tokens": 12255,
+      "finish": "stop",
+      "seconds": 391.5719220414758
+    },
+    {
+      "slot": [
+        "AIME24",
+        "93f23423982aa5807915c0218c07bc8b4c5d968efb8d3e0f892d34b9161c9166",
+        3
+      ],
+      "tokens": 14690,
+      "finish": "stop",
+      "seconds": 393.78037839382887
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "2012ca0d2313549f50ad6f85c005adbf019f04eb3c338674d69098d42f8a6d5d",
+        3
+      ],
+      "tokens": 15640,
+      "finish": "stop",
+      "seconds": 394.01744919270277
+    },
+    {
+      "slot": [
+        "AIME24",
+        "3a7369872934db40da2cf387e78e7ce8a14c09107823ebbaab26e1ac08a15778",
+        8
+      ],
+      "tokens": 17490,
+      "finish": "stop",
+      "seconds": 394.07516504079103
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "c5dc4bbbb28ed5cb566439af4a0dfdffe0715e412e569afdc76b343301dd4a60",
+        2
+      ],
+      "tokens": 15883,
+      "finish": "stop",
+      "seconds": 396.78497755527496
+    },
+    {
+      "slot": [
+        "AIME24",
+        "04974972bb801dfb2c98bce78c51af2e05f2cdd1771a1e76a8eff166c9c3313a",
+        15
+      ],
+      "tokens": 9725,
+      "finish": "stop",
+      "seconds": 398.48410077393055
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "2deb0e0f56530d0587ccca6cb0f4a1df1e72829bc269ebd0894e0c9f19607767",
+        0
+      ],
+      "tokens": 18998,
+      "finish": "stop",
+      "seconds": 398.7201384752989
+    },
+    {
+      "slot": [
+        "AMC23",
+        "d2b9ca1d969ddaa756d2300936de8554d9511401e85c423b49c201f5461c34ef",
+        2
+      ],
+      "tokens": 16176,
+      "finish": "stop",
+      "seconds": 400.8090675473213
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "7829000a74bac696216c53d27e987338d9075dfd1f2907eedb159cc2870ed74e",
+        1
+      ],
+      "tokens": 13156,
+      "finish": "stop",
+      "seconds": 401.36372742056847
+    },
+    {
+      "slot": [
+        "AIME24",
+        "97b31a0a423735618f5370a957ad0e81b3007cf8e180184e4c0dfb9699fe4897",
+        3
+      ],
+      "tokens": 15239,
+      "finish": "stop",
+      "seconds": 406.9487918317318
+    },
+    {
+      "slot": [
+        "AIME24",
+        "93f23423982aa5807915c0218c07bc8b4c5d968efb8d3e0f892d34b9161c9166",
+        9
+      ],
+      "tokens": 11191,
+      "finish": "stop",
+      "seconds": 410.3265992850065
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "5a09ee4f98497c1f2b55d76a6a773d9b0790c95b752ff603616e4122a42639dd",
+        0
+      ],
+      "tokens": 17140,
+      "finish": "stop",
+      "seconds": 410.97372610867023
+    },
+    {
+      "slot": [
+        "AMC23",
+        "12a38ca6bf6dbb9d6d68341951b18e125ec22c434568003a6346e09f04c32e84",
+        3
+      ],
+      "tokens": 4998,
+      "finish": "stop",
+      "seconds": 411.17704827338457
+    },
+    {
+      "slot": [
+        "AIME24",
+        "61b5fb7d68d3f84a844025232fdb95ab69b8b8151770daddf723ab750a0328a4",
+        3
+      ],
+      "tokens": 4582,
+      "finish": "stop",
+      "seconds": 411.7368740737438
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "f07204147135431282cc24af8ad22d818ea829cec35b1642971cc0677121b470",
+        2
+      ],
+      "tokens": 3764,
+      "finish": "stop",
+      "seconds": 412.5750874057412
+    },
+    {
+      "slot": [
+        "AMC23",
+        "5bc7d8920a064c8675a7cde4663869ac8169b4b71f7579f425573e59f4db7d2f",
+        7
+      ],
+      "tokens": 11334,
+      "finish": "stop",
+      "seconds": 421.88017228245735
+    },
+    {
+      "slot": [
+        "AIME24",
+        "f0049f03ff03ba4fed07a036c2c1e89ddb7f9511c6ae05eddec891b60d3e0acc",
+        1
+      ],
+      "tokens": 16728,
+      "finish": "stop",
+      "seconds": 423.74398636072874
+    },
+    {
+      "slot": [
+        "AIME24",
+        "bc361f687f7180c99413b0e66c7c6ba07a38f924738f3a544703ae4f25b274db",
+        13
+      ],
+      "tokens": 19085,
+      "finish": "stop",
+      "seconds": 424.57086242735386
+    },
+    {
+      "slot": [
+        "AMC23",
+        "872b5f8185362874663fb186673692a54501ca152302b8121554c0e8f6168857",
+        5
+      ],
+      "tokens": 9523,
+      "finish": "stop",
+      "seconds": 427.0239093452692
+    },
+    {
+      "slot": [
+        "AIME24",
+        "01dc59f8f6f09a971600eda5ea91b69c62ea64b4c9e2c7489951713ed4820e38",
+        6
+      ],
+      "tokens": 17268,
+      "finish": "stop",
+      "seconds": 431.32030603289604
+    },
+    {
+      "slot": [
+        "AIME24",
+        "97af60536cf2f1c3cb18a693e6571362c895b05feee078e2ade537d7e552f018",
+        12
+      ],
+      "tokens": 17589,
+      "finish": "stop",
+      "seconds": 439.90132492780685
+    },
+    {
+      "slot": [
+        "AMC23",
+        "28d146c30b72f20d18da93869063f4bb22ed6bf7712486b8c6fd2df526aad441",
+        0
+      ],
+      "tokens": 9697,
+      "finish": "stop",
+      "seconds": 444.00680216401815
+    },
+    {
+      "slot": [
+        "AIME24",
+        "dac5b2899a6dea9badd9ff86126aaed2b41947c528ee4885cc0e4cb732d63767",
+        5
+      ],
+      "tokens": 14180,
+      "finish": "stop",
+      "seconds": 452.51218289881945
+    },
+    {
+      "slot": [
+        "AMC23",
+        "f85e810fecbd1a8b9bf6b5e974b7c1e779543ec125377a98a72b82c035fe462e",
+        1
+      ],
+      "tokens": 13781,
+      "finish": "stop",
+      "seconds": 452.72617073357105
+    },
+    {
+      "slot": [
+        "AIME24",
+        "b6dd25fd045ed8789949ffc9d34e3705d2ea4c9fcf2f59640320398e8acf23f0",
+        5
+      ],
+      "tokens": 11465,
+      "finish": "stop",
+      "seconds": 457.82940712571144
+    },
+    {
+      "slot": [
+        "AIME24",
+        "3a7369872934db40da2cf387e78e7ce8a14c09107823ebbaab26e1ac08a15778",
+        3
+      ],
+      "tokens": 18758,
+      "finish": "stop",
+      "seconds": 465.52339611947536
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e4d3b0d304e5d3d7f2941ffc7cc32f1f58c1f4c98094087118341b2f7958d776",
+        1
+      ],
+      "tokens": 8810,
+      "finish": "stop",
+      "seconds": 473.4538132995367
+    },
+    {
+      "slot": [
+        "AMC23",
+        "2828b9b0640ee213c914f1bcc70bca893af3ddc556b195daf49cef82c08ac088",
+        15
+      ],
+      "tokens": 8020,
+      "finish": "stop",
+      "seconds": 476.1415749490261
+    },
+    {
+      "slot": [
+        "AIME24",
+        "97af60536cf2f1c3cb18a693e6571362c895b05feee078e2ade537d7e552f018",
+        4
+      ],
+      "tokens": 13028,
+      "finish": "stop",
+      "seconds": 476.5623573511839
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "bad8c7f789abd23c1c06ea2506d4f874ed32fcbaf627f1908f8a88f2804e6839",
+        2
+      ],
+      "tokens": 12491,
+      "finish": "stop",
+      "seconds": 481.9955924078822
+    },
+    {
+      "slot": [
+        "AIME24",
+        "97b31a0a423735618f5370a957ad0e81b3007cf8e180184e4c0dfb9699fe4897",
+        10
+      ],
+      "tokens": 24576,
+      "finish": "length",
+      "seconds": 482.40162824839354
+    },
+    {
+      "slot": [
+        "AMC23",
+        "e555cc12d27ab208339d71df8940a95a390caf5e3f505200926b2a60ae49b608",
+        4
+      ],
+      "tokens": 9741,
+      "finish": "stop",
+      "seconds": 484.8283156901598
+    },
+    {
+      "slot": [
+        "AMC23",
+        "f85e810fecbd1a8b9bf6b5e974b7c1e779543ec125377a98a72b82c035fe462e",
+        7
+      ],
+      "tokens": 10634,
+      "finish": "stop",
+      "seconds": 487.1378715261817
+    },
+    {
+      "slot": [
+        "AIME24",
+        "fd169d78a36e71b85dc87491d37d3f3a59cbfbce9cf31f0649952f70485865ae",
+        3
+      ],
+      "tokens": 11026,
+      "finish": "stop",
+      "seconds": 495.88272342830896
+    },
+    {
+      "slot": [
+        "AIME24",
+        "37363c491e92eefde526c547406cbf0ede33e969fd54aeb848626c459bb16c03",
+        1
+      ],
+      "tokens": 11005,
+      "finish": "stop",
+      "seconds": 498.66052912175655
+    },
+    {
+      "slot": [
+        "AIME24",
+        "97af60536cf2f1c3cb18a693e6571362c895b05feee078e2ade537d7e552f018",
+        11
+      ],
+      "tokens": 11344,
+      "finish": "stop",
+      "seconds": 504.5318840444088
+    },
+    {
+      "slot": [
+        "AIME24",
+        "55aa2bf20f2c8bebb6a3d9beee5101d4e4f490521a547ea45e8e88ad00491258",
+        5
+      ],
+      "tokens": 10921,
+      "finish": "stop",
+      "seconds": 507.43095068633556
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "e3a8746c4dee50db1b44a77b51c72e0f3623cc22f81b5016079a3852b64fa0af",
+        0
+      ],
+      "tokens": 10905,
+      "finish": "stop",
+      "seconds": 510.24100344628096
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "82467c27919c83c5946d7a5fe49b4ead1c8251a43adb5fbae3e7a745dc7ed029",
+        2
+      ],
+      "tokens": 15644,
+      "finish": "stop",
+      "seconds": 510.7773439362645
+    },
+    {
+      "slot": [
+        "AMC23",
+        "094bd5c81bab0bfb17d8b5cfc25e8c123279f9fb07985d1888a098f9179cab9b",
+        2
+      ],
+      "tokens": 16176,
+      "finish": "stop",
+      "seconds": 510.86665331572294
+    },
+    {
+      "slot": [
+        "AIME24",
+        "fd169d78a36e71b85dc87491d37d3f3a59cbfbce9cf31f0649952f70485865ae",
+        2
+      ],
+      "tokens": 16807,
+      "finish": "stop",
+      "seconds": 513.3495528846979
+    },
+    {
+      "slot": [
+        "AIME24",
+        "ab9c98dece32274de50ee611076ee9e9a8dfdab617c501c19d985ef938559746",
+        11
+      ],
+      "tokens": 15977,
+      "finish": "stop",
+      "seconds": 518.9358844831586
+    },
+    {
+      "slot": [
+        "AIME24",
+        "04974972bb801dfb2c98bce78c51af2e05f2cdd1771a1e76a8eff166c9c3313a",
+        3
+      ],
+      "tokens": 13323,
+      "finish": "stop",
+      "seconds": 523.3461662754416
+    },
+    {
+      "slot": [
+        "AIME24",
+        "bc361f687f7180c99413b0e66c7c6ba07a38f924738f3a544703ae4f25b274db",
+        5
+      ],
+      "tokens": 24576,
+      "finish": "length",
+      "seconds": 525.8322636410594
+    },
+    {
+      "slot": [
+        "AIME24",
+        "fd169d78a36e71b85dc87491d37d3f3a59cbfbce9cf31f0649952f70485865ae",
+        4
+      ],
+      "tokens": 15657,
+      "finish": "stop",
+      "seconds": 531.3852051720023
+    },
+    {
+      "slot": [
+        "AMC23",
+        "44b99f298cde2bacfaee66e87c7f81148757fbe058f874c057040ff97e73afcb",
+        10
+      ],
+      "tokens": 17105,
+      "finish": "stop",
+      "seconds": 541.0426509082317
+    },
+    {
+      "slot": [
+        "AMC23",
+        "ac901cb7bfd6d03e1e65529147a437adf26b6fd5c188d8b9197bc57559feb29b",
+        9
+      ],
+      "tokens": 14867,
+      "finish": "stop",
+      "seconds": 542.157180160284
+    },
+    {
+      "slot": [
+        "AIME24",
+        "97b31a0a423735618f5370a957ad0e81b3007cf8e180184e4c0dfb9699fe4897",
+        11
+      ],
+      "tokens": 15753,
+      "finish": "stop",
+      "seconds": 557.7874111160636
+    },
+    {
+      "slot": [
+        "MATH-500",
+        "2deb0e0f56530d0587ccca6cb0f4a1df1e72829bc269ebd0894e0c9f19607767",
+        3
+      ],
+      "tokens": 19300,
+      "finish": "stop",
+      "seconds": 557.8059059754014
+    },
+    {
+      "slot": [
+        "AIME24",
+        "01dc59f8f6f09a971600eda5ea91b69c62ea64b4c9e2c7489951713ed4820e38",
+        10
+      ],
+      "tokens": 22354,
+      "finish": "stop",
+      "seconds": 572.5985987782478
+    },
+    {
+      "slot": [
+        "AMC23",
+        "4dc34acc0a3231bfb04dab03740a47cac9c52236e5a9457326081cdf63b3262e",
+        5
+      ],
+      "tokens": 24201,
+      "finish": "stop",
+      "seconds": 574.7593998685479
+    },
+    {
+      "slot": [
+        "AIME24",
+        "f0049f03ff03ba4fed07a036c2c1e89ddb7f9511c6ae05eddec891b60d3e0acc",
+        15
+      ],
+      "tokens": 19553,
+      "finish": "stop",
+      "seconds": 581.7114313840866
+    },
+    {
+      "slot": [
+        "AIME24",
+        "97b31a0a423735618f5370a957ad0e81b3007cf8e180184e4c0dfb9699fe4897",
+        7
+      ],
+      "tokens": 24576,
+      "finish": "length",
+      "seconds": 583.8293373286724
+    },
+    {
+      "slot": [
+        "AIME24",
+        "3d38d363a74520c699a7b0ae297006c88b789471f2d9cf6d7d552f0af8372c4c",
+        6
+      ],
+      "tokens": 24576,
+      "finish": "length",
+      "seconds": 589.8813596367836
+    }
+  ],
+  "timing": {
+    "engine_step_seconds": 589.2055741101503,
+    "consumer_seconds": 0.11656708270311356,
+    "decode_steps": 37624,
+    "completed": 512,
+    "inflight": 0
+  },
+  "accuracy_samples": false,
+  "cache_samples": [
+    {
+      "seconds": 0,
+      "percent": 23.4
+    },
+    {
+      "seconds": 10,
+      "percent": 36.6
+    },
+    {
+      "seconds": 20,
+      "percent": 48.1
+    },
+    {
+      "seconds": 30,
+      "percent": 57.1
+    },
+    {
+      "seconds": 40,
+      "percent": 65.1
+    },
+    {
+      "seconds": 50,
+      "percent": 71.5
+    },
+    {
+      "seconds": 60,
+      "percent": 79.1
+    },
+    {
+      "seconds": 70,
+      "percent": 83.5
+    },
+    {
+      "seconds": 80,
+      "percent": 85.6
+    },
+    {
+      "seconds": 90,
+      "percent": 92.8
+    },
+    {
+      "seconds": 100,
+      "percent": 91.6
+    },
+    {
+      "seconds": 110,
+      "percent": 97.7
+    },
+    {
+      "seconds": 120,
+      "percent": 100.0
+    },
+    {
+      "seconds": 130,
+      "percent": 99.8
+    },
+    {
+      "seconds": 140,
+      "percent": 99.9
+    },
+    {
+      "seconds": 150,
+      "percent": 100.0
+    },
+    {
+      "seconds": 160,
+      "percent": 100.0
+    },
+    {
+      "seconds": 170,
+      "percent": 99.3
+    },
+    {
+      "seconds": 180,
+      "percent": 99.8
+    },
+    {
+      "seconds": 190,
+      "percent": 99.9
+    },
+    {
+      "seconds": 200,
+      "percent": 99.6
+    },
+    {
+      "seconds": 210,
+      "percent": 99.6
+    },
+    {
+      "seconds": 220,
+      "percent": 99.8
+    },
+    {
+      "seconds": 230,
+      "percent": 97.7
+    },
+    {
+      "seconds": 240,
+      "percent": 100.0
+    },
+    {
+      "seconds": 250,
+      "percent": 99.9
+    },
+    {
+      "seconds": 261,
+      "percent": 100.0
+    },
+    {
+      "seconds": 271,
+      "percent": 100.0
+    },
+    {
+      "seconds": 281,
+      "percent": 99.6
+    },
+    {
+      "seconds": 291,
+      "percent": 100.0
+    },
+    {
+      "seconds": 301,
+      "percent": 99.5
+    },
+    {
+      "seconds": 311,
+      "percent": 99.3
+    },
+    {
+      "seconds": 321,
+      "percent": 100.0
+    },
+    {
+      "seconds": 331,
+      "percent": 97.8
+    },
+    {
+      "seconds": 341,
+      "percent": 99.8
+    },
+    {
+      "seconds": 351,
+      "percent": 90.6
+    },
+    {
+      "seconds": 361,
+      "percent": 87.7
+    },
+    {
+      "seconds": 371,
+      "percent": 82.7
+    },
+    {
+      "seconds": 381,
+      "percent": 78.4
+    },
+    {
+      "seconds": 391,
+      "percent": 62.5
+    },
+    {
+      "seconds": 401,
+      "percent": 60.4
+    },
+    {
+      "seconds": 411,
+      "percent": 59.4
+    },
+    {
+      "seconds": 421,
+      "percent": 54.1
+    },
+    {
+      "seconds": 431,
+      "percent": 52.1
+    },
+    {
+      "seconds": 441,
+      "percent": 54.0
+    },
+    {
+      "seconds": 451,
+      "percent": 50.9
+    },
+    {
+      "seconds": 461,
+      "percent": 51.2
+    },
+    {
+      "seconds": 471,
+      "percent": 49.3
+    },
+    {
+      "seconds": 481,
+      "percent": 42.7
+    },
+    {
+      "seconds": 491,
+      "percent": 41.7
+    },
+    {
+      "seconds": 501,
+      "percent": 33.3
+    },
+    {
+      "seconds": 511,
+      "percent": 30.0
+    },
+    {
+      "seconds": 521,
+      "percent": 25.6
+    },
+    {
+      "seconds": 531,
+      "percent": 21.9
+    },
+    {
+      "seconds": 541,
+      "percent": 20.9
+    },
+    {
+      "seconds": 551,
+      "percent": 16.4
+    },
+    {
+      "seconds": 561,
+      "percent": 17.5
+    },
+    {
+      "seconds": 571,
+      "percent": 10.8
+    }
+  ]
+}

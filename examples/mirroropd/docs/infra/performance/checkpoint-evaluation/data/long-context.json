@@ -1,0 +1,177 @@
+{
+  "startup_seconds": 69.1645030528307,
+  "cases": {
+    "256": {
+      "rounds": [
+        {
+          "seconds": 1.9174370616674423,
+          "tokens": 12288,
+          "tokens_per_second": 6408.554546929486
+        },
+        {
+          "seconds": 0.9710614010691643,
+          "tokens": 12288,
+          "tokens_per_second": 12654.19466417941
+        }
+      ],
+      "trace": {
+        "source": "runs/eval-infra-long-context-20261128/engine/rank0.1795877951993816734.pt.trace.json.gz",
+        "kernel_sum_ms": 16.47195199999998,
+        "kernel_span_ms": 19.15723828125,
+        "kernel_busy_ms": 16.471947265625,
+        "kernel_busy_fraction": 0.8598289076848198,
+        "groups_ms": {
+          "Other": 1.3977289999999982,
+          "Norm": 1.326145999999998,
+          "GEMM": 7.760515999999995,
+          "Attention": 5.004689999999989,
+          "Sampling": 0.9828709999999999
+        },
+        "top_kernels_ms": [
+          [
+            "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cute::tuple<cute::C<64>, cute::C<128>, cute::C<128> >, 128, cutlass::bfloat16_t, float, cutlass::arch::Sm90, true, false, false, true, true, false, false, true, true, true, true, false, cutlass::bfloat16_t, 1>, flash::CollectiveEpilogueFwd<cute::tuple<cute::C<64>, cute::C<128>, cute::C<128> >, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cutlass::bfloat16_t, cutlass::arch::Sm90, 128, true, true, true, false, 1>, flash::VarlenDynamicPersistentTileScheduler<64, 128, 128, 128, true, true, true, true, false, true> > > >(flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cute::tuple<cute::C<64>, cute::C<128>, cute::C<128> >, 128, cutlass::bfloat16_t, float, cutlass::arch::Sm90, true, false, false, true, true, false, false, true, true, true, true, false, cutlass::bfloat16_t, 1>, flash::CollectiveEpilogueFwd<cute::tuple<cute::C<64>, cute::C<128>, cute::C<128> >, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cutlass::bfloat16_t, cutlass::arch::Sm90, 128, true, true, true, false, 1>, flash::VarlenDynamicPersistentTileScheduler<64, 128, 128, 128, true, true, true, true, false, true> > >::Params)",
+            4.643611999999999
+          ],
+          [
+            "nvjet_sm90_tst_128x48_64x9_4x1_v_bz_TNT",
+            2.8151740000000003
+          ],
+          [
+            "nvjet_sm90_tst_64x24_64x16_4x2_h_bz_TNT",
+            2.5876929999999985
+          ],
+          [
+            "nvjet_sm90_tst_64x24_64x16_1x2_h_bz_TNT",
+            1.2860079999999998
+          ],
+          [
+            "nvjet_sm90_tst_384x48_64x3_2x1_v_bz_TNT",
+            1.071641
+          ],
+          [
+            "std::enable_if<(((8)>(0)))&&vllm::_typeConvert<c10::BFloat16>::exists, void>::type vllm::fused_add_rms_norm_kernel<c10::BFloat16, 8, true>(c10::BFloat16*, long, c10::BFloat16*, c10::BFloat16 const*, float, int, int, long)",
+            0.682879
+          ],
+          [
+            "_topk_topp_kernel",
+            0.654299
+          ],
+          [
+            "void vllm::rms_norm_kernel<c10::BFloat16, 8, 3, true>(c10::BFloat16*, c10::BFloat16 const*, long, long, long, long, long, c10::BFloat16 const*, long, float, int, int)",
+            0.6323549999999997
+          ],
+          [
+            "void vllm::rotary_embedding_kernel<c10::BFloat16, c10::BFloat16, true>(long const*, c10::BFloat16*, c10::BFloat16*, c10::BFloat16 const*, int, long, long, long, int, int, int, long, bool)",
+            0.377575
+          ],
+          [
+            "void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cute::C<8>, cute::C<128> >, 5, 256, 1, false, true, cutlass::bfloat16_t, float, cutlass::arch::Sm90> >(flash::FlashAttnFwdCombine<cute::tuple<cute::C<8>, cute::C<128> >, 5, 256, 1, false, true, cutlass::bfloat16_t, float, cutlass::arch::Sm90>::Params)",
+            0.36107799999999995
+          ]
+        ],
+        "cuda_calls": {
+          "cudaLaunchKernel": 70,
+          "cudaPointerGetAttributes": 10,
+          "cudaEventQuery": 32,
+          "cudaStreamIsCapturing": 55,
+          "cudaMemcpyAsync": 25,
+          "cudaEventRecordWithFlags": 30,
+          "cuLaunchKernelEx": 50,
+          "cudaGraphLaunch": 5,
+          "cudaMemsetAsync": 5,
+          "cudaStreamWaitEvent": 5,
+          "cudaEventSynchronize": 5,
+          "cudaDeviceSynchronize": 1
+        },
+        "caveat": "Five profiled decode steps; kernel sums can overlap. Busy time is interval union, not SM occupancy."
+      }
+    },
+    "12288": {
+      "rounds": [
+        {
+          "seconds": 10.884293869137764,
+          "tokens": 12288,
+          "tokens_per_second": 1128.9662101868107
+        },
+        {
+          "seconds": 6.460996046662331,
+          "tokens": 12288,
+          "tokens_per_second": 1901.8739388252413
+        }
+      ],
+      "trace": {
+        "source": "runs/eval-infra-long-context-20261128/engine/rank0.1795877970962996277.pt.trace.json.gz",
+        "kernel_sum_ms": 121.6814569999999,
+        "kernel_span_ms": 122.7674033203125,
+        "kernel_busy_ms": 121.6814755859375,
+        "kernel_busy_fraction": 0.9911545923021464,
+        "groups_ms": {
+          "Other": 1.436192000000002,
+          "Norm": 1.3599119999999982,
+          "GEMM": 7.772191000000004,
+          "Attention": 108.02748299999989,
+          "Sampling": 3.0856789999999994
+        },
+        "top_kernels_ms": [
+          [
+            "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cute::tuple<cute::C<64>, cute::C<128>, cute::C<128> >, 128, cutlass::bfloat16_t, float, cutlass::arch::Sm90, true, false, false, true, true, false, false, true, true, true, true, false, cutlass::bfloat16_t, 1>, flash::CollectiveEpilogueFwd<cute::tuple<cute::C<64>, cute::C<128>, cute::C<128> >, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cutlass::bfloat16_t, cutlass::arch::Sm90, 128, true, true, true, false, 1>, flash::VarlenDynamicPersistentTileScheduler<64, 128, 128, 128, true, true, true, true, false, true> > > >(flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cute::tuple<cute::C<64>, cute::C<128>, cute::C<128> >, 128, cutlass::bfloat16_t, float, cutlass::arch::Sm90, true, false, false, true, true, false, false, true, true, true, true, false, cutlass::bfloat16_t, 1>, flash::CollectiveEpilogueFwd<cute::tuple<cute::C<64>, cute::C<128>, cute::C<128> >, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cutlass::bfloat16_t, cutlass::arch::Sm90, 128, true, true, true, false, 1>, flash::VarlenDynamicPersistentTileScheduler<64, 128, 128, 128, true, true, true, true, false, true> > >::Params)",
+            107.59465399999998
+          ],
+          [
+            "nvjet_sm90_tst_128x48_64x9_4x1_v_bz_TNT",
+            2.7994079999999997
+          ],
+          [
+            "_topk_topp_kernel",
+            2.759762
+          ],
+          [
+            "nvjet_sm90_tst_64x24_64x16_4x2_h_bz_TNT",
+            2.600504999999998
+          ],
+          [
+            "nvjet_sm90_tst_64x24_64x16_1x2_h_bz_TNT",
+            1.302846
+          ],
+          [
+            "nvjet_sm90_tst_384x48_64x3_2x1_v_bz_TNT",
+            1.069432
+          ],
+          [
+            "std::enable_if<(((8)>(0)))&&vllm::_typeConvert<c10::BFloat16>::exists, void>::type vllm::fused_add_rms_norm_kernel<c10::BFloat16, 8, true>(c10::BFloat16*, long, c10::BFloat16*, c10::BFloat16 const*, float, int, int, long)",
+            0.6975580000000003
+          ],
+          [
+            "void vllm::rms_norm_kernel<c10::BFloat16, 8, 3, true>(c10::BFloat16*, c10::BFloat16 const*, long, long, long, long, long, c10::BFloat16 const*, long, float, int, int)",
+            0.6508670000000008
+          ],
+          [
+            "void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cute::C<8>, cute::C<128> >, 5, 256, 1, false, true, cutlass::bfloat16_t, float, cutlass::arch::Sm90> >(flash::FlashAttnFwdCombine<cute::tuple<cute::C<8>, cute::C<128> >, 5, 256, 1, false, true, cutlass::bfloat16_t, float, cutlass::arch::Sm90>::Params)",
+            0.43282900000000035
+          ],
+          [
+            "void vllm::rotary_embedding_kernel<c10::BFloat16, c10::BFloat16, true>(long const*, c10::BFloat16*, c10::BFloat16*, c10::BFloat16 const*, int, long, long, long, int, int, int, long, bool)",
+            0.383009
+          ]
+        ],
+        "cuda_calls": {
+          "cudaLaunchKernel": 70,
+          "cudaPointerGetAttributes": 10,
+          "cudaEventQuery": 40,
+          "cudaStreamIsCapturing": 55,
+          "cudaMemcpyAsync": 25,
+          "cudaEventRecordWithFlags": 30,
+          "cuLaunchKernelEx": 50,
+          "cudaGraphLaunch": 5,
+          "cudaMemsetAsync": 5,
+          "cudaStreamWaitEvent": 5,
+          "cudaEventSynchronize": 5,
+          "cudaDeviceSynchronize": 1
+        },
+        "caveat": "Five profiled decode steps; kernel sums can overlap. Busy time is interval union, not SM occupancy."
+      }
+    }
+  },
+  "accuracy_samples": false,
+  "note": "Synthetic padding; 48 requests, 256 forced output tokens. Original accuracy inputs untouched."
+}

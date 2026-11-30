@@ -2,6 +2,8 @@
 
 当前入口：[Rollout 来源、最优融合与等效训练权重](objectives.md)。更新日期：2026-11-06。
 
+[累计惊讶度的序贯检验](surprisal-sequential.md)讨论累计 e/d 的 teacher 自采样基准，以及按任意时刻误报风险确定停止边界的候选构造；尚未部署为训练停止规则。
+
 主文从来源分布和 learner loss 出发，逐步推导统一的等效 advantage，再比较不同最优化目标得到的来源。全文用 $\eta$ 表示 teacher 权重；initial、teacher、局部 fusion 和 IW-OPD 在同一张表中比较，并区分精确 IS、前缀 surrogate 与实验权重。
 
 | 阅读目的                                  | 主文位置                                   |

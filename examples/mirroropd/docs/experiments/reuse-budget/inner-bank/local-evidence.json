@@ -1,0 +1,140 @@
+{
+  "description": "Local frozen observations and derived tables; excluded from source-size limits, preserved in place. Reproduction sources are linked by the associated reports.",
+  "files": [
+    {
+      "path": "interventions/data/state-weight-branches.json",
+      "bytes": 3868507,
+      "sha256": "6c98323b49642491715b6d922ef12393cc4bcb6f96204a759d5517bb745c124b"
+    },
+    {
+      "path": "interventions/data/weighted-teacher-branches.json",
+      "bytes": 2657506,
+      "sha256": "378c6e332422a0c08042c804d71fda92524f5f07b43a381af64f366cff33c915"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-01/inner-00.json",
+      "bytes": 6949922,
+      "sha256": "d5d6d047b3c400cc9f334ba6d0291d929f53c0249f281dcc270764dd534a8d3e"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-01/inner-01.json",
+      "bytes": 6949946,
+      "sha256": "3dfed3b14c48a93f0e6e529e54e9870a5d8da4622fd4ce8d264ef909c82e5f2c"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-01/inner-02.json",
+      "bytes": 6948304,
+      "sha256": "648c89416b52a91c6979a085e59d17636c16fd90faec6058fb81c5c769fc825a"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-01/inner-04.json",
+      "bytes": 6951579,
+      "sha256": "16eee276a84b420ca39788d4d740457c509efaff73c6a81484024f8f98e3699c"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-01/inner-08.json",
+      "bytes": 6960109,
+      "sha256": "76c34f33c881db853861410b10acb0708d8820eb28e1ee5ac11330828b59d86e"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-01/inner-12.json",
+      "bytes": 6952233,
+      "sha256": "21ef0ba5a2d7d3970e6ca2b15dc1d0cdaf59c3d75a4a5589b35a0271a1015b97"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-01/inner-16.json",
+      "bytes": 6944205,
+      "sha256": "210e487cd860c9cf96b3db20ee20981a02ddf301d0116687f0d2be8af291c71d"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-01/trajectories.json",
+      "bytes": 15849968,
+      "sha256": "e8af4a07873c75eb5c1ad2b31ecaac9dc6b095a3e8908640e38dc7d7be63fcda"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-02/inner-00.json",
+      "bytes": 6618150,
+      "sha256": "19657a925e1bdc04466f17cd936b467b2271717c7d7ffd877c1ebf0296b83c67"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-02/inner-01.json",
+      "bytes": 6622540,
+      "sha256": "e6bf99b86d15abe9e51dce0557a1e06e8025103a72ec450db17d752a293cfabc"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-02/inner-02.json",
+      "bytes": 6629129,
+      "sha256": "2ef8d051b4740ce6dc5797d091c1d6fcf856c91604fbf132e4ebd86a1345174b"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-02/inner-04.json",
+      "bytes": 6647914,
+      "sha256": "18ed9e01a0dce8d7418938089cb43ce34929b18c7534dc85502a12d0070919d8"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-02/inner-08.json",
+      "bytes": 6675836,
+      "sha256": "90d78a1985489c5327fd51c99632b939f7722096509ba3ef8aff94cb99b87cee"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-02/inner-12.json",
+      "bytes": 6657660,
+      "sha256": "ce2ebdb664fc17a46b8c541d6de83ae6b2d072d4af25b6371df750a07a1012c3"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-02/inner-16.json",
+      "bytes": 6625970,
+      "sha256": "0e9fac8789cbee7ba77f2e0f1e1ed476b57ebb309cafb8bf9dfae7bbadf4c4ee"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-02/trajectories.json",
+      "bytes": 15037226,
+      "sha256": "ca1ac1a07cf6a680d73a20f67f770600a5c5d1b922d6002975ff41a1e75c9832"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-03/inner-00.json",
+      "bytes": 6936282,
+      "sha256": "c57748091c69321823ff4206299d7e6a01d934f99b102687d9522c17f2b54292"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-03/inner-01.json",
+      "bytes": 6938117,
+      "sha256": "b1e990c0edc9dc1657cfd9b48bd71c592b37358a42f32a01445a38f938cea2a8"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-03/inner-02.json",
+      "bytes": 6936910,
+      "sha256": "35b1744f7783b0489ab2291c461885916bdab7d65f028118ee27f3aa980b5a64"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-03/inner-04.json",
+      "bytes": 6948926,
+      "sha256": "705fe717f7ed2152c70379e33a68f27a41830646a980ec62b23b14aae93c363e"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-03/inner-08.json",
+      "bytes": 6967806,
+      "sha256": "f356b9dc865d7794f26330af7b72098270250e27efcadc8093295e66252c3cf6"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-03/inner-12.json",
+      "bytes": 6953532,
+      "sha256": "a98c740f30a0013a657c64b18d2f13e6bbe29a0fafb4cf136a175d7797af0b7d"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-03/inner-16.json",
+      "bytes": 6920773,
+      "sha256": "d8635716d42acd95fc1bbac8068d9950c063456093c4c479a8dbd946bdfd0e14"
+    },
+    {
+      "path": "policy-drift/probe-data/outer-03/trajectories.json",
+      "bytes": 15691966,
+      "sha256": "a2c6a8d6e1493a057b92cd9d41189f8c64e87239157d3f2efdbdf995855761a3"
+    },
+    {
+      "path": "within-outer/census/metrics-snapshot.jsonl",
+      "bytes": 17893211,
+      "sha256": "227877fcdca24c33fcc14a6cf4252a7149f4a1e75ea335cd3d39b3755ec3d76b"
+    }
+  ]
+}

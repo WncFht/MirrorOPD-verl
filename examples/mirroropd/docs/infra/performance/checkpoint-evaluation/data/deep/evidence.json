@@ -1,0 +1,226 @@
+{
+  "recorded_at": "2026-11-28T23:57:07.270310+08:00",
+  "receipts": [
+    {
+      "id": "2d9cf94789144eeb9e3a8fe2904d72bf",
+      "state": "failed",
+      "returncode": 1,
+      "outcome": "failed",
+      "started": 1795878641.049699,
+      "trainer_exit": 1795879388.1316717,
+      "ended": 1795879403.8588507,
+      "occupancy_restored": true,
+      "reclaim_seconds": 15.727179288864136
+    },
+    {
+      "id": "b3c8ba5f5ee648808eb232287a5bf8f1",
+      "state": "interrupted",
+      "returncode": 1,
+      "outcome": "interrupted",
+      "started": 1795879404.8320246,
+      "trainer_exit": 1795879405.837951,
+      "ended": 1795879470.5903986,
+      "occupancy_restored": true,
+      "reclaim_seconds": 64.75244784355164
+    },
+    {
+      "id": "a02e3e0dd6f94dcf8d8d414eef50704a",
+      "state": "failed",
+      "returncode": 1,
+      "outcome": "failed",
+      "started": 1795879471.1247358,
+      "trainer_exit": 1795879587.8386688,
+      "ended": 1795879594.1717858,
+      "occupancy_restored": true,
+      "reclaim_seconds": 6.333117246627808
+    },
+    {
+      "id": "959bda481c024efdbfc86fab217fdaea",
+      "state": "failed",
+      "returncode": 1,
+      "outcome": "failed",
+      "started": 1795879594.8012004,
+      "trainer_exit": 1795879653.2089698,
+      "ended": 1795879659.780028,
+      "occupancy_restored": true,
+      "reclaim_seconds": 6.571058511734009
+    },
+    {
+      "id": "ca8f72e203654d168dcccd2f9dc04ada",
+      "state": "failed",
+      "returncode": 1,
+      "outcome": "failed",
+      "started": 1795879671.2020137,
+      "trainer_exit": 1795879767.7846065,
+      "ended": 1795879774.130206,
+      "occupancy_restored": true,
+      "reclaim_seconds": 6.345599889755249
+    },
+    {
+      "id": "509e674f8d444e2f8fd260256e4f9de8",
+      "state": "complete",
+      "returncode": 0,
+      "outcome": "complete",
+      "started": 1795879847.605168,
+      "trainer_exit": 1795880008.5113266,
+      "ended": 1795880014.6969573,
+      "occupancy_restored": true,
+      "reclaim_seconds": 6.185631036758423
+    },
+    {
+      "id": "dc001a160e6a496487eb7bdad05539a3",
+      "state": "failed",
+      "returncode": 1,
+      "outcome": "failed",
+      "started": 1795880015.3244991,
+      "trainer_exit": 1795880128.9960365,
+      "ended": 1795880135.149662,
+      "occupancy_restored": true,
+      "reclaim_seconds": 6.153625965118408
+    },
+    {
+      "id": "0ce5200995154c75af93166acfaef37c",
+      "state": "complete",
+      "returncode": 0,
+      "outcome": "complete",
+      "started": 1795880135.662202,
+      "trainer_exit": 1795880369.4046602,
+      "ended": 1795880375.873469,
+      "occupancy_restored": true,
+      "reclaim_seconds": 6.468808889389038
+    },
+    {
+      "id": "c8faa3e2d9274e75bc07afa9b2fae03e",
+      "state": "complete",
+      "returncode": 0,
+      "outcome": "complete",
+      "started": 1795880531.0114536,
+      "trainer_exit": 1795881360.327101,
+      "ended": 1795881366.342214,
+      "occupancy_restored": true,
+      "reclaim_seconds": 6.015113353729248
+    }
+  ],
+  "guardians": [
+    {
+      "gpu": 0,
+      "pid": 3517816,
+      "created": 1795880369.58,
+      "command": [
+        "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/.venv-vllm028/bin/python",
+        "-u",
+        "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/cluster_tools/cuda_old.py",
+        "--num_gpus",
+        "1"
+      ]
+    },
+    {
+      "gpu": 1,
+      "pid": 3529805,
+      "created": 1795881360.52,
+      "command": [
+        "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/.venv-vllm028/bin/python",
+        "-u",
+        "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/cluster_tools/cuda_old.py",
+        "--num_gpus",
+        "1"
+      ]
+    },
+    {
+      "gpu": 2,
+      "pid": 3502019,
+      "created": 1795879388.43,
+      "command": [
+        "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/.venv-vllm028/bin/python",
+        "-u",
+        "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/cluster_tools/cuda_old.py",
+        "--num_gpus",
+        "1"
+      ]
+    },
+    {
+      "gpu": 3,
+      "pid": 3464625,
+      "created": 1795876396.22,
+      "command": [
+        "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/.venv-vllm028/bin/python",
+        "-u",
+        "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/cluster_tools/cuda_old.py",
+        "--num_gpus",
+        "1"
+      ]
+    },
+    {
+      "gpu": 4,
+      "pid": 3473083,
+      "created": 1795877118.13,
+      "command": [
+        "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/.venv-vllm028/bin/python",
+        "-u",
+        "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/cluster_tools/cuda_old.py",
+        "--num_gpus",
+        "1"
+      ]
+    },
+    {
+      "gpu": 5,
+      "pid": 3473084,
+      "created": 1795877118.2,
+      "command": [
+        "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/.venv-vllm028/bin/python",
+        "-u",
+        "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/cluster_tools/cuda_old.py",
+        "--num_gpus",
+        "1"
+      ]
+    },
+    {
+      "gpu": 6,
+      "pid": 3480376,
+      "created": 1795877845.83,
+      "command": [
+        "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/.venv-vllm028/bin/python",
+        "-u",
+        "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/cluster_tools/cuda_old.py",
+        "--num_gpus",
+        "1"
+      ]
+    },
+    {
+      "gpu": 7,
+      "pid": 3482078,
+      "created": 1795877983.08,
+      "command": [
+        "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/.venv-vllm028/bin/python",
+        "-u",
+        "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/cluster_tools/cuda_old.py",
+        "--num_gpus",
+        "1"
+      ]
+    }
+  ],
+  "gpu_state": "0, 100 %, 77236 MiB\n1, 100 %, 77236 MiB\n2, 100 %, 77236 MiB\n3, 100 %, 77236 MiB\n4, 100 %, 77236 MiB\n5, 100 %, 77236 MiB\n6, 100 %, 77236 MiB\n7, 100 %, 77236 MiB\n",
+  "formal_queue": "paused; existing user-paused-evaluation.json preserved",
+  "cpu512": "All 512 score/canonical/answer/status fields identical; see cpu.json",
+  "canary40": "All 40 fields and metrics equal, response hash unchanged",
+  "prebuild": [
+    {
+      "module": "batch_prefill_with_kv_cache_dtype_q_bf16_dtype_kv_bf16_dtype_o_bf16_dtype_idx_i32_head_dim_qk_128_head_dim_vo_128_posenc_0_use_swa_False_use_logits_cap_False_f16qk_False_sm90",
+      "seconds": 1.2607930451631546
+    },
+    {
+      "module": "xqa_input_bf16_kv_cache_bf16_output_bf16_page_size_16_head_dim_128_head_group_ratio_2_use_sliding_window_False_use_spec_dec_False_spec_q_seq_len_1",
+      "seconds": 15.027903571724892
+    }
+  ],
+  "source_sha256_at_delivery": {
+    "verl/trainer/evaluation/offline.py": "52334a0a93ad98c3afb570065e1bb924c7fe6b5f051a9781fe3465956a70f2de",
+    "verl/utils/reward_score/math_verify.py": "37e7a77b52e07b75eed541ebd150a6ffbb7890d055f328419f298e501f3fcbe2",
+    "examples/mirroropd/research/core/math_grading.py": "5b901047c77d993ba65f6e2ae598dddfa1154edc113248afe8f3a737a86be5c7",
+    "examples/mirroropd/research/studies/fixed_transfer/teacher_construction_reeval.py": "820106795dad0238b8976beda480eebf6a6746f263893096c2fbd81ee6b6eaca",
+    "examples/mirroropd/docs/infra/performance/checkpoint-evaluation/deep_profile.py": "cce991991fbdfee6348726066445b294b78cb6d7ea4a03d0234a695f6b323996",
+    "examples/mirroropd/docs/infra/performance/checkpoint-evaluation/cpu_profile.py": "9b9113589c1b9d6231607d4c4dcc94f9843b271f59beedd10cbcdcdbd9a51647",
+    "examples/mirroropd/docs/infra/performance/checkpoint-evaluation/analyze.py": "88f09606b9f2154d44d9fc4305a69e9500c5afce61695c33a1bd82f47b7a7ae5"
+  },
+  "source_caveat": "Delivery hashes are not exact execution snapshots; profiling scripts were refined during trials."
+}

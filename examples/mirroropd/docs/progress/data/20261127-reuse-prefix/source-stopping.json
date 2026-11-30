@@ -1,0 +1,2172 @@
+{
+  "rows": {
+    "Current": [
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 96.75,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.05269473307973142
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 96.75,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.05269473307973142
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 75.984375,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.04138476856697899
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 321.5,
+        "hit_fraction": 0.96875,
+        "retained_token_share": 0.17510446186184653
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 321.5,
+        "hit_fraction": 0.96875,
+        "retained_token_share": 0.17510446186184653
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 266.546875,
+        "hit_fraction": 0.984375,
+        "retained_token_share": 0.1451743300399125
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 624.21875,
+        "hit_fraction": 0.90625,
+        "retained_token_share": 0.33997974588747903
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 624.21875,
+        "hit_fraction": 0.90625,
+        "retained_token_share": 0.33997974588747903
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 485.109375,
+        "hit_fraction": 0.921875,
+        "retained_token_share": 0.26421404682274247
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 1212.203125,
+        "hit_fraction": 0.65625,
+        "retained_token_share": 0.6602244972639928
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1212.203125,
+        "hit_fraction": 0.65625,
+        "retained_token_share": 0.6602244972639928
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1018.796875,
+        "hit_fraction": 0.703125,
+        "retained_token_share": 0.5548860918923979
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 102.453125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.02344129844129844
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 102.453125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.02344129844129844
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 84.5625,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.019347919347919348
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 368.0,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.0841984841984842
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 368.0,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.0841984841984842
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 288.09375,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.06591591591591592
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 764.21875,
+        "hit_fraction": 0.921875,
+        "retained_token_share": 0.17485342485342487
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 764.21875,
+        "hit_fraction": 0.921875,
+        "retained_token_share": 0.17485342485342487
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 621.15625,
+        "hit_fraction": 0.9375,
+        "retained_token_share": 0.14212069212069212
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 1417.828125,
+        "hit_fraction": 0.6875,
+        "retained_token_share": 0.3243993993993994
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1417.828125,
+        "hit_fraction": 0.6875,
+        "retained_token_share": 0.3243993993993994
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1167.40625,
+        "hit_fraction": 0.8125,
+        "retained_token_share": 0.2671028171028171
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 110.046875,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.023432457430314805
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 110.046875,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.023432457430314805
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 96.078125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.020458069109613196
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 404.75,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.08618406606202964
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 404.75,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.08618406606202964
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 331.859375,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.07066334848252963
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 820.109375,
+        "hit_fraction": 0.96875,
+        "retained_token_share": 0.17462720334302614
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 820.109375,
+        "hit_fraction": 0.96875,
+        "retained_token_share": 0.17462720334302614
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 651.828125,
+        "hit_fraction": 0.984375,
+        "retained_token_share": 0.13879480713054704
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 1563.3125,
+        "hit_fraction": 0.78125,
+        "retained_token_share": 0.33287863564075776
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1563.3125,
+        "hit_fraction": 0.78125,
+        "retained_token_share": 0.33287863564075776
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1262.0625,
+        "hit_fraction": 0.8125,
+        "retained_token_share": 0.26873299042473203
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 103.328125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.025632080993189844
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 103.328125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.025632080993189844
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 87.234375,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.021639786509145456
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 420.015625,
+        "hit_fraction": 0.953125,
+        "retained_token_share": 0.10419113400543417
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 420.015625,
+        "hit_fraction": 0.953125,
+        "retained_token_share": 0.10419113400543417
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 335.15625,
+        "hit_fraction": 0.984375,
+        "retained_token_share": 0.08314050163373993
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 799.078125,
+        "hit_fraction": 0.796875,
+        "retained_token_share": 0.19822323515389714
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 799.078125,
+        "hit_fraction": 0.796875,
+        "retained_token_share": 0.19822323515389714
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 644.75,
+        "hit_fraction": 0.859375,
+        "retained_token_share": 0.15993984426175498
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 1476.859375,
+        "hit_fraction": 0.6875,
+        "retained_token_share": 0.36635697314309856
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1476.859375,
+        "hit_fraction": 0.6875,
+        "retained_token_share": 0.36635697314309856
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1216.59375,
+        "hit_fraction": 0.734375,
+        "retained_token_share": 0.3017942069093827
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 123.953125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.02639546954855196
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 123.953125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.02639546954855196
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 101.265625,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.021564230195911412
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 425.203125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.09054581026405452
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 425.203125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.09054581026405452
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 345.34375,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.07353998083475298
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 869.828125,
+        "hit_fraction": 0.953125,
+        "retained_token_share": 0.18522745421635434
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 869.828125,
+        "hit_fraction": 0.953125,
+        "retained_token_share": 0.18522745421635434
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 688.296875,
+        "hit_fraction": 0.984375,
+        "retained_token_share": 0.1465708847955707
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 1836.4375,
+        "hit_fraction": 0.734375,
+        "retained_token_share": 0.39106420357751276
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1836.4375,
+        "hit_fraction": 0.734375,
+        "retained_token_share": 0.39106420357751276
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1461.1875,
+        "hit_fraction": 0.78125,
+        "retained_token_share": 0.3111557708688245
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 116.75,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.02250080553606543
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 116.75,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.02250080553606543
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 97.984375,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.0188841744535153
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 437.234375,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.08426660081848487
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 437.234375,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.08426660081848487
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 337.0,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.06494879199703683
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 848.8125,
+        "hit_fraction": 0.890625,
+        "retained_token_share": 0.16358856530262558
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 848.8125,
+        "hit_fraction": 0.890625,
+        "retained_token_share": 0.16358856530262558
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 670.90625,
+        "hit_fraction": 0.9375,
+        "retained_token_share": 0.12930133673816616
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 1717.921875,
+        "hit_fraction": 0.8125,
+        "retained_token_share": 0.33108887396597775
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1717.921875,
+        "hit_fraction": 0.8125,
+        "retained_token_share": 0.33108887396597775
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1359.171875,
+        "hit_fraction": 0.828125,
+        "retained_token_share": 0.2619482830789245
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 117.28125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.021540121561357494
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 117.28125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.021540121561357494
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 93.8125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.017229801472740527
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 422.25,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.07755132494992338
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 422.25,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.07755132494992338
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 338.328125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.062138056510534743
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 876.734375,
+        "hit_fraction": 0.890625,
+        "retained_token_share": 0.16102288315072347
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 876.734375,
+        "hit_fraction": 0.890625,
+        "retained_token_share": 0.16102288315072347
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 687.609375,
+        "hit_fraction": 0.953125,
+        "retained_token_share": 0.12628778704378618
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 1685.09375,
+        "hit_fraction": 0.84375,
+        "retained_token_share": 0.30948786969173464
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1685.09375,
+        "hit_fraction": 0.84375,
+        "retained_token_share": 0.30948786969173464
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1349.453125,
+        "hit_fraction": 0.859375,
+        "retained_token_share": 0.2478434050954756
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 131.34375,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.02446178827719868
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 131.34375,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.02446178827719868
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 107.71875,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.02006180922947986
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 422.6875,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.07872237645429202
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 422.6875,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.07872237645429202
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 350.390625,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.06525762575733766
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 874.375,
+        "hit_fraction": 0.9375,
+        "retained_token_share": 0.16284578539043995
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 874.375,
+        "hit_fraction": 0.9375,
+        "retained_token_share": 0.16284578539043995
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 691.28125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.12874594777061907
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 1770.171875,
+        "hit_fraction": 0.84375,
+        "retained_token_share": 0.3296812343221646
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1770.171875,
+        "hit_fraction": 0.84375,
+        "retained_token_share": 0.3296812343221646
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1348.78125,
+        "hit_fraction": 0.90625,
+        "retained_token_share": 0.2512003911092487
+      },
+      {
+        "update_before": 128,
+        "outer": 9,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 136.71875,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.026985350809560524
+      },
+      {
+        "update_before": 128,
+        "outer": 9,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 136.71875,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.026985350809560524
+      },
+      {
+        "update_before": 128,
+        "outer": 9,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 104.421875,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.020610639938319197
+      },
+      {
+        "update_before": 128,
+        "outer": 9,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 444.875,
+        "hit_fraction": 0.984375,
+        "retained_token_share": 0.08780878951426369
+      },
+      {
+        "update_before": 128,
+        "outer": 9,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 444.875,
+        "hit_fraction": 0.984375,
+        "retained_token_share": 0.08780878951426369
+      },
+      {
+        "update_before": 128,
+        "outer": 9,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 357.15625,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.07049498843484965
+      },
+      {
+        "update_before": 128,
+        "outer": 9,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 877.96875,
+        "hit_fraction": 0.9375,
+        "retained_token_share": 0.1732922127987664
+      },
+      {
+        "update_before": 128,
+        "outer": 9,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 877.96875,
+        "hit_fraction": 0.9375,
+        "retained_token_share": 0.1732922127987664
+      },
+      {
+        "update_before": 128,
+        "outer": 9,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 698.46875,
+        "hit_fraction": 0.984375,
+        "retained_token_share": 0.1378627602158828
+      },
+      {
+        "update_before": 128,
+        "outer": 9,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 1727.3125,
+        "hit_fraction": 0.8125,
+        "retained_token_share": 0.3409344641480339
+      },
+      {
+        "update_before": 128,
+        "outer": 9,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1727.3125,
+        "hit_fraction": 0.8125,
+        "retained_token_share": 0.3409344641480339
+      },
+      {
+        "update_before": 128,
+        "outer": 9,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1357.515625,
+        "hit_fraction": 0.875,
+        "retained_token_share": 0.26794448727833464
+      },
+      {
+        "update_before": 144,
+        "outer": 10,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 124.671875,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.026655397392254268
+      },
+      {
+        "update_before": 144,
+        "outer": 10,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 124.671875,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.026655397392254268
+      },
+      {
+        "update_before": 144,
+        "outer": 10,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 105.8125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.022623179739359053
+      },
+      {
+        "update_before": 144,
+        "outer": 10,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 486.703125,
+        "hit_fraction": 0.984375,
+        "retained_token_share": 0.10405927727426095
+      },
+      {
+        "update_before": 144,
+        "outer": 10,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 486.703125,
+        "hit_fraction": 0.984375,
+        "retained_token_share": 0.10405927727426095
+      },
+      {
+        "update_before": 144,
+        "outer": 10,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 370.640625,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.07924460227367633
+      },
+      {
+        "update_before": 144,
+        "outer": 10,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 939.140625,
+        "hit_fraction": 0.890625,
+        "retained_token_share": 0.2007924126157968
+      },
+      {
+        "update_before": 144,
+        "outer": 10,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 939.140625,
+        "hit_fraction": 0.890625,
+        "retained_token_share": 0.2007924126157968
+      },
+      {
+        "update_before": 144,
+        "outer": 10,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 758.890625,
+        "hit_fraction": 0.9375,
+        "retained_token_share": 0.16225416668058623
+      },
+      {
+        "update_before": 144,
+        "outer": 10,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 1849.53125,
+        "hit_fraction": 0.671875,
+        "retained_token_share": 0.39543794827937556
+      },
+      {
+        "update_before": 144,
+        "outer": 10,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1849.53125,
+        "hit_fraction": 0.671875,
+        "retained_token_share": 0.39543794827937556
+      },
+      {
+        "update_before": 144,
+        "outer": 10,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1443.046875,
+        "hit_fraction": 0.78125,
+        "retained_token_share": 0.3085297939794013
+      }
+    ],
+    "Teacher": [
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 3530.171875,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 132.75,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.037604401343773096
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 113.375,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.03211600001770452
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 3530.171875,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 458.25,
+        "hit_fraction": 0.953125,
+        "retained_token_share": 0.12980954362172523
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 381.078125,
+        "hit_fraction": 0.953125,
+        "retained_token_share": 0.10794888704958594
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 3530.171875,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 877.265625,
+        "hit_fraction": 0.8125,
+        "retained_token_share": 0.24850507455816156
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 726.875,
+        "hit_fraction": 0.84375,
+        "retained_token_share": 0.20590357232960504
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 3530.171875,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1526.53125,
+        "hit_fraction": 0.640625,
+        "retained_token_share": 0.4324240586727806
+      },
+      {
+        "update_before": 0,
+        "outer": 1,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1274.75,
+        "hit_fraction": 0.6875,
+        "retained_token_share": 0.3611013982144991
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 3430.1875,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 113.875,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.03319789370114607
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 97.328125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.028373995590620045
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 3430.1875,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 365.578125,
+        "hit_fraction": 0.953125,
+        "retained_token_share": 0.10657671774502123
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 308.078125,
+        "hit_fraction": 0.96875,
+        "retained_token_share": 0.08981378568955779
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 3430.1875,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 653.859375,
+        "hit_fraction": 0.90625,
+        "retained_token_share": 0.19061913525135288
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 558.796875,
+        "hit_fraction": 0.921875,
+        "retained_token_share": 0.16290563562487473
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 3430.1875,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1238.9375,
+        "hit_fraction": 0.75,
+        "retained_token_share": 0.3611865240602737
+      },
+      {
+        "update_before": 16,
+        "outer": 2,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1018.265625,
+        "hit_fraction": 0.796875,
+        "retained_token_share": 0.29685421715285243
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 3721.078125,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 120.09375,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.03227391255054609
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 100.546875,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.027020898681077814
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 3721.078125,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 386.875,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.10396852390730173
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 322.625,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.08670202268327812
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 3721.078125,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 741.296875,
+        "hit_fraction": 0.890625,
+        "retained_token_share": 0.19921561711365574
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 623.34375,
+        "hit_fraction": 0.953125,
+        "retained_token_share": 0.16751697466712018
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 3721.078125,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1310.5,
+        "hit_fraction": 0.671875,
+        "retained_token_share": 0.3521828771063494
+      },
+      {
+        "update_before": 32,
+        "outer": 3,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1115.96875,
+        "hit_fraction": 0.78125,
+        "retained_token_share": 0.2999046815229121
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 3707.796875,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 109.109375,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.029427009806193873
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 93.640625,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.025255057964846037
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 3707.796875,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 377.84375,
+        "hit_fraction": 0.921875,
+        "retained_token_share": 0.10190519134088218
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 323.375,
+        "hit_fraction": 0.9375,
+        "retained_token_share": 0.08721486394801495
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 3707.796875,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 697.5,
+        "hit_fraction": 0.84375,
+        "retained_token_share": 0.18811710120986602
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 582.28125,
+        "hit_fraction": 0.859375,
+        "retained_token_share": 0.1570423811309782
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 3707.796875,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1259.84375,
+        "hit_fraction": 0.71875,
+        "retained_token_share": 0.3397822999675515
+      },
+      {
+        "update_before": 48,
+        "outer": 4,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1059.171875,
+        "hit_fraction": 0.75,
+        "retained_token_share": 0.28566070653479364
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 3630.8125,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 143.5625,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.03954004785430258
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 119.046875,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.032787943469953354
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 3630.8125,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 439.28125,
+        "hit_fraction": 0.984375,
+        "retained_token_share": 0.1209870380252354
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 375.046875,
+        "hit_fraction": 0.984375,
+        "retained_token_share": 0.10329557778045548
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 3630.8125,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 848.03125,
+        "hit_fraction": 0.875,
+        "retained_token_share": 0.23356514554249222
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 714.078125,
+        "hit_fraction": 0.921875,
+        "retained_token_share": 0.19667171604151965
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 3630.8125,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1463.265625,
+        "hit_fraction": 0.625,
+        "retained_token_share": 0.4030132718227669
+      },
+      {
+        "update_before": 64,
+        "outer": 5,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1263.234375,
+        "hit_fraction": 0.6875,
+        "retained_token_share": 0.34792057562873324
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 4254.0625,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 119.875,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.028178946595166385
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 96.484375,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.022680525967824872
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 4254.0625,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 396.5,
+        "hit_fraction": 0.96875,
+        "retained_token_share": 0.09320502460882979
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 332.3125,
+        "hit_fraction": 0.984375,
+        "retained_token_share": 0.07811650628076104
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 4254.0625,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 731.5,
+        "hit_fraction": 0.9375,
+        "retained_token_share": 0.17195327995298612
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 601.578125,
+        "hit_fraction": 0.953125,
+        "retained_token_share": 0.14141262028942922
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 4254.0625,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1367.890625,
+        "hit_fraction": 0.765625,
+        "retained_token_share": 0.3215492543891868
+      },
+      {
+        "update_before": 80,
+        "outer": 6,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1135.78125,
+        "hit_fraction": 0.796875,
+        "retained_token_share": 0.2669874384779255
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 3998.875,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 125.09375,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.03128223562877059
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 106.640625,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.02666765652839861
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 3998.875,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 423.75,
+        "hit_fraction": 0.984375,
+        "retained_token_share": 0.10596730330405427
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 350.078125,
+        "hit_fraction": 0.984375,
+        "retained_token_share": 0.08754415304304336
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 3998.875,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 771.453125,
+        "hit_fraction": 0.84375,
+        "retained_token_share": 0.19291753930793035
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 626.1875,
+        "hit_fraction": 0.875,
+        "retained_token_share": 0.1565909161951799
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 3998.875,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1345.75,
+        "hit_fraction": 0.78125,
+        "retained_token_share": 0.3365321496670939
+      },
+      {
+        "update_before": 96,
+        "outer": 7,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1132.109375,
+        "hit_fraction": 0.8125,
+        "retained_token_share": 0.28310696758463316
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "negative",
+        "retained_mean": 4012.015625,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "absolute",
+        "retained_mean": 135.15625,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.03368786730485378
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 32,
+        "sides": "sum_absolute",
+        "retained_mean": 105.4375,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.026280431048919455
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "negative",
+        "retained_mean": 4012.015625,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "absolute",
+        "retained_mean": 403.46875,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.10056509936947217
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 128,
+        "sides": "sum_absolute",
+        "retained_mean": 339.203125,
+        "hit_fraction": 1.0,
+        "retained_token_share": 0.08454681055734921
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "negative",
+        "retained_mean": 4012.015625,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "absolute",
+        "retained_mean": 770.953125,
+        "hit_fraction": 0.921875,
+        "retained_token_share": 0.19216104747847287
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 256,
+        "sides": "sum_absolute",
+        "retained_mean": 634.3125,
+        "hit_fraction": 0.953125,
+        "retained_token_share": 0.15810319781593574
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "negative",
+        "retained_mean": 4012.015625,
+        "hit_fraction": 0.0,
+        "retained_token_share": 1.0
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "absolute",
+        "retained_mean": 1435.140625,
+        "hit_fraction": 0.796875,
+        "retained_token_share": 0.357710627061678
+      },
+      {
+        "update_before": 112,
+        "outer": 8,
+        "inner": 0,
+        "threshold": 512,
+        "sides": "sum_absolute",
+        "retained_mean": 1167.0,
+        "hit_fraction": 0.859375,
+        "retained_token_share": 0.2908762350595282
+      }
+    ]
+  },
+  "missing_sources": [
+    "Initial"
+  ],
+  "common_state": "inner0"
+}

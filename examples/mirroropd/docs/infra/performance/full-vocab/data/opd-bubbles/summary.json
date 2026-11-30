@@ -1,0 +1,338 @@
+{
+  "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/opd-bubbles-8gpu-20261129-retry1",
+  "config_sha256": "4ceb6b13c18e8ab32dc0289990ee8d7ec2c31d03f4311d8868f1c66ca0cea09e",
+  "measurement": "NVML reported GPU activity, sampled every ~0.2s; not kernel duty or SM occupancy",
+  "low_activity_threshold_percent": 10,
+  "sample_gap_max_seconds": 2.814793586730957,
+  "startup_to_first_outer_seconds": 788.8498876094818,
+  "outers": [
+    {
+      "outer": 1,
+      "seconds": 233.01047325134277,
+      "submission_before_gen_seconds": 110.44078278541565,
+      "sample_timer_seconds": 102.67678666114807,
+      "phases": {
+        "step": {
+          "seconds": 233.01047325134277,
+          "mean_gpu_util_percent": [
+            8.9,
+            13.62,
+            19.47,
+            9.09,
+            25.36,
+            13.29,
+            19.37,
+            35.23
+          ],
+          "low_activity_card_seconds": 1509.5945336818695,
+          "all_cards_low_activity_seconds": 138.351078748703,
+          "at_most_one_active_card_seconds": 170.2047905921936,
+          "peak_memory_gib": [
+            53.083,
+            53.083,
+            53.12,
+            53.063,
+            53.083,
+            53.083,
+            53.122,
+            53.079
+          ]
+        },
+        "gen": {
+          "seconds": 102.67678666114807,
+          "mean_gpu_util_percent": [
+            17.46,
+            28.15,
+            41.67,
+            17.65,
+            54.41,
+            27.55,
+            41.33,
+            77.13
+          ],
+          "low_activity_card_seconds": 503.1125988960266,
+          "all_cards_low_activity_seconds": 15.593466997146606,
+          "at_most_one_active_card_seconds": 46.004424810409546,
+          "peak_memory_gib": [
+            53.083,
+            53.083,
+            53.12,
+            53.063,
+            53.083,
+            53.083,
+            53.122,
+            53.079
+          ]
+        },
+        "rollout_pipeline": {
+          "seconds": 213.15973114967346,
+          "mean_gpu_util_percent": [
+            8.42,
+            13.56,
+            20.09,
+            8.5,
+            26.25,
+            13.3,
+            19.94,
+            37.19
+          ],
+          "low_activity_card_seconds": 1385.7269823551178,
+          "all_cards_low_activity_seconds": 125.83500933647156,
+          "at_most_one_active_card_seconds": 156.2459671497345,
+          "peak_memory_gib": [
+            53.083,
+            53.083,
+            53.12,
+            53.063,
+            53.083,
+            53.083,
+            53.122,
+            53.079
+          ]
+        },
+        "teacher_transfer": {
+          "seconds": 0.9079709053039551,
+          "mean_gpu_util_percent": [
+            20.56,
+            21.96,
+            16.65,
+            20.46,
+            19.3,
+            16.14,
+            14.7,
+            18.55
+          ],
+          "low_activity_card_seconds": 3.6352577209472656,
+          "all_cards_low_activity_seconds": 0.0,
+          "at_most_one_active_card_seconds": 0.216874361038208,
+          "peak_memory_gib": [
+            6.616,
+            21.126,
+            6.479,
+            6.401,
+            6.401,
+            6.401,
+            6.401,
+            6.401
+          ]
+        },
+        "teacher_forward": {
+          "seconds": 2.948225498199463,
+          "mean_gpu_util_percent": [
+            19.99,
+            20.83,
+            13.63,
+            25.01,
+            14.9,
+            14.15,
+            14.56,
+            13.72
+          ],
+          "low_activity_card_seconds": 17.166420459747314,
+          "all_cards_low_activity_seconds": 1.4105806350708008,
+          "at_most_one_active_card_seconds": 1.8113288879394531,
+          "peak_memory_gib": [
+            6.614,
+            6.399,
+            6.477,
+            6.399,
+            6.399,
+            6.399,
+            6.399,
+            6.399
+          ]
+        },
+        "update_actor": {
+          "seconds": 14.77780556678772,
+          "mean_gpu_util_percent": [
+            12.15,
+            10.99,
+            11.4,
+            11.99,
+            15.5,
+            11.09,
+            11.35,
+            12.61
+          ],
+          "low_activity_card_seconds": 98.00312948226929,
+          "all_cards_low_activity_seconds": 10.698383569717407,
+          "at_most_one_active_card_seconds": 11.323062658309937,
+          "peak_memory_gib": [
+            14.466,
+            13.235,
+            13.587,
+            13.196,
+            13.196,
+            13.196,
+            13.216,
+            13.216
+          ]
+        }
+      }
+    },
+    {
+      "outer": 2,
+      "seconds": 70.15714931488037,
+      "submission_before_gen_seconds": 0.05888223648071289,
+      "sample_timer_seconds": 62.61691689491272,
+      "phases": {
+        "step": {
+          "seconds": 70.15714931488037,
+          "mean_gpu_util_percent": [
+            69.52,
+            69.94,
+            90.41,
+            41.42,
+            83.15,
+            58.67,
+            56.12,
+            28.88
+          ],
+          "low_activity_card_seconds": 196.34427523612976,
+          "all_cards_low_activity_seconds": 3.2249457836151123,
+          "at_most_one_active_card_seconds": 9.204676866531372,
+          "peak_memory_gib": [
+            53.095,
+            53.128,
+            53.138,
+            53.091,
+            53.128,
+            53.139,
+            53.139,
+            53.093
+          ]
+        },
+        "gen": {
+          "seconds": 62.61691689491272,
+          "mean_gpu_util_percent": [
+            71.89,
+            72.49,
+            95.91,
+            41.05,
+            87.5,
+            61.85,
+            57.18,
+            26.67
+          ],
+          "low_activity_card_seconds": 176.80470037460327,
+          "all_cards_low_activity_seconds": 2.0799286365509033,
+          "at_most_one_active_card_seconds": 7.224594593048096,
+          "peak_memory_gib": [
+            53.095,
+            53.128,
+            53.138,
+            53.091,
+            53.128,
+            53.139,
+            53.139,
+            53.093
+          ]
+        },
+        "rollout_pipeline": {
+          "seconds": 62.70843148231506,
+          "mean_gpu_util_percent": [
+            71.83,
+            72.41,
+            95.81,
+            41.03,
+            87.42,
+            61.8,
+            57.17,
+            26.68
+          ],
+          "low_activity_card_seconds": 177.0331268310547,
+          "all_cards_low_activity_seconds": 2.0799286365509033,
+          "at_most_one_active_card_seconds": 7.257226943969727,
+          "peak_memory_gib": [
+            53.095,
+            53.128,
+            53.138,
+            53.091,
+            53.128,
+            53.139,
+            53.139,
+            53.093
+          ]
+        },
+        "teacher_transfer": {
+          "seconds": 1.1883738040924072,
+          "mean_gpu_util_percent": [
+            30.38,
+            28.41,
+            20.92,
+            28.99,
+            28.49,
+            21.09,
+            17.17,
+            19.92
+          ],
+          "low_activity_card_seconds": 5.718449354171753,
+          "all_cards_low_activity_seconds": 0.40241527557373047,
+          "at_most_one_active_card_seconds": 0.7308101654052734,
+          "peak_memory_gib": [
+            11.024,
+            21.171,
+            50.919,
+            48.102,
+            19.485,
+            44.78,
+            6.698,
+            6.718
+          ]
+        },
+        "teacher_forward": {
+          "seconds": 1.0597727298736572,
+          "mean_gpu_util_percent": [
+            48.1,
+            38.34,
+            34.33,
+            14.89,
+            32.54,
+            27.06,
+            18.33,
+            36.83
+          ],
+          "low_activity_card_seconds": 4.730685234069824,
+          "all_cards_low_activity_seconds": 0.5137801170349121,
+          "at_most_one_active_card_seconds": 0.5137801170349121,
+          "peak_memory_gib": [
+            6.698,
+            6.718,
+            6.72,
+            6.718,
+            6.698,
+            6.718,
+            6.698,
+            6.718
+          ]
+        },
+        "update_actor": {
+          "seconds": 3.9528722763061523,
+          "mean_gpu_util_percent": [
+            64.6,
+            62.98,
+            59.08,
+            62.83,
+            61.68,
+            38.19,
+            68.09,
+            64.75
+          ],
+          "low_activity_card_seconds": 5.007915735244751,
+          "all_cards_low_activity_seconds": 0.20041227340698242,
+          "at_most_one_active_card_seconds": 0.24228668212890625,
+          "peak_memory_gib": [
+            16.423,
+            16.442,
+            16.481,
+            16.462,
+            16.423,
+            16.442,
+            16.384,
+            16.462
+          ]
+        }
+      }
+    }
+  ]
+}

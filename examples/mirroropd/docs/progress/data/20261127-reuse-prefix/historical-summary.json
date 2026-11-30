@@ -1,0 +1,200 @@
+{
+  "Reuse16 (historical, Math128)": {
+    "metric": "eval/rkl/public_initial/dataset/math/question_mean",
+    "sources": [
+      {
+        "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/research-evidence/reuse-and-optimizers/fixed16-inner-bank-20261116/training/reuse-fixed16-shuffle-innerbank-s42/metrics.jsonl",
+        "sha256": "dbb128915ec4ecb0ce7dd6c8300c70db1370fd482e5f1aad8e132118b1e6a390"
+      }
+    ],
+    "outers": 80,
+    "updates": 1280,
+    "stages": {
+      "first20": {
+        "n": 20,
+        "mean": 6.75,
+        "median": 5.0,
+        "range": [
+          0,
+          16
+        ],
+        "full_prefix": 4
+      },
+      "middle40": {
+        "n": 40,
+        "mean": 1.35,
+        "median": 0.0,
+        "range": [
+          0,
+          12
+        ],
+        "full_prefix": 0
+      },
+      "last20": {
+        "n": 20,
+        "mean": 0.7,
+        "median": 0.0,
+        "range": [
+          0,
+          9
+        ],
+        "full_prefix": 0
+      }
+    },
+    "recovery": {
+      "outers_with_rise": 76,
+      "later_decline": 75,
+      "recovered_first_rise": 74,
+      "final_recovered": 43,
+      "rise_events": 517,
+      "recovered_events": 208
+    },
+    "minimum_position": {
+      "0-159": {
+        "outers": 10,
+        "mean": 14.9,
+        "median": 16.0,
+        "at_inner0": 0,
+        "at_last_inner": 6
+      },
+      "160-319": {
+        "outers": 10,
+        "mean": 12.3,
+        "median": 12.0,
+        "at_inner0": 0,
+        "at_last_inner": 1
+      },
+      "320-479": {
+        "outers": 10,
+        "mean": 10.4,
+        "median": 10.0,
+        "at_inner0": 0,
+        "at_last_inner": 0
+      },
+      "480-639": {
+        "outers": 10,
+        "mean": 10.1,
+        "median": 10.0,
+        "at_inner0": 0,
+        "at_last_inner": 0
+      },
+      "640-799": {
+        "outers": 10,
+        "mean": 9.5,
+        "median": 9.5,
+        "at_inner0": 0,
+        "at_last_inner": 0
+      },
+      "800-959": {
+        "outers": 10,
+        "mean": 10.1,
+        "median": 10.5,
+        "at_inner0": 0,
+        "at_last_inner": 0
+      },
+      "960-1119": {
+        "outers": 10,
+        "mean": 9.5,
+        "median": 9.0,
+        "at_inner0": 0,
+        "at_last_inner": 0
+      },
+      "1120-1279": {
+        "outers": 10,
+        "mean": 10.3,
+        "median": 11.0,
+        "at_inner0": 0,
+        "at_last_inner": 0
+      }
+    }
+  },
+  "Reuse8 + fork8 (Math256)": {
+    "metric": "eval/rkl_256_64/public_initial/math/question_mean",
+    "sources": [
+      {
+        "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/reuse-compare-20261124/shared/heldout-256-64-history.jsonl",
+        "sha256": "ccd2a60cd6dade5b64105c7a5f1e29a3a603c0ec10c33656e84f1a49a8640365"
+      },
+      {
+        "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/reuse-compare-20261124/reuse8/metrics.jsonl",
+        "sha256": "3baa6bd27fb21b5f323939696aadc161fd70394030da1e0e7f7506c7935959da"
+      },
+      {
+        "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/reuse-compare-20261124/fork8/metrics.jsonl",
+        "sha256": "25a42143e67da41003b8a023ada01a77287cf960d1f41f1dff801c201564f33e"
+      }
+    ],
+    "outers": 80,
+    "updates": 640,
+    "stages": {
+      "first20": {
+        "n": 20,
+        "mean": 6.75,
+        "median": 8.0,
+        "range": [
+          2,
+          8
+        ],
+        "full_prefix": 12
+      },
+      "middle40": {
+        "n": 40,
+        "mean": 2.05,
+        "median": 1.0,
+        "range": [
+          0,
+          8
+        ],
+        "full_prefix": 5
+      },
+      "last20": {
+        "n": 20,
+        "mean": 1.65,
+        "median": 1.0,
+        "range": [
+          0,
+          6
+        ],
+        "full_prefix": 0
+      }
+    },
+    "recovery": {
+      "outers_with_rise": 63,
+      "later_decline": 54,
+      "recovered_first_rise": 44,
+      "final_recovered": 39,
+      "rise_events": 197,
+      "recovered_events": 86
+    },
+    "minimum_position": {
+      "0-159": {
+        "outers": 20,
+        "mean": 7.8,
+        "median": 8.0,
+        "at_inner0": 0,
+        "at_last_inner": 16
+      },
+      "160-319": {
+        "outers": 20,
+        "mean": 5.85,
+        "median": 7.5,
+        "at_inner0": 1,
+        "at_last_inner": 10
+      },
+      "320-479": {
+        "outers": 20,
+        "mean": 5.55,
+        "median": 7.0,
+        "at_inner0": 3,
+        "at_last_inner": 7
+      },
+      "480-639": {
+        "outers": 20,
+        "mean": 5.35,
+        "median": 6.0,
+        "at_inner0": 4,
+        "at_last_inner": 7
+      }
+    }
+  }
+}

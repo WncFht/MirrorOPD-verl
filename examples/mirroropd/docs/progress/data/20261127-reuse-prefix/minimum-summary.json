@@ -1,0 +1,112 @@
+{
+  "power25": {
+    "label": "Power25 / reuse16",
+    "target_updates": 480,
+    "banks": {
+      "initial": {
+        "complete_outers": 30,
+        "complete_updates": 480,
+        "sources": [
+          {
+            "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/power25-reuse16-480u-20261127-glrm7/power25_reuse16/metrics.jsonl",
+            "sha256": "1e894f13ad387b53a455cdc0c2d69517fcd9928b4e7e1b782fc13244bec68ebb"
+          }
+        ],
+        "strict_prefix_mean": 6.633333333333334,
+        "minimum_inner_median": 15.0,
+        "status": "complete"
+      },
+      "teacher": {
+        "complete_outers": 30,
+        "complete_updates": 480,
+        "sources": [
+          {
+            "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/power25-reuse16-480u-20261127-glrm7/power25_reuse16/metrics.jsonl",
+            "sha256": "1e894f13ad387b53a455cdc0c2d69517fcd9928b4e7e1b782fc13244bec68ebb"
+          }
+        ],
+        "strict_prefix_mean": 2.966666666666667,
+        "minimum_inner_median": 9.5,
+        "status": "complete"
+      }
+    }
+  },
+  "unweighted": {
+    "label": "Unweighted / reuse16",
+    "target_updates": 480,
+    "banks": {
+      "initial": {
+        "complete_outers": 30,
+        "complete_updates": 480,
+        "sources": [
+          {
+            "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/unweighted-reuse16-480u-20261127-glrm7/unweighted_reuse16/metrics.jsonl",
+            "sha256": "e5a48b6c835906be9c0f16514449870a5a2505575ece64ae1ca4ec34532d028a"
+          }
+        ],
+        "strict_prefix_mean": 3.533333333333333,
+        "minimum_inner_median": 12.5,
+        "status": "complete"
+      },
+      "teacher": {
+        "complete_outers": 30,
+        "complete_updates": 480,
+        "sources": [
+          {
+            "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/unweighted-reuse16-480u-20261127-glrm7/unweighted_reuse16/metrics.jsonl",
+            "sha256": "e5a48b6c835906be9c0f16514449870a5a2505575ece64ae1ca4ec34532d028a"
+          }
+        ],
+        "strict_prefix_mean": 1.5666666666666667,
+        "minimum_inner_median": 13.5,
+        "status": "complete"
+      }
+    }
+  },
+  "rational3": {
+    "label": "Rational3 / reuse16",
+    "target_updates": 480,
+    "banks": {
+      "initial": {
+        "complete_outers": 30,
+        "complete_updates": 480,
+        "sources": [
+          {
+            "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/rational3-reuse16-480u-20261127-glrm7/rational3_reuse16/metrics.jsonl",
+            "sha256": "df9408a9e70b020482165e39ee32b725d754d647065d8426d6eeaf1c12bc8623"
+          }
+        ],
+        "strict_prefix_mean": 5.833333333333333,
+        "minimum_inner_median": 13.0,
+        "status": "complete"
+      },
+      "teacher": {
+        "complete_outers": 30,
+        "complete_updates": 480,
+        "sources": [
+          {
+            "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/rational3-reuse16-480u-20261127-glrm7/rational3_reuse16/metrics.jsonl",
+            "sha256": "df9408a9e70b020482165e39ee32b725d754d647065d8426d6eeaf1c12bc8623"
+          }
+        ],
+        "strict_prefix_mean": 3.933333333333333,
+        "minimum_inner_median": 13.0,
+        "status": "complete"
+      }
+    }
+  },
+  "r1-polaris-unweighted": {
+    "label": "R1-1.5B / Polaris-7B, unweighted reuse16",
+    "target_updates": 480,
+    "banks": {
+      "initial": {
+        "complete_outers": 0,
+        "status": "no_complete_outer"
+      },
+      "teacher": {
+        "complete_outers": 0,
+        "status": "no_complete_outer"
+      }
+    }
+  }
+}

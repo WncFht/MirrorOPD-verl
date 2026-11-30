@@ -6,7 +6,9 @@
 
 固定前缀的数学定义和证明集中在[理论目录](../../theory/README.md)。本目录维护论文实测、源码审计、实验开关和历史验算；已迁出的数学章节集中到各旧文末尾的跳转索引，原锚点继续可用。
 
-近期重点论文按阅读优先级见[重要论文精读路线](2026-11-22-重要论文精读路线.md)，包括 TIM、token/prefix IS、异步 OPD 与稀疏教师反馈。
+TIM、SC、低精度、IS 与 OPD 见[分类论文清单](../paper-list.md)，按问题阅读见[精读路线](2026-11-22-重要论文精读路线.md)。本目录保留逐篇设置、分析和实现核对。
+
+需要直接查 loss、权重和反向传播方式时，读 [TIM 与离策略校正算法参考](TIM与离策略校正算法参考.md)：统一符号提取 TIS、IcePop、KPop、CIS、SC/RSC、prefix 与 sequence 方法的核心公式，并区分 KL 正则、KL gate 和变分权重。
 
 长序列 IS 与经典 RL 校正方法见 [Prefix 与 sequence IS 调研](2026-11-16-prefix与sequence-IS调研.md)。GSPO、VESPO、MinPRO、CTPO 的逐篇实测细节继续由[陈旧数据训练指标综述](2026-10-21-陈旧数据训练的指标与实验对照.md)维护；MirrorOPD 自身的固定前缀梯度定义见 theory。
 
@@ -24,3 +26,5 @@
 | 固定版本上的验算结果                                        | [gradient-audit.json](data/gradient-audit.json)                                                  |
 
 系统工程分别由 [指标与验收](../../settings/指标口径.md)和[同步共享八卡方案](../../infra/training/runtime.md)负责。改变 GPU 调度、改变 advantage、取消 PPO clipping、切换 IS 分母是不同实验因素。
+
+[生成与监督长度控制](rollout-horizons.md)比较 ESR、ADWIN、Prune-OPD、Flash-OPD、Adaptive FastOPD、STOPD 与 SH-OPD 的实际控制信号、理论和计时边界。

@@ -1,0 +1,468 @@
+{
+  "source": "examples/mirroropd/research-evidence/reuse-and-optimizers/fixed16-inner-bank-20261116/training/reuse-fixed16-shuffle-innerbank-s42/metrics.jsonl",
+  "sha256": "dbb128915ec4ecb0ce7dd6c8300c70db1370fd482e5f1aad8e132118b1e6a390",
+  "rule": "Score fixed initial development_math at inner4,8,10,12,14; stop at first strict increase from previous check; min8 max16 epsilon0; keep current weights",
+  "interpretation": "Retrospective states only; no refreshed training, cost savings, noise calibration or independent generalization claim",
+  "dev_questions": 32,
+  "groups": {
+    "early": {
+      "n": 13,
+      "mean_reuse": 15.076923076923077,
+      "stop_histogram": {
+        "8": 0,
+        "10": 0,
+        "12": 2,
+        "14": 2,
+        "16": 9
+      },
+      "main_better_than16": 2,
+      "main_worse_than16": 2,
+      "main_equal_to16": 9,
+      "main_mean_delta_vs16": -2.7473395204142997e-05,
+      "fixed12_mean_delta_vs16": 0.004089488032140521,
+      "train_drop_giveback_pearson": -0.33255428587870084,
+      "dev_main_inner8to12_sign_agreement": 12,
+      "dev_main_inner8to12_pearson": 0.9843273841469633
+    },
+    "frozen_plateau": {
+      "n": 22,
+      "mean_reuse": 12.090909090909092,
+      "stop_histogram": {
+        "8": 2,
+        "10": 5,
+        "12": 7,
+        "14": 6,
+        "16": 2
+      },
+      "main_better_than16": 18,
+      "main_worse_than16": 2,
+      "main_equal_to16": 2,
+      "main_mean_delta_vs16": -0.00039061987805272003,
+      "fixed12_mean_delta_vs16": -0.00044001159293184276,
+      "train_drop_giveback_pearson": 0.5943437346543882,
+      "dev_main_inner8to12_sign_agreement": 15,
+      "dev_main_inner8to12_pearson": 0.38048137592589826
+    },
+    "extension": {
+      "n": 45,
+      "mean_reuse": 11.333333333333334,
+      "stop_histogram": {
+        "8": 3,
+        "10": 18,
+        "12": 16,
+        "14": 7,
+        "16": 1
+      },
+      "main_better_than16": 43,
+      "main_worse_than16": 1,
+      "main_equal_to16": 1,
+      "main_mean_delta_vs16": -0.0006552452712670847,
+      "fixed12_mean_delta_vs16": -0.0006556234761351871,
+      "train_drop_giveback_pearson": 0.015896850351596756,
+      "dev_main_inner8to12_sign_agreement": 23,
+      "dev_main_inner8to12_pearson": 0.0568161015393801
+    }
+  },
+  "rows": [
+    {
+      "start": 0,
+      "used": 16,
+      "main_delta_vs16": 0.0
+    },
+    {
+      "start": 16,
+      "used": 16,
+      "main_delta_vs16": 0.0
+    },
+    {
+      "start": 32,
+      "used": 16,
+      "main_delta_vs16": 0.0
+    },
+    {
+      "start": 48,
+      "used": 16,
+      "main_delta_vs16": 0.0
+    },
+    {
+      "start": 64,
+      "used": 16,
+      "main_delta_vs16": 0.0
+    },
+    {
+      "start": 80,
+      "used": 16,
+      "main_delta_vs16": 0.0
+    },
+    {
+      "start": 96,
+      "used": 16,
+      "main_delta_vs16": 0.0
+    },
+    {
+      "start": 112,
+      "used": 14,
+      "main_delta_vs16": -0.0002556303525023118
+    },
+    {
+      "start": 128,
+      "used": 14,
+      "main_delta_vs16": 7.153290653921784e-05
+    },
+    {
+      "start": 144,
+      "used": 16,
+      "main_delta_vs16": 0.0
+    },
+    {
+      "start": 160,
+      "used": 16,
+      "main_delta_vs16": 0.0
+    },
+    {
+      "start": 176,
+      "used": 12,
+      "main_delta_vs16": 5.0116376953401875e-05
+    },
+    {
+      "start": 192,
+      "used": 12,
+      "main_delta_vs16": -0.00022317306864416686
+    },
+    {
+      "start": 208,
+      "used": 14,
+      "main_delta_vs16": -0.00041973040559051267
+    },
+    {
+      "start": 224,
+      "used": 16,
+      "main_delta_vs16": 0.0
+    },
+    {
+      "start": 240,
+      "used": 12,
+      "main_delta_vs16": -0.0004883261184368548
+    },
+    {
+      "start": 256,
+      "used": 12,
+      "main_delta_vs16": -0.0003073793161820215
+    },
+    {
+      "start": 272,
+      "used": 16,
+      "main_delta_vs16": 0.0
+    },
+    {
+      "start": 288,
+      "used": 10,
+      "main_delta_vs16": -0.0007031024165484179
+    },
+    {
+      "start": 304,
+      "used": 12,
+      "main_delta_vs16": 7.418776048151443e-06
+    },
+    {
+      "start": 320,
+      "used": 14,
+      "main_delta_vs16": -0.00013201643126992124
+    },
+    {
+      "start": 336,
+      "used": 12,
+      "main_delta_vs16": -0.0008810128991842414
+    },
+    {
+      "start": 352,
+      "used": 14,
+      "main_delta_vs16": -0.00011747970267517172
+    },
+    {
+      "start": 368,
+      "used": 14,
+      "main_delta_vs16": -0.0006882755392783046
+    },
+    {
+      "start": 384,
+      "used": 8,
+      "main_delta_vs16": -0.0008479784041158234
+    },
+    {
+      "start": 400,
+      "used": 12,
+      "main_delta_vs16": -0.00032453781799490766
+    },
+    {
+      "start": 416,
+      "used": 12,
+      "main_delta_vs16": -0.0005124525103473165
+    },
+    {
+      "start": 432,
+      "used": 14,
+      "main_delta_vs16": -9.204169552609609e-05
+    },
+    {
+      "start": 448,
+      "used": 14,
+      "main_delta_vs16": -0.0002750641123956954
+    },
+    {
+      "start": 464,
+      "used": 10,
+      "main_delta_vs16": 0.00030454338786731205
+    },
+    {
+      "start": 480,
+      "used": 8,
+      "main_delta_vs16": -0.0009606672151119822
+    },
+    {
+      "start": 496,
+      "used": 10,
+      "main_delta_vs16": -0.0002921850352175792
+    },
+    {
+      "start": 512,
+      "used": 12,
+      "main_delta_vs16": -0.0005369681863260645
+    },
+    {
+      "start": 528,
+      "used": 10,
+      "main_delta_vs16": -0.0004008474387184602
+    },
+    {
+      "start": 544,
+      "used": 10,
+      "main_delta_vs16": -0.0009255342361559338
+    },
+    {
+      "start": 560,
+      "used": 12,
+      "main_delta_vs16": -0.00026624414661705065
+    },
+    {
+      "start": 576,
+      "used": 10,
+      "main_delta_vs16": -0.0011074757539139557
+    },
+    {
+      "start": 592,
+      "used": 14,
+      "main_delta_vs16": -9.411348926702257e-05
+    },
+    {
+      "start": 608,
+      "used": 12,
+      "main_delta_vs16": -0.0006603537473759691
+    },
+    {
+      "start": 624,
+      "used": 12,
+      "main_delta_vs16": -0.0010180461808529107
+    },
+    {
+      "start": 640,
+      "used": 12,
+      "main_delta_vs16": -0.0005913401458264023
+    },
+    {
+      "start": 656,
+      "used": 10,
+      "main_delta_vs16": -0.000215310166752275
+    },
+    {
+      "start": 672,
+      "used": 14,
+      "main_delta_vs16": -9.86081730779409e-05
+    },
+    {
+      "start": 688,
+      "used": 8,
+      "main_delta_vs16": -0.001896277563621901
+    },
+    {
+      "start": 704,
+      "used": 10,
+      "main_delta_vs16": -0.00048593841521007985
+    },
+    {
+      "start": 720,
+      "used": 12,
+      "main_delta_vs16": -0.0006033013054958514
+    },
+    {
+      "start": 736,
+      "used": 8,
+      "main_delta_vs16": -0.0009029789937101129
+    },
+    {
+      "start": 752,
+      "used": 12,
+      "main_delta_vs16": -0.0005387733383645232
+    },
+    {
+      "start": 768,
+      "used": 10,
+      "main_delta_vs16": -0.0008407119137708863
+    },
+    {
+      "start": 784,
+      "used": 14,
+      "main_delta_vs16": -0.00047486893760653737
+    },
+    {
+      "start": 800,
+      "used": 10,
+      "main_delta_vs16": -0.0010023125323797843
+    },
+    {
+      "start": 816,
+      "used": 14,
+      "main_delta_vs16": -0.0003493164155005113
+    },
+    {
+      "start": 832,
+      "used": 10,
+      "main_delta_vs16": -0.0005001713141857822
+    },
+    {
+      "start": 848,
+      "used": 12,
+      "main_delta_vs16": -0.0004414664367780319
+    },
+    {
+      "start": 864,
+      "used": 10,
+      "main_delta_vs16": -0.000988962649476205
+    },
+    {
+      "start": 880,
+      "used": 10,
+      "main_delta_vs16": -0.0005825600848983759
+    },
+    {
+      "start": 896,
+      "used": 10,
+      "main_delta_vs16": -0.0012596944717388203
+    },
+    {
+      "start": 912,
+      "used": 12,
+      "main_delta_vs16": -0.0005378537112585013
+    },
+    {
+      "start": 928,
+      "used": 12,
+      "main_delta_vs16": -0.0007274829033761254
+    },
+    {
+      "start": 944,
+      "used": 12,
+      "main_delta_vs16": -0.0007980106074752524
+    },
+    {
+      "start": 960,
+      "used": 14,
+      "main_delta_vs16": 2.319021461572035e-05
+    },
+    {
+      "start": 976,
+      "used": 12,
+      "main_delta_vs16": -0.0008447334782119564
+    },
+    {
+      "start": 992,
+      "used": 12,
+      "main_delta_vs16": -0.0006665305860001358
+    },
+    {
+      "start": 1008,
+      "used": 10,
+      "main_delta_vs16": -0.0009775047768501577
+    },
+    {
+      "start": 1024,
+      "used": 14,
+      "main_delta_vs16": -0.0005189652879672435
+    },
+    {
+      "start": 1040,
+      "used": 12,
+      "main_delta_vs16": -0.0008371907554107216
+    },
+    {
+      "start": 1056,
+      "used": 8,
+      "main_delta_vs16": -6.031841851267261e-05
+    },
+    {
+      "start": 1072,
+      "used": 10,
+      "main_delta_vs16": -0.0010404024745765406
+    },
+    {
+      "start": 1088,
+      "used": 16,
+      "main_delta_vs16": 0.0
+    },
+    {
+      "start": 1104,
+      "used": 14,
+      "main_delta_vs16": -0.0006720184732813272
+    },
+    {
+      "start": 1120,
+      "used": 10,
+      "main_delta_vs16": -0.0003564502717071094
+    },
+    {
+      "start": 1136,
+      "used": 10,
+      "main_delta_vs16": -0.0007285901219288848
+    },
+    {
+      "start": 1152,
+      "used": 10,
+      "main_delta_vs16": -0.0001909202524310316
+    },
+    {
+      "start": 1168,
+      "used": 12,
+      "main_delta_vs16": -0.0007553953174779526
+    },
+    {
+      "start": 1184,
+      "used": 10,
+      "main_delta_vs16": -7.959982510261088e-05
+    },
+    {
+      "start": 1200,
+      "used": 10,
+      "main_delta_vs16": -0.0018523270410706894
+    },
+    {
+      "start": 1216,
+      "used": 12,
+      "main_delta_vs16": -0.0006084596039532264
+    },
+    {
+      "start": 1232,
+      "used": 12,
+      "main_delta_vs16": -0.00038420757451443355
+    },
+    {
+      "start": 1248,
+      "used": 10,
+      "main_delta_vs16": -0.0007090110143330719
+    },
+    {
+      "start": 1264,
+      "used": 10,
+      "main_delta_vs16": -0.001244428749773957
+    }
+  ]
+}

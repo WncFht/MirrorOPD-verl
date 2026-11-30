@@ -1,0 +1,178 @@
+{
+  "variant": "graph128",
+  "runtime": {
+    "max_num_seqs": 128,
+    "max_num_batched_tokens": 8192,
+    "request_window": 256,
+    "gpu_memory_utilization": 0.88,
+    "enforce_eager": false,
+    "max_model_len": 32768
+  },
+  "startup_seconds": 66.40519268810749,
+  "rounds": [
+    {
+      "seconds": 2.7554404586553574,
+      "tokens": 65536,
+      "tokens_per_second": 23784.21925037033
+    },
+    {
+      "seconds": 2.4600447341799736,
+      "tokens": 65536,
+      "tokens_per_second": 26640.165965049266
+    }
+  ],
+  "natural": {
+    "seconds": 132.5569175630808,
+    "requests": 32,
+    "tokens": 222052,
+    "lengths": [
+      314,
+      314,
+      360,
+      374,
+      392,
+      469,
+      641,
+      650,
+      651,
+      694,
+      771,
+      974,
+      1050,
+      1084,
+      2169,
+      2493,
+      2513,
+      5294,
+      5781,
+      6687,
+      8983,
+      10102,
+      10687,
+      11994,
+      13727,
+      16082,
+      16659,
+      17588,
+      17654,
+      18328,
+      21997,
+      24576
+    ],
+    "finishes": [
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "stop",
+      "length"
+    ],
+    "tokens_per_second": 1675.1445649324983
+  },
+  "timing": {
+    "engine_step_seconds": 140.20413759350777,
+    "consumer_seconds": 0.00022649019956588745,
+    "decode_steps": 26127,
+    "completed": 800,
+    "inflight": 0
+  },
+  "accuracy_samples": false,
+  "gpus": "1",
+  "trace": {
+    "source": "runs/eval-infra-profile-20261128/graph128-engine/rank0.1795875883696741352.pt.trace.json.gz",
+    "kernel_sum_ms": 19.64005099999997,
+    "kernel_span_ms": 23.274939453125,
+    "kernel_busy_ms": 19.6400419921875,
+    "kernel_busy_fraction": 0.8438278446112364,
+    "groups_ms": {
+      "Other": 1.780398,
+      "Norm": 1.5590580000000003,
+      "GEMM": 8.26228699999999,
+      "Attention": 6.185553999999982,
+      "Sampling": 1.8527539999999998
+    },
+    "top_kernels_ms": [
+      [
+        "void cutlass::device_kernel<flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cute::tuple<cute::C<64>, cute::C<128>, cute::C<128> >, 128, cutlass::bfloat16_t, float, cutlass::arch::Sm90, true, false, false, true, true, false, false, true, true, true, true, false, cutlass::bfloat16_t, 1>, flash::CollectiveEpilogueFwd<cute::tuple<cute::C<64>, cute::C<128>, cute::C<128> >, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cutlass::bfloat16_t, cutlass::arch::Sm90, 128, true, true, true, false, 1>, flash::VarlenDynamicPersistentTileScheduler<64, 128, 128, 128, true, true, true, true, false, true> > > >(flash::enable_sm90_or_later<flash::FlashAttnFwdSm90<flash::CollectiveMainloopFwdSm90<2, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cute::tuple<cute::C<64>, cute::C<128>, cute::C<128> >, 128, cutlass::bfloat16_t, float, cutlass::arch::Sm90, true, false, false, true, true, false, false, true, true, true, true, false, cutlass::bfloat16_t, 1>, flash::CollectiveEpilogueFwd<cute::tuple<cute::C<64>, cute::C<128>, cute::C<128> >, cute::tuple<cute::C<1>, cute::C<1>, cute::C<1> >, cutlass::bfloat16_t, cutlass::arch::Sm90, 128, true, true, true, false, 1>, flash::VarlenDynamicPersistentTileScheduler<64, 128, 128, 128, true, true, true, true, false, true> > >::Params)",
+        5.734066999999996
+      ],
+      [
+        "nvjet_sm90_tst_96x128_64x7_2x1_v_bz_TNN",
+        2.951820000000001
+      ],
+      [
+        "nvjet_sm90_tst_48x64_64x15_4x2_h_bz_TNN",
+        2.817337
+      ],
+      [
+        "nvjet_sm90_tst_64x64_64x13_2x1_v_bz_TNT",
+        1.3563080000000005
+      ],
+      [
+        "_topk_topp_kernel",
+        1.1485349999999999
+      ],
+      [
+        "nvjet_sm90_tst_192x128_64x5_2x1_v_bz_coopB_TNT",
+        1.136822
+      ],
+      [
+        "void vllm::rms_norm_kernel<c10::BFloat16, 8, 3, true>(c10::BFloat16*, c10::BFloat16 const*, long, long, long, long, long, c10::BFloat16 const*, long, float, int, int)",
+        0.7888729999999999
+      ],
+      [
+        "std::enable_if<(((8)>(0)))&&vllm::_typeConvert<c10::BFloat16>::exists, void>::type vllm::fused_add_rms_norm_kernel<c10::BFloat16, 8, true>(c10::BFloat16*, long, c10::BFloat16*, c10::BFloat16 const*, float, int, int, long)",
+        0.7580250000000003
+      ],
+      [
+        "_gumbel_sample_kernel",
+        0.704219
+      ],
+      [
+        "void cutlass::device_kernel<flash::FlashAttnFwdCombine<cute::tuple<cute::C<8>, cute::C<128> >, 5, 256, 1, false, true, cutlass::bfloat16_t, float, cutlass::arch::Sm90> >(flash::FlashAttnFwdCombine<cute::tuple<cute::C<8>, cute::C<128> >, 5, 256, 1, false, true, cutlass::bfloat16_t, float, cutlass::arch::Sm90>::Params)",
+        0.45148700000000014
+      ]
+    ],
+    "cuda_calls": {
+      "cudaEventQuery": 37,
+      "cudaStreamIsCapturing": 65,
+      "cudaMemcpyAsync": 30,
+      "cudaEventRecordWithFlags": 35,
+      "cuLaunchKernelEx": 55,
+      "cudaLaunchKernel": 70,
+      "cudaPointerGetAttributes": 10,
+      "cudaGraphLaunch": 5,
+      "cudaMemsetAsync": 5,
+      "cudaStreamWaitEvent": 5,
+      "cudaEventSynchronize": 5,
+      "cudaDeviceSynchronize": 1
+    },
+    "caveat": "Five profiled decode steps; kernel sums can overlap. Busy time is interval union, not SM occupancy."
+  }
+}

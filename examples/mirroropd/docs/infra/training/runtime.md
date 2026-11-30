@@ -283,4 +283,4 @@ TQ 的 `sample_keys/sample_partition`、预测位置、response 布局及 mask �
 
 ## GPU 任务排队
 
-研究任务直接使用独立的 `../cluster_tools/gpu_queue/README.md`（路径相对训练仓库根目录），安装、提交、取消与故障恢复以该工具说明为准。资源服务只调用 `gpu_occupy_old.sh`；科学实验顺序仍由各研究包负责。切换资源服务前，须确认旧资源管理器的任务已结束并释放管理权；不在训练中途接管。
+研究任务直接使用独立的 `../cluster_tools/gpu_guard/README.md`（路径相对训练仓库根目录），安装、提交、取消与故障恢复以该工具说明为准。HyperQueue 统一管理资源、任务依赖与队列；独立 guardian 只调用 `gpu_occupy_old.sh` 回收。生成与 CPU 评分分成原生任务，避免整批预留 GPU。科学配置仍由研究包负责。切换资源服务前，须确认旧资源管理器的任务已结束并释放管理权；不在训练中途接管。

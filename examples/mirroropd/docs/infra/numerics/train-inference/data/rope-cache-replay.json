@@ -1,0 +1,52 @@
+{
+  "host": "bsud-quicksilver-glrm-7",
+  "job": "fc3569d32f6f4be78c755f637c947d50",
+  "source_run": "runs/power25-prefix-distribution-bsud-quicksilver-glrm-7/power25_from0/prefix-traces",
+  "scope": "Initial Qwen3-1.7B; eight longest saved real origin0 responses; no optimizer updates",
+  "policies": {
+    "manual-offload": {
+      "cpu_cache_control": {
+        "responses": 8,
+        "tokens": 30816,
+        "different_from_behavior": 21003,
+        "max_abs_logprob_difference": 0.29802942276000977,
+        "different_from_historical_trainer": 0,
+        "all_weights_one": false
+      },
+      "gpu_recomputed": {
+        "responses": 8,
+        "tokens": 30816,
+        "different_from_behavior": 0,
+        "max_abs_logprob_difference": 0.0,
+        "different_from_historical_trainer": 21003,
+        "all_weights_one": true
+      }
+    },
+    "cpu-offload-policy": {
+      "cpu_cache_control": {
+        "responses": 8,
+        "tokens": 30816,
+        "different_from_behavior": 21003,
+        "max_abs_logprob_difference": 0.29802942276000977,
+        "different_from_historical_trainer": 0,
+        "all_weights_one": false
+      },
+      "gpu_recomputed": {
+        "responses": 8,
+        "tokens": 30816,
+        "different_from_behavior": 0,
+        "max_abs_logprob_difference": 0.0,
+        "different_from_historical_trainer": 21003,
+        "all_weights_one": true
+      }
+    }
+  },
+  "repeated_cache_rebuild_stable": true,
+  "guardian": {
+    "state": "complete",
+    "returncode": 0,
+    "occupancy_restored": true,
+    "reclaim_seconds": 7.867934465408325
+  },
+  "limitation": "Fixed forward replay from origin0; does not verify new training, optimizer/resume/refit, or checkpoint160."
+}

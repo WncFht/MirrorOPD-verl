@@ -7,6 +7,7 @@
 | 教师、anchor、当前学生与行为策略                   | [统一符号](符号约定.md)                                                                                                  |
 | Current/frozen × IS/NoIS究竟优化什么，怎样backward | [固定前缀目标与计算图](fixed-prefix.md)，包含标量目标、detach、支持集和有限缓存                                          |
 | KL 正则、MD 与 proximal 的关系，κ/η怎样构造目标    | [镜像下降与 weighted teacher](mirror-descent/objectives.md)，保留普通对数与一般形状的完整推导                            |
+| 同批 reuse 是否是 MD，训练侧残差能否决定停止       | [Reuse 与镜像残差](mirror-descent/reuse-residuals.md)，区分 gap、KKT 残差、optimizer 下降效率与访问漂移                  |
 | Baseline、top-k 和头尾估计怎样改变梯度估计         | [估计器与控制变量](estimators.md)                                                                                        |
 | Rollout 混合分布怎样定义及求解                     | [分布中心](rollout-policy/objectives.md)；[验算与来源](rollout-policy/README.md)                                         |
 | 正确率、序列 KL 与 token KL 怎样连接               | [任务概率与 KL](accuracy-and-kl.md)，区分固定银行和真实访问分布                                                          |
@@ -18,3 +19,5 @@
 各正文保留所用论文版本、验算脚本及输入。CPU 小词表恒等式不是 GPU 或长程任务验收；当前代码映射从[架构](../infra/architecture/README.md)进入，研究结论从[五个 RQ](../experiments/README.md)进入。
 
 [Prefix IS 与状态分布](prefix-is.md)区分条件 KL 梯度、访问分布校正及长前缀重要性权重的方差界。
+
+[同批 reuse 中逐步缩短前缀](mirror-descent/reuse-horizon.md)推导累计行为漂移、截断遗漏与下降方向的关系，并区分数学依据、成本条件和待验证假设。

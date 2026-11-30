@@ -1,0 +1,55 @@
+{
+  "as_of": "2026-11-28",
+  "scope": "Local applied-update evidence only; not checkpoint/accuracy verification",
+  "experiments": {
+    "reuse8": {
+      "source": "runs/reuse-compare-20261124/reuse8/metrics.jsonl",
+      "sha256": "3baa6bd27fb21b5f323939696aadc161fd70394030da1e0e7f7506c7935959da",
+      "applied_updates": 480,
+      "first": 1,
+      "last": 480
+    },
+    "fork8": {
+      "source": "runs/reuse-compare-20261124/fork8/metrics.jsonl",
+      "sha256": "25a42143e67da41003b8a023ada01a77287cf960d1f41f1dff801c201564f33e",
+      "applied_updates": 160,
+      "first": 481,
+      "last": 640
+    },
+    "reuse2": {
+      "source": "runs/reuse-compare-20261124/reuse2/metrics.jsonl",
+      "sha256": "0aa6e6f66f3fdf80f4e2300ed5a99bc2fcb75e2368b127729cbcd0ddd458402f",
+      "applied_updates": 160,
+      "first": 481,
+      "last": 640
+    },
+    "long0": {
+      "source": "runs/reuse-compare-20261124/long0/metrics.jsonl",
+      "sha256": "df6cc66836b49d16909e039a927640ec60afe84e3d4b97b808887986ac0c261b",
+      "applied_updates": 128,
+      "first": 1,
+      "last": 128
+    },
+    "long160": {
+      "source": "runs/reuse-compare-20261124/long160/metrics.jsonl",
+      "sha256": "76888fb49da37789165bd3674c1e2be01c1589ceda96550bc5ff25587e87571c",
+      "applied_updates": 128,
+      "first": 161,
+      "last": 288
+    },
+    "long480": {
+      "source": "runs/reuse-compare-20261124/long480/metrics.jsonl",
+      "sha256": "33fed8ad839afcd0fec1ccc027ab46026f9d690a8548663387c5b8ce6d944b47",
+      "applied_updates": 128,
+      "first": 481,
+      "last": 608
+    },
+    "online": {
+      "source": "runs/online480-bsud-quicksilver-glrm-7-online480/online/metrics.jsonl",
+      "sha256": "43a3d4894606149934fb185615d584c37453cca360a55f400794a52e3952eacf",
+      "applied_updates": 160,
+      "first": 481,
+      "last": 640
+    }
+  }
+}

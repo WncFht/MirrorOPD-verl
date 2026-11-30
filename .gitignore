@@ -316,9 +316,9 @@ outputs
 /rebuild/
 
 # Raw per-token probe observations; retain validated summaries and report figures.
-/examples/mirroropd/docs/experiments/reuse-budget/inner-bank/probe-data/outer-*/inner-*.json
-/examples/mirroropd/docs/experiments/reuse-budget/inner-bank/probe-data/outer-*/trajectories.json
-/examples/mirroropd/docs/experiments/reuse-budget/inner-bank/probe-data/banks-*.json
+/examples/mirroropd/docs/experiments/reuse-budget/inner-bank/policy-drift/probe-data/outer-*/inner-*.json
+/examples/mirroropd/docs/experiments/reuse-budget/inner-bank/policy-drift/probe-data/outer-*/trajectories.json
+/examples/mirroropd/docs/experiments/reuse-budget/inner-bank/policy-drift/probe-data/banks-*.json
 
 # Large generated reports and full diagnostic tables are reproduced locally.
 /examples/mirroropd/docs/experiments/teacher-transfer/checkpoint-dynamics/latent-state.html
@@ -332,3 +332,9 @@ outputs
 # Local publication failures and literature search diagnostics.
 /examples/mirroropd/docs/experiments/teacher-transfer/checkpoint-dynamics/optimizer-comparison/publication-error.json
 /examples/mirroropd/docs/literature/rollout-policy/data/*.stderr.txt
+
+# Large local evidence is preserved in place; report-local manifests record SHA256.
+/examples/mirroropd/docs/experiments/reuse-budget/inner-bank/interventions/data/state-weight-branches.json
+/examples/mirroropd/docs/experiments/reuse-budget/inner-bank/interventions/data/weighted-teacher-branches.json
+/examples/mirroropd/docs/experiments/rollout-policy/prefix-stopping/data/teacher-surprisal/cumulative-stopping.csv
+/examples/mirroropd/docs/experiments/rollout-policy/prefix-stopping/data/teacher-surprisal/trajectory-stopping.csv

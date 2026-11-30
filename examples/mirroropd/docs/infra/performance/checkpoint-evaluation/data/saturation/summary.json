@@ -1,0 +1,44 @@
+{
+  "graph64": {
+    "seconds": 621.2781627550721,
+    "tokens": 2239440,
+    "tokens_per_second": 3604.5689905937666,
+    "peak_kv_percent": 73.0,
+    "sampled_seconds_at_99_percent": 0,
+    "stop_count": 506,
+    "length_count": 5,
+    "finishes": {
+      "stop": 506,
+      "repetition": 1,
+      "length": 5
+    }
+  },
+  "graph128": {
+    "seconds": 589.8815777972341,
+    "tokens": 2243797,
+    "tokens_per_second": 3803.809246559117,
+    "peak_kv_percent": 100.0,
+    "sampled_seconds_at_99_percent": 210,
+    "stop_count": 507,
+    "length_count": 4,
+    "finishes": {
+      "stop": 507,
+      "repetition": 1,
+      "length": 4
+    }
+  },
+  "graph256": {
+    "seconds": 584.2629605457187,
+    "tokens": 2236871,
+    "tokens_per_second": 3828.534668551806,
+    "peak_kv_percent": 100.0,
+    "sampled_seconds_at_99_percent": 280,
+    "stop_count": 509,
+    "length_count": 2,
+    "finishes": {
+      "stop": 509,
+      "repetition": 1,
+      "length": 2
+    }
+  }
+}

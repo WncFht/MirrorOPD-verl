@@ -1,0 +1,19 @@
+{
+  "samples": 40,
+  "fields_equal": [
+    "score",
+    "canonical_score",
+    "answer",
+    "status"
+  ],
+  "metrics_equal": true,
+  "responses_sha256": "c240248e1aae92c3145ead18e44fcef1fdb77bf87938de021453f9dd5113b097",
+  "timing": {
+    "phase": "score",
+    "elapsed": 24.294464826583862,
+    "scores": 40,
+    "start_method": "forkserver",
+    "math_start_method": "fork"
+  },
+  "source": "runs/eval-infra-refactor-20261129/canary-preload-comparison.json"
+}

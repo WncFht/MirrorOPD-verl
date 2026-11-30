@@ -287,3 +287,7 @@ CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=1 PYTHONPATH=. "$PYTHON_BIN" \
 [30 组汇总](../../model-compatibility/probes/data/validation-concurrency-20261024/summary.json)与[候选配置及边界](../../model-compatibility/probes/data/validation-concurrency-20261024/recommended.json)保存完整数值；同目录 `runs/` 保存逐次结果、命令和压缩遥测。完整回答保留在仓库根 `outputs/validation-concurrency-calibration-20261024/`。复现脚本为 [benchmark_validation_concurrency.py](../../../../benchmarks/benchmark_validation_concurrency.py)。
 
 后续 [benchmark_saturated_rollout.py](../../../../benchmarks/benchmark_saturated_rollout.py) 改用持续补充队列、20 秒预热、60 秒计时，并在截止时终止剩余请求；用于吞吐筛选，不计算准确率，也不证明 32K 稳态稳定性。该脚本只通过 CPU 配置与 prompt 准备检查：GPU 被其他任务占用后，用户暂停了后续实验，尚无对应 GPU 结果。
+
+## 八卡独立 checkpoint 评估的共享盘开销
+
+旧 worker 的逐 decode 共享盘写入、eager 调度与 CPU 判分等待已集中到[离线 checkpoint 评测性能](../checkpoint-evaluation/README.md)。该专题保留 40 次共享盘／本地盘 I/O 原始测量条件，并更新主线离线接口、GPU CUDA Graph 对照、长请求池 KV 压力及独立判分验证。历史模型资源标定仍按本页各节的冻结条件解释。

@@ -2,6 +2,47 @@
 
 本页只比较给定 hidden/head 后的投影、目标、归约与一阶 VJP。真实模型更新与完整训练见[训练性能](training.md)，统计与显存定义见[测量方法](methodology.md)。数值实现及推导由[算子走读](../../architecture/full-kl-kernel-walkthrough.md)维护。
 
+<a id="legal-vocab-layout"></a>
+
+## 合法词表裁剪触发 GEMM 退化（2026-11-24）
+
+[条件 KL 分支实验](../../../experiments/reuse-budget/inner-bank/interventions/README.md)中，`behavior_kl1` 的训练区间比 `anchor_kl1` 多约 36%。两者使用同一个冻结起点、两个独立 `precompute_fused` KL 和一次共享主干反传；差异在参考 KL 的支持集：前者通过 `index_select` 裁剪到 151669 个合法 ID，后者保留 151936 个原生输出行。真实 tokenizer 的合法 ID 连续为 0–151668。紧凑裁剪破坏了词表维度和行跨度的对齐，导致投影及梯度 GEMM 选择较慢的 kernel。
+
+测量使用一张 H800、PyTorch 2.13.0+cu130、BF16 操作数、FP32 GEMM 累积、hidden2048、chunk128，保持 aligned 执行的 BLAS 配置并启用 deterministic algorithms。每例预热 3 次，11 轮按固定 seed 随机交替顺序，以 CUDA event 计时；profiler 单独运行。其他七卡保持占用，没有锁频或跨进程置信区间。下表是同一批输入的中位数，补齐乘积在新增坐标上的梯度为零。
+
+| 计算                  | 紧凑 151669 行（ms） | 补齐 151936 行（ms） |
+| --------------------- | -------------------: | -------------------: |
+| 一次 head 投影        |                0.938 |                0.298 |
+| hidden 梯度 FP32 累积 |                6.008 |                0.356 |
+| head 梯度 FP32 累积   |                1.384 |                1.225 |
+| head 选行             |                0.646 |                0.650 |
+
+hidden 梯度为 $[128,V]\times[V,2048]$，词表宽度直接作为归约维度。Profiler 中紧凑布局选择 `cutlass_75_tensorop_s1688gemm_bf16_64x64_nn_align1`，对齐布局选择 `nvjet_sm90_tss_64x32_64x16_1x2_h_badd_NNT`。只补 3 个零坐标到 151672 行，hidden 梯度已降至 0.417 ms；补 11 个到 151680 行为 0.363 ms。两者 4096 元素 Triton 分块均为 38，head 选行耗时也接近，主要差距来自 GEMM 的形状与布局。
+
+保持合法支持的原型仍使用对齐宽度的投影，在有限 residual 构造后将无效坐标的学生 logits 设为 $-\infty$，其概率与 logits 梯度严格为零。它不会把无效输出行重新纳入 KL。包含 FP32 master 转 BF16、选行、KL、VJP 和 autograd 回传的正则调用，紧凑合法支持为 **16.737 ms**，原生 anchor 为 **9.611 ms**，保持合法支持的对齐原型为 **9.609 ms**。紧凑与对齐合法支持的 loss 分别为 0.524190664 / 0.524191856，hidden/head 梯度相对 L2 差为 0.0952% / 0.0350%，无效 head 行梯度为零。数学目标相同，BF16 执行仍有舍入差异；这组测量对应接入前原型，活动分支的后续修复见下文。
+
+真实日志使用没有 heldout 的 inner 区间，从 `weights.elapsed` 到 `update.seconds`，包含日志、数据传输、反传、clipping 和 Adam。将独立测得的两次投影、KL 行运算及 dH/dW 累积差值，乘各回答按 chunk128 分块的确切数量，得到以下近似预测：
+
+| Rollout | 分块数 | Behavior 比 anchor 实测多（s/更新） | 算子差值预测（s/更新） |
+| ------- | -----: | ----------------------------------: | ---------------------: |
+| 30      |   2570 |                              18.122 |                 18.318 |
+| 31      |   2345 |                              17.012 |                 16.714 |
+| 32      |   2560 |                              18.377 |                 18.247 |
+
+预测与实测相差不超过约 2%，支持将主要成本归因于裁剪后的 GEMM 布局；预测不是修复后完整模型的重跑结果。TIM 对齐比较的是相同参数下合法动作概率，不能消除原生支持与合法支持的目标差异，也不保证两个 GEMM 形状有相同成本。
+
+走读还确认，研究脚本的 heldout 虽在 `no_grad` 下运行，仍调用训练用 `full_reverse_kl_result(..., backend="precompute_fused")`。该路径在自定义 forward 内固定预计算 VJP，显式分配 dH/dW 并执行梯度 GEMM；`no_grad` 不会删除这些计算。同一批原生输入下，该评估 head 为 **4.165 ms**，已有 `score_rkl_rows` 的 value-only 路径为 **1.008 ms**，数值核对通过。两组共同承担这项开销，原报告的总时间仍保留历史观测，不能当成纯训练开销。
+
+[测量代码](../../../../research/studies/off_policy/kl_layout_probe.py)保留受控输入、等目标补齐、误差核对与独立 profiler；[长期证据](data/kl-layout-20261124.json)包含所有样本、kernel 名称、源码 SHA256、tokenizer 支持核对及真实区间。原始开发输出位于 `runs/kl-layout-audit-20261124`。评估应使用 [value-only 读出](../../../../../../verl/trainer/distillation/evaluation.py)，训练优化应保留既定支持与归一化，并在接入后重新验证实际吞吐与数值轨迹。
+
+### 活动分支修复与回归
+
+[合法支持入口](../../../../../../verl/trainer/distillation/conditional.py)新增一次性 `ConditionalSupport.compile`，在分支起点校验并缓存 token 索引。连续合法前缀使用 151680 行的原生 head 视图；非连续或重排支持先紧凑选行，再补齐到最近的 128 倍数。合法坐标先决定 residual 的 pivot，再将尾部学生 logits 设为 $-\infty$。尾部至多 127 行，避免出现整个 4096 元素归约块全被屏蔽；尾部概率及 head 梯度为零。FP16 保留 FP32 logits 梯度与 AMP 缩放合同。原生 teacher/anchor/MDPO 的支持集、系数及冻结周期保持原定义。
+
+[活动研究分支](../../../../research/studies/off_policy/branch_probe.py)已接入该入口，heldout 切换到 `score_rkl_rows`。同一测量协议下，包含转型、head 准备、KL、VJP 和 autograd 回传的紧凑合法正则为 **16.726 ms**，新入口为 **8.035 ms**，约快 2.08 倍；原生 anchor 为 9.620 ms。连续前缀视图也省去选行的拷贝及对应反传，故新入口不必与旧原生 anchor 的调用成本相同。Heldout head 从 **4.177 ms** 降至 **1.014 ms**。这些是 head 测量，不作为整步训练倍率。
+
+两种合法支持执行的 loss 为 0.524190664 / 0.524191856，hidden/head 梯度相对 L2 差仍为 0.0952% / 0.0350%，无效行梯度为零。24 项 CPU 回归及 67 项 GPU 检查通过，覆盖编译支持复用、无效输入、空 token、单合法 token、4096 分块边界、前缀与重排支持、支持外极大 logits、BF16/FP16/FP32、加权与 AMP 缩放，以及 value-only 不调用 VJP。更新后的[测量代码](../../../../research/studies/off_policy/kl_layout_probe.py)检查活动入口，新增的[修复证据](data/kl-layout-fix-20261124.json)与旧测量分开保存。
+
 ## 公共执行与连续分块复测（2026-11-04）
 
 该批次使用与前述轨迹测试相同的 H800、BF16 输入、FP32 投影/累积、1024 token、V=151936、d=1536、chunk256、预热 2 次与测量 5 次。三版按相同随机输入与生产目标配对；原实现是 `3f4ebd96`，中间版只改变公共执行与连续分块，最终版增加 fused score/local VJP 合成。所有生产配置均通过独立 dense 值与 hidden/head 梯度门控；基线的 measurement-only controls 不参与新旧比较。

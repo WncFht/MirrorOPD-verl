@@ -16,4 +16,6 @@ Rollout policy 的状态访问分布与 coverage 是跨专题分析主题，长�
 
 [运行记录](运行记录.md)和[验证汇总](验证结果汇总.md)展示已识别正式 run 的本地快照；固定状态、机制探针和工程验收从各专题进入。报告注明实际 checkpoint、输入、支持集、分母与预算，分别解释训练拟合、独立状态读出和任务成绩。“完全吸收”的评价标准仍待研究确定。
 
+[Reuse 与权重 checkpoint 准确率](reuse-budget/checkpoint-accuracy/README.md)维护后续独立生成评测的同协议结果与覆盖率，包含回答上限、fixed64 和 R1 来源对照。
+
 [公共设置](../settings/README.md)维护参数与指标定义，[理论](../theory/README.md)维护推导。[精度与 optimizer](../infra/numerics/optimization/README.md)、[模型兼容](../infra/model-compatibility/README.md)和[性能测量](../infra/performance/README.md)提供工程依据。复现差异、单 seed 和预算限制在对应比较中说明；新增结果与复算见[维护说明](维护说明.md)。

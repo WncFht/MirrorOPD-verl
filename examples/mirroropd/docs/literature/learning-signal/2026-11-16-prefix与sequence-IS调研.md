@@ -2,6 +2,8 @@
 
 本文按校正对象区分 prefix、per-decision 与 sequence importance sampling（IS），重点比较长时域 RL 如何在精确性和权重方差之间取舍。对 LLM token policy-gradient 来说，最直接的经典连接是 per-decision IS、Retrace 和 V-trace；近期 LLM 论文进一步提出 GSPO、VESPO、CTPO 与分段 prefix 校正。本文的结论会单独映射到 MirrorOPD 的 full-vocab 条件 KL，不把 sampled-token RL 的公式直接套到蒸馏目标上。
 
+跨论文的统一 loss、权重与 stop-gradient 公式见 [TIM 与离策略校正算法参考](TIM与离策略校正算法参考.md)；本页维护换测度条件、证明核对、反例与实验依据。
+
 ## 先看结论
 
 | 想修正什么                             | 常见权重                                         | 主要代价                               | 代表方法                       |
@@ -51,15 +53,17 @@ REINFORCE-Zero 仓库的[算法说明](https://github.com/hijkzzz/REINFORCE-Zero
 
 ## 重要文献与阅读顺序
 
+论文条目见[分类论文清单](../paper-list.md)，跨主题阅读见[精读路线](2026-11-22-重要论文精读路线.md)。下面比较各方法的校正机制。
+
 ### LLM RL：从 sequence IS 到 prefix IS
 
-| 优先级 | 工作                     | 它校正的对象                                   | 阅读时抓住的结论                                                                                                                  |
-| ------ | ------------------------ | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| 1      | VESPO (2026)             | 完整回答的标量回报 policy gradient             | 先将序列权重重塑解释成改变隐式提议分布，再用 KL 接近性和二阶矩约束设计平滑权重。适合研究大 policy lag；不保持原始 IS 无偏性。     |
-| 2      | CTPO (2026)              | token policy-gradient 的前缀状态与当前位置动作 | 累计到当前 token 的比率与 token 项配套，避免整条 response 比率把无关后缀噪声带到较早 token。实际 clip 后已改变估计器。            |
-| 3      | SPIRE (2026)             | 由不同版本策略生成的多个轨迹片段               | 按行为策略切段、分段权重与预算调度有启发；正文 Eq. (2) 与 Appendix A 的无偏证明使用的权重不同，本文给出反例，暂不采纳其无偏保证。 |
-| 4      | GSPO (2025)              | 组内 response 的相对更新与 clip                | 用序列几何平均 ratio 作序列级优化信号，提升长序列和 MoE 训练稳定性；$W^{1/T}$ 是长度归一化代理量，不是 sequence IS 密度比。       |
-| 5      | Prefix-ratio 系列 (2026) | 按当前位置之前的 token ratio 修正 token 目标   | 直接 prefix weighting 在极长前缀上也会有尾部问题；论文的过滤/裁剪策略与位置分布需要一起读，不能只引用“prefix correction 无偏”。   |
+| 工作                     | 它校正的对象                                   | 阅读时抓住的结论                                                                                                                  |
+| ------------------------ | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| VESPO (2026)             | 完整回答的标量回报 policy gradient             | 先将序列权重重塑解释成改变隐式提议分布，再用 KL 接近性和二阶矩约束设计平滑权重。适合研究大 policy lag；不保持原始 IS 无偏性。     |
+| CTPO (2026)              | token policy-gradient 的前缀状态与当前位置动作 | 累计到当前 token 的比率与 token 项配套，避免整条 response 比率把无关后缀噪声带到较早 token。实际 clip 后已改变估计器。            |
+| SPIRE (2026)             | 由不同版本策略生成的多个轨迹片段               | 按行为策略切段、分段权重与预算调度有启发；正文 Eq. (2) 与 Appendix A 的无偏证明使用的权重不同，本文给出反例，暂不采纳其无偏保证。 |
+| GSPO (2025)              | 组内 response 的相对更新与 clip                | 用序列几何平均 ratio 作序列级优化信号，提升长序列和 MoE 训练稳定性；$W^{1/T}$ 是长度归一化代理量，不是 sequence IS 密度比。       |
+| Prefix-ratio 系列 (2026) | 按当前位置之前的 token ratio 修正 token 目标   | 直接 prefix weighting 在极长前缀上也会有尾部问题；论文的过滤/裁剪策略与位置分布需要一起读，不能只引用“prefix correction 无偏”。   |
 
 **VESPO 的推导与实用算法要分开看。**[^vespo] 设行为分布为 $\mu$、目标策略为 $\pi$，完整序列比率 $W(\tau)=P_\pi(\tau)/P_\mu(\tau)$。普通轨迹 IS 用 $W$，保留目标测度下的期望，但 $W$ 的二阶矩会随序列漂移增大。VESPO 将 $\phi(W)$ 作用在 sequence-level gradient 上，并令 $Q(\tau)\propto\mu(\tau)\phi(W(\tau))$。其变分推导给出 $\phi(W)=W^\alpha e^{-\lambda W}$ 一类解；实际使用平移形式 $W^{c_1}e^{c_2(1-W)}$，并可对正负优势取不同参数。论文将权重 detach 后作为 REINFORCE 梯度缩放。只要 $\phi(W)\ne W$，期望对应的测度就不再是原始 $P_\pi$；平滑和有界性是以目标偏移换较稳方差。结果支持其在作者设置的高 stale ratio 上更稳定，不能单凭论文证明它适用于 state-conditioned KL 拟合。
 
@@ -338,7 +342,7 @@ CTPO、MinPRO 与当前已有的 VESPO/GSPO 定量细节、实验设置和失败
 
 ## 当前 MirrorOPD 的实测证据
 
-早期从 update480 的模型与 AdamW checkpoint 分叉所做的三批测量，报告了同评分器 $p_k/p_0$ 的 4096-token ESS/N 在 inner16 约为 2.33%–5.08%；真实行为分母在 inner0 已有明显长 prefix 集中。三批 initial Math RKL 均在 inner8→16 回升，teacher bank 则有不同走势。完整逐样本证据与限制见[平台 prefix IS 诊断](../../experiments/reuse-budget/inner-bank/prefix-probe.md)。它是 64 条轨迹下的经验 ESS，不是总体方差保证，也不是 IS 加权训练实验；当前支持“不能盲目将长 prefix 权重塞进训练”，不支持“所有状态权正则化都无效”。
+早期从 update480 的模型与 AdamW checkpoint 分叉所做的三批测量，报告了同评分器 $p_k/p_0$ 的 4096-token ESS/N 在 inner16 约为 2.33%–5.08%；真实行为分母在 inner0 已有明显长 prefix 集中。三批 initial Math RKL 均在 inner8→16 回升，teacher bank 则有不同走势。完整逐样本证据与限制见[平台 prefix IS 诊断](../../experiments/reuse-budget/inner-bank/policy-drift/README.md)。它是 64 条轨迹下的经验 ESS，不是总体方差保证，也不是 IS 加权训练实验；当前支持“不能盲目将长 prefix 权重塞进训练”，不支持“所有状态权正则化都无效”。
 
 2026-11-22 的生产对齐回放补齐了真实行为概率核验：checkpoint29–31 的 950,622 个动作在 inner0 全部逐位一致；16 次更新后 token ESS 约 94.5%，4096-prefix ESS 为 2.44% / 5.07%。这说明 TIM 与 lag 已能分离，也说明 token 权重和长 prefix 权重不能混用。完整数据与存活样本口径见[执行一致性报告](../../infra/numerics/train-inference/README.md)。尚未运行 prefix 加权训练，不能由离线 ESS 判断其泛化收益。
 

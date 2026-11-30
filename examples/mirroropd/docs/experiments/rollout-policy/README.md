@@ -4,6 +4,10 @@
 
 ## 实验报告与协议边界
 
+[Flash-OPD 配对的 GPU 调度实验](gpu-scheduling.md)维护四个原始 pair 与 MoE 扩展的放置、chunk、评分与更新成本对照，持续补充比较图和实测结论。
+
+[师生前缀一致长度](prefix-stopping/README.md)集中维护 JustRL 长训练与三来源 unweighted/reuse16/from0 对照的图与定义，比较单侧、双侧及逐 token 绝对值累计三种离线停止信号。
+
 [Qwen 三来源四卡实验设置](2026-11-11-Qwen三来源四卡实验设置.md)记录 initial、current、teacher 三组的 40 outer 预算、Math/Code/IF 双来源固定银行和前密后疏的中期模型保存协议；当前为设置记录，正式训练尚未启动。
 
 | 实验                                       | 正式报告与状态                                                                  | 比较边界                                                                |

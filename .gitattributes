@@ -5,3 +5,7 @@ examples/mirroropd/docs/**/*.svg -whitespace
 examples/mirroropd/docs/**/*.csv -whitespace
 examples/mirroropd/docs/**/*.patch -whitespace
 examples/mirroropd/docs/theory/rollout-policy/scripts/BernoulliExpFam.java -whitespace
+
+# Selected immutable trajectory text retains model-emitted whitespace.
+examples/mirroropd/docs/experiments/rollout-policy/prefix-stopping/data/teacher-surprisal/length-case-*.txt -whitespace
+examples/mirroropd/docs/experiments/reuse-budget/inner-bank/archive/fixed-refresh-from-zero-plan.md -whitespace

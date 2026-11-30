@@ -1,0 +1,30 @@
+{
+  "description": "Local frozen observations and derived tables; excluded from source-size limits, preserved in place. Reproduction sources are linked by the associated reports.",
+  "files": [
+    {
+      "path": "cumulative-stopping.csv",
+      "bytes": 1264166,
+      "sha256": "fcd1cb6fc7050c37fef47c15fdc1f80279c2fe77c206dab3714c8fda6c500072"
+    },
+    {
+      "path": "trajectory-stopping.csv",
+      "bytes": 4110281,
+      "sha256": "018059dac4e81b4ea0c4dc07400c2a3e5173ceaef21d94d57f85c86784bf5b6e"
+    },
+    {
+      "path": "../../figures/teacher-surprisal/outer-001-complete-paths.pdf",
+      "bytes": 5167245,
+      "sha256": "8c679225c0a4887ed43fe4f1a5b8372765ebb8171f92c9348a9dd6c2fb7dcf80"
+    },
+    {
+      "path": "../../figures/teacher-surprisal/outer-009-complete-paths.pdf",
+      "bytes": 4956046,
+      "sha256": "fe01a8a846b75fa6596cd7fe236815d0a88bc09fbf1cea5f099676721feb03b2"
+    },
+    {
+      "path": "../../figures/teacher-surprisal/outer-018-complete-paths.pdf",
+      "bytes": 4942734,
+      "sha256": "eb83f77d9b77f6d22cbbc5e50110fe2ad4e55a42459a6993a9e4717998119c68"
+    }
+  ]
+}

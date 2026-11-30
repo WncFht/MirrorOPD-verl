@@ -1,0 +1,38 @@
+{
+  "cpu512": {
+    "source": "runs/checkpoint-accuracy-20261128-bsud-quicksilver-glrm-7/unweighted-update480",
+    "seconds": 52.90195406228304,
+    "requests": 512,
+    "compared": 512,
+    "differences": [],
+    "verifier_seconds": 13.04208704829216,
+    "canonical_seconds": 55.681257136166096,
+    "output_tokens": 2137053,
+    "profiled": true,
+    "accuracy_samples": false
+  },
+  "cpu512-nested": {
+    "source": "runs/checkpoint-accuracy-20261128-bsud-quicksilver-glrm-7/unweighted-update480",
+    "seconds": 54.66644399613142,
+    "requests": 512,
+    "compared": 512,
+    "differences": [],
+    "verifier_seconds": 11.968892455101013,
+    "canonical_seconds": 64.35573051869869,
+    "output_tokens": 2137053,
+    "profiled": true,
+    "accuracy_samples": false
+  },
+  "cpu512-fork": {
+    "source": "runs/checkpoint-accuracy-20261128-bsud-quicksilver-glrm-7/unweighted-update480",
+    "seconds": 25.97922071069479,
+    "requests": 512,
+    "compared": 512,
+    "differences": [],
+    "verifier_seconds": 11.692407749593258,
+    "canonical_seconds": 8.435792490839958,
+    "output_tokens": 2137053,
+    "profiled": true,
+    "accuracy_samples": false
+  }
+}

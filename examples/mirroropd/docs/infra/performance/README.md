@@ -12,6 +12,7 @@
 - [Power25/reuse16 的 16K 与 96K token budget 测速](token-budget/README.md)：逐卡 microbatch 核验、预热后首 update/后续 update、完整 rollout 长尾与阶段耗时。
 - [学生推理参数实测](2026-10-27-学生模型推理性能与参数选择.md)。
 - [MiMo 原生评估调度](inference/validation-resources.md#native-scheduler)：跨 benchmark 请求池、独立判分与同参数 GPU 对照。
+- [离线 checkpoint 评测性能](checkpoint-evaluation/README.md)：主线离线引擎、CUDA Graph、生成与判分分离，以及 GPU 吞吐和 kernel 热点对照。
 - [Qwen 完整验证资源](inference/validation-resources.md#observed)与[并发估计](inference/validation-resources.md#estimated)。
 - [训练与验证测量](2026-10-22-训练与验证性能实测.md)。
 
