@@ -117,7 +117,7 @@ def test_actual_laboratory_statistics_modes(wider_teacher):
 
 @pytest.mark.parametrize("chunk", [1, 7, 32])
 def test_training_prefix_projection_matches_fp64_decisions(chunk):
-    from verl.trainer.distillation.prefix_selection import select_training_prefix
+    from verl.trainer.distillation.prefix_selection import sample_scalars, select_training_prefix
     from verl.trainer.distillation.prefix_statistics import paired_statistics
 
     torch.manual_seed(19)
@@ -137,5 +137,5 @@ def test_training_prefix_projection_matches_fp64_decisions(chunk):
     got = select_training_prefix(
         student, student_head, teacher, teacher_head, actions, [19, 13], budget=budget, chunk=chunk
     )
-    assert got["training_prefix_length"].tolist() == expected
+    assert sample_scalars(got["training_prefix_length"]).tolist() == expected
     assert (got["training_prefix_cost"] <= budget).all()

@@ -37,10 +37,16 @@ def select_training_prefix(
         costs.append(state.retained_cost)
         full_costs.append(state.totals[0])
     return {
-        "training_prefix_length": torch.stack(lengths),
-        "training_prefix_cost": torch.stack(costs),
-        "training_prefix_full_cost": torch.stack(full_costs),
+        # Native infer collects jagged rows; each sample must retain a row axis.
+        "training_prefix_length": torch.stack(lengths)[:, None],
+        "training_prefix_cost": torch.stack(costs)[:, None],
+        "training_prefix_full_cost": torch.stack(full_costs)[:, None],
     }
+
+
+def sample_scalars(value):
+    """Unpack exactly one scalar per sample from the native readout transport."""
+    return torch.stack([row.reshape(()) for row in value.unbind()])
 
 
 def training_prefix_view(data):
@@ -50,7 +56,7 @@ def training_prefix_view(data):
     Synthetic padding and first-action crossings may retain zero tokens. The
     engine rejects a globally empty optimizer batch before any AdamW step.
     """
-    lengths = data["training_prefix_length"].tolist()
+    lengths = sample_scalars(data["training_prefix_length"]).tolist()
     fields = {name: [] for name in ("input_ids", "position_ids", "responses", "response_mask", "loss_mask")}
     for i, keep in enumerate(lengths):
         response, ids = data["responses"][i], data["input_ids"][i]

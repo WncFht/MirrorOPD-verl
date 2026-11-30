@@ -2086,6 +2086,9 @@ class PPOTrainer(ABC):
             partition_id=batch.partition_id,
             select_fields=["training_prefix_length", "training_prefix_cost", "training_prefix_full_cost"],
         )
+        from verl.trainer.distillation.prefix_selection import sample_scalars
+
+        values = {name: sample_scalars(value) for name, value in values.items()}
         retained = values["training_prefix_length"].double()
         generated = torch.tensor([tag["response_len"] for tag in batch.tags if not tag.get("is_padding", False)])
         directory = os.path.join(self.config.trainer.default_local_dir, "prefix-selections")

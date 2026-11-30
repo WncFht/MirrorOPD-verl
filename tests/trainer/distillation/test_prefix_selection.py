@@ -7,7 +7,7 @@ import torch
 from tensordict import NonTensorStack, TensorDict
 
 from verl.trainer.distillation.hidden_io import HiddenBatchIO
-from verl.trainer.distillation.prefix_selection import select_training_prefix, training_prefix_view
+from verl.trainer.distillation.prefix_selection import sample_scalars, select_training_prefix, training_prefix_view
 from verl.utils import tensordict_utils as tu
 from verl.workers.config.distillation import FullVocabConfig
 from verl.workers.utils.padding import prediction_positions
@@ -29,11 +29,11 @@ def test_selection_matches_independent_binary_cost_and_crossing():
         got = select_training_prefix(
             h, p.T, h, q.T, torch.ones(6, dtype=torch.long), [5, 1], budget=float(cost * 2 + 1e-7), chunk=chunk
         )
-        assert got["training_prefix_length"].tolist() == expected
-        torch.testing.assert_close(got["training_prefix_cost"], cost * torch.tensor(expected))
+        assert sample_scalars(got["training_prefix_length"]).tolist() == expected
+        torch.testing.assert_close(sample_scalars(got["training_prefix_cost"]), cost * torch.tensor(expected))
         assert not got["training_prefix_cost"].requires_grad
     identical = select_training_prefix(h, q.T, h, q.T, torch.ones(6, dtype=torch.long), [5, 1], budget=0, chunk=2)
-    assert identical["training_prefix_length"].tolist() == [5, 1]
+    assert sample_scalars(identical["training_prefix_length"]).tolist() == [5, 1]
 
 
 def batch():
@@ -45,7 +45,7 @@ def batch():
             position_ids=nested([[0, 1, 2, 3, 4], [0, 1, 2]]),
             loss_mask=nested([[1, 1, 1], [1, 1]]),
             response_mask=nested([[1, 1, 1], [1, 1]]),
-            training_prefix_length=torch.tensor([2, 0]),
+            training_prefix_length=nested([[2], [0]]),
             sample_keys=NonTensorStack("a", "b"),
         ),
         batch_size=[2],
@@ -88,3 +88,17 @@ def test_config_and_noncontiguous_masks_fail_explicitly():
     data["loss_mask"] = nested([[1, 0, 1], [1, 1]])
     with pytest.raises(ValueError, match="contiguous"):
         training_prefix_view(data)
+
+
+def test_native_jagged_readout_roundtrip_before_training():
+    from verl.workers.engine.utils import postprocess_batch_func
+
+    h = torch.ones(3, 1, dtype=torch.float64)
+    w = torch.tensor([[0.99, 0.01]], dtype=torch.float64).log().T
+    selected = select_training_prefix(h, w, h, w, torch.zeros(3, dtype=torch.long), [2, 1], budget=0, chunk=2)
+    data = batch()
+    tu.assign_non_tensor(data, use_dynamic_bsz=False)
+    output = postprocess_batch_func([dict(model_output=selected, loss=0.0, metrics={})], None, data)
+    assert sample_scalars(output["model_output"]["training_prefix_length"]).tolist() == [2, 1]
+    data["training_prefix_length"] = output["model_output"]["training_prefix_length"]
+    assert [len(row) for row in training_prefix_view(data)["responses"].unbind()] == [2, 1]
