@@ -37,6 +37,51 @@ MLFLOW_MAX_ATTEMPTS = 3
 MLFLOW_SLEEP_SECONDS = 5
 
 
+class _SwanlabMetricAdapter:
+    """Select cloud metrics without changing local records or transport steps.
+
+    Rules map exact source keys to {name, once_per?}. A once_per coordinate
+    suppresses repeated immutable diagnostics; unseen keys remain local only.
+    """
+
+    def __init__(self, backend, rules):
+        self.backend = backend
+        self.rules = dict(rules)
+        names = []
+        for source, rule in self.rules.items():
+            if not isinstance(source, str) or not isinstance(rule, dict):
+                raise ValueError("SwanLab metric rules require source keys and mapping values")
+            if set(rule) - {"name", "once_per"} or not isinstance(rule.get("name"), str) or not rule["name"]:
+                raise ValueError("SwanLab metric rule requires name and optional once_per coordinate")
+            if "once_per" in rule and (not isinstance(rule["once_per"], str) or not rule["once_per"]):
+                raise ValueError("SwanLab once_per must name a coordinate")
+            names.append(rule["name"])
+        if len(set(names)) != len(names):
+            raise ValueError("SwanLab destination metric names must be unique")
+        self.last_coordinate = {}
+
+    def log(self, data, step):
+        selected, pending = {}, {}
+        for source, rule in self.rules.items():
+            if source not in data:
+                continue
+            coordinate = rule.get("once_per")
+            if coordinate is not None:
+                if coordinate not in data:
+                    raise ValueError(f"SwanLab metric {source} needs coordinate {coordinate}")
+                value = data[coordinate]
+                if source in self.last_coordinate and value == self.last_coordinate[source]:
+                    continue
+                pending[source] = value
+            selected[rule["name"]] = data[source]
+        if selected:
+            self.backend.log(data=selected, step=step)
+            self.last_coordinate.update(pending)
+
+    def finish(self):
+        self.backend.finish()
+
+
 class _WandbMetricAdapter:
     """Keep W&B transport ordering independent of training business coordinates."""
 
@@ -194,7 +239,8 @@ class Tracking:
                 logdir=SWANLAB_LOG_DIR,
                 mode=SWANLAB_MODE,
             )
-            self.logger["swanlab"] = swanlab
+            rules = config.get("trainer", {}).get("swanlab_metrics")
+            self.logger["swanlab"] = swanlab if rules is None else _SwanlabMetricAdapter(swanlab, rules)
 
         if "vemlp_wandb" in default_backend:
             import os

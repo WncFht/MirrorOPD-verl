@@ -166,6 +166,10 @@ trainer:
   # Logging backends to use: "console", "wandb", etc.
   logger: ["console", "wandb"]
 
+  # Optional exact cloud selection: source: {name: group/chart, once_per: coordinate}.
+  # Local file records retain all metrics; null uploads all SwanLab metrics.
+  swanlab_metrics: null
+
   # Exact training quantiles every N optimizer attempts (first included); 0 disables them.
   metrics_quantile_interval: 8
 
