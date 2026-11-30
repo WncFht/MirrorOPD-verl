@@ -1190,7 +1190,7 @@ class PPOTrainer(ABC):
         self._set_optimizer_progress(progress, role)
 
     def _actor_optimizer_metrics(self):
-        return self._optimizer_progress().legacy_metrics()
+        return self._optimizer_progress().metrics()
 
     def _metric_coordinates(self):
         coordinates = {"step/outer": self.global_steps} | self._optimizer_progress().coordinates()
@@ -2127,6 +2127,25 @@ class PPOTrainer(ABC):
             self._metrics_backend_warned = True
         attempts_before = getattr(self, "actor_optimizer_step_attempts", None)
         steps_before = getattr(self, "actor_optimizer_step", None)
+        if OmegaConf.select(self.config, "distillation.distillation_loss.full_vocab.prefix_statistics", default=False):
+            sampling = self.config.actor_rollout_ref.rollout
+            if sampling.temperature != 1 or sampling.top_p != 1 or sampling.top_k not in (-1, 0):
+                raise ValueError("Prefix statistics currently require temperature=1, top_p=1 and no top_k")
+            if strategy not in ("fsdp", "fsdp2"):
+                raise ValueError("Prefix statistics currently require the FSDP full-head execution path")
+            extra_info["prefix_statistics_context"] = {
+                "directory": os.path.join(self.config.trainer.default_local_dir, "prefix-statistics"),
+                "optimizer_step_before": steps_before,
+                "outer": self.global_steps,
+                "student": self.config.actor_rollout_ref.model.path,
+                "teachers": {
+                    name: teacher.model_path for name, teacher in self.config.distillation.teacher_models.items()
+                },
+                "sampling": {"temperature": 1, "top_p": 1, "top_k": -1},
+                "distribution_role": "current_pre_update_recomputed",
+                "behavior_verified": False,
+            }
+            extra_info["capture_prefix_statistics"] = True
         extra_info.update(
             collect_metrics=collect_metrics,
             collect_update_records=True,
@@ -2154,11 +2173,13 @@ class PPOTrainer(ABC):
         if update_readout:
             all_records = []
             rpc_metrics = []
-            for _ in range(epochs):
+            for inner_index in range(epochs):
                 attempts_before = self.actor_optimizer_step_attempts
                 steps_before = self.actor_optimizer_step
                 batch.extra_info["epochs"] = 1
                 batch.extra_info["metrics_attempt_start"] = attempts_before
+                if "prefix_statistics_context" in batch.extra_info:
+                    batch.extra_info["capture_prefix_statistics"] = inner_index == 0
                 current: TensorDict = self.actor_rollout_wg.update_actor(batch)
                 current_records = tu.get(current, "update_records", default=[])
                 if len(current_records) != 1 or tu.get(current, "optimizer_step_attempts") != 1:

@@ -28,8 +28,11 @@ def test_actor_and_critic_progress_roundtrip_preserves_schema(tmp_path):
         load_optimizer_progress(tmp_path, 4)
 
 
-def test_missing_checkpoint_remains_unknown():
+def test_unknown_execution_remains_unknown_and_full_resume_requires_state(tmp_path):
     state = OptimizerProgress(None, None).advance(4, 3)
     assert state == OptimizerProgress(None, None)
     assert state.coordinates() == {}
-    assert state.legacy_metrics() == {}
+    assert state.metrics() == {}
+
+    with pytest.raises(FileNotFoundError, match="Full resume"):
+        load_optimizer_progress(tmp_path, 1)

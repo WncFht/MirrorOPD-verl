@@ -192,12 +192,17 @@ def full_reverse_kl_result(
     vocab_chunk=8192,
     termination_token_ids=(),
     row_weights=None,
+    statistics=None,
 ) -> FullKLResult:
     """Compute the loss and reuse detached token rows when the backend exposes them.
 
     Kernel capability is represented by token_kl=None, not by engine-side backend
     checks. Diagnostics never contribute gradients or trigger extra projections.
     """
+    if statistics is not None and (
+        backend not in ("precompute", "precompute_fused") or termination_token_ids or len(ws) != len(wt)
+    ):
+        raise ValueError("Paired statistics require equal native heads, precompute and no termination coarsening")
     ids = validate_reverse_kl_inputs(
         hs,
         ws,
@@ -248,6 +253,8 @@ def full_reverse_kl_result(
             row_kernel = fused_kl_rows
         else:
             row_kernel = precompute_kl_rows
+        if statistics is not None:
+            row_kernel = partial(row_kernel, statistics=statistics)
         total, raw, objective_rows, _, _, _ = precompute_rows(
             hs, ws, ht, wt, token_chunk, partial(prepare_reverse, row_kernel=row_kernel), row_weights=row_weights
         )

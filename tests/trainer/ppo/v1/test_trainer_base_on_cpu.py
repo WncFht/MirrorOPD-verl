@@ -325,9 +325,9 @@ def test_actor_rpc_accumulates_once_and_finalizes_token_weighted_diagnostics():
     assert "distill/token_observations" not in metrics
     assert not any(key.startswith("training/actor_optimizer") for key in metrics)
     assert trainer._actor_optimizer_metrics() == {
-        "training/actor_optimizer_step_attempts": 8,
-        "training/actor_optimizer_step": 6,
-        "training/actor_optimizer_skipped_updates": 2,
+        "step/update": 8,
+        "step/optimizer": 6,
+        "optim/actor/skipped_updates": 2,
     }
     trainer.actor_rollout_wg.update_actor.side_effect = RuntimeError("RPC failed")
     with pytest.raises(RuntimeError, match="RPC failed"):
@@ -420,7 +420,7 @@ def test_unknown_execution_does_not_hide_known_attempts():
     trainer._accumulate_actor_optimizer_steps(
         tu.get_tensordict({}, {"optimizer_step_attempts": 2, "optimizer_steps": 2})
     )
-    assert trainer._actor_optimizer_metrics() == {"training/actor_optimizer_step_attempts": 6}
+    assert trainer._actor_optimizer_metrics() == {"step/update": 6}
 
 
 def test_fit_logs_optimizer_progress_after_step_aggregation_and_initial_validation():
@@ -450,7 +450,7 @@ def test_fit_logs_optimizer_progress_after_step_aggregation_and_initial_validati
 
     trainer.step = step
     trainer._compute_metrics = MagicMock(
-        side_effect=lambda batch, metrics, timing, **kw: metrics.update({"training/actor_optimizer_step": -100})
+        side_effect=lambda batch, metrics, timing, **kw: metrics.update({"step/optimizer": -100})
     )
     with (
         patch("verl.trainer.ppo.v1.trainer_base.SkipManager"),

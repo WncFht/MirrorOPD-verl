@@ -906,6 +906,8 @@ distillation:
       vocab_chunk_size: 8192
       async_write: false
       prefetch: false
+      prefix_statistics: false
+      prefix_trace_directory: null
       forward_teacher_support: equal
       termination_token_ids: []
       distribution: {}
@@ -986,6 +988,7 @@ trainer:
   logger:
   - console
   - wandb
+  swanlab_metrics: null
   metrics_quantile_interval: 8
   eval_metrics_resamples: 256
   log_val_generations: 0

@@ -175,14 +175,15 @@ def test_off_skips_sampling_and_gpu_but_retains_training_tokens(tmp_path, monkey
         coordinator.on_before_weight_sync(trainer, object(), 4)
 
 
-def test_reload_can_use_public_generation_and_legacy_option(tmp_path):
+def test_reload_accepts_explicit_generation_and_rejects_old_option(tmp_path):
     args = dict(export_audit="audit", output="out", reference_event="event")
     assert (
         HFReloadOptions.parse(dict(args, generation_bank="initial", reference_bank="public_initial")).generation_bank
         == "initial"
     )
-    assert HFReloadOptions.parse(dict(args, source_bank="old-source")).generation_bank == "old-source"
-    with pytest.raises(ValueError, match="not both"):
+    with pytest.raises(ValueError, match="source_bank"):
+        HFReloadOptions.parse(dict(args, source_bank="old-source"))
+    with pytest.raises(ValueError, match="source_bank"):
         HFReloadOptions.parse(dict(args, source_bank="a", generation_bank="b"))
 
 

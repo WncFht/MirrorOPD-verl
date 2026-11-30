@@ -32,6 +32,7 @@ def full_vocab_objective_result(
     forward_teacher_support="equal",
     distribution=None,
     reduction=None,
+    statistics=None,
 ):
     """Dispatch teacher KL, MDPO and BPO; MDPO EOS diagnostics use coarsened actions."""
     from verl.trainer.distillation.execution import resolve_execution
@@ -43,6 +44,8 @@ def full_vocab_objective_result(
         if isinstance(distribution, CompiledDistribution)
         else DistributionSpec.parse(distribution or {})
     )
+    if statistics is not None and (not spec.teacher_only_kl or future != "none" or declared_space.mode != "native"):
+        raise ValueError("Paired statistics currently require native teacher-only reverse KL without future credit")
     plan = resolve_execution(
         backend,
         objective=objective,
@@ -152,6 +155,7 @@ def full_vocab_objective_result(
             vocab_chunk=vocab_chunk,
             termination_token_ids=termination_token_ids,
             row_weights=row_weights,
+            statistics=statistics,
         )
         return FullVocabObjectiveResult(
             result.loss_sum,

@@ -10,9 +10,24 @@ from verl.utils.metric.observations import Observation
 from verl.workers.config.distillation_spec import validate_prefix_weighting
 
 
-def exact_prefix_weights(current, behavior, counts):
-    """Compatibility entry for the unnormalized exact prefix measure."""
-    return prefix_weights(current, behavior, counts, mode="exact")
+@torch.no_grad()
+def normalize_prefix_gradients(parameters, totals, *, group):
+    """Self-normalize an accumulated pure token-mean objective before clipping.
+
+    totals contains detached [weight mass, valid row count, weighted loss sum]
+    over all local micro-batches. One DP reduction gives the optimizer-batch
+    denominator; dividing gradients by its mean is exactly the detached ratio
+    estimator, without an extra model pass. No epsilon or implicit clipping.
+    """
+    torch.distributed.all_reduce(totals, group=group)
+    mass, count, _ = totals.tolist()
+    if not math.isfinite(mass) or mass <= 0 or count <= 0:
+        raise ValueError("Prefix normalization requires finite positive global weight mass and token count")
+    factor = count / mass
+    for parameter in parameters:
+        if parameter.grad is not None:
+            parameter.grad.mul_(factor)
+    return factor
 
 
 @torch.no_grad()

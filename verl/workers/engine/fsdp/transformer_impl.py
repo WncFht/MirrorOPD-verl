@@ -523,7 +523,9 @@ class FSDPEngine(BaseEngine):
             fsdp2_load_full_state_dict(module, full_state, fsdp_mesh, offload_policy)
             from verl.models.transformers.vllm_aligned import rebuild_cache
 
-            rebuild_cache(module)
+            # CPUOffloadPolicy can leave parameter shards on CPU while forward
+            # buffers must be built with the accelerator's numerical contract.
+            rebuild_cache(module, device=torch.device(get_device_name(), get_device_id()))
         else:
             raise NotImplementedError(f"Unknown strategy {self.engine_config.strategy}")
 
@@ -1298,6 +1300,32 @@ class EngineTrainModeCtx(BaseEngineCtx):
 
 @EngineRegistry.register(model_type="language_model", backend=["fsdp", "fsdp2"], device=["cuda", "npu"])
 class FSDPEngineWithLMHead(FSDPEngine):
+    def forward_backward_batch(self, data, loss_function, forward_only=False):
+        config = getattr(self, "full_vocab_config", None)
+        if forward_only or config is None or getattr(config, "prefix_normalization", "none") == "none":
+            return super().forward_backward_batch(data, loss_function, forward_only=forward_only)
+        if self.full_vocab_agg_mode != "token-mean" or not self.full_vocab_spec.teacher_only_kl:
+            raise ValueError("Prefix batch normalization requires pure token-mean reverse KL")
+        from verl.utils.metric.observations import Observation
+        from verl.workers.utils.loss_context import PrefixNormalization
+
+        if getattr(self, "_prefix_normalization", None) is not None:
+            raise RuntimeError("A prefix normalization batch is already active")
+        self._prefix_normalization = state = PrefixNormalization(get_device_id())
+        try:
+            output = super().forward_backward_batch(data, loss_function, forward_only=False)
+            factor = state.finalize(self.module.parameters(), group=self.get_data_parallel_group())
+            totals = state.totals
+            output["loss"] = [value * factor for value in output["loss"]]
+            loss_metric = output["metrics"].get("distillation/loss")
+            if loss_metric is not None:
+                loss_metric.values = [value * factor for value in loss_metric.values]
+            output["metrics"]["distillation/prefix/normalization_mean"] = Observation.ratio(totals[0], totals[1])
+            output["metrics"]["distillation/prefix/normalized_surrogate"] = Observation.ratio(totals[2], totals[0])
+            return output
+        finally:
+            self._prefix_normalization = None
+
     def configure_full_vocab(self, config, teacher_path, *, spec, loss_agg_mode="token-mean", loss_scale_factor=None):
         from verl.trainer.distillation.hidden import FrozenTeacherHead
 
@@ -1305,6 +1333,10 @@ class FSDPEngineWithLMHead(FSDPEngine):
             raise ValueError("Full-vocabulary execution requires an explicit hidden-payload objective")
         self.full_vocab_spec = spec
         self.full_vocab_config = config
+        if config.prefix_statistics and (
+            self.engine_config.ulysses_sequence_parallel_size != 1 or get_device_name() != "cuda"
+        ):
+            raise ValueError("Prefix statistics currently require CUDA FSDP/SP1")
         if config.prefix_weighting != "none" and (
             not spec.teacher_only_kl
             or self.engine_config.forward_implementation != "vllm_aligned"
@@ -1358,6 +1390,11 @@ class FSDPEngineWithLMHead(FSDPEngine):
             model_inputs = dict(model_inputs, input_ids=self._teacher_input_mapping.tensor(model_inputs["input_ids"]))
 
         def output(hidden, head):
+            statistics = tu.get_non_tensor_data(micro_batch, "teacher_statistics", default=None)
+            if statistics is not None:
+                if capture != "teacher":
+                    raise ValueError("Teacher statistics are only valid in teacher capture")
+                return self._teacher_statistics(hidden.squeeze(0), head, micro_batch, statistics)
             selected = hidden.squeeze(0).index_select(0, packed)
             if capture:
                 return self._capture_full_vocab(selected, head, micro_batch, positions, capture)
@@ -1373,6 +1410,42 @@ class FSDPEngineWithLMHead(FSDPEngine):
 
         with full_kl_range(f"{capture}_forward" if capture else "student_forward"):
             return self.module(**model_inputs, use_cache=False, full_vocab_callback=output)
+
+    def _teacher_statistics(self, hidden, head, micro_batch, options):
+        """Capture all response states, including the final post-token state."""
+        from verl.trainer.distillation.surprisal import teacher_statistics
+
+        if not isinstance(options, dict) or set(options) != {"token_chunk", "vocab_chunk"}:
+            raise ValueError("Teacher statistics require explicit token_chunk and vocab_chunk")
+        selections, targets, counts = [], [], []
+        offset = 0
+        for ids, mask in zip(micro_batch["input_ids"].unbind(), micro_batch["loss_mask"].unbind(), strict=True):
+            if not 0 <= len(mask) < len(ids):
+                raise ValueError("Teacher statistics require a response-layout mask and nonempty prompt")
+            start = len(ids) - len(mask) - 1
+            selections.append(torch.arange(start, len(ids), device=hidden.device) + offset)
+            # Final action score is discarded; use an observed token so that
+            # sparse tokenizer mappings need not contain an artificial ID zero.
+            targets.append(torch.cat((ids[start + 1 :], ids[-1:])))
+            counts.append(len(mask) + 1)
+            offset += len(ids)
+        selected = hidden.index_select(0, torch.cat(selections))
+        actions = torch.cat(targets).long()
+        if tu.get_non_tensor_data(micro_batch, "full_vocab_input_tokenizer", default=None) is not None:
+            actions = self._teacher_input_mapping.tensor(actions)
+
+        def readout(h, w):
+            return teacher_statistics(h, w, actions, **options)
+
+        values = head(selected, full_vocab_callback=readout)
+        # Compact O(response tokens) D2H only; never publish teacher hidden rows.
+        payload = {}
+        for name, value in values.items():
+            chunks = value.cpu().split(counts)
+            if name == "logprob":
+                chunks = [chunk[:-1] for chunk in chunks]
+            payload[f"teacher_{name}"] = torch.nested.as_nested_tensor(list(chunks), layout=torch.jagged)
+        return payload
 
     def _capture_full_vocab(self, selected, head, micro_batch, positions, capture):
         """Capture frozen rows; snapshot anchor weight through the wrapped head."""
@@ -1469,16 +1542,28 @@ class FSDPEngineWithLMHead(FSDPEngine):
             anchor_weight = head_snapshot.get(selected.device, selected.dtype)
 
         prefix_observations = {}
+        prefix_mass = None
         collect_metrics = tu.get_non_tensor_data(micro_batch, "collect_metrics", default=False)
+        capture_prefix_statistics = tu.get_non_tensor_data(micro_batch, "capture_prefix_statistics", default=False)
+        paired = None
 
         def compute(h, w):
+            nonlocal prefix_mass, paired
             with torch.autocast(device_type=h.device.type, enabled=False):
+                if capture_prefix_statistics:
+                    from verl.trainer.distillation.prefix_statistics import PrefixStatisticsCollector
+
+                    paired = PrefixStatisticsCollector(
+                        micro_batch["input_ids"].values().index_select(0, packed + 1).long(),
+                        getattr(head, "_tim_illegal", None),
+                    )
                 state_weights = None
                 if config.prefix_weighting != "none":
                     state_weights, observations = self._full_vocab_prefix_weights(
                         h, w, head, micro_batch, positions, packed
                     )
                     prefix_observations.update(observations)
+                    prefix_mass = state_weights.detach().double().sum()
                 reduction = full_vocab_reduction(
                     micro_batch["input_ids"],
                     micro_batch["responses"],
@@ -1503,6 +1588,7 @@ class FSDPEngineWithLMHead(FSDPEngine):
                     forward_teacher_support=config.forward_teacher_support,
                     distribution=self.full_vocab_space if spec.teacher_only_kl else None,
                     reduction=reduction,
+                    statistics=paired,
                 )
                 if state_weights is not None and collect_metrics:
                     from verl.trainer.distillation.prefix_weighting import prefix_loss_observations
@@ -1513,6 +1599,25 @@ class FSDPEngineWithLMHead(FSDPEngine):
         # Calling the wrapped head is required for its FSDP2 all-gather/backward hooks.
         with full_kl_range("head_loss"):
             result = head(selected, full_vocab_callback=compute)
+        if paired is not None:
+            from verl.trainer.distillation.prefix_statistics import prefix_observations as paired_observations
+            from verl.workers.prefix_observation import emit_prefix_statistics
+
+            values = paired.finish()
+            counts = [len(p) for p in positions]
+            responses = micro_batch["responses"].unbind()
+            if counts != [len(r) for r in responses]:
+                raise ValueError("Paired statistics require full responses, without masked gaps")
+            behavior = micro_batch["rollout_log_probs"].unbind()
+            prefix_observations.update(paired_observations(values, counts, torch.cat(behavior)))
+            emit_prefix_statistics(values, micro_batch)
+        normalization = getattr(self, "_prefix_normalization", None)
+        if normalization is not None:
+            if prefix_mass is None:
+                raise ValueError("Prefix normalization requires weights for every training micro-batch")
+            # Account once outside the head callback, before backward can replay
+            # any checkpointed computation. Selected rows are exactly the loss mask.
+            normalization.accumulate(prefix_mass, packed.numel(), result.loss_sum)
         from verl.trainer.distillation.output import FullVocabOutput
 
         bins = None
@@ -1539,7 +1644,7 @@ class FSDPEngineWithLMHead(FSDPEngine):
             else None,
         )
         output.observations.update(prefix_observations)
-        if prefix_observations:
+        if prefix_mass is not None:
             from verl.utils.metric.observations import Observation
 
             output.observations["distillation/prefix/weighted_surrogate"] = Observation.ratio(
@@ -1575,7 +1680,7 @@ class FSDPEngineWithLMHead(FSDPEngine):
             logits = project(hidden[start:stop], scoring_weight)
             logits.index_fill_(-1, head._tim_illegal.to(logits.device), -torch.inf)
             current[start:stop] = action_logprobs(logits, actions[start:stop])
-        return prefix_weights(
+        weights, observations = prefix_weights(
             current,
             behavior,
             counts,
@@ -1586,6 +1691,23 @@ class FSDPEngineWithLMHead(FSDPEngine):
             rational_lambda=self.full_vocab_config.prefix_rational_lambda,
             collect_metrics=tu.get_non_tensor_data(micro_batch, "collect_metrics", default=False),
         )
+        trace_dir = self.full_vocab_config.prefix_trace_directory
+        if trace_dir:
+            from verl.trainer.distillation.prefix_trace import record_prefix_trace
+
+            if self.full_vocab_config.prefix_weighting != "power_prefix":
+                raise ValueError("Per-prefix diagnostic capture currently requires Power weighting")
+            record_prefix_trace(
+                trace_dir,
+                optimizer=self.optimizer,
+                micro_batch=micro_batch,
+                current=current,
+                behavior=behavior,
+                counts=counts,
+                weights=weights,
+                alpha=self.full_vocab_config.prefix_power,
+            )
+        return weights, observations
 
     def prepare_model_inputs(self, micro_batch: TensorDict):
         distillation_use_topk = tu.get_non_tensor_data(data=micro_batch, key="distillation_use_topk", default=False)
@@ -2040,6 +2162,10 @@ class FSDPEngineWithLMHead(FSDPEngine):
             full_teacher = tu.get_non_tensor_data(micro_batch, "full_vocab_teacher", default=False)
             full_train = tu.get_non_tensor_data(micro_batch, "full_vocab_train", default=False)
             full_score = tu.get_non_tensor_data(micro_batch, "full_vocab_score", default=False)
+            if tu.get_non_tensor_data(micro_batch, "teacher_statistics", default=None) is not None and (
+                not forward_only or loss_function is not None or not full_teacher
+            ):
+                raise ValueError("Teacher statistics require a teacher-only forward with compute_loss=False")
             if full_score and (not forward_only or loss_function is not None):
                 raise ValueError("RKL readout requires forward_only and compute_loss=False")
             if (

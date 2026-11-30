@@ -34,10 +34,6 @@ class HFReloadOptions:
     @classmethod
     def parse(cls, values):
         values = dict(values)
-        if "source_bank" in values:
-            if "generation_bank" in values:
-                raise ValueError("Specify generation_bank or legacy source_bank, not both")
-            values["generation_bank"] = values.pop("source_bank")
         values["score"] = strict_record(ScoreBudget, values.get("score", {}))
         return strict_record(cls, values)
 
@@ -53,18 +49,16 @@ class HFReloadReadout(ReadoutCallback):
         if not config.trainer.val_only or config.trainer.resume_mode != "disable":
             raise ValueError("HF export acceptance requires a fresh validation-only trainer")
         export = ArtifactStore(self.options.export_audit).manifest(complete=True)
-        self.reference_bank = (
-            self.options.reference_bank or export["metadata"].get("reference_bank") or "source_heldout"
-        )
+        self.reference_bank = self.options.reference_bank or export["metadata"]["reference_bank"]
         self.reference_ids = (
-            export["metadata"].get("reference_ids")
+            export["metadata"]["reference_ids"]
             if self.reference_bank == export["metadata"].get("reference_bank")
             else None
         )
-        self.generation_bank = self.options.generation_bank or export["metadata"].get("reference_generation_bank")
+        self.generation_bank = self.options.generation_bank or export["metadata"]["reference_generation_bank"]
         if not self.generation_bank:
-            raise ValueError("Legacy exports require an explicit generation_bank (or source_bank)")
-        expected_bank = export["metadata"].get("reference_generation_sha256")
+            raise ValueError("Export requires an explicit reference generation bank")
+        expected_bank = export["metadata"]["reference_generation_sha256"]
         if expected_bank and self.reference_bank == export["metadata"].get("reference_bank"):
             if file_sha256(ArtifactStore(self.generation_bank).manifest_path) != expected_bank:
                 raise ValueError("Reload reference generation differs from the audited export")

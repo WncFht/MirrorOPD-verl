@@ -134,21 +134,13 @@ def test_progress_restores_then_accumulates_different_epoch_budget(tmp_path):
         tu.get_tensordict({}, {"optimizer_step_attempts": 2, "optimizer_steps": 2})
     )
     assert resumed.actor_optimizer_step_attempts == 14 and resumed.actor_optimizer_step == 13
-    assert resumed._actor_optimizer_metrics()["training/actor_optimizer_skipped_updates"] == 1
+    assert resumed._actor_optimizer_metrics()["optim/actor/skipped_updates"] == 1
 
 
-def test_old_checkpoint_progress_stays_unknown_after_updates(tmp_path):
-    from verl.utils import tensordict_utils as tu
-
+def test_old_checkpoint_is_rejected_for_full_resume(tmp_path):
     trainer = _make_trainer(tmp_path, [])
-    trainer._load_actor_optimizer_progress(tmp_path)
-    trainer._accumulate_actor_optimizer_steps(
-        tu.get_tensordict({}, {"optimizer_step_attempts": 4, "optimizer_steps": 4})
-    )
-    assert trainer._actor_optimizer_metrics() == {}
-    trainer._save_actor_optimizer_progress(tmp_path)
-    trainer._load_actor_optimizer_progress(tmp_path)
-    assert trainer.actor_optimizer_step_attempts is None and trainer.actor_optimizer_step is None
+    with pytest.raises(FileNotFoundError, match="Full resume"):
+        trainer._load_actor_optimizer_progress(tmp_path)
 
 
 @pytest.mark.parametrize(

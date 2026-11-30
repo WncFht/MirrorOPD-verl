@@ -41,6 +41,11 @@ class SharedTeacherScorer:
                 "retain_sample_identity": self.payload_kind == "hidden",
             },
         )
+        statistics = batch.extra_info.get("teacher_statistics")
+        if statistics is not None:
+            if self.payload_kind != "hidden":
+                raise ValueError("Teacher statistics require the full-vocabulary head adapter")
+            teacher_batch.extra_info["teacher_statistics"] = statistics
         if self.input_tokenizer is not None:
             teacher_batch.extra_info["full_vocab_input_tokenizer"] = self.input_tokenizer
         try:

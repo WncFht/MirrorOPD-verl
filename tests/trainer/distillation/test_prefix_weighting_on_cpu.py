@@ -7,7 +7,7 @@ import itertools
 import pytest
 import torch
 
-from verl.trainer.distillation.prefix_weighting import exact_prefix_weights
+from verl.trainer.distillation.prefix_weighting import prefix_weights
 from verl.trainer.distillation.reduction import PackedReduction
 from verl.trainer.distillation.reverse_vocab import full_reverse_kl_result
 
@@ -16,7 +16,7 @@ def test_exact_change_of_measure_excludes_current_action_and_resets_sequences():
     paths = torch.tensor(list(itertools.product((0, 1), repeat=3)))
     p, b = torch.tensor([0.2, 0.8]).double(), torch.tensor([0.6, 0.4]).double()
     current, behavior = p[paths].log(), b[paths].log()
-    weights, _ = exact_prefix_weights(current.flatten(), behavior.flatten(), (3,) * len(paths))
+    weights, _ = prefix_weights(current.flatten(), behavior.flatten(), (3,) * len(paths), mode="exact")
     weights = weights.reshape_as(paths).double()
     expected = torch.cat((torch.ones(len(paths), 1), (p[paths] / b[paths]).cumprod(1)[:, :-1]), 1)
     torch.testing.assert_close(weights, expected, rtol=1e-6, atol=1e-7)
@@ -31,9 +31,9 @@ def test_exact_change_of_measure_excludes_current_action_and_resets_sequences():
 def test_ess_merges_responses_and_keeps_absorbing_mass():
     current = torch.tensor([0.2, -0.3, 0.7, 0.4, -0.2], dtype=torch.float64)
     behavior = torch.zeros_like(current)
-    _, whole = exact_prefix_weights(current, behavior, (2, 3))
-    _, left = exact_prefix_weights(current[:2], behavior[:2], (2,))
-    _, right = exact_prefix_weights(current[2:], behavior[2:], (3,))
+    _, whole = prefix_weights(current, behavior, (2, 3), mode="exact")
+    _, left = prefix_weights(current[:2], behavior[:2], (2,), mode="exact")
+    _, right = prefix_weights(current[2:], behavior[2:], (3,), mode="exact")
     for name in whole:
         merged = left[name].init_list()
         merged.append(left[name])
@@ -52,7 +52,7 @@ def test_row_weights_match_literal_detached_weighted_kl_gradient(backend, mode):
     h, w = (torch.randn(*shape, dtype=torch.float64, requires_grad=True) for shape in ((5, 3), (7, 3)))
     ht, wt = torch.randn_like(h), torch.randn_like(w)
     current = torch.randn(5, dtype=torch.float64, requires_grad=True)
-    a, _ = exact_prefix_weights(current, torch.randn(5).double(), (2, 3))
+    a, _ = prefix_weights(current, torch.randn(5).double(), (2, 3), mode="exact")
     layout = PackedReduction((2, 3), torch.tensor([0, 1, 0, 1, 2]), torch.zeros(5).long(), mode, state_weights=a)
     row_weights = layout.row_weights(torch.float64)
     actual = full_reverse_kl_result(h, w, ht, wt, backend=backend, token_chunk=2, row_weights=row_weights)
@@ -70,9 +70,9 @@ def test_row_weights_match_literal_detached_weighted_kl_gradient(backend, mode):
 
 def test_nonfinite_or_overflow_is_not_silently_clipped():
     with pytest.raises(RuntimeError):
-        exact_prefix_weights(torch.tensor([1000.0, 0.0]), torch.zeros(2), (2,))
+        prefix_weights(torch.tensor([1000.0, 0.0]), torch.zeros(2), (2,), mode="exact")
     with pytest.raises(RuntimeError):
-        exact_prefix_weights(torch.tensor([float("nan")]), torch.zeros(1), (1,))
+        prefix_weights(torch.tensor([float("nan")]), torch.zeros(1), (1,), mode="exact")
 
 
 def test_prefix_config_rejects_unsupported_loss_paths():

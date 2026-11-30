@@ -16,12 +16,15 @@ def dense_rows(hs, ws, ht, wt):
     return kl_rows(project(hs, ws), project(ht.detach(), wt.detach()))[0]
 
 
-def precompute_kl_rows(hs, ws, ht, wt, *, student_logits=None):
+def precompute_kl_rows(hs, ws, ht, wt, *, student_logits=None, statistics=None):
     """One block's exact KL and logit VJP; release logits before gradient GEMMs."""
     with full_kl_range("student_projection"):
         zp = project(hs, ws) if student_logits is None else student_logits
     with full_kl_range("teacher_projection"):
         zt = project(ht, wt)
+    if statistics is not None:
+        with full_kl_range("prefix_statistics"):
+            statistics.observe(zp, zt)
     from verl.trainer.distillation.numerics import kl_rows
 
     with full_kl_range("normalization_and_kl"):

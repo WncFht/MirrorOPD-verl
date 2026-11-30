@@ -9,7 +9,7 @@ import numpy as np
 import torch
 import transfer_queue as tq
 
-from verl.experimental.rollout_policy.collector import UnsafeDrainError
+from verl.workers.rollout.lifecycle import UnsafeDrainError
 
 from .artifacts import identity
 from .execution import hidden_dtype_bytes, numerical_profile

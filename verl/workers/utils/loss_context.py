@@ -45,3 +45,28 @@ class LossContext:
             num_sequences=num_sequences,
             fixed_scale=self.loss_scale_factor,
         )
+
+
+class PrefixNormalization:
+    """One optimizer batch's detached ratio denominator, finalized before clipping."""
+
+    def __init__(self, device):
+        import torch
+
+        self.totals = torch.zeros(3, device=device, dtype=torch.float64)
+        self.finalized = False
+
+    def accumulate(self, mass, count, numerator):
+        import torch
+
+        if self.finalized:
+            raise RuntimeError("Prefix normalization has already been finalized")
+        self.totals.add_(torch.stack((mass, mass.new_tensor(count), numerator.detach().double())))
+
+    def finalize(self, parameters, *, group):
+        from verl.trainer.distillation.prefix_weighting import normalize_prefix_gradients
+
+        if self.finalized:
+            raise RuntimeError("Prefix normalization cannot finalize twice")
+        self.finalized = True
+        return normalize_prefix_gradients(parameters, self.totals, group=group)

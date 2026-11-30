@@ -3,15 +3,12 @@
 """Attempt/applied progress and checkpoint ABI, independent of scheduler state."""
 
 import json
-import logging
 import os
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
 from verl.utils.metric.schema import finite_metrics
-
-logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -40,10 +37,10 @@ class OptimizerProgress:
     def checkpoint_fields(self, role):
         return {f"{role}_optimizer_step_attempts": self.attempts, f"{role}_optimizer_step": self.applied}
 
-    def legacy_metrics(self, role="actor"):
-        result = {f"training/{key}": value for key, value in self.checkpoint_fields(role).items() if value is not None}
+    def metrics(self, role="actor"):
+        result = self.coordinates(role)
         if self.attempts is not None and self.applied is not None:
-            result[f"training/{role}_optimizer_skipped_updates"] = self.attempts - self.applied
+            result[f"optim/{role}/skipped_updates"] = self.attempts - self.applied
         return result
 
 
@@ -81,8 +78,7 @@ def save_optimizer_progress(checkpoint_dir, global_step, actor, critic=None):
 def load_optimizer_progress(checkpoint_dir, global_step):
     path = Path(checkpoint_dir) / "trainer_state.json"
     if not path.exists():
-        logger.warning("Checkpoint has no trainer_state.json; absolute actor optimizer counts are unknown")
-        return OptimizerProgress(None, None), OptimizerProgress(None, None)
+        raise FileNotFoundError(f"Full resume requires explicit optimizer progress: {path}")
     state = json.loads(path.read_text())
     if not isinstance(state, dict) or type(state.get("schema_version")) is not int or state["schema_version"] != 1:
         raise ValueError(f"Invalid trainer state schema in {path}")

@@ -15,7 +15,6 @@ import transfer_queue as tq
 from omegaconf import OmegaConf
 from transformers import AutoConfig
 
-from verl.experimental.rollout_policy.collector import UnsafeDrainError
 from verl.trainer.evaluation.artifacts import HISTORY, RKL, TRAJECTORY, ArtifactStore, file_sha256, identity
 from verl.trainer.evaluation.config import SourceHistoryConfig
 from verl.trainer.evaluation.coverage import rkl_coverage
@@ -30,6 +29,7 @@ from verl.utils import tensordict_utils as tu
 from verl.utils.config import omega_conf_to_dataclass
 from verl.utils.dataset.rl_dataset import collate_fn
 from verl.workers.config import HFModelConfig
+from verl.workers.rollout.lifecycle import UnsafeDrainError
 
 
 class SourceHistoryReadout(ReadoutCallback):

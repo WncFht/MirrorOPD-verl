@@ -266,13 +266,16 @@ def fused_rows(zp, zt, dtype, *, corrections=None):
     return value, gradient
 
 
-def fused_kl_rows(hs, ws, ht, wt):
+def fused_kl_rows(hs, ws, ht, wt, *, statistics=None):
     if not hs.is_cuda or hs.dtype not in (torch.float16, torch.bfloat16, torch.float32):
         raise ValueError("fused precompute requires FP16/BF16/FP32 CUDA")
     with full_kl_range("student_projection"):
         zp = project(hs, ws)
     with full_kl_range("teacher_projection"):
         zt = project(ht, wt)
+    if statistics is not None:
+        with full_kl_range("prefix_statistics"):
+            statistics.observe(zp, zt)
     with full_kl_range("fused_kl_and_grad_logits"):
         return fused_rows(zp, zt, torch.float32 if hs.dtype == torch.float16 else hs.dtype)
 

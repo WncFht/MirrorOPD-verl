@@ -40,6 +40,9 @@ class FullVocabConfig(BaseConfig):
     vocab_chunk_size: int = 8192
     async_write: bool = False
     prefetch: bool = False
+    # Fresh-rollout pre-update paired readout; no loss mask or rollout stopping.
+    prefix_statistics: bool = False
+    prefix_trace_directory: str | None = None
     # Equal is strict. Student explicitly conditions a wider teacher on student rows.
     forward_teacher_support: str = "equal"
     distribution: dict = field(default_factory=dict)
@@ -53,6 +56,7 @@ class FullVocabConfig(BaseConfig):
     prefix_gamma_shape: float = 2.0
     prefix_gamma_rate: float = 3.0
     prefix_rational_lambda: float = 1.0
+    prefix_normalization: str = "none"
 
     @property
     def distribution_spec(self):
@@ -64,8 +68,20 @@ class FullVocabConfig(BaseConfig):
         from verl.trainer.distillation.execution import resolve_execution
 
         self._distribution_spec = DistributionSpec.parse(self.distribution)
+        if self.prefix_statistics and (
+            self.backend not in ("precompute", "precompute_fused")
+            or self._distribution_spec.mode != "native"
+            or self.termination_token_ids
+        ):
+            raise ValueError("Prefix statistics require native precompute, no termination coarsening and future=none")
+        if self.prefix_normalization not in ("none", "batch_mean"):
+            raise ValueError("prefix_normalization must be none or batch_mean")
+        if self.prefix_normalization != "none" and self.prefix_weighting == "none":
+            raise ValueError("Prefix normalization requires prefix weighting")
         if not isinstance(self.future, FutureCreditConfig):
             object.__setattr__(self, "future", FutureCreditConfig(**dict(self.future)))
+        if self.prefix_statistics and self.future.mode != "none":
+            raise ValueError("Prefix statistics require future=none")
         validate_prefix_weighting(
             self.prefix_weighting,
             alpha=self.prefix_power,
@@ -184,6 +200,8 @@ class DistillationLossConfig(BaseConfig):
         from verl.trainer.distillation.execution import resolve_execution
 
         spec = self.loss_settings
+        if self.full_vocab.prefix_statistics and not spec.teacher_only_kl:
+            raise ValueError("Prefix statistics currently support teacher-only full reverse KL")
         if spec.payload_kind == "hidden":
             resolve_execution(
                 self.full_vocab.backend,
@@ -508,6 +526,16 @@ class DistillationConfig(BaseConfig):
         if self.distillation_loss.full_vocab.prefix_weighting != "none":
             if not self.distillation_loss.loss_settings.teacher_only_kl:
                 raise ValueError("Prefix weighting currently supports pure full-vocabulary reverse KL")
+            if self.distillation_loss.full_vocab.prefix_normalization != "none":
+                if self.distillation_loss.use_task_rewards:
+                    raise ValueError("Prefix normalization requires pure distillation without task rewards")
+                for path, expected in {
+                    "actor_rollout_ref.actor.loss_agg_mode": "token-mean",
+                    "actor_rollout_ref.actor.entropy_coeff": 0.0,
+                    "actor_rollout_ref.actor.use_kl_loss": False,
+                }.items():
+                    if OmegaConf.select(config, path, default=expected) != expected:
+                        raise ValueError(f"Prefix normalization requires {path}={expected}")
             required_prefix = {
                 "actor_rollout_ref.actor.fsdp_config.forward_implementation": "vllm_aligned",
                 "actor_rollout_ref.rollout.temperature": 1.0,

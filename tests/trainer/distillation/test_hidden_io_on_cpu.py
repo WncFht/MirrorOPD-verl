@@ -15,8 +15,8 @@ from verl.utils import transferqueue_utils as tqu
 
 
 def batch(keys):
-    data = TensorDict({"full_vocab_keys": NonTensorStack(*keys)}, batch_size=[len(keys)])
-    tu.assign_non_tensor(data, full_vocab_partition="test")
+    data = TensorDict({"sample_keys": NonTensorStack(*keys)}, batch_size=[len(keys)])
+    tu.assign_non_tensor(data, sample_partition="test")
     return data
 
 

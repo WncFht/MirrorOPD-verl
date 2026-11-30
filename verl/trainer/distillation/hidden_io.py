@@ -14,8 +14,9 @@ from verl.utils import tensordict_utils as tu
 class HiddenBatchIO:
     def __init__(self, data, batches, *, get=None, put=None):
         self.batches = batches
-        # Old direct callers remain supported at this payload-specific boundary.
-        self.keys_field = "sample_keys" if "sample_keys" in data else "full_vocab_keys"
+        if "full_vocab_keys" in data or "full_vocab_partition" in data:
+            raise ValueError("Hidden payloads require sample_keys/sample_partition")
+        self.keys_field = "sample_keys"
         self.active = self.keys_field in data
         self.capture = tu.get_non_tensor_data(data, "full_vocab_capture", default=None)
         if tu.get_non_tensor_data(data, "full_vocab_teacher", default=False):
@@ -33,8 +34,7 @@ class HiddenBatchIO:
             tu.get_non_tensor_data(data, "full_vocab_train", default=False)
             or tu.get_non_tensor_data(data, "full_vocab_score", default=False)
         )
-        partition_field = "sample_partition" if self.keys_field == "sample_keys" else "full_vocab_partition"
-        self.partition = tu.get_non_tensor_data(data, partition_field, default=None)
+        self.partition = tu.get_non_tensor_data(data, "sample_partition", default=None)
         self.async_write = self.writer and tu.get_non_tensor_data(data, "full_vocab_async_write", default=False)
         self.prefetch = self.student and tu.get_non_tensor_data(data, "full_vocab_prefetch", default=False)
         self.pool = None

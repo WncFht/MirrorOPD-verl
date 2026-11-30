@@ -15,9 +15,9 @@ from omegaconf import OmegaConf, open_dict
 
 from verl.experimental.agent_loop.agent_loop import DictConfigWrap
 from verl.experimental.agent_loop.single_turn_agent_loop import SingleTurnAgentLoop
-from verl.experimental.rollout_policy.collector import UnsafeDrainError
-from verl.experimental.rollout_policy.sessions import LocalPhaseClient
 from verl.utils.dataset.rl_dataset import RLHFDataset
+from verl.workers.rollout.lifecycle import UnsafeDrainError
+from verl.workers.rollout.llm_server import LocalPhaseClient
 from verl.workers.rollout.router import GlobalRequestLoadBalancer
 
 from .artifacts import GENERATION, ArtifactStore, identity

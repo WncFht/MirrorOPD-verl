@@ -56,8 +56,6 @@ def anchor_scope(actor, data, spec):
         "responses",
         "sample_keys",
         "sample_partition",
-        "full_vocab_keys",
-        "full_vocab_partition",
     ]
     prepared = data.select(*(k for k in fields if k in data)).clone(recurse=False)
     version = tuple(tu.get_non_tensor_data(data, "mirror_anchor_version", default=(0, 0)))

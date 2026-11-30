@@ -328,6 +328,10 @@ class TrainingWorker(Worker, DistProfilerExtension):
             mini_batch_size_per_gpu = mini_batch_size // self.engine.get_data_parallel_size()
 
         # make iterator
+        if tu.get_non_tensor_data(data, "capture_prefix_statistics", default=False) and (
+            batch_size_per_dp != mini_batch_size_per_gpu
+        ):
+            raise ValueError("Fresh-rollout prefix statistics require one full-batch optimizer minibatch")
         dataloader = tu.make_iterator(
             data,
             mini_batch_size=mini_batch_size_per_gpu,
@@ -366,6 +370,9 @@ class TrainingWorker(Worker, DistProfilerExtension):
                     update_lr_scheduler=batch_idx == total_num_iterations - 1,
                     disable_auto_offload=True,
                     collect_metrics=collect_metrics,
+                    capture_prefix_statistics=(
+                        batch_idx == 0 and tu.get_non_tensor_data(data, "capture_prefix_statistics", default=False)
+                    ),
                     metrics_quantile=(
                         collect_metrics
                         and quantile_interval > 0
@@ -463,12 +470,15 @@ class TrainingWorker(Worker, DistProfilerExtension):
             if key not in data.keys():
                 tu.assign_non_tensor(data, **{key: val})
 
+        from verl.workers.prefix_observation import prefix_observation_scope
+
         optimizer = getattr(self.engine, "optimizer", None)
         groups = getattr(optimizer, "param_groups", None)
         lr_used = float(groups[0]["lr"]) if groups else None
         with (
             self.engine.train_mode(disable_auto_offload=disable_auto_offload),
             Timer(name="train_batch", logger=None) as timer,
+            prefix_observation_scope(tu.get_non_tensor_data(data, "capture_prefix_statistics", default=False)),
         ):
             output = self.engine.train_batch(data, loss_function=self.loss_fn)
             # containing loss, model_output and metrics
