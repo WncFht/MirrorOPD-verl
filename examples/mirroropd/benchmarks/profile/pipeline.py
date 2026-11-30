@@ -14,63 +14,21 @@ import time
 from contextlib import nullcontext
 from functools import partial
 from pathlib import Path
-from types import SimpleNamespace
 
 import torch
 import torch.distributed as dist
 from tensordict import TensorDict
 from transformers import AutoTokenizer
 
-from verl.trainer.distillation.losses import distillation_loss
+from examples.mirroropd.benchmarks.common.training import loss_fn, worker
 from verl.trainer.distillation.profiling import full_kl_range
 from verl.utils import tensordict_utils as tu
 from verl.utils.distributed import initialize_global_process_group
 from verl.workers.config import (
     DistillationConfig,
     DistillationLossConfig,
-    FSDPEngineConfig,
-    FSDPOptimizerConfig,
-    HFModelConfig,
-    TrainingWorkerConfig,
 )
 from verl.workers.config.distillation import FullVocabConfig
-from verl.workers.engine_workers import TrainingWorker
-
-
-def loss_fn(model_output, data, dp_group, *, config):
-    return distillation_loss(SimpleNamespace(loss_agg_mode="token-mean"), config, model_output, data)
-
-
-def worker(path, world, teacher, budget, checkpoint, *, no_sync=True, forward_precision=None):
-    cfg = TrainingWorkerConfig(
-        model_type="language_model",
-        model_config=HFModelConfig(
-            path=path,
-            enable_gradient_checkpointing=checkpoint and not teacher,
-            use_fused_kernels=False,
-            enable_full_vocab=True,
-            use_remove_padding=True,
-        ),
-        engine_config=FSDPEngineConfig(
-            strategy="fsdp2",
-            forward_only=teacher,
-            model_dtype="bfloat16" if teacher else "float32",
-            forward_precision=forward_precision,
-            fsdp_size=world,
-            mixed_precision={"param_dtype": "bfloat16", "reduce_dtype": "float32"},
-            forward_only_cpu_offload=False,
-            param_offload=True,
-            optimizer_offload=not teacher,
-            use_torch_compile=False,
-            infer_max_token_len_per_gpu=budget,
-            max_token_len_per_gpu=budget,
-            use_no_sync_for_gradient_accumulation=no_sync,
-        ),
-        optimizer_config=None if teacher else FSDPOptimizerConfig(lr=0.0, total_training_steps=20),
-    )
-    w = TrainingWorker(cfg)
-    w.reset()
-    return w
 
 
 def main():

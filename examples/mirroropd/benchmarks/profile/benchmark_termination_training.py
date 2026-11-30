@@ -20,7 +20,7 @@ import torch
 import torch.distributed as dist
 from tensordict import TensorDict
 
-from examples.mirroropd.benchmarks.profile.pipeline import loss_fn, worker
+from examples.mirroropd.benchmarks.common.training import loss_fn, worker
 from verl.trainer.distillation.profiling import full_kl_range
 from verl.utils import tensordict_utils as tu
 from verl.utils.distributed import initialize_global_process_group

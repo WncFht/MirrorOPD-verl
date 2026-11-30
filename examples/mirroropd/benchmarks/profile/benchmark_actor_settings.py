@@ -21,8 +21,8 @@ import torch
 import torch.distributed as dist
 from tensordict import TensorDict
 
+from examples.mirroropd.benchmarks.common.training import worker
 from examples.mirroropd.benchmarks.profile.benchmark_termination_training import parameters_hash
-from examples.mirroropd.benchmarks.profile.pipeline import worker
 from verl.trainer.distillation.losses import distillation_loss
 from verl.trainer.distillation.profiling import full_kl_range
 from verl.utils import tensordict_utils as tu
