@@ -21,7 +21,7 @@ from gpu_guard.scheduler import server_dir, wait_job
 from examples.mirroropd.launchers import checkpoint_accuracy as evaluation
 
 
-def execute(manifest, *, thread=None, remote=None):
+def execute(manifest, *, thread=None, remote=None, wait_for_completion=False):
     plan = json.loads(manifest.read_text())
     labels = [item["label"] for item in plan["checkpoints"]]
     if not labels or len(labels) != len(set(labels)):
@@ -74,6 +74,17 @@ def execute(manifest, *, thread=None, remote=None):
             command += ["--remote", remote]
         with (root / "observer.log").open("a") as log:
             subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+        if wait_for_completion:
+            if wait_job(receipt["job_id"]) != 0:
+                raise RuntimeError("Checkpoint evaluation failed; dependent training must remain blocked")
+            for item in tasks:
+                config = json.loads(Path(item["config"]).read_text())
+                if not (Path(config["output"]) / "complete.json").exists():
+                    raise RuntimeError(f"Checkpoint evaluation has no completion receipt: {item['label']}")
+            write(
+                root / "handoff-state.json",
+                {"phase": "complete", "job": receipt["job_id"], "checkpoints": len(tasks), "time": time.time()},
+            )
         return receipt
 
 
@@ -82,10 +93,23 @@ def main():
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--thread", default=os.environ.get("CODEX_THREAD_ID"))
     parser.add_argument("--remote", default=os.environ.get("CODEX_QUEUE_REMOTE"))
+    parser.add_argument(
+        "--wait-for-completion", action="store_true", help="Block dependent work until all scores complete"
+    )
     args = parser.parse_args()
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
     try:
-        print(json.dumps(execute(args.manifest.resolve(), thread=args.thread, remote=args.remote)), flush=True)
+        print(
+            json.dumps(
+                execute(
+                    args.manifest.resolve(),
+                    thread=args.thread,
+                    remote=args.remote,
+                    wait_for_completion=args.wait_for_completion,
+                )
+            ),
+            flush=True,
+        )
     except Exception as error:
         plan = json.loads(args.manifest.read_text())
         write(Path(plan["output"]) / "handoff-error.json", {"error": repr(error), "time": time.time()})
