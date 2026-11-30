@@ -40,27 +40,3 @@ def complete(directory, inputs):
     if stored["fingerprint"] != fingerprint(inputs):
         raise ValueError(f"Artifact identity mismatch: {directory}")
     return True
-
-
-def records(path, *, repair=False):
-    path = Path(path)
-    if not path.exists():
-        return []
-    lines = path.read_bytes().splitlines(keepends=True)
-    result = []
-    offset = 0
-    for index, line in enumerate(lines):
-        try:
-            if line.strip():
-                result.append(json.loads(line))
-        except (json.JSONDecodeError, UnicodeDecodeError):
-            if not repair or index != len(lines) - 1 or line.endswith(b"\n"):
-                raise
-            backup = path.with_name(path.name + f".incomplete-{time.time_ns()}")
-            backup.write_bytes(line)
-            with path.open("r+b") as stream:
-                stream.truncate(offset)
-            write(path.with_name("append-repair.json"), dict(valid_records=len(result), backup=str(backup)))
-            break
-        offset += len(line)
-    return result

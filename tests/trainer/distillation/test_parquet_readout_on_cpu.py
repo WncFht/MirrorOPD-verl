@@ -122,6 +122,7 @@ def runtime(tmp_path, monkeypatch):
                 "model": {"path": str(model)},
                 "rollout": {
                     "response_length": 8,
+                    "full_determinism": False,
                     "val_kwargs": {"n": 1, "max_tokens": 8},
                     "name": "vllm",
                     "dtype": "bfloat16",

@@ -1,10 +1,35 @@
 # 原生训练的评估合同
 
+Teacher 全词表熵、varentropy、超额惊讶度与前缀评分的显式只读接口见 [Teacher 统计](teacher-statistics.md)。默认训练及 accuracy 队列不启用该计算。
+
 本包复用 V1／FSDP2／vLLM 的原生生成与评分，负责评估调度、Parquet 产物、CPU 判分及串行 RKL 读出。训练聚合由 actor 的 `loss_agg_mode` 指定，支持范围见 [Full-vocab 聚合](../../../examples/mirroropd/docs/infra/architecture/full-vocab.md#聚合与未来信用)；评估始终先题内 token 均值再按题平均，history 再按批等权，训练聚合与 future 配置不改变评估口径。当前架构见[总览](../../../examples/mirroropd/docs/infra/architecture/README.md)，旧配置按[迁移指南](../../../examples/mirroropd/docs/infra/architecture/runtime-migration.md)升级。
 
 ## 组件与构造
 
-所有组件都从 `trainer.evaluation` 构造：`_target_` 指定类，其余字段是组件的严格 options。组件使用 `__init__(*, config, options)`，未知字段报错；禁用评估时使用 null。构造入口不自动转换旧命名空间。
+独立 HF checkpoint 的离线生成使用 [OfflineCheckpointEngine](offline.py)。它接受已分词、已冻结的 `(request_id, context, prompt_ids, sampling)` 请求，按有界窗口滚动补充，返回 `(context, prediction)`；调用方负责保存回答与独立 CPU 判分。迭代提前结束必须 `close()`，清理尚未完成的请求。上下文超限直接报错，不截短题目或回答预算。默认 TP1、BF16、CUDA Graph，运行预算由 `OfflineGenerationConfig` 声明；这些预算不改采样协议。`attention_backend` 可显式选择原生后端，`compilation_mode` 支持 0／3，默认 0；eager 与编译互斥。`startup_timing` 分开记录 vLLM 导入、引擎初始化和词表设置，`timing` 记录请求提交、同步 step 与宿主消费；这些同步时间不等于 GPU busy time。
+
+独立 checkpoint 的完整执行入口是 [evaluate_checkpoint](standalone.py)：调用方显式传入 HF 模型路径、已准备题目、`DatasetSpec`、`GenerationProtocol`、运行预算、可序列化评分函数和输出目录。公共执行器不读取 `plan.json`，不解释实验名称、固定 benchmark、optimizer update 或队列环境变量；实验入口负责模型／题目文件身份校验，并把内容身份传入 `inputs`。生成、判分和恢复均使用传入的协议与样本数，`extra_metrics` 可添加实验指标。
+
+`phase` 支持 `all`、`generate`、`score`。`generate` 不创建判分进程池；`score` 必须已有全部回答，隐藏 CUDA 后可显式配置 forkserver。默认评分进程仍使用 spawn，嵌套数学回退的 fork 只允许受保护的 CPU-only forkserver worker。输出保留 JSONL 回答和分数；唯一的 `inputs.json` 校验实际数据集、协议与评分选项绑定，`runtime-history.jsonl` 记录可变化的运行预算。已有回答逐条校验 slot、seed、协议与长度，分数必须对应保存的回答身份；损坏的末尾半条 JSONL 会先备份再恢复，内部损坏直接失败。
+
+外部批量评测由 `checkpoint_accuracy.py submit` 生成原生 HyperQueue DAG：每个模型一项单卡生成，随后一项不申请 GPU 的 CPU 评分。`gpu_guard` 独立负责真实命令的 cgroup 生命周期和旧占卡恢复。公共评测包不包含第二套 slot 调度器，训练内评测仍由原生 coordinator 管理。
+
+部署入口 [offline_evaluation](../../../examples/mirroropd/launchers/offline_evaluation.py) 只接收一份当前 schema 的 `evaluation.json`，包含模型内容身份、题目文件身份、数据集规格、协议、生成／判分预算、评分选项与输出目录。`checkpoint_accuracy.py` 只调度显式配置列表；benchmark 预设在 [accuracy_protocols](../../../examples/mirroropd/launchers/accuracy_protocols.py)，原生队列巡检在独立 [observer](../../../examples/mirroropd/tools/checkpoint_accuracy_observer.py)。新旧 CLI 转发模块已删除。历史结果如需继续，先用独立 [import_checkpoint_evaluation.py](../../../examples/mirroropd/tools/import_checkpoint_evaluation.py) 转换到新目录；转换校验旧输入、样本协议、模型清单和分数身份，保存来源哈希，不改原始结果。运行时不读取历史 plan。
+
+```bash
+python -m examples.mirroropd.launchers.offline_evaluation --config /absolute/evaluation.json --phase generate
+CUDA_VISIBLE_DEVICES='' python -m examples.mirroropd.launchers.offline_evaluation --config /absolute/evaluation.json --phase score
+```
+
+配置由准备入口或一次性导入工具生成。`checkpoint_accuracy.py prepare --root <新目录> --checkpoint <原生checkpoint目录> --update <实际optimizer步数> --label <标签> --dataset-root <公开题目Parquet目录>` 固定模型并导出 HF，写出配置。批量运行先使用 `checkpoint_accuracy.py submit --root <批量目录>` 提交，`refresh` 同步只读状态。`request.json` 的 `tasks: [{label, config}]` ；并行评分上限由 HQ worker 的 `graders` 资源决定；任务清单只描述本次排队，不进入公共评测接口。`all` 是生成加评分的显式组合模式，独立 CPU `score` 可配置 forkserver；GPU 进程始终使用 spawn。
+
+模型固定同时支持完整恢复点和训练保留策略产生的 model-only 快照：实际更新数读取 `trainer_state.json` 或 `snapshot.json`，同时存在时必须一致；分片必须齐全且非空。准备过程保留这些原始身份文件，不从目录编号推断更新数，不生成虚假的恢复状态。已有 HF 原模型使用 `prepare-model --root <新目录> --model <HF目录> --label <标签> --dataset-root <公开题目Parquet目录>`，直接绑定原模型内容并用其原生模板冻结题单。
+
+迭代器 `close()` 仅取消未完成请求，`OfflineCheckpointEngine.close()` 关闭引擎 core；调用方先关闭迭代器再关闭引擎。一个 worker 进程只拥有一个 checkpoint 引擎，切模型必须退出进程，不能把 core 关闭视作全部 CUDA／分布式状态均已释放。训练路径没有启用这些离线预算或进程池设置。
+
+训练中的 Ray rollout server 与 Parquet 发布继续由 [NativeGenerator](generation.py) 管理。离线接口不额外建立训练服务，复用原生 vLLM worker 的词表支持与停止语义，适合导出的 checkpoint 和既有 JSONL 结果。性能参数、GPU 对照与长尾限制见[离线评测性能](../../../examples/mirroropd/docs/infra/performance/checkpoint-evaluation/README.md)。
+
+下表的训练内组件都从 `trainer.evaluation` 构造：`_target_` 指定类，其余字段是组件的严格 options。组件使用 `__init__(*, config, options)`，未知字段报错；禁用评估时使用 null。构造入口不自动转换旧命名空间。
 
 | 组件                                                                                        | 用途                                                    | options 所有者      |
 | ------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ------------------- |

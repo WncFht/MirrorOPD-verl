@@ -8,11 +8,12 @@ from dataclasses import replace
 
 import pytest
 
-from examples.mirroropd.research.core.artifacts import complete, receipt, records
+from examples.mirroropd.research.core.artifacts import complete, receipt
 from examples.mirroropd.research.core.io import read
 from examples.mirroropd.research.core.paths import MIRROROPD
 from examples.mirroropd.research.studies.fixed_transfer.evaluation import collect
 from examples.mirroropd.research.studies.fixed_transfer.spec import Evaluation, Model, Study, fingerprint
+from verl.trainer.evaluation.jsonl import records
 
 PLAN = MIRROROPD / "research/studies/fixed_transfer/plans/qwen3-lineage.json"
 

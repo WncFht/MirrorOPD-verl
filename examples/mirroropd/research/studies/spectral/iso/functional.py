@@ -12,7 +12,7 @@ import torch
 from transformers import AutoTokenizer
 
 from examples.mirroropd.research.core.io import dump, read
-from examples.mirroropd.research.core.math_grading import grade, init_grader
+from verl.trainer.evaluation.math_grading import grade, init_grader
 
 from ...teacher_difference.runtime import collect_memory, load_model
 from ..absorption.banks import score

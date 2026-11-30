@@ -760,7 +760,7 @@ def benchmark(args):
 
     from vllm import LLM, SamplingParams
 
-    from examples.mirroropd.research.core.math_grading import grade, init_grader
+    from verl.trainer.evaluation.math_grading import grade, init_grader
 
     protocol = read(args.root / "protocol.json")
     model = (

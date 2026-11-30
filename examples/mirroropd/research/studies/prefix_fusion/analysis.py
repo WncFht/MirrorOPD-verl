@@ -18,7 +18,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from examples.mirroropd.research.core.artifacts import file_hash, fingerprint, records
+from examples.mirroropd.research.core.artifacts import file_hash, fingerprint
 from examples.mirroropd.research.core.io import dump, finite, read, write_csv
 from examples.mirroropd.research.core.statistics import paired_mean_difference
 from examples.mirroropd.research.studies.fixed_transfer.evaluation import validate_records
@@ -30,6 +30,7 @@ from examples.mirroropd.research.studies.prefix_fusion.fresh import (
     study_manifest,
 )
 from examples.mirroropd.research.studies.prefix_fusion.protocol import ARMS, PROTOCOL, protocol_identity
+from verl.trainer.evaluation.jsonl import records
 
 BOOTSTRAP = PROTOCOL["statistics"]
 

@@ -18,11 +18,12 @@ from dataclasses import asdict
 from pathlib import Path
 
 from examples.mirroropd.research.backends.evaluation import aggregate, request
-from examples.mirroropd.research.core.artifacts import complete, receipt, records
+from examples.mirroropd.research.core.artifacts import complete, receipt
 from examples.mirroropd.research.core.io import dump as write
 from examples.mirroropd.research.core.io import read
-from examples.mirroropd.research.core.math_grading import grade, init_grader
 from examples.mirroropd.research.studies.fixed_transfer.spec import fingerprint
+from verl.trainer.evaluation.jsonl import records
+from verl.trainer.evaluation.math_grading import grade, init_grader
 
 
 def validate_records(rows, prompts, profile):

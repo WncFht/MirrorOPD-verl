@@ -184,7 +184,7 @@ def test_cross_dataset_admission_preserves_protocol_seed_and_coverage(tmp_path, 
 
 
 def test_least_inflight_routes_around_slow_replica_and_releases_on_error(monkeypatch):
-    from verl.experimental.rollout_policy.sessions import LocalPhaseClient
+    from verl.workers.rollout.llm_server import LocalPhaseClient
     from verl.workers.rollout.router import GlobalRequestLoadBalancer
 
     async def run():
@@ -338,7 +338,7 @@ def test_failed_grading_reader_propagates_and_close_handles_unpublished_generati
 
 
 def test_unacknowledged_abort_is_fail_stop():
-    from verl.experimental.rollout_policy.collector import UnsafeDrainError
+    from verl.workers.rollout.lifecycle import UnsafeDrainError
 
     async def run():
         release = asyncio.Event()

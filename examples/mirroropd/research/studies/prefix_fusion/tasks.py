@@ -15,11 +15,12 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from examples.mirroropd.research.backends.evaluation import aggregate
-from examples.mirroropd.research.core.artifacts import complete, file_hash, fingerprint, receipt, records
+from examples.mirroropd.research.core.artifacts import complete, file_hash, fingerprint, receipt
 from examples.mirroropd.research.core.io import dump, read
 from examples.mirroropd.research.studies.fixed_transfer.evaluation import validate_records
 from examples.mirroropd.research.studies.prefix_fusion.grading import grade, init_grader
 from examples.mirroropd.research.studies.prefix_fusion.protocol import PROTOCOL, protocol_identity
+from verl.trainer.evaluation.jsonl import records
 
 
 def validate_raw(rows, prompts, profile):

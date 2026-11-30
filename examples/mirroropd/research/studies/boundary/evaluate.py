@@ -16,8 +16,8 @@ from pathlib import Path
 
 from examples.mirroropd.research.backends.evaluation import aggregate, request
 from examples.mirroropd.research.core.io import dump, read
-from examples.mirroropd.research.core.math_grading import grade, init_grader
 from examples.mirroropd.research.studies.boundary.common import MODELS, OUT, model_path
+from verl.trainer.evaluation.math_grading import grade, init_grader
 
 
 async def evaluate(name, port, template, out, *, prompts=None, eos=None, cap=31744, shuffle=False):

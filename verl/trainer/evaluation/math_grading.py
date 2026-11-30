@@ -1,28 +1,30 @@
 # Copyright 2026 MirrorOPD-verl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Canonical math-answer grading shared by transfer studies and historical evaluators."""
+"""CPU-only canonical math grading and verifier worker lifecycle."""
 
 import os
 
 
-def init_grader():
+def init_grader(math_start_method=None):
+    if math_start_method in {"forkserver", "fork"} and os.environ.get("CUDA_VISIBLE_DEVICES") != "":
+        raise ValueError("Preloaded math grading requires CUDA hidden before worker startup")
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
     os.environ["OMP_NUM_THREADS"] = "1"
-    # Spawned pool workers use multiprocessing's exit path, which otherwise
-    # joins the math verifier's still-idle nested workers before their executor
-    # receives shutdown. Close that executor before the child-join phase.
     from multiprocessing.util import Finalize
 
+    # Finalize before multiprocessing joins nested verifier children.
     Finalize(None, close_grader, exitpriority=20)
+    if math_start_method is not None:
+        from verl.utils.reward_score import math_verify
+
+        # Each outer grader issues one synchronous fallback at a time.
+        math_verify.configure_pool(start_method=math_start_method, max_workers=1)
 
 
 def close_grader():
     from verl.utils.reward_score import math_verify
 
-    pool = math_verify._pool
-    if pool is not None:
-        pool.shutdown(wait=True, cancel_futures=True)
-        math_verify._pool = None
+    math_verify.close_pool()
 
 
 def grade(record):
