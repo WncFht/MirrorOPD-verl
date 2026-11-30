@@ -37,11 +37,25 @@ MLFLOW_MAX_ATTEMPTS = 3
 MLFLOW_SLEEP_SECONDS = 5
 
 
+def swanlab_metric_name(source):
+    """Group every metric without discarding its remaining semantic path."""
+    for prefix, group in (
+        ("distill/prefix_selection/", "prefix/"),
+        ("eval/rkl_256_64/", "heldout/"),
+        ("optim/actor/", "train/"),
+        ("perf/timing/", "timing/"),
+        ("distill/", "distillation/"),
+    ):
+        if source.startswith(prefix):
+            return group + source[len(prefix) :]
+    return source
+
+
 class _SwanlabMetricAdapter:
-    """Select cloud metrics without changing local records or transport steps.
+    """Group all cloud metrics without changing local records or transport steps.
 
     Rules map exact source keys to {name, once_per?}. A once_per coordinate
-    suppresses repeated immutable diagnostics; unseen keys remain local only.
+    suppresses repeated immutable diagnostics; other keys are always uploaded.
     """
 
     def __init__(self, backend, rules):
@@ -62,6 +76,14 @@ class _SwanlabMetricAdapter:
 
     def log(self, data, step):
         selected, pending = {}, {}
+        destinations = {rule["name"] for rule in self.rules.values()}
+        for source, value in data.items():
+            if source in self.rules:
+                continue
+            name = swanlab_metric_name(source)
+            if name in destinations or name in selected:
+                raise ValueError(f"SwanLab metric name collision: {source} -> {name}")
+            selected[name] = value
         for source, rule in self.rules.items():
             if source not in data:
                 continue
@@ -240,7 +262,7 @@ class Tracking:
                 mode=SWANLAB_MODE,
             )
             rules = config.get("trainer", {}).get("swanlab_metrics")
-            self.logger["swanlab"] = swanlab if rules is None else _SwanlabMetricAdapter(swanlab, rules)
+            self.logger["swanlab"] = _SwanlabMetricAdapter(swanlab, rules or {})
 
         if "vemlp_wandb" in default_backend:
             import os
