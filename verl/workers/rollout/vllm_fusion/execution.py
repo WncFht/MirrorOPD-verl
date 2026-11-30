@@ -6,15 +6,15 @@ import time
 
 from omegaconf import open_dict
 
-from verl.experimental.rollout_policy.lifecycle import (
+from verl.experimental.rollout_policy.plan import stable_seed
+from verl.experimental.rollout_policy.topology import FusionTopology
+from verl.workers.rollout.lifecycle import (
     ComponentLayout,
     OwnedReplicas,
     PreparedPhase,
     RequestRoutes,
     loaded_versions,
 )
-from verl.experimental.rollout_policy.plan import stable_seed
-from verl.experimental.rollout_policy.topology import FusionTopology
 from verl.workers.rollout.replica import RolloutMode
 from verl.workers.rollout.vllm_rollout.policy_execution import training_generator_config
 
@@ -28,7 +28,7 @@ class NativeVLLMExecutor:
         self.fusion_space = None
 
     async def prepare(self, plan):
-        from verl.experimental.rollout_policy.sessions import LocalPhaseClient
+        from verl.workers.rollout.llm_server import LocalPhaseClient
         from verl.workers.rollout.vllm_fusion.compat import decode_graph_config, fusion_hf_overrides
         from verl.workers.rollout.vllm_fusion.replica import VLLMFusionReplica
 

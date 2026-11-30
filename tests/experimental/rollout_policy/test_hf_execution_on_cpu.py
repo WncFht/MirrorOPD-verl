@@ -8,9 +8,9 @@ from unittest.mock import AsyncMock
 
 from omegaconf import OmegaConf
 
-from verl.experimental.rollout_policy.lifecycle import ExecutionContext
 from verl.experimental.rollout_policy.plan import ModelBinding, RolloutPolicyConfig, build_plan
 from verl.workers.rollout.hf_fusion import execution
+from verl.workers.rollout.lifecycle import ExecutionContext
 
 
 def test_fixed_pair_parks_actor_before_reference_preparation(monkeypatch):

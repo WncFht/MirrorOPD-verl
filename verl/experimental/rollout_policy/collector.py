@@ -4,9 +4,7 @@
 
 import asyncio
 
-
-class UnsafeDrainError(RuntimeError):
-    """A writer may still exist: abort the run, never clear keys or switch GPU phase."""
+from verl.workers.rollout.lifecycle import UnsafeDrainError
 
 
 async def settle_with_deadline(awaitables, deadline, drain):

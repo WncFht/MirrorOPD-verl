@@ -7,9 +7,9 @@ import copy
 
 from omegaconf import open_dict
 
-from verl.experimental.rollout_policy.lifecycle import OwnedReplicas, PreparedPhase, RequestRoutes, loaded_versions
-from verl.experimental.rollout_policy.sessions import LocalPhaseClient
 from verl.workers.config import HFModelConfig
+from verl.workers.rollout.lifecycle import OwnedReplicas, PreparedPhase, RequestRoutes, loaded_versions
+from verl.workers.rollout.llm_server import LocalPhaseClient
 from verl.workers.rollout.replica import RolloutMode, get_rollout_replica_class
 
 

@@ -8,9 +8,9 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from verl.experimental.rollout_policy.lifecycle import ExecutionContext, OwnedReplicas, RequestRoutes
 from verl.experimental.rollout_policy.plan import RolloutPolicyConfig, RolloutRequest
-from verl.experimental.rollout_policy.sessions import LocalPhaseClient
+from verl.workers.rollout.lifecycle import ExecutionContext, OwnedReplicas, RequestRoutes
+from verl.workers.rollout.llm_server import LocalPhaseClient
 
 
 def test_admission_counts_and_dispatch_share_routes_not_priority():
@@ -53,7 +53,7 @@ def test_partial_launch_closes_only_owned_servers_after_every_launch_settles(mon
 
 
 def test_cancelled_lifecycle_awaiter_cannot_claim_remote_work_stopped():
-    from verl.experimental.rollout_policy.collector import UnsafeDrainError
+    from verl.workers.rollout.lifecycle import UnsafeDrainError
 
     async def run():
         started, release = asyncio.Event(), asyncio.Event()

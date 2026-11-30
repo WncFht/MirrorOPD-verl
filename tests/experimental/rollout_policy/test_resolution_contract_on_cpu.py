@@ -126,15 +126,17 @@ def test_resume_rejects_backend_change_even_when_resource_changes_are_allowed(tm
 def test_engine_configuration_does_not_mutate_the_validated_input():
     from verl.experimental.rollout_policy.validation import policy_engine_config
 
-    source = OmegaConf.create(
-        {"logprobs_mode": "raw_logprobs", "engine_kwargs": {"vllm": {"logits_processors": ["custom"]}}}
-    )
+    source = OmegaConf.create({"logprobs_mode": "raw_logprobs", "engine_kwargs": {"vllm": {"logits_processors": []}}})
     before = OmegaConf.to_container(source)
     configured = policy_engine_config(source)
     assert OmegaConf.to_container(source) == before
     assert configured.logprobs_mode == "processed_logprobs"
-    assert len(configured.engine_kwargs.vllm.logits_processors) == 2
-    assert configured.engine_kwargs.vllm.logits_processors[0] == "custom"
+    assert configured.engine_kwargs.vllm.logits_processors == []
+    source.engine_kwargs.vllm.logits_processors = ["custom"]
+    before = OmegaConf.to_container(source)
+    with pytest.raises(ValueError, match="custom processors are unsupported"):
+        policy_engine_config(source)
+    assert OmegaConf.to_container(source) == before
 
 
 def test_application_resolver_accepts_nested_checkpoint_alias_after_parsing(tmp_path, monkeypatch):

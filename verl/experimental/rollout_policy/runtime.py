@@ -11,9 +11,9 @@ import transfer_queue as tq
 
 from verl.utils.ray_utils import auto_await
 from verl.workers.config.rollout import rollout_repetition_detection
+from verl.workers.rollout.lifecycle import ExecutionContext
 
 from .collector import collect_plan
-from .lifecycle import ExecutionContext
 from .phases import BatchExecution, ExecutionPool
 from .plan import build_plan
 from .sessions import SessionDriver, TQPublisher

@@ -8,8 +8,7 @@ import transfer_queue as tq
 
 from verl.utils.debug import marked_timer
 from verl.utils.ray_utils import auto_await
-
-from .lifecycle import ExecutionContext
+from verl.workers.rollout.lifecycle import ExecutionContext
 
 
 class RolloutService(ABC):

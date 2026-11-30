@@ -104,7 +104,7 @@ def test_deadline_drains_publications_before_return():
 
 
 def test_unsafe_remote_drain_never_releases_or_clears(tmp_path):
-    from verl.experimental.rollout_policy.collector import UnsafeDrainError
+    from verl.workers.rollout.lifecycle import UnsafeDrainError
 
     plan = build_plan(
         RolloutPolicyConfig.parse({"mode": "trajectory_mixture"}),
@@ -152,8 +152,8 @@ def test_unsafe_remote_drain_never_releases_or_clears(tmp_path):
 
 
 def test_parent_publication_timeout_is_fail_stop_without_cancelling_writer():
-    from verl.experimental.rollout_policy.collector import UnsafeDrainError
     from verl.experimental.rollout_policy.runtime import TQPublisher
+    from verl.workers.rollout.lifecycle import UnsafeDrainError
 
     async def run():
         future = asyncio.get_running_loop().create_future()

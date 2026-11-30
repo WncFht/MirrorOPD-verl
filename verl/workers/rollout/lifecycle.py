@@ -6,7 +6,9 @@ import asyncio
 from dataclasses import dataclass, field
 from typing import Any
 
-from .collector import UnsafeDrainError
+
+class UnsafeDrainError(RuntimeError):
+    """Remote work may retain resources; the owner must fail-stop."""
 
 
 @dataclass(frozen=True)

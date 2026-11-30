@@ -8,15 +8,15 @@ import time
 
 from omegaconf import OmegaConf, open_dict
 
-from verl.experimental.rollout_policy.lifecycle import (
+from verl.experimental.rollout_policy.plan import stable_seed
+from verl.workers.rollout.lifecycle import (
     ComponentLayout,
     OwnedReplicas,
     PreparedPhase,
     RequestRoutes,
     loaded_versions,
 )
-from verl.experimental.rollout_policy.plan import stable_seed
-from verl.experimental.rollout_policy.sessions import LocalPhaseClient
+from verl.workers.rollout.llm_server import LocalPhaseClient
 from verl.workers.rollout.replica import get_rollout_replica_class
 
 

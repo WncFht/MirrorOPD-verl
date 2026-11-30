@@ -6,11 +6,11 @@ from types import SimpleNamespace
 import pytest
 from omegaconf import OmegaConf
 
-from verl.experimental.rollout_policy.lifecycle import ExecutionContext, PreparedPhase, RequestRoutes
 from verl.experimental.rollout_policy.models import resolve_bindings
 from verl.experimental.rollout_policy.plan import RolloutPolicyConfig, build_plan
 from verl.experimental.rollout_policy.sessions import SessionDriver
 from verl.utils import tensordict_utils as tu
+from verl.workers.rollout.lifecycle import ExecutionContext, PreparedPhase, RequestRoutes
 from verl.workers.rollout.vllm_rollout.policy_execution import SingleVLLMExecutor
 
 

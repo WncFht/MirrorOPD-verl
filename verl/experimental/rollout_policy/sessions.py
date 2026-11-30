@@ -10,39 +10,7 @@ import torch
 import transfer_queue as tq
 from tensordict import NonTensorData, NonTensorStack
 
-from verl.workers.rollout.llm_server import LLMServerClient
-
-from .collector import UnsafeDrainError
-
-
-class LocalPhaseClient(LLMServerClient):
-    def __init__(self, config, servers, *, fusion=False):
-        super().__init__(config)
-        self.servers = servers
-        self.fusion = fusion
-
-    async def abort(self, reason):
-        if self.fusion:
-            calls = [server.abort_pending.remote(reason) for server in self.servers]
-            try:
-                await asyncio.wait_for(asyncio.gather(*calls), timeout=60.0)
-            except TimeoutError as exc:
-                raise UnsafeDrainError("Cannot close fusion admission; terminate run") from exc
-
-    async def generate(self, request_id, *, prompt_ids, sampling_params, **kwargs):
-        params = dict(sampling_params)
-        route = params.pop("_rollout_replica")
-        if type(route) is not int or not 0 <= route < len(self.servers):
-            raise ValueError("Request has an invalid explicit replica route")
-        output = await self.servers[route].generate.remote(
-            request_id=request_id,
-            prompt_ids=prompt_ids,
-            sampling_params=params,
-            priority=int(kwargs.get("priority", 0)),
-        )
-        output.extra_fields.setdefault("min_global_steps", output.extra_fields.get("global_steps"))
-        output.extra_fields.setdefault("max_global_steps", output.extra_fields.get("global_steps"))
-        return output
+from verl.workers.rollout.lifecycle import UnsafeDrainError
 
 
 class TQPublisher:

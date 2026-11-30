@@ -9,9 +9,9 @@ from unittest.mock import AsyncMock
 import pytest
 from omegaconf import OmegaConf
 
-from verl.experimental.rollout_policy.lifecycle import ComponentLayout, ExecutionContext
 from verl.experimental.rollout_policy.models import resolve_bindings
 from verl.experimental.rollout_policy.plan import RolloutPolicyConfig, build_plan
+from verl.workers.rollout.lifecycle import ComponentLayout, ExecutionContext
 from verl.workers.rollout.vllm_fusion.execution import NativeVLLMExecutor
 
 

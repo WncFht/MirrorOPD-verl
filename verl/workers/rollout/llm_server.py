@@ -32,6 +32,7 @@ from verl.utils import normalize_token_ids
 from verl.utils.ray_utils import auto_await
 from verl.utils.rollout_trace import rollout_trace_op
 from verl.utils.tracking import RLInsightLogger
+from verl.workers.rollout.lifecycle import UnsafeDrainError
 from verl.workers.rollout.replica import RolloutReplica, TokenOutput, get_rollout_replica_class
 from verl.workers.rollout.router import GlobalRequestLoadBalancer  # noqa: F401
 from verl.workers.rollout.utils import update_prometheus_config
@@ -569,3 +570,33 @@ class LLMServerManager:
     async def stop_profile(self):
         """Stop profiling on all rollout replicas."""
         await asyncio.gather(*[replica.stop_profile() for replica in self.rollout_replicas])
+
+
+class LocalPhaseClient(LLMServerClient):
+    def __init__(self, config, servers, *, fusion=False):
+        super().__init__(config)
+        self.servers = servers
+        self.fusion = fusion
+
+    async def abort(self, reason):
+        if self.fusion:
+            calls = [server.abort_pending.remote(reason) for server in self.servers]
+            try:
+                await asyncio.wait_for(asyncio.gather(*calls), timeout=60.0)
+            except TimeoutError as exc:
+                raise UnsafeDrainError("Cannot close fusion admission; terminate run") from exc
+
+    async def generate(self, request_id, *, prompt_ids, sampling_params, **kwargs):
+        params = dict(sampling_params)
+        route = params.pop("_rollout_replica")
+        if type(route) is not int or not 0 <= route < len(self.servers):
+            raise ValueError("Request has an invalid explicit replica route")
+        output = await self.servers[route].generate.remote(
+            request_id=request_id,
+            prompt_ids=prompt_ids,
+            sampling_params=params,
+            priority=int(kwargs.get("priority", 0)),
+        )
+        output.extra_fields.setdefault("min_global_steps", output.extra_fields.get("global_steps"))
+        output.extra_fields.setdefault("max_global_steps", output.extra_fields.get("global_steps"))
+        return output

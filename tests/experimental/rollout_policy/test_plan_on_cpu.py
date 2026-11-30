@@ -4,9 +4,9 @@ import dataclasses
 
 import pytest
 
-from verl.experimental.rollout_policy.lifecycle import ComponentLayout
 from verl.experimental.rollout_policy.models import resolve_bindings
 from verl.experimental.rollout_policy.plan import CoefficientRule, RolloutPolicyConfig, build_plan
+from verl.workers.rollout.lifecycle import ComponentLayout
 
 
 def plan(tmp_path, policy, n=1, ids=None, optimizer_step=7):
