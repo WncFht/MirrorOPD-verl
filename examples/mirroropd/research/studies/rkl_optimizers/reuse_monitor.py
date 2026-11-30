@@ -12,8 +12,9 @@ import time
 from pathlib import Path
 
 import psutil
-from gpu_queue import default_state, lock, scope, write
-from gpu_queue.inspection import decision
+from gpu_guard import lock, scope, write
+from gpu_guard.inspection import decision
+from gpu_guard.service import state_root
 
 MODULE = "examples.mirroropd.research.studies.rkl_optimizers.reuse_compare"
 
@@ -102,7 +103,7 @@ def tick(root, directory, saved, *, now, interval=1200, exit_grace=120, remote=N
         previous, ended_at = active, None
     elif previous and ended_at is None:
         ended_at = now
-    occupancy = read(default_state() / "status.json")
+    occupancy = read(state_root() / "status.json")
     record = {
         "time": now,
         "scope": current_scope,

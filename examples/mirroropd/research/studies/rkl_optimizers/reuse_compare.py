@@ -12,7 +12,7 @@ import sys
 import time
 from pathlib import Path
 
-import psutil
+from gpu_guard.scheduler import submit_gpu
 from omegaconf import OmegaConf
 
 from examples.mirroropd.research.studies.rkl_optimizers.reuse_inspection import summarize
@@ -341,6 +341,26 @@ def _env(root, log_dir=None):
     return env
 
 
+def bootstrap_config(config):
+    """Project study-only readout options out of standalone bank generation."""
+    from examples.mirroropd.research.studies.rkl_optimizers.reuse_compare import PerInnerReadout as StudyReadout
+    from verl.trainer.evaluation.config import EvaluationConfig
+    from verl.trainer.ppo.readout_callback import readout_definition
+
+    callback, options = readout_definition(config)
+    if not issubclass(callback, StudyReadout):
+        return config
+    options.pop("branch_start_update", None)
+    options.pop("compact_panel", None)
+    EvaluationConfig.parse(options)
+    projected = OmegaConf.create(OmegaConf.to_container(config, resolve=True))
+    projected.trainer.evaluation = {
+        "_target_": "verl.trainer.evaluation.coordinator.EvaluationCoordinator",
+        **options,
+    }
+    return projected
+
+
 def _phase(root, stage, producer=None, arm=None):
     config_path = root / (arm or "reuse8") / "config.yaml"
     env = _env(root, root / arm if arm else root / "shared")
@@ -348,13 +368,17 @@ def _phase(root, stage, producer=None, arm=None):
     if ray_directory:
         env["SMOKE_RAY_TMPDIR"] = ray_directory
     if stage == "bootstrap":
+        # Keep the historical training config unchanged. Standalone tools use
+        # the shared coordinator schema rather than the per-inner study extras.
+        bootstrap_path = root / "shared/bootstrap-config.yaml"
+        OmegaConf.save(bootstrap_config(OmegaConf.load(config_path)), bootstrap_path)
         subprocess.run(
             [
                 sys.executable,
                 "-m",
                 "verl.trainer.evaluation.bootstrap",
                 "--config",
-                str(config_path),
+                str(bootstrap_path),
                 "--producer",
                 producer,
             ],
@@ -538,73 +562,29 @@ def inspect(root, *, sweep_only=False):
     }
 
 
-def watch(root, owner_path):
-    """Compatibility entry; all notification timing lives in reuse_monitor."""
-    from .reuse_monitor import monitor
-
-    monitor(root)
-
-
 def launch(root):
+    """Submit the scientific campaign without a waiting wrapper or legacy watch."""
     root = Path(root).resolve()
-    previous = root / "launch.json"
-    if previous.exists():
-        owner = json.loads(previous.read_text())
-        try:
-            process = psutil.Process(owner["pid"])
-            if process.create_time() == owner["created"] and process.status() != psutil.STATUS_ZOMBIE:
-                raise RuntimeError(f"Campaign is already queued or running as PID {process.pid}")
-        except psutil.NoSuchProcess:
-            pass
-    module = "examples.mirroropd.research.studies.rkl_optimizers.reuse_compare"
-    atomic(root / "campaign-status.json", {"state": "waiting_for_gpus", "time": time.time()})
-    wrapper = subprocess.Popen(
-        [
-            str(ROOT / ".venv-vllm028/bin/python"),
-            "-m",
-            module,
-            "--root",
-            str(root),
-            "reserve",
-        ],
+    receipt = submit_gpu(
+        [str(ROOT / ".venv-vllm028/bin/python"), "-m", __spec__.name, "--root", str(root), "run"],
+        output=root,
         cwd=ROOT,
-        env=_env(root),
-        start_new_session=True,
-        stdin=subprocess.DEVNULL,
-        stdout=(root / "supervisor.log").open("a"),
-        stderr=subprocess.STDOUT,
+        environment=_env(root),
+        gpu_count=8,
+        cpus=120,
+        memory_mib=1048576,
     )
-    process = psutil.Process(wrapper.pid)
-    atomic(root / "launch.json", {"pid": process.pid, "created": process.create_time(), "time": time.time()})
-    monitor = subprocess.Popen(
-        [
-            str(ROOT / ".venv-vllm028/bin/python"),
-            "-m",
-            module,
-            "--root",
-            str(root),
-            "watch",
-            "--owner",
-            str(root / "launch.json"),
-        ],
-        cwd=ROOT,
-        env=_env(root),
-        start_new_session=True,
-        stdin=subprocess.DEVNULL,
-        stdout=(root / "monitor.log").open("a"),
-        stderr=subprocess.STDOUT,
-    )
-    atomic(root / "monitor.json", {"pid": monitor.pid, "time": time.time()})
-    print(json.dumps({"supervisor_pid": process.pid, "monitor_pid": monitor.pid}))
+    atomic(root / "launch.json", receipt)
+    atomic(root / "campaign-status.json", dict(state="queued", job_id=receipt["job_id"], time=time.time()))
+    return receipt
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, required=True)
-    parser.add_argument("action", choices=("prepare", "run", "launch", "inspect", "watch", "train", "reserve"))
+    parser.add_argument("action", choices=("prepare", "run", "launch", "inspect", "train"))
     parser.add_argument("--arm")
     parser.add_argument("--sweep-only", action="store_true", help="Inspect only the selected sweep queue")
-    parser.add_argument("--owner", type=Path)
     args = parser.parse_args()
     if args.action == "prepare":
         print(json.dumps(prepare(args.root), indent=2))
@@ -612,38 +592,6 @@ def main():
         run_campaign(args.root)
     elif args.action == "launch":
         launch(args.root)
-    elif args.action == "reserve":
-        root = args.root.resolve()
-        atomic(root / "campaign-status.json", {"state": "waiting_for_gpus", "time": time.time()})
-        result = subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "gpu_queue",
-                "submit",
-                "--inherit-env",
-                "--cwd",
-                str(Path.cwd()),
-                "--log",
-                str(root / "queue-worker.log"),
-                "--receipt",
-                str(root / "queue-job.json"),
-                "--wait",
-                "--gpus",
-                "0,1,2,3,4,5,6,7",
-                "--",
-                sys.executable,
-                "-m",
-                __spec__.name,
-                "--root",
-                str(root),
-                "run",
-            ],
-            env=_env(root),
-        )
-        if result.returncode:
-            atomic(root / "campaign-status.json", {"state": "failed", "exit_code": result.returncode})
-        raise SystemExit(result.returncode)
     elif args.action == "inspect":
         print(json.dumps(inspect(args.root, sweep_only=args.sweep_only), indent=2, ensure_ascii=False))
     elif args.action == "train":
@@ -655,10 +603,6 @@ def main():
         from verl.trainer.main_ppo import main as train
 
         train(OmegaConf.load(args.root / args.arm / "config.yaml"))
-    else:
-        if args.owner is None:
-            parser.error("watch requires --owner")
-        watch(args.root, args.owner)
 
 
 if __name__ == "__main__":

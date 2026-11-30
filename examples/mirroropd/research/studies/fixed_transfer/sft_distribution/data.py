@@ -110,7 +110,7 @@ def code_inventory():
     paths = list(here.parent.glob("*.py")) + [
         repo / "examples/mirroropd/research/backends/hf_models.py",
         repo / "examples/mirroropd/research/studies/fixed_transfer/teacher_construction_llm.py",
-        repo / "examples/mirroropd/research/core/math_grading.py",
+        repo / "verl/trainer/evaluation/math_grading.py",
         repo / "verl/utils/reward_score/one_shot_opd/math.py",
     ]
     paths += list((repo / "verl/utils/reward_score/one_shot_opd/ttrl_math").rglob("*.py"))

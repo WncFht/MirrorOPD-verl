@@ -92,7 +92,7 @@ def main():
     args = parser.parse_args()
     from transformers import AutoTokenizer
 
-    from examples.mirroropd.research.core.math_grading import grade, init_grader
+    from verl.trainer.evaluation.math_grading import grade, init_grader
 
     tokenizer = AutoTokenizer.from_pretrained(args.tokenizer, local_files_only=True)
     sources = sorted(

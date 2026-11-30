@@ -58,16 +58,15 @@ python -m examples.mirroropd.research.studies.latent_state report \
 
 `extract` 和 `analyze` 需对计划中的每个 pair 分别完成，随后生成报告。准备和提取使用与原 Parquet 兼容的 PyArrow，本机为 `/root/.local/share/mirroropd/venvs/profile-cu128/bin/python`，含 Torch／Transformers。CPU 分析需要 NumPy／scikit-learn，报告另需 matplotlib；本机 `/usr/bin/python` 满足这些依赖。报告沿用 `research.core.plotting`，设置 `FIGURE_VIZ_MPL` 为 figure-viz skill 的 `assets/mpl` 目录。命令不自动安装依赖；GPU 提取须在资源租约内执行。
 
-`queue` 通过独立的 `gpu_queue` 等待空闲占位卡，每个 pair 使用一张卡。`--workers` 指定提交 lane 数；资源服务按 FIFO 串行执行，默认从前四卡中选择三张作为 lane。安装和服务启动见`../cluster_tools/gpu_queue/README.md`（路径相对训练仓库根目录）。提取结束归还卡，再顺序执行 CPU 分析；所有 pair 就绪后才生成报告。`--workers 1` 可串行，`--extract-only` 仅做提取。不会重分配现有模型租约，默认等待上限 24 小时。
+`queue` 提交原生 HyperQueue DAG：每个 pair 的单卡提取完成后运行 CPU 分析，全部分析结束后生成报告。资源和依赖统一由 HQ 管理，`--extract-only` 只提交提取。安装和服务启动见仓库同级 `../cluster_tools/gpu_guard/README.md`。
 
 ```bash
 /path/to/gpu-python -m examples.mirroropd.research.studies.latent_state.queue \
   --plan runs/my-training-reference/plan.json \
-  --resource /path/to/host-queue-state --gpus 0 1 2 3 --workers 3 \
   --analysis-python /usr/bin/python --output /path/to/report.html
 ```
 
-队列持有独占锁并写 `queue-status.json`。在 plan 同目录创建 `STOP` 可取消等待或当前受保护子进程。失败保留分片与日志，重跑同一命令可复用已验证缓存；准备阶段拒绝覆盖原 plan。缓存绑定输入内容哈希、teacher 配置与权重文件元数据、选择规则、提取代码和执行设置，并校验 NPZ 内容哈希。权重使用文件大小与 mtime 标识，没有逐字节哈希数 GB 权重，共享模型目录需保持只读。身份变化会拒绝复用，应另建 plan；旧 pooled 结果可继续阅读，其缓存不自动迁移到新 schema。
+提交写出 `workflow.toml` 和 `hq-job.json`，重复提交同一目录直接报错；原生 HQ 管理取消和依赖。plan 同目录创建 `STOP` 会取消本次作业，保留分片和日志。需要重试时用新的提交目录或显式整理收据，已验证科学缓存继续复用。准备阶段拒绝覆盖原 plan。缓存绑定输入内容哈希、teacher 配置与权重文件元数据、选择规则、提取代码和执行设置，并校验 NPZ 内容哈希。权重使用文件大小与 mtime 标识，没有逐字节哈希数 GB 权重，共享模型目录需保持只读。身份变化会拒绝复用，应另建 plan；旧 pooled 结果可继续阅读，其缓存不自动迁移。
 
 ## 代码与扩展
 

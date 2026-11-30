@@ -26,7 +26,7 @@ def test_successful_delivery_persists_timer_and_exit_ack(tmp_path, monkeypatch):
     from examples.mirroropd.research.studies.rkl_optimizers import reuse_monitor as m
 
     monkeypatch.setattr(m, "scope", lambda: {"host": "test"})
-    monkeypatch.setattr(m, "default_state", lambda: tmp_path / "queue")
+    monkeypatch.setattr(m, "state_root", lambda: tmp_path / "queue")
     live = [{"pid": 1, "created": 2, "arm": "a"}]
     monkeypatch.setattr(m, "owned_trainers", lambda _: live)
     monkeypatch.setattr(m.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="{}"))
@@ -52,7 +52,7 @@ def test_failed_notification_remains_due_and_foreign_state_is_reset(tmp_path, mo
     from examples.mirroropd.research.studies.rkl_optimizers import reuse_monitor as m
 
     monkeypatch.setattr(m, "scope", lambda: {"host": "test"})
-    monkeypatch.setattr(m, "default_state", lambda: tmp_path / "queue")
+    monkeypatch.setattr(m, "state_root", lambda: tmp_path / "queue")
     monkeypatch.setattr(m, "owned_trainers", lambda _: [{"pid": 1}])
     monkeypatch.setattr(m.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout="{}"))
     monkeypatch.setattr(m, "notify", Mock(side_effect=RuntimeError("delivery failed")))
@@ -67,7 +67,7 @@ def test_state_directory_override_does_not_bypass_singleton(tmp_path):
     import socket
 
     import pytest
-    from gpu_queue import lock
+    from gpu_guard import lock
 
     from examples.mirroropd.research.studies.rkl_optimizers.reuse_monitor import monitor
 

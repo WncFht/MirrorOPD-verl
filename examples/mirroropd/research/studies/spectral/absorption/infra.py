@@ -6,14 +6,12 @@ import argparse
 import sys
 from pathlib import Path
 
-from gpu_queue import run_leased
+from gpu_guard.scheduler import submit_gpu, wait_job
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", type=Path, required=True)
-    parser.add_argument("--resource", type=Path, required=True)
-    parser.add_argument("--gpu", type=int, required=True)
     parser.add_argument("--attempt", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--stop-path", type=Path, action="append", default=[])
@@ -34,15 +32,8 @@ def main():
         if args.model_job is None:
             parser.error("--model-run-root requires --model-job")
         command += ["--run-root", str(args.model_run_root), "--job", str(args.model_job)]
-    code = run_leased(
-        resource=args.resource,
-        repo=args.repo,
-        gpu=args.gpu,
-        owner=args.output.name,
-        output=args.output,
-        command=command,
-        stop_paths=args.stop_path,
-    )
+    receipt = submit_gpu(command, output=args.output, cwd=args.repo)
+    code = wait_job(receipt["job_id"], stop_paths=args.stop_path)
     raise SystemExit(code)
 
 

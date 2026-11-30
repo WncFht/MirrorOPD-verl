@@ -19,7 +19,7 @@
 | `analyze*.py`、`plot.py`                         | 配对统计、层级聚合、论文图                 | 不可变结果 → JSON/CSV/图                    |
 | `benchmark.py`、`benchmark_model.py`、`infra.py` | 真实方向与真实反向的性能/一致性验收        | FP64 CPU 参考 → 误差、耗时、显存            |
 
-通用投影位于 `research/backends/direction_projection.py`；资源管理直接使用独立的 `../cluster_tools/gpu_queue/README.md`（路径相对训练仓库根目录），本仓库不保留适配层。两者不包含 teacher 标签或科学参数。矩阵数学复用上级 `spectral/decomposition.py`，checkpoint 流式读取复用 `spectral/weights.py`，模型执行复用 `teacher_difference/runtime.py`。
+通用投影位于 `research/backends/direction_projection.py`；资源管理直接使用独立的 `../cluster_tools/gpu_guard/README.md`（路径相对训练仓库根目录），本仓库不保留适配层。两者不包含 teacher 标签或科学参数。矩阵数学复用上级 `spectral/decomposition.py`，checkpoint 流式读取复用 `spectral/weights.py`，模型执行复用 `teacher_difference/runtime.py`。
 
 ## 实际测量协议
 
@@ -100,4 +100,4 @@ CUDA_VISIBLE_DEVICES='' python -m pytest -q \
   tests/examples/research/test_direction_projection_on_cpu.py
 ```
 
-若 `settings.json` 设置 `allowed_gpus`，supervisor 和每次 task claim 都核验物理 GPU 编号；越界直接失败。资源策略变化造成的中断保留原 attempt，以新 attempt 显式补回，冻结 source 不修改。
+HQ 分配物理 GPU，guardian 负责交接；科学 work list 只记录逻辑 lane，不选择物理卡。资源策略变化造成的中断保留原 attempt，以新 attempt 显式补回，冻结 source 不修改。

@@ -3,12 +3,8 @@
 """Long reuse preserves optimizer progress but uses one common prompt batch."""
 
 import json
-import subprocess
-import sys
-import time
 from types import SimpleNamespace
 
-import psutil
 import pytest
 from omegaconf import OmegaConf
 
@@ -44,42 +40,28 @@ def test_local_inner_and_no_refresh(tmp_path, monkeypatch):
         callback.on_optimizer_update(trainer)
 
 
-def test_handoff_waits_for_child_and_never_advances_old_queue(tmp_path, monkeypatch):
-    child_file = tmp_path / "child.pid"
-    advanced = tmp_path / "advanced"
-    script = (
-        "import subprocess,time;from pathlib import Path;"
-        "p=subprocess.Popen(['sleep','0.5']);"
-        f"Path({str(child_file)!r}).write_text(str(p.pid));"
-        f"p.wait();Path({str(advanced)!r}).touch()"
-    )
-    parent = subprocess.Popen([sys.executable, "-c", script])
-    proc = psutil.Process(parent.pid)
-    try:
-        deadline = time.monotonic() + 5
-        while not child_file.exists() and time.monotonic() < deadline:
-            time.sleep(0.01)
-        proc.suspend()
-        child = psutil.Process(int(child_file.read_text()))
-        (tmp_path / "fork8").mkdir()
-        (tmp_path / "handoff.json").write_text(
-            json.dumps(
-                {
-                    "coordinator": reuse_handoff.identity(proc),
-                    "trainer": reuse_handoff.identity(child),
-                }
-            )
-        )
-        deadline = time.monotonic() + 5
-        while child.status() != psutil.STATUS_ZOMBIE and time.monotonic() < deadline:
-            time.sleep(0.01)
-        monkeypatch.setattr(reuse_handoff, "verify_final", lambda root: None)
-        reuse_handoff.wait_for_fork(tmp_path)
-        parent.wait(timeout=5)
-        assert not advanced.exists()
-        assert json.loads((tmp_path / "handoff.json").read_text())["state"] == "ready"
-        assert json.loads((tmp_path / "fork8/training-completed.json").read_text())["updates"] == 640
-    finally:
-        if parent.poll() is None:
-            parent.kill()
-            parent.wait()
+@pytest.mark.parametrize("same_server", [True, False])
+def test_handoff_binds_server_and_waits_for_guardian(tmp_path, monkeypatch, same_server):
+    from gpu_guard import scheduler
+
+    server = tmp_path / "server"
+    (server / "hq-current").mkdir(parents=True)
+    (server / "hq-current/access.json").write_text(json.dumps({"server_uid": "current"}))
+    receipt = dict(job_id=42, server_uid="current" if same_server else "previous", server_dir=str(server))
+    (tmp_path / "hq-job.json").write_text(json.dumps(receipt))
+    (tmp_path / "fork8").mkdir()
+    (tmp_path / "fork8/training-completed.json").write_text("{}")
+    events = []
+    monkeypatch.setattr(reuse_handoff, "server_dir", lambda: server)
+    monkeypatch.setattr(reuse_handoff, "verify_final", lambda root: events.append("verify"))
+    monkeypatch.setattr(reuse_handoff, "_env", lambda root: {})
+    monkeypatch.setattr(scheduler, "hq", lambda *args: events.append(("cancel", args[-1])))
+    monkeypatch.setattr(scheduler, "wait_job", lambda job: events.append(("reclaim", job)))
+    monkeypatch.setattr(scheduler, "submit_gpu", lambda *args, **kwargs: events.append("submit") or {"job_id": 43})
+    if same_server:
+        assert reuse_handoff.install(tmp_path) == {"job_id": 43}
+        assert events == ["verify", ("cancel", 42), ("reclaim", 42), "submit"]
+    else:
+        with pytest.raises(RuntimeError, match="Server identity changed"):
+            reuse_handoff.install(tmp_path)
+        assert events == []

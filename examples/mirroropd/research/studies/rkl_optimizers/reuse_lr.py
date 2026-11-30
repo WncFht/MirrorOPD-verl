@@ -7,7 +7,6 @@ import fcntl
 import json
 import math
 import os
-import subprocess
 import time
 from pathlib import Path
 
@@ -257,9 +256,9 @@ def main():
 
 def resume_queue(root):
     """One finite resource wait after a user stop; never terminate external owners."""
-    import sys
 
-    from gpu_queue import checked_status, default_state
+    from gpu_guard.service import state_root
+    from gpu_guard.status import status as guardian_status
 
     from .reuse_weight_sweep import launch
 
@@ -267,31 +266,8 @@ def resume_queue(root):
     path = root / "queue-resumption.json"
     state = {"state": "waiting_for_available_gpus", "started_at": time.time(), "pid": os.getpid()}
     atomic(path, state)
-    deadline = time.monotonic() + 86400
     try:
-        while time.monotonic() < deadline:
-            try:
-                checked_status(default_state())
-                break
-            except RuntimeError:
-                pass
-            result = subprocess.run(
-                ["nvidia-smi", "--query-gpu=index,memory.used,utilization.gpu", "--format=csv,noheader,nounits"],
-                check=True,
-                capture_output=True,
-                text=True,
-                timeout=20,
-            )
-            gpus = [tuple(int(v.strip()) for v in line.split(",")) for line in result.stdout.splitlines()]
-            if len(gpus) == 8 and all(memory < 256 and utilization == 0 for _, memory, utilization in gpus):
-                result = subprocess.run(
-                    [sys.executable, "-m", "gpu_queue", "start", "--gpus", "0,1,2,3,4,5,6,7"], check=False
-                )
-                if result.returncode == 0:
-                    break
-            time.sleep(15)
-        else:
-            raise TimeoutError("GPU availability wait exceeded24 hours; no external jobs were stopped")
+        guardian_status(state_root())
         owner = launch(root)
         state.update(state="submitted", submitted_at=time.time(), owner=owner)
         atomic(path, state)

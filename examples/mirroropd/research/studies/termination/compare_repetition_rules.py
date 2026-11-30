@@ -122,7 +122,7 @@ def main():
     args = parser.parse_args()
     from transformers import AutoTokenizer
 
-    from examples.mirroropd.research.core.math_grading import grade, init_grader
+    from verl.trainer.evaluation.math_grading import grade, init_grader
 
     module_path = args.mdopd / "verl/verl/trainer/ppo/repetition_metrics.py"
     spec = importlib.util.spec_from_file_location("reference_repetition", module_path)

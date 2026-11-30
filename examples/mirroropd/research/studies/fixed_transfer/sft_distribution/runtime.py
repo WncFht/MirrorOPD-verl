@@ -31,8 +31,8 @@ def sampled_path_probabilities(raw, logprobs, end_ids):
 
 
 def grade_candidate(value):
-    from examples.mirroropd.research.core.math_grading import grade
     from verl.trainer.evaluation.accuracy import final_answer
+    from verl.trainer.evaluation.math_grading import grade
     from verl.utils.reward_score.math_dapo import compute_score
 
     result = grade(
@@ -52,7 +52,7 @@ def generate(root, split, shard, shards):
 
     from vllm import LLM, SamplingParams
 
-    from examples.mirroropd.research.core.math_grading import init_grader
+    from verl.trainer.evaluation.math_grading import init_grader
 
     cfg = contract(root)
     if shards != cfg["generation_shards"]:

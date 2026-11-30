@@ -1,6 +1,6 @@
 # Copyright 2026 MirrorOPD-verl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Prepare an isolated common480 online continuation; execute inside gpu_queue."""
+"""Prepare an isolated common480 online continuation; execute inside HyperQueue."""
 
 import argparse
 import json
@@ -100,8 +100,8 @@ def verify(output):
 
 
 def run(output):
-    if not os.environ.get("GPU_QUEUE_JOB_ID"):
-        raise RuntimeError("Submit this command through gpu_queue; raw GPU launch is refused")
+    if not os.environ.get("GPU_GUARD_EXECUTION"):
+        raise RuntimeError("Submit this command through HyperQueue; raw GPU launch is refused")
     output = Path(output).resolve()
     config = OmegaConf.load(output / "online/config.yaml")
     env = _env(output, output / "online")

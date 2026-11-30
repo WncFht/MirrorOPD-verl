@@ -7,7 +7,7 @@ import os
 import time
 from pathlib import Path
 
-from gpu_queue import occupied
+from gpu_guard.status import device_occupied
 
 from examples.mirroropd.research.core.io import dump, read
 from examples.mirroropd.research.runtime.processes import identity
@@ -69,7 +69,7 @@ def main():
         ready = (
             (args.predecessor / "exit.json").exists()
             and predecessor_ready(args.root, args.predecessor, tasks)
-            and all(occupied(args.resource, gpu) for gpu in args.gpus)
+            and all(device_occupied(args.resource, gpu) for gpu in args.gpus)
         )
         dump(args.successor / "continuation-status.json", dict(at=time.time(), ready=ready))
         if ready:

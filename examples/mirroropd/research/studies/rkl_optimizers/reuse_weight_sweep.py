@@ -3,7 +3,6 @@
 """Prepare raw-weight OPD sweeps: two native checkpoints, 32 updates per arm."""
 
 import argparse
-import hashlib
 import json
 import socket
 import sys
@@ -180,7 +179,7 @@ def writer_lock(root):
             {
                 "host": socket.gethostname(),
                 "pid": os.getpid(),
-                "job_id": os.environ.get("GPU_QUEUE_JOB_ID"),
+                "job_id": os.environ.get("GPU_GUARD_EXECUTION"),
                 "time": time.time(),
             },
         )
@@ -194,8 +193,8 @@ def run(root):
     """Execute selected arms only inside a host-local eight-GPU queue lease."""
     import os
 
-    if not os.environ.get("GPU_QUEUE_JOB_ID"):
-        raise RuntimeError("Weight sweep must be submitted through gpu_queue")
+    if not os.environ.get("GPU_GUARD_EXECUTION"):
+        raise RuntimeError("Weight sweep must be submitted through HyperQueue")
     visible = os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",")
     if len(visible) != 8 or len(set(visible)) != 8 or any(not v.isdigit() for v in visible):
         raise RuntimeError("Weight sweep requires an explicit eight-GPU reservation")
@@ -223,36 +222,32 @@ def run(root):
 
 
 def launch(root):
-    """Submit one durable, idempotent job; no waiting supervisor or hook process."""
-    from gpu_queue import default_state, read, scope, submit
+    """Submit the selected scientific arms as one guarded native HQ task."""
+    from gpu_guard import read, scope
+    from gpu_guard.scheduler import job_status, submit_gpu
 
     root = Path(root).resolve()
-    plan = json.loads((root / "weight-sweep-plan.json").read_text())
-    arms = sweep_arms(plan)
-    state = default_state()
+    arms = sweep_arms(json.loads((root / "weight-sweep-plan.json").read_text()))
     owner_path = root / f"weight-sweep-launch-{socket.gethostname()}.json"
     owner = read(owner_path, {})
     if owner.get("scope") == scope():
-        job = read(state / "jobs" / f"{owner['job_id']}.json", {})
-        if job.get("state") in {"queued", "running", "restoring"}:
-            if owner.get("arms") != arms and owner.get("arms") != [list(a) for a in arms]:
+        job = job_status(owner["job_id"])
+        if job["state"] in {"queued", "running"}:
+            if owner.get("arms") != [list(a) for a in arms]:
                 raise RuntimeError("An active sweep has a different arm selection")
             return owner
-    selection = hashlib.sha256(json.dumps(arms).encode()).hexdigest()[:16]
-    # A new explicit launch after a terminal job is a deliberate new submission.
-    generation = owner.get("job_id", "initial")
-    job_id = submit(
-        state,
-        command=[sys.executable, "-m", __spec__.name, "--root", str(root), "run"],
-        gpus=tuple(range(8)),
+    receipt = submit_gpu(
+        [sys.executable, "-m", __spec__.name, "--root", str(root), "run"],
+        output=root / "submissions" / str(time.time_ns()),
         cwd=ROOT,
-        log=root / "queue-worker.log",
-        env=_env(root),
-        key=f"weight-sweep:{root}:{selection}:{generation}",
+        environment=_env(root),
+        gpu_count=8,
+        cpus=120,
+        memory_mib=1048576,
     )
-    owner = {"job_id": job_id, "state": str(state), "scope": scope(), "arms": arms, "time": time.time()}
+    owner = dict(receipt, scope=scope(), arms=arms, time=time.time())
     atomic(owner_path, owner)
-    atomic(root / f"queue-job-{socket.gethostname()}.json", {"job_id": job_id, "state": str(state)})
+    atomic(root / "hq-job.json", receipt)
     return owner
 
 

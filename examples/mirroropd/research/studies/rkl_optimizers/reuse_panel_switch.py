@@ -82,16 +82,18 @@ def main():
             raise RuntimeError("Campaign exited before the switch checkpoint; guardian retains all GPUs")
         time.sleep(0.5)
     atomic(root / "panel-switch.json", {"state": "checkpoint_committed", "checkpoint": str(folder)})
-    from gpu_queue import cancel, read, wait
+    from gpu_guard.scheduler import hq, job_status, wait_job
 
-    receipt = read(root / "queue-job.json")
+    from .reuse_handoff import campaign_receipt
+
+    receipt = campaign_receipt(root)
     if not receipt:
-        raise RuntimeError("No queue job receipt; this switch requires a gpu_queue-managed campaign")
-    job = read(Path(receipt["resource"]) / "jobs" / f"{receipt['job_id']}.json")
-    if str(root) not in job["command"]:
+        raise RuntimeError("No queue job receipt; this switch requires a HyperQueue-managed campaign")
+    if not any(str(root) in task["command"] for task in receipt["tasks"]):
         raise RuntimeError("Refuse to cancel an unrelated queue job")
-    cancel(receipt["resource"], receipt["job_id"])
-    result = wait(receipt["resource"], receipt["job_id"])
+    hq("job", "cancel", receipt["job_id"])
+    wait_job(receipt["job_id"])
+    result = job_status(receipt["job_id"])
     if not result.get("occupancy_restored"):
         raise RuntimeError("Guardian did not restore its GPU allocation")
     # No new training is allowed until both the checkpoint and cleanup are committed.

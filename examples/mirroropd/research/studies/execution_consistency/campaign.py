@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 import psutil
+from gpu_guard.scheduler import submit_gpu
 from omegaconf import OmegaConf
 
 CALLBACKS = "examples.mirroropd.research.studies.execution_consistency.callbacks"
@@ -185,9 +186,10 @@ def watch(output):
             atomic(output / "monitor-error.json", dict(time=time.time(), error=str(exc)))
             alive = True
         if not alive:
-            from gpu_queue import default_state, read
+            from gpu_guard import read
+            from gpu_guard.service import state_root
 
-            guardian = read(default_state() / "status.json", {})
+            guardian = read(state_root() / "status.json", {})
             atomic(output / "monitor-terminal.json", dict(time=time.time(), guardian=guardian))
         if not alive or time.monotonic() >= next_hook:
             try:
@@ -201,61 +203,20 @@ def watch(output):
 
 
 def launch(output):
-    """Start a detached, guardian-owned workload and an independent Codex hook."""
-    if (output / "launch.json").exists():
-        owner = json.loads((output / "launch.json").read_text())
-        try:
-            process = psutil.Process(owner["pid"])
-            if process.create_time() == owner["created"] and process.status() != psutil.STATUS_ZOMBIE:
-                raise RuntimeError("Campaign already has a live GPU wrapper")
-        except psutil.NoSuchProcess:
-            pass
-    module = "examples.mirroropd.research.studies.execution_consistency.campaign"
-    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-    with (output / "supervisor.log").open("a") as log:
-        process = subprocess.Popen(
-            [
-                str(Path.cwd() / ".venv-tim/bin/python"),
-                "-m",
-                "gpu_queue",
-                "submit",
-                "--inherit-env",
-                "--cwd",
-                str(Path.cwd()),
-                "--log",
-                str(output / "queue-worker.log"),
-                "--receipt",
-                str(output / "queue-job.json"),
-                "--wait",
-                "--gpus",
-                "0,1,2,3,4,5,6,7",
-                "--",
-                sys.executable,
-                "-m",
-                module,
-                "--output",
-                str(output),
-                "run",
-            ],
-            start_new_session=True,
-            stdin=subprocess.DEVNULL,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-        )
-    owner = psutil.Process(process.pid)
-    atomic(
-        output / "launch.json", dict(pid=owner.pid, created=owner.create_time(), revision=revision, time=time.time())
+    """Submit a guarded eight-card task; HyperQueue owns its lifetime."""
+
+    output = Path(output).resolve()
+    receipt = submit_gpu(
+        [sys.executable, "-m", __spec__.name, "--output", str(output), "run"],
+        output=output,
+        cwd=Path.cwd(),
+        environment=dict(os.environ),
+        gpu_count=8,
+        cpus=120,
+        memory_mib=1048576,
     )
-    with (output / "monitor.log").open("a") as log:
-        monitor = subprocess.Popen(
-            [sys.executable, "-m", module, "--output", str(output), "watch"],
-            start_new_session=True,
-            stdin=subprocess.DEVNULL,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-        )
-    atomic(output / "monitor.json", dict(pid=monitor.pid, time=time.time()))
-    print(json.dumps(dict(wrapper_pid=process.pid, monitor_pid=monitor.pid, revision=revision)), flush=True)
+    atomic(output / "launch.json", receipt)
+    return receipt
 
 
 def phase(output, stage, producer):
@@ -324,8 +285,8 @@ def supervise(output):
     owned = {}
 
     def cleanup():
-        from gpu_queue import cleanup as cleanup_processes
-        from gpu_queue import identity
+        from gpu_guard import cleanup as cleanup_processes
+        from gpu_guard import identity
 
         cleanup_processes([identity(process) for process in owned.values() if process.is_running()])
         owned.clear()

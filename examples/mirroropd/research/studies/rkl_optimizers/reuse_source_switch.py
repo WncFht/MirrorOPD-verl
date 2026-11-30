@@ -10,10 +10,11 @@ import time
 from pathlib import Path
 
 import psutil
+from gpu_guard.scheduler import hq, submit_gpu, wait_job
 from omegaconf import OmegaConf
 
 from .reuse_compare import _env, atomic
-from .reuse_handoff import identity, matched
+from .reuse_handoff import campaign_receipt, identity, matched
 from .reuse_monitor import owned_trainers, read
 from .reuse_queue_handoff import verify
 
@@ -76,7 +77,6 @@ def install(root):
     atomic(path, state)
     # Freeze only the Python queue supervisor; its trainer and Ray workers keep running.
     # A fresh supervisor will read the newly published queue after legacy cleanup.
-    coordinator.suspend()
     with (root / "teacher-source-switch.log").open("a") as log:
         watcher = subprocess.Popen(
             [sys.executable, "-m", MODULE, "--root", str(root), "watch"],
@@ -94,7 +94,6 @@ def install(root):
 def watch(root):
     path = root / "teacher-source-switch.json"
     state = read(path)
-    coordinator = matched(state["coordinator"])
     try:
         while True:
             if matched(state["trainer"]) is None:
@@ -129,32 +128,28 @@ def watch(root):
         atomic(root / "teacher_rollout/setting.json", setting)
         state.update(state="checkpoint560_verified", committed_at=time.time())
         atomic(path, state)
-        coordinator.kill()
-        command = [
-            sys.executable,
-            "-m",
-            "gpu_queue",
-            "submit",
-            "--inherit-env",
-            "--cwd",
-            str(Path.cwd()),
-            "--log",
-            str(root / "queue-worker.log"),
-            "--receipt",
-            str(root / "queue-job.json"),
-            "--wait",
-            "--gpus",
-            "0,1,2,3,4,5,6,7",
-            "--",
-            sys.executable,
-            "-m",
-            "examples.mirroropd.research.studies.rkl_optimizers.reuse_weight_sweep",
-            "--root",
-            str(root),
-            "run",
-        ]
-        child = subprocess.Popen(command, env=_env(root), start_new_session=True)
-        state.update(state="continuation_queued", successor=identity(psutil.Process(child.pid)))
+        receipt = campaign_receipt(root)
+        if not receipt or not any(str(root) in t["command"] for t in receipt["tasks"]):
+            raise RuntimeError("Native receipt does not identify this campaign")
+        hq("job", "cancel", receipt["job_id"])
+        wait_job(receipt["job_id"])
+        successor = submit_gpu(
+            [
+                sys.executable,
+                "-m",
+                "examples.mirroropd.research.studies.rkl_optimizers.reuse_weight_sweep",
+                "--root",
+                str(root),
+                "run",
+            ],
+            output=root / "source-continuation",
+            cwd=Path.cwd(),
+            environment=_env(root),
+            gpu_count=8,
+            cpus=120,
+            memory_mib=1048576,
+        )
+        state.update(state="continuation_queued", successor=successor)
         atomic(path, state)
         thread = os.environ.get("CODEX_THREAD_ID")
         if thread:
@@ -177,8 +172,6 @@ def watch(root):
     except BaseException as exc:
         state.update(state="failed", error=repr(exc), time=time.time())
         atomic(path, state)
-        if coordinator is not None and coordinator.is_running():
-            coordinator.kill()
         raise
 
 

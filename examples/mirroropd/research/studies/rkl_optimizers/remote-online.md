@@ -12,27 +12,23 @@
 
 ## 先核对目标机器
 
-在目标机器执行 GPU 与进程检查，确认八卡属于自己、可用，核对 `.venv-vllm028/bin/python`、vLLM0.28、CUDA forward-compat 路径。环境安装见[部署说明](../../../../../meituan/README.md#python-与-vllm-028-环境)。资源工具说明在仓库同级 `../cluster_tools/gpu_queue/README.md`。
+在目标机器执行 GPU 与进程检查，确认八卡属于自己、可用，核对 `.venv-vllm028/bin/python`、vLLM0.28、CUDA forward-compat 路径。环境安装见[部署说明](../../../../../meituan/README.md#python-与-vllm-028-环境)。资源工具说明在仓库同级 `../cluster_tools/gpu_guard/README.md`。
 
 ```bash
 cd /mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl
 nvidia-smi
 uv pip install --python .venv-vllm028/bin/python --no-deps --no-build-isolation -e ../cluster_tools
-.venv-vllm028/bin/python -m gpu_queue --help
+.venv-vllm028/bin/python -m gpu_guard --help
 ```
 
-只使用目标主机自己的默认 queue state，或显式设置目标专属 `GPU_QUEUE_STATE`。不得指向主机的 `runs/gpu-occupancy`，也不得复制另一台机器的队列状态。`gpu_queue` 按 hostname／boot／PID namespace 核对身份，只调用 `gpu_occupy_old.sh`。它是单机队列，不是跨机调度器；若有外部任务，保持原样并等待资源分配。
-
-GPU 确认空闲且没有资源管理器管理这八卡时，先导出 CUDA 兼容库再启动服务：
+使用目标主机自己的 `GPU_GUARD_STATE` 和 `HQ_SERVER_DIR`。状态按 hostname／boot／PID namespace／UID 校验，不复制其他机器的 journal 或执行收据。通过独立工具的 `gpu_guard.deploy` 生成 Supervisor 配置并部署，先确认八卡分配归属；若有外部任务，保持原样。已有服务只查询，不启动第二套资源管理器。
 
 ```bash
 export LD_LIBRARY_PATH="$PWD/.venv-vllm028/cuda-compat/usr/local/cuda-13.0/compat${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export CUBLAS_WORKSPACE_CONFIG=:16:8 CUBLASLT_WORKSPACE_SIZE=1
-.venv-vllm028/bin/python -m gpu_queue start --gpus 0,1,2,3,4,5,6,7
-.venv-vllm028/bin/python -m gpu_queue status
+.venv-vllm028/bin/python -m gpu_guard status
+hq --server-dir "$HQ_SERVER_DIR" job list
 ```
-
-若服务已存在，只检查其 scope、GPU 分配、旧占用脚本和状态，不再启动第二个。服务进程被强杀后的自动恢复需主机 systemd／Supervisor 重启前台 `serve`，见独立工具说明。
 
 ## 准备独立输出并提交
 
@@ -44,17 +40,16 @@ ONLINE_OUTPUT="$PWD/runs/online480-${ONLINE_LABEL}"
 .venv-vllm028/bin/python -m examples.mirroropd.research.studies.rkl_optimizers.remote_online \
   prepare --output "$ONLINE_OUTPUT" --label "$ONLINE_LABEL"
 
-.venv-vllm028/bin/python -m gpu_queue submit \
-  --gpus 0,1,2,3,4,5,6,7 --cwd "$PWD" --inherit-env \
-  --log "$ONLINE_OUTPUT/online/worker.log" \
-  --receipt "$ONLINE_OUTPUT/queue-job.json" --key "$ONLINE_LABEL" \
-  -- .venv-vllm028/bin/python -m examples.mirroropd.research.studies.rkl_optimizers.remote_online \
+hq --server-dir "$HQ_SERVER_DIR" submit --resource 'gpus/nvidia=8' \
+  --cpus 120 --pin taskset --resource 'mem=1048576' --crash-limit never-restart \
+  .venv-vllm028/bin/python -m gpu_guard run --log "$ONLINE_OUTPUT/online/worker.log" -- \
+  .venv-vllm028/bin/python -m examples.mirroropd.research.studies.rkl_optimizers.remote_online \
   run --output "$ONLINE_OUTPUT"
 ```
 
 `prepare` 从主 campaign 的 online 模板克隆实际设置，隔离 checkpoint、metrics、evaluation、tracking、cache 和 Ray `/tmp`；原公共 heldout/bootstrap、训练数据及模型路径保持只读引用。它用 hardlink 创建独立 checkpoint view，并替换控制元数据的 inode，不改公共 480。保留 `load_contents=[model,optimizer,extra]`、reuse1、目标 640；不要调用 `reuse_forks.prepare` 或 campaign prepare 重建主队列。
 
-`run` 必须由队列启动。训练成功后核对实际 optimizer640、model／optim／extra 各 8 个分片，以及 480…640 共 161 个完整 heldout 事件，才写真实 `training-completed.json`。保留 queue job ID，使用 `python -m gpu_queue wait JOB_ID` 查看退出与回收凭据，取消用 `cancel JOB_ID` 后再 wait。杀等待客户端不会取消任务。
+`run` 必须由队列启动。训练成功后核对实际 optimizer640、model／optim／extra 各 8 个分片，以及 480…640 共 161 个完整 heldout 事件，才写真实 `training-completed.json`。保留 HQ job ID，取消使用 `hq job cancel JOB_ID`；通过 `gpu_guard.scheduler.wait_job` 核验真实任务退出和占卡回收。杀等待客户端不会取消任务。
 
 ## 观察与验收
 

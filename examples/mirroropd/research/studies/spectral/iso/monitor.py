@@ -10,7 +10,7 @@ import time
 import traceback
 from pathlib import Path
 
-from gpu_queue import occupied
+from gpu_guard.status import device_occupied
 
 from examples.mirroropd.research.core.io import dump, read
 from examples.mirroropd.research.runtime.processes import identity
@@ -56,10 +56,12 @@ def run(root, resource, docs, interval=120):
                 scan=scans,
                 running=health,
                 gpus={
-                    str(gpu): dict(
-                        phase=guardian["state"], owner=guardian.get("job"), occupier_alive=occupied(resource, gpu)
+                    str(device["index"]): dict(
+                        phase=device["phase"],
+                        owner=device.get("execution"),
+                        occupier_alive=device_occupied(resource, device["index"]),
                     )
-                    for gpu in guardian["all_gpus"]
+                    for device in guardian["devices"].values()
                 },
                 failed=[
                     dict(task=t, error=str(Path(t["queue_root"]) / "errors" / f"task-{t['task_id']}.json"))
@@ -86,8 +88,12 @@ def run(root, resource, docs, interval=120):
             if previous == signature and all((path / "exit.json").exists() for path in queue_roots):
                 exit_record = {str(path): read(path / "exit.json") for path in queue_roots}
                 allocation = root / "allocation.json"
-                required = read(allocation)["physical_gpus"] if allocation.exists() else guardian["all_gpus"]
-                restored = all(occupied(resource, int(gpu)) for gpu in required)
+                required = (
+                    read(allocation)["physical_gpus"]
+                    if allocation.exists()
+                    else [d["index"] for d in guardian["devices"].values()]
+                )
+                restored = all(device_occupied(resource, int(gpu)) for gpu in required)
                 if restored:
                     dump(
                         destination / "complete.json",

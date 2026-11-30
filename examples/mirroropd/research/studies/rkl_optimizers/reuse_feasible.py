@@ -101,6 +101,21 @@ def summarize(rows, reuse):
     return result
 
 
+def draw_path(ax, rows, reuse, *, field, xkey, color, label=None, boundary_size=38):
+    """Draw an observed path, boundary markers and a trailing ten-outer mean."""
+    minimum = field == "best_inner"
+    x = np.array([r[xkey] for r in rows])
+    y = np.array([r[field] for r in rows])
+    observed = "Inner of observed minimum" if minimum else "Observed strict prefix"
+    ax.plot(x, y, "o-", color=color, lw=0.8, ms=3, alpha=0.5, label=label or observed)
+    full = y == reuse
+    boundary = "Minimum at observation boundary" if minimum else "Reached observed cap"
+    ax.scatter(x[full], y[full], marker="^", s=boundary_size, color=color, label=None if label else boundary)
+    if len(rows) >= 10:
+        rolling = np.convolve(y, np.ones(10) / 10, mode="valid")
+        ax.plot(x[9:], rolling, color=color, lw=2.5, label=None if label else "Trailing 10-outer mean")
+
+
 def plot(cohorts, output, field="best_inner"):
     minimum = field == "best_inner"
     plt.rcParams.update({"font.size": 10, "axes.spines.top": False, "axes.spines.right": False})
@@ -108,15 +123,7 @@ def plot(cohorts, output, field="best_inner"):
     for col, (name, rows, reuse, color) in enumerate(cohorts):
         for row, xkey in enumerate(("outer", "start")):
             ax = axes[row, col]
-            x = np.array([r[xkey] for r in rows])
-            y = np.array([r[field] for r in rows])
-            label = "Inner of observed minimum" if minimum else "Observed strict prefix"
-            ax.plot(x, y, "o-", color=color, lw=0.8, ms=3, alpha=0.5, label=label)
-            full = y == reuse
-            label = "Minimum at observation boundary" if minimum else "Reached observed cap"
-            ax.scatter(x[full], y[full], marker="^", s=38, color=color, label=label)
-            rolling = np.convolve(y, np.ones(10) / 10, mode="valid")
-            ax.plot(x[9:], rolling, color=color, lw=2.5, label="Trailing 10-outer mean")
+            draw_path(ax, rows, reuse, field=field, xkey=xkey, color=color)
             ax.set_ylim(-0.6, 17.5)
             ax.set_yticks([0, 2, 4, 6, 8, 10, 12, 14, 16])
             ax.grid(alpha=0.18)

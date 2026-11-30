@@ -114,8 +114,8 @@ def generate(args):
 
 
 def grade(args):
-    from examples.mirroropd.research.core.math_grading import grade as grade_record
-    from examples.mirroropd.research.core.math_grading import init_grader
+    from verl.trainer.evaluation.math_grading import grade as grade_record
+    from verl.trainer.evaluation.math_grading import init_grader
 
     records = [json.loads(line) for line in (args.output / "generated.jsonl").read_text().splitlines()]
     with concurrent.futures.ProcessPoolExecutor(

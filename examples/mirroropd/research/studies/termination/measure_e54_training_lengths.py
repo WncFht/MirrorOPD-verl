@@ -189,8 +189,8 @@ def generate(args):
 def grade(args):
     from transformers import AutoTokenizer
 
-    from examples.mirroropd.research.core.math_grading import grade as grade_record
-    from examples.mirroropd.research.core.math_grading import init_grader
+    from verl.trainer.evaluation.math_grading import grade as grade_record
+    from verl.trainer.evaluation.math_grading import init_grader
 
     tok = AutoTokenizer.from_pretrained(args.model, local_files_only=True)
     generated = read(args.output / "generated.jsonl")

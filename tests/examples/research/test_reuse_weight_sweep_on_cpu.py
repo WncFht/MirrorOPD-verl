@@ -43,7 +43,7 @@ def test_sweep_runner_stops_on_failure_and_preserves_arm_order(tmp_path, monkeyp
 
     (tmp_path / "weight-sweep-plan.json").write_text(json.dumps({"arms": [["first", 32], ["second", 32]]}))
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0,1,2,3,4,5,6,7")
-    monkeypatch.setenv("GPU_QUEUE_JOB_ID", "test-job")
+    monkeypatch.setenv("GPU_GUARD_EXECUTION", "test-job")
     called = []
 
     def phase(root, stage, arm):
@@ -94,8 +94,8 @@ def test_writer_lease_excludes_another_host_and_releases_on_failure(tmp_path):
 def test_raw_run_is_rejected_without_queue(tmp_path, monkeypatch):
     from examples.mirroropd.research.studies.rkl_optimizers.reuse_weight_sweep import run
 
-    monkeypatch.delenv("GPU_QUEUE_JOB_ID", raising=False)
-    with pytest.raises(RuntimeError, match="gpu_queue"):
+    monkeypatch.delenv("GPU_GUARD_EXECUTION", raising=False)
+    with pytest.raises(RuntimeError, match="HyperQueue"):
         run(tmp_path)
 
 
@@ -103,22 +103,18 @@ def test_launch_is_durable_and_idempotent_without_a_supervisor(tmp_path, monkeyp
     import json
     from unittest.mock import Mock
 
-    import gpu_queue
+    from gpu_guard import scheduler
 
     from examples.mirroropd.research.studies.rkl_optimizers.reuse_weight_sweep import launch
 
     (tmp_path / "weight-sweep-plan.json").write_text(json.dumps({"arms": [["a", 32]]}))
-    state = tmp_path / "queue"
-    monkeypatch.setattr(gpu_queue, "default_state", lambda: state)
-    submit = Mock(return_value="a" * 32)
-    monkeypatch.setattr(gpu_queue, "submit", submit)
+    submit = Mock(return_value={"job_id": 42})
+    monkeypatch.setattr(scheduler, "submit_gpu", submit)
+    monkeypatch.setattr(scheduler, "job_status", lambda job: {"state": "running"})
     first = launch(tmp_path)
-    path = state / "jobs" / (first["job_id"] + ".json")
-    path.parent.mkdir(parents=True)
-    path.write_text(json.dumps({"state": "running"}))
     assert launch(tmp_path)["job_id"] == first["job_id"]
     assert submit.call_count == 1
-    assert submit.call_args.kwargs["gpus"] == tuple(range(8))
+    assert submit.call_args.kwargs["gpu_count"] == 8
 
 
 def test_sweep_eta_counts_only_selected_arms_and_includes_startup(tmp_path):

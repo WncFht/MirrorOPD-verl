@@ -99,7 +99,7 @@ def test_successor_runs_sources_before_sweeps(tmp_path, monkeypatch):
         json.dumps({"before_arms": [["initial_rollout", 1], ["teacher_rollout", 1]], "arms": [["sweep", 32]]})
     )
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0,1,2,3,4,5,6,7")
-    monkeypatch.setenv("GPU_QUEUE_JOB_ID", "test-job")
+    monkeypatch.setenv("GPU_GUARD_EXECUTION", "test-job")
     called = []
     monkeypatch.setattr(reuse_weight_sweep, "_phase", lambda root, stage, arm: called.append(arm))
     reuse_weight_sweep.run(tmp_path)

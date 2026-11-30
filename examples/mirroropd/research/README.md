@@ -55,7 +55,7 @@ IO 统一从 `core.io` 导入，包含严格 JSON、JSONL/gzip、原子替换与
 
 `core.metrics` 计算原生支持上的分布距离，调用者决定轨迹和聚合分母。条件共享支持、原生完整支持、概率排序和 logits 排序有不同含义，协议显式保留。`core.statistics` 与 `core.transfer_metrics` 分别实现已有配对统计和 GapRecovery，不把不同实验的置信区间规则混用。
 
-固定状态迁移与边界实验共享 `backends.hf_rkl` 的原生 RKL VJP 和 teacher 概率缓存计算；完整前缀 HF 执行位于 `backends.hf_models`。稀疏来源和在线探针使用 `backends.hf_native` 的原有解码协议。FSDP2 干预使用 `backends.fsdp`，独立 FP64/自动微分参考保留独立计算。评测的请求重试与聚合在 `backends.evaluation`，判分在 `core.math_grading`；采样数通过参数传入。
+固定状态迁移与边界实验共享 `backends.hf_rkl` 的原生 RKL VJP 和 teacher 概率缓存计算；完整前缀 HF 执行位于 `backends.hf_models`。稀疏来源和在线探针使用 `backends.hf_native` 的原有解码协议。FSDP2 干预使用 `backends.fsdp`，独立 FP64/自动微分参考保留独立计算。评测的请求重试与聚合在 `backends.evaluation`，判分使用主线 `verl.trainer.evaluation.math_grading`；采样数通过参数传入。
 
 L 的具体设置放在 `studies/cross_batch/protocol.py`，核对归一化和恢复身份。不同研究的预算、模型和数据选择由研究包负责，不增加统一 Trainer、任意插件或另一门配置语言。扩展已有固定状态实验使用已有计划；只有新数学或执行协议才增加实现。
 

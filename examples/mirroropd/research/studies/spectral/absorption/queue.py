@@ -1,13 +1,12 @@
 # Copyright 2026 MirrorOPD-verl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Durable absorption queue using the independent GPU queue and frozen package code.
+"""Scientific absorption work list executed by HyperQueue and frozen package code.
 
 Tasks explicitly name job ID, phase, input attempt and output attempt. A queue
 owns its own lock/STOP and never discovers or takes over other supervisors.
 """
 
 import argparse
-import concurrent.futures
 import fcntl
 import hashlib
 import os
@@ -16,7 +15,7 @@ import time
 import traceback
 from pathlib import Path
 
-from gpu_queue import occupied, run_leased
+from gpu_guard.scheduler import job_status, submit_gpu, wait_job
 
 from examples.mirroropd.research.core.io import dump, read
 from examples.mirroropd.research.runtime.processes import identity
@@ -55,11 +54,9 @@ def update(root, mutate):
         return result
 
 
-def claim(root, gpu):
+def claim(root, lane):
     def change(state):
         settings = read(root / "settings.json") if (root / "settings.json").exists() else {}
-        if settings.get("allowed_gpus") is not None and gpu not in settings["allowed_gpus"]:
-            raise PermissionError(f"Physical GPU {gpu} is outside this queue allocation")
         if any(path.exists() for path in [root / "STOP", *map(Path, settings.get("stop_paths", []))]):
             return None
         for task in state["jobs"]:
@@ -69,7 +66,7 @@ def claim(root, gpu):
                 continue
             task.update(
                 status="running",
-                gpu=gpu,
+                lane=lane,
                 started_at=time.time(),
                 worker_identity=identity(os.getpid()),
                 heartbeat_at=time.time(),
@@ -139,13 +136,13 @@ def prepare_attempt(task):
     return destination
 
 
-def worker(root, gpu):
+def worker(root, lane):
     # Runs inside one guard. The source snapshot precedes the workspace on imports.
     for relative, expected in read(root / "source-hashes.json").items():
         if hashlib.sha256((root / "source" / relative).read_bytes()).hexdigest() != expected:
             raise ValueError(f"Changed frozen source: {relative}")
     while True:
-        task = claim(root, gpu)
+        task = claim(root, lane)
         if task is None:
             state = read(root / "queue.json")["jobs"]
             stops = [root / "STOP", *map(Path, read(root / "settings.json").get("stop_paths", []))]
@@ -240,71 +237,32 @@ def worker(root, gpu):
         update(root, finish)
 
 
-def run(root, repo, resource, gpus):
+def run(root, repo, workers):
     with (root / "supervisor.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         recovery = reconcile_running(root)
         if recovery["live"] or recovery["unknown"]:
-            raise RuntimeError(f"Existing tasks prevent takeover; inspect process identities: {recovery}")
+            raise RuntimeError(f"Existing scientific workers prevent takeover: {recovery}")
         settings = read(root / "settings.json")
-        if settings.get("allowed_gpus") is not None and not set(gpus).issubset(settings["allowed_gpus"]):
-            raise PermissionError("Requested physical GPUs exceed this queue allocation")
         stops = [root / "STOP", *map(Path, settings.get("stop_paths", []))]
-
-        def lane(gpu):
-            while not occupied(resource, gpu):
-                if any(path.exists() for path in stops):
-                    return
-                time.sleep(5)
-            # Keep waiting if prerequisite evidence is still being produced by an old queue.
-            while True:
-                tasks = read(root / "queue.json")["jobs"]
-                pending = [t for t in tasks if t["status"] == "pending"]
-                if not pending or any(path.exists() for path in stops):
-                    return
-                if any(not t.get("ready_file") or Path(t["ready_file"]).exists() for t in pending):
-                    break
-                time.sleep(5)
-            code = run_leased(
-                resource=resource,
-                repo=repo,
-                gpu=gpu,
-                owner=f"{root.name}-gpu{gpu}",
-                output=root / "lanes" / str(gpu),
-                stop_paths=stops,
-                command=[
-                    sys.executable,
-                    "-c",
-                    "import runpy,sys;sys.path.insert(0,sys.argv.pop(1));"
-                    "runpy.run_module(sys.argv.pop(1),run_name='__main__')",
-                    str(root / "source"),
-                    MODULE + ".queue",
-                    "worker",
-                    "--run-root",
-                    str(root),
-                    "--gpu",
-                    str(gpu),
-                ],
+        receipts = []
+        for lane in range(workers):
+            receipts.append(
+                submit_gpu(
+                    [sys.executable, "-m", MODULE + ".queue", "worker", "--run-root", str(root), "--lane", str(lane)],
+                    output=root / "lanes" / str(lane),
+                    cwd=repo,
+                )
             )
-            if code:
-                raise RuntimeError(f"GPU {gpu} worker exited {code}")
-
-        with concurrent.futures.ThreadPoolExecutor(max_workers=len(gpus)) as pool:
-            futures = {pool.submit(lane, gpu): gpu for gpu in gpus}
-            for future in concurrent.futures.as_completed(futures):
-                gpu = futures[future]
-                try:
-                    future.result()
-                except Exception:
-                    dump(root / "errors" / f"lane-{gpu}.json", dict(error=traceback.format_exc()))
+        for receipt in receipts:
+            wait_job(receipt["job_id"], stop_paths=stops)
         state = read(root / "queue.json")
-        restored = all(occupied(resource, gpu) for gpu in gpus)
         dump(
             root / "exit.json",
             dict(
                 queue=state,
-                occupancy_restored=restored,
                 finished_at=time.time(),
+                occupancy_restored=all(job_status(r["job_id"])["occupancy_restored"] for r in receipts),
                 complete=all(t["status"] == "complete" for t in state["jobs"]),
             ),
         )
@@ -315,20 +273,19 @@ def main():
     parser.add_argument("mode", choices=("run", "worker", "recover"))
     parser.add_argument("--run-root", type=Path, required=True)
     parser.add_argument("--repo", type=Path)
-    parser.add_argument("--resource", type=Path)
-    parser.add_argument("--gpu", type=int)
-    parser.add_argument("--gpus", type=int, nargs="+")
+    parser.add_argument("--lane", type=int)
+    parser.add_argument("--workers", type=int, default=1)
     args = parser.parse_args()
     if args.mode == "recover":
         with (args.run_root / "supervisor.lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             print(reconcile_running(args.run_root))
     elif args.mode == "worker":
-        worker(args.run_root, args.gpu)
+        worker(args.run_root, args.lane)
     else:
-        if not args.repo or not args.resource or not args.gpus or len(set(args.gpus)) != len(args.gpus):
-            parser.error("run requires --repo, --resource and distinct --gpus")
-        run(args.run_root, args.repo, args.resource, args.gpus)
+        if not args.repo or args.workers < 1:
+            parser.error("run requires --repo and positive --workers")
+        run(args.run_root, args.repo, args.workers)
 
 
 if __name__ == "__main__":

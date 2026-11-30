@@ -24,20 +24,20 @@ flowchart LR
 
 共享的 `core`、`backends` 和 `runtime` 位于研究包根目录；本目录负责固定状态实验的配置与编排。新增模型通常只修改计划，不复制训练内核。
 
-| 归属                                                                                   | 职责                                                          |
-| -------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| [spec.py](spec.py)                                                                     | 模型 SHA、科学参数、执行参数和配对预算；显式 EOS 集合与 avg@4 |
-| [core/artifacts.py](../../core/artifacts.py)、[core/io.py](../../core/io.py)           | 内容身份、完成回执、尾行恢复与原子文件写入                    |
-| [models.py](models.py)                                                                 | 权重下载与复用、词表、配置及共享权重审计                      |
-| [backends/hf_models.py](../../backends/hf_models.py)                                   | HF 模型加载、共享 head、训练模式与精度约束                    |
-| [data.py](data.py)                                                                     | 题目、模板、训练/评测去重及独立 RNG 的冻结 S0 轨迹            |
-| [backends/hf_rkl.py](../../backends/hf_rkl.py)                                         | full-vocab RKL、解析 head VJP、共享参数反向与固定状态评分     |
-| [training.py](training.py)、[validation.py](validation.py)                             | teacher 缓存、连续 Adam、权重读出与真实模型数值验证           |
-| [evaluation.py](evaluation.py)、[core/math_grading.py](../../core/math_grading.py)     | vLLM 服务、固定采样协议、判分、请求重试与答案续接             |
-| [runner.py](runner.py)、[runtime/resources.py](../../runtime/resources.py)             | 依赖队列、完成身份核验、状态查询、资源互斥与恢复              |
-| [analysis.py](analysis.py)、[core/transfer_metrics.py](../../core/transfer_metrics.py) | 完整结果核验、准确率、GapRecovery 和风险统计                  |
-| [continuation.py](continuation.py)、[plot_endpoints.py](plot_endpoints.py)             | 续训的配对风险变化与每个 student 的最终端点图                 |
-| [retention.py](retention.py)                                                           | 完整核验后的中间权重预览与清理                                |
+| 归属                                                                                                      | 职责                                                          |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [spec.py](spec.py)                                                                                        | 模型 SHA、科学参数、执行参数和配对预算；显式 EOS 集合与 avg@4 |
+| [core/artifacts.py](../../core/artifacts.py)、[core/io.py](../../core/io.py)                              | 内容身份、完成回执、尾行恢复与原子文件写入                    |
+| [models.py](models.py)                                                                                    | 权重下载与复用、词表、配置及共享权重审计                      |
+| [backends/hf_models.py](../../backends/hf_models.py)                                                      | HF 模型加载、共享 head、训练模式与精度约束                    |
+| [data.py](data.py)                                                                                        | 题目、模板、训练/评测去重及独立 RNG 的冻结 S0 轨迹            |
+| [backends/hf_rkl.py](../../backends/hf_rkl.py)                                                            | full-vocab RKL、解析 head VJP、共享参数反向与固定状态评分     |
+| [training.py](training.py)、[validation.py](validation.py)                                                | teacher 缓存、连续 Adam、权重读出与真实模型数值验证           |
+| [evaluation.py](evaluation.py)、[math_grading.py](../../../../../verl/trainer/evaluation/math_grading.py) | vLLM 服务、固定采样协议、判分、请求重试与答案续接             |
+| [runner.py](runner.py)、[runtime/resources.py](../../runtime/resources.py)                                | 依赖队列、完成身份核验、状态查询、资源互斥与恢复              |
+| [analysis.py](analysis.py)、[core/transfer_metrics.py](../../core/transfer_metrics.py)                    | 完整结果核验、准确率、GapRecovery 和风险统计                  |
+| [continuation.py](continuation.py)、[plot_endpoints.py](plot_endpoints.py)                                | 续训的配对风险变化与每个 student 的最终端点图                 |
+| [retention.py](retention.py)                                                                              | 完整核验后的中间权重预览与清理                                |
 
 模型身份由 repo 与不可变 commit 定义。对于声明共享 embedding/head 的模型，资产审计逐个检查 safetensors 中的共享参数：只保存一个别名可接受；同时保存两个别名时按行分块比较，形状或数值不同则拒绝加载，避免 HF 加载时覆盖其中一个目标。银行和评测各自使用输入内容指纹；teacher 缓存还绑定实际银行内容与后端版本。评测缓存绑定模型或实际 checkpoint 权重、prompt、采样参数和判分契约，不绑定 teacher 的人类别名。队列与 worker 共用评测身份构造，训练完成回执和中间读出另核对教师、数据及 step。
 

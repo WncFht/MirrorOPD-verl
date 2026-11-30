@@ -1,106 +1,106 @@
 # Copyright 2026 MirrorOPD-verl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Wait for guardian-owned idle capacity, replay saved tokens, then publish CPU analysis."""
+"""Submit saved-token extraction and its CPU analysis as a native HQ graph."""
 
 import argparse
-import fcntl
 import os
-import subprocess
 import sys
-import time
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from gpu_queue import occupied, run_leased
+from gpu_guard.scheduler import submit_graph, wait_job
 
-from examples.mirroropd.research.core.io import dump, read
+from examples.mirroropd.research.core.io import read
 
 
 def run(args):
-    repo, plan_path = Path.cwd(), args.plan.resolve()
-    plan = read(plan_path)
+    plan_path = args.plan.resolve()
     root = plan_path.parent
-    stop = root / "STOP"
-    deadline = time.monotonic() + args.wait_seconds
-    env = dict(
-        os.environ, OMP_NUM_THREADS="4", OPENBLAS_NUM_THREADS="4", MKL_NUM_THREADS="4", TOKENIZERS_PARALLELISM="false"
-    )
     module = "examples.mirroropd.research.studies.latent_state"
-    pairs = list(plan["pairs"])
-    while True:
-        if stop.exists():
-            raise InterruptedError(f"Stop requested via {stop}")
-        available = [gpu for gpu in args.gpus if occupied(args.resource, gpu)]
-        if len(available) >= min(args.workers, len(pairs)):
-            break
-        dump(root / "queue-status.json", dict(state="waiting_for_guardian", updated_at=time.time()))
-        if time.monotonic() >= deadline:
-            raise TimeoutError("No guardian-owned idle capacity before the queue deadline")
-        time.sleep(15)
-
-    def lane(gpu, assigned):
-        for pair in assigned:
-            allocation = root / "allocations" / f"{pair}-{time.time_ns()}"
-            code = run_leased(
-                resource=args.resource,
-                repo=repo,
-                gpu=gpu,
-                owner=f"latent-reference-{pair}",
-                output=allocation,
-                command=[sys.executable, "-m", module, "extract", "--plan", str(plan_path), "--pair", pair],
-                stop_paths=[stop],
-                env=env,
+    tasks, analyses = [], []
+    for pair in read(plan_path)["pairs"]:
+        index = len(tasks)
+        command = [sys.executable, "-m", module, "extract", "--plan", str(plan_path), "--pair", pair]
+        tasks.append(
+            dict(
+                id=index,
+                command=[
+                    sys.executable,
+                    "-m",
+                    "gpu_guard",
+                    "run",
+                    "--log",
+                    str(root / f"extract-{pair}.log"),
+                    "--",
+                    *command,
+                ],
+                log=str(root / f"hq-{index}.log"),
+                resources={"cpus": 6, "mem": 65536, "gpus/nvidia": 1},
             )
-            if code:
-                raise RuntimeError(f"State extraction failed: {pair}; inspect {allocation}")
-
-    workers = min(args.workers, len(pairs))
-    dump(root / "queue-status.json", dict(state="extracting", gpus=available[:workers], updated_at=time.time()))
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = [pool.submit(lane, available[i], pairs[i::workers]) for i in range(workers)]
-        for future in futures:
-            future.result()
-    if not args.extract_only:
-        for pair in pairs:
-            subprocess.run(
-                [str(args.analysis_python), "-m", module, "analyze", "--plan", str(plan_path), "--pair", pair],
-                cwd=repo,
-                env=env,
-                check=True,
-            )
-        subprocess.run(
-            [str(args.analysis_python), "-m", module, "report", "--plan", str(plan_path), "--output", str(args.output)],
-            cwd=repo,
-            env=env,
-            check=True,
         )
-    dump(
-        root / "queue-status.json", dict(state="extracted" if args.extract_only else "complete", updated_at=time.time())
+        if not args.extract_only:
+            analyses.append(index + 1)
+            tasks.append(
+                dict(
+                    id=index + 1,
+                    deps=[index],
+                    command=[
+                        str(args.analysis_python),
+                        "-m",
+                        module,
+                        "analyze",
+                        "--plan",
+                        str(plan_path),
+                        "--pair",
+                        pair,
+                    ],
+                    log=str(root / f"analyze-{pair}.log"),
+                    env={"CUDA_VISIBLE_DEVICES": ""},
+                    resources={"cpus": 8, "mem": 65536},
+                )
+            )
+    if analyses:
+        tasks.append(
+            dict(
+                id=len(tasks),
+                deps=analyses,
+                command=[
+                    str(args.analysis_python),
+                    "-m",
+                    module,
+                    "report",
+                    "--plan",
+                    str(plan_path),
+                    "--output",
+                    str(args.output),
+                ],
+                log=str(root / "report.log"),
+                env={"CUDA_VISIBLE_DEVICES": ""},
+                resources={"cpus": 2, "mem": 8192},
+            )
+        )
+    receipt = submit_graph(
+        tasks,
+        name=root.name,
+        cwd=Path.cwd(),
+        environment=dict(
+            os.environ,
+            OMP_NUM_THREADS="4",
+            OPENBLAS_NUM_THREADS="4",
+            MKL_NUM_THREADS="4",
+            TOKENIZERS_PARALLELISM="false",
+        ),
+        output=root,
     )
+    return wait_job(receipt["job_id"], stop_paths=[root / "STOP"])
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--plan", type=Path, required=True)
-    parser.add_argument("--resource", type=Path, required=True)
     parser.add_argument("--analysis-python", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--gpus", type=int, nargs="+", default=[0, 1, 2, 3])
-    parser.add_argument("--workers", type=int, default=3)
     parser.add_argument("--extract-only", action="store_true")
-    parser.add_argument("--wait-seconds", type=int, default=86400)
-    args = parser.parse_args()
-    if args.workers < 1 or len(args.gpus) != len(set(args.gpus)) or args.workers > len(args.gpus):
-        parser.error("Require positive workers and sufficient unique GPUs")
-    with (args.plan.parent / "queue.lock").open("a+") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        try:
-            run(args)
-        except BaseException as error:
-            dump(
-                args.plan.parent / "queue-status.json", dict(state="failed", error=repr(error), updated_at=time.time())
-            )
-            raise
+    raise SystemExit(run(parser.parse_args()))
 
 
 if __name__ == "__main__":

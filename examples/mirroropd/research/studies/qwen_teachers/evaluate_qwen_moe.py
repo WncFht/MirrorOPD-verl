@@ -21,8 +21,8 @@ from pathlib import Path
 
 from examples.mirroropd.research.backends.evaluation import aggregate
 from examples.mirroropd.research.core.io import dump
-from examples.mirroropd.research.core.math_grading import close_grader as close_grader
-from examples.mirroropd.research.core.math_grading import grade, init_grader
+from verl.trainer.evaluation.math_grading import close_grader as close_grader
+from verl.trainer.evaluation.math_grading import grade, init_grader
 
 DATASETS = {"MATH-500": 500, "AMC23": 40, "AIME24": 30, "AIME25": 30, "AIME26": 30}
 SAMPLES = 16

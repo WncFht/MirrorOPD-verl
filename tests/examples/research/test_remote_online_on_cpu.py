@@ -94,8 +94,8 @@ def test_completion_requires_all_readouts_and_native_optimizer(tmp_path):
 
 
 def test_raw_launch_refused(tmp_path, monkeypatch):
-    monkeypatch.delenv("GPU_QUEUE_JOB_ID", raising=False)
-    with pytest.raises(RuntimeError, match="gpu_queue"):
+    monkeypatch.delenv("GPU_GUARD_EXECUTION", raising=False)
+    with pytest.raises(RuntimeError, match="HyperQueue"):
         run(tmp_path)
 
 

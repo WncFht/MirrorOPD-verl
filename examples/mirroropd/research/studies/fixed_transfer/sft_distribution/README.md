@@ -40,7 +40,7 @@
 ## 验证
 
 ```bash
-OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ../envs/mirroropd-fusion/bin/python -m pytest -q tests/examples/research/test_sft_distribution_on_cpu.py tests/examples/research/test_teacher_construction_llm_on_cpu.py tests/examples/research/test_teacher_construction_reeval_on_cpu.py
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 ../envs/mirroropd-fusion/bin/python -m pytest -q tests/examples/research/test_sft_distribution_on_cpu.py tests/examples/research/test_teacher_construction_llm_on_cpu.py tests/examples/research/test_offline_evaluation_launcher_on_cpu.py
 ```
 
 CPU 测试覆盖 tied/untied embedding 的分块 VJP 与完整 autograd 对照、分布重采样、冻结输入检查、近重复检索、生成分片与恢复、停止事件概率、Adam 续训逐位一致性，以及资源等待和校准失败的阶段阻断。真实长序列 GPU 验收由流水线取得资源后单独记录。

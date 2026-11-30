@@ -4,11 +4,10 @@
 
 import argparse
 import json
-import subprocess
 import time
 from pathlib import Path
 
-import psutil
+from gpu_guard.scheduler import submit_gpu
 from omegaconf import OmegaConf
 
 from .reuse_compare import ROOT, _env, _phase, atomic, run_campaign
@@ -90,63 +89,20 @@ def run(root):
 
 
 def launch(root):
-    """Queue all eight GPUs behind the existing reservation; keep hooks disabled."""
+    """Submit a guarded eight-card task; HyperQueue owns its lifetime."""
+
     root = Path(root).resolve()
-    path = root / "geometric-launch.json"
-    if path.exists():
-        owner = json.loads(path.read_text())
-        if psutil.pid_exists(owner["pid"]):
-            process = psutil.Process(owner["pid"])
-            if process.create_time() == owner["created"]:
-                raise RuntimeError("Geometric queue already launched")
-    if not (root / "geometric-plan.json").exists():
-        raise RuntimeError("Prepare settings before launch")
-    python = str(ROOT / ".venv-vllm028/bin/python")
-    with (root / "geometric-supervisor.log").open("a") as log:
-        child = subprocess.Popen(
-            [
-                python,
-                "-m",
-                "gpu_queue",
-                "submit",
-                "--inherit-env",
-                "--cwd",
-                str(Path.cwd()),
-                "--log",
-                str(root / "queue-worker.log"),
-                "--receipt",
-                str(root / "queue-job.json"),
-                "--wait",
-                "--gpus",
-                "0,1,2,3,4,5,6,7",
-                "--",
-                python,
-                "-m",
-                __spec__.name,
-                "--root",
-                str(root),
-                "run",
-            ],
-            cwd=ROOT,
-            env=_env(root),
-            start_new_session=True,
-            stdin=subprocess.DEVNULL,
-            stdout=log,
-            stderr=subprocess.STDOUT,
-        )
-    process = psutil.Process(child.pid)
-    owner = {"pid": process.pid, "created": process.create_time(), "time": time.time()}
-    atomic(path, owner)
-    atomic(
-        root / "geometric-status.json",
-        {
-            "state": "queued",
-            "after": "existing reuse campaign",
-            "periodic_hooks": "disabled_by_user",
-            **owner,
-        },
+    receipt = submit_gpu(
+        [str(ROOT / ".venv-vllm028/bin/python"), "-m", __spec__.name, "--root", str(root), "run"],
+        output=root,
+        cwd=Path.cwd(),
+        environment=_env(root),
+        gpu_count=8,
+        cpus=120,
+        memory_mib=1048576,
     )
-    return owner
+    atomic(root / "launch.json", receipt)
+    return receipt
 
 
 def main():
