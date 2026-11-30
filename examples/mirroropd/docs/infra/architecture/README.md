@@ -4,6 +4,8 @@
 
 当前接口以本页及下方专题为准；旧配置和开发调用者按[迁移指南](runtime-migration.md)升级。[重构报告](../../archive/engineering/2026-11-01-运行合同审计与重构方案.md)保存代码来源、设计取舍和验收范围，不作为另一份当前配置手册。
 
+Prefix/八卡调度研究的实际接入范围、主线改动与实验代码边界见[Prefix 执行代码地图](prefix-execution.md)；已完成实验从[证据导航](../performance/prefix-execution.md)进入。在线停止仍是独立实验能力，不能由统计文件位于主线推断正式 trainer 已接入。
+
 当前聚合与 future 的支持、执行方式及验收入口见 [Full-vocab 数据流](full-vocab.md#聚合与未来信用)。设计理由与待实施工作进入 Agent Notes：[聚合与未来信用](../../../.agents/notes/proposed/architecture/2026-11-03-Full-vocab聚合与未来信用实现计划.md)、[评估与训练执行](../../../.agents/notes/proposed/architecture/2026-11-04-评估与训练执行重构计划.md)、[KL 后端统一执行与 VJP 重构](../../../.agents/notes/implemented/architecture/2026-11-04-KL后端统一执行与VJP重构.md)。KL 执行决策已实施；其余提案的独立未完成事项继续跟踪。Agent Notes 不作为当前接口手册。
 
 学生执行对齐通过现有 FSDP engine 的 `vllm_aligned` 接入，配置与生命周期见[运行时说明](../training/runtime.md#学生与-vllm-的执行对齐)。vLLM 固定 0.28 V2，生成、动作评分和 full-vocab 目标共用原同步链；设计取舍见 [TIM 接入记录](../../../.agents/notes/proposed/architecture/2026-11-22-TIM执行一致性生产接入.md)。
@@ -20,6 +22,7 @@
 | 目标与拟合               | Weighted teacher 构造、sampled surrogate、full MDPO/BPO 行归约；共用 LossContext                       | [Sampled OPD](sampled-opd.md)、[Full-vocab](full-vocab.md)   |
 | 指标与进度               | 合并观测、逐次更新日志、尝试与成功计数、恢复                                                           | [指标系统](metrics.md)、[进度与恢复](progress-checkpoint.md) |
 | 评估与产物               | 一个 `_target_` 构造边界、组件 options、只读 scoring 与不可变产物                                      | [评估合同](../../../../../verl/trainer/evaluation/README.md) |
+| Prefix 统计与预算状态    | 复用 head logits 的配对归约、紧凑产物与跨 chunk 状态                                                   | [当前接口与验收](prefix-statistics.md)                       |
 
 默认 student 来源的 shared-sync 路径如下。非默认来源、initial/checkpoint 绑定及双模型混合的控制与验收由[Rollout 实现](../rollout/README.md)维护；其学习效果与工程验收分别报告。
 

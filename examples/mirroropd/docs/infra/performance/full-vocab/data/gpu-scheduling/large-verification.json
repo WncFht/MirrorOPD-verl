@@ -1,0 +1,287 @@
+{
+  "reference": "runs/gpu-scheduling-20261129/cache-01/large-replay-whole-r0",
+  "comparisons": [
+    {
+      "candidate": "runs/gpu-scheduling-20261129/cache-01/large-cached-single-r0",
+      "tokens": 8192,
+      "max_abs_error_by_field": [
+        3.0695395469665527,
+        0.24235022068023682,
+        0.4728998839855194,
+        0.6641588807106018,
+        3.0883140563964844,
+        0.20461074262857437,
+        3.1466550827026367,
+        9.979138374328613
+      ],
+      "mean_abs_error_by_field": [
+        0.02002061903898479,
+        0.003774440996332962,
+        0.007906823088805526,
+        0.011625709475455902,
+        0.02354340585121655,
+        0.004120598421540472,
+        0.0247588042520365,
+        0.09004955316056068
+      ],
+      "max_cumulative_R_error": 8.400863567059474,
+      "stop_length_difference": {
+        "128.0": {
+          "changed_rows": 7,
+          "max_absolute_tokens": 19,
+          "per_row_tokens": [
+            0,
+            -3,
+            -1,
+            5,
+            0,
+            0,
+            19,
+            0,
+            0,
+            0,
+            -4,
+            0,
+            0,
+            -1,
+            2,
+            0
+          ]
+        },
+        "512.0": {
+          "changed_rows": 0,
+          "max_absolute_tokens": 0,
+          "per_row_tokens": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "2048.0": {
+          "changed_rows": 0,
+          "max_absolute_tokens": 0,
+          "per_row_tokens": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "near_equal_is_not_bitwise_equal": true
+    },
+    {
+      "candidate": "runs/gpu-scheduling-20261129/cache-01/large-replay-single-r0",
+      "tokens": 8192,
+      "max_abs_error_by_field": [
+        3.0695395469665527,
+        0.25437355041503906,
+        0.351736381649971,
+        0.3122432380914688,
+        3.0883140563964844,
+        0.20461074262857437,
+        3.1466550827026367,
+        7.784172058105469
+      ],
+      "mean_abs_error_by_field": [
+        0.008761935279953531,
+        0.0036954654508670574,
+        0.002354996921798588,
+        0.003322608101075001,
+        0.016260973041355715,
+        0.0012546679945596461,
+        0.016659397786013854,
+        0.06917906709078245
+      ],
+      "max_cumulative_R_error": 6.650456148228841,
+      "stop_length_difference": {
+        "128.0": {
+          "changed_rows": 7,
+          "max_absolute_tokens": 19,
+          "per_row_tokens": [
+            0,
+            -3,
+            -1,
+            3,
+            0,
+            0,
+            19,
+            0,
+            0,
+            0,
+            -4,
+            0,
+            0,
+            -1,
+            2,
+            0
+          ]
+        },
+        "512.0": {
+          "changed_rows": 0,
+          "max_absolute_tokens": 0,
+          "per_row_tokens": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "2048.0": {
+          "changed_rows": 0,
+          "max_absolute_tokens": 0,
+          "per_row_tokens": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "near_equal_is_not_bitwise_equal": true
+    },
+    {
+      "candidate": "runs/gpu-scheduling-20261129/cache-01/large-cached-cohort-r0",
+      "tokens": 8192,
+      "max_abs_error_by_field": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "mean_abs_error_by_field": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "max_cumulative_R_error": 0.0,
+      "stop_length_difference": {
+        "128.0": {
+          "changed_rows": 0,
+          "max_absolute_tokens": 0,
+          "per_row_tokens": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "512.0": {
+          "changed_rows": 0,
+          "max_absolute_tokens": 0,
+          "per_row_tokens": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "2048.0": {
+          "changed_rows": 0,
+          "max_absolute_tokens": 0,
+          "per_row_tokens": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "near_equal_is_not_bitwise_equal": true
+    }
+  ]
+}

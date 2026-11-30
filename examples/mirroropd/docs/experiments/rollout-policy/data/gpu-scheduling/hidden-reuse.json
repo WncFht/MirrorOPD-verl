@@ -1,0 +1,368 @@
+{
+  "captures": [
+    {
+      "name": "ds-graph-fp32",
+      "source": "runs/prefix-critical-path-20261130/hidden-matrix-fixed/ds-graph-fp32/results/summary.json",
+      "tokens_per_repeat": 8192,
+      "generation_on_seconds": [
+        3.4685841873288155,
+        3.464372307062149
+      ],
+      "generation_off_seconds": [
+        3.4184736609458923,
+        3.426178000867367
+      ],
+      "generation_overhead_percent": 1.2901289494447798,
+      "drain_validation_seconds": [
+        0.3520848900079727,
+        0.2694782018661499
+      ],
+      "raw_head_max_absolute_error": 0.0,
+      "fp32_projection_max_absolute_error": 0.0,
+      "action_alignment": true,
+      "identical_output_owners": [
+        8,
+        8
+      ],
+      "session": {
+        "tokens": 2048,
+        "chunks": 16,
+        "action_alignment": true,
+        "seconds": 7.732156105339527,
+        "drain_validation_seconds": 0.5993023216724396,
+        "reconstructed_logits_max_abs_error": 0.0,
+        "fp32_projection_max_abs_error": 0.0,
+        "owners": [
+          "session"
+        ]
+      }
+    },
+    {
+      "name": "qwen17-eager-fp32",
+      "source": "runs/prefix-critical-path-20261130/hidden-matrix-fixed/qwen17-eager-fp32/results/summary.json",
+      "tokens_per_repeat": 8192,
+      "generation_on_seconds": [
+        13.3757798448205,
+        13.327616065740585
+      ],
+      "generation_off_seconds": [
+        13.392349235713482,
+        13.479919083416462
+      ],
+      "generation_overhead_percent": -0.6284263262161693,
+      "drain_validation_seconds": [
+        0.3760655000805855,
+        0.29740186035633087
+      ],
+      "raw_head_max_absolute_error": 0.0,
+      "fp32_projection_max_absolute_error": 0.0,
+      "action_alignment": true,
+      "identical_output_owners": [
+        8,
+        8
+      ],
+      "session": {
+        "tokens": 4096,
+        "chunks": 32,
+        "action_alignment": true,
+        "seconds": 55.62258370965719,
+        "drain_validation_seconds": 1.5401862189173698,
+        "reconstructed_logits_max_abs_error": 0.0,
+        "fp32_projection_max_abs_error": 0.0,
+        "owners": [
+          "session"
+        ]
+      }
+    },
+    {
+      "name": "qwen17-graph-fp32",
+      "source": "runs/prefix-critical-path-20261130/hidden-matrix-fixed/qwen17-graph-fp32/results/summary.json",
+      "tokens_per_repeat": 8192,
+      "generation_on_seconds": [
+        3.663012132048607,
+        3.6650101393461227
+      ],
+      "generation_off_seconds": [
+        3.6168786957859993,
+        3.6031896844506264
+      ],
+      "generation_overhead_percent": 1.495192087842323,
+      "drain_validation_seconds": [
+        0.37916891276836395,
+        0.29436762630939484
+      ],
+      "raw_head_max_absolute_error": 0.0,
+      "fp32_projection_max_absolute_error": 0.0,
+      "action_alignment": true,
+      "identical_output_owners": [
+        8,
+        8
+      ],
+      "session": {
+        "tokens": 4096,
+        "chunks": 32,
+        "action_alignment": true,
+        "seconds": 14.941914774477482,
+        "drain_validation_seconds": 1.535047322511673,
+        "reconstructed_logits_max_abs_error": 0.0,
+        "fp32_projection_max_abs_error": 0.0,
+        "owners": [
+          "session"
+        ]
+      }
+    },
+    {
+      "name": "qwen17-graph-long",
+      "source": "runs/prefix-critical-path-20261130/hidden-matrix-fixed/qwen17-graph-long/results/summary.json",
+      "tokens_per_repeat": 16384,
+      "generation_on_seconds": [
+        7.513601049780846,
+        7.5329094007611275
+      ],
+      "generation_off_seconds": [
+        7.516821160912514,
+        7.242014572024345
+      ],
+      "generation_overhead_percent": 1.9491694521886815,
+      "drain_validation_seconds": [
+        0.6674043834209442,
+        0.9602108672261238
+      ],
+      "raw_head_max_absolute_error": 0.0,
+      "fp32_projection_max_absolute_error": 0.0,
+      "action_alignment": true,
+      "identical_output_owners": [
+        7,
+        7
+      ],
+      "session": {
+        "tokens": 16384,
+        "chunks": 32,
+        "action_alignment": true,
+        "seconds": 59.326652862131596,
+        "drain_validation_seconds": 2.695442922413349,
+        "reconstructed_logits_max_abs_error": 0.0,
+        "fp32_projection_max_abs_error": 0.0,
+        "owners": [
+          "session"
+        ]
+      }
+    },
+    {
+      "name": "qwen17-graph-model",
+      "source": "runs/prefix-critical-path-20261130/hidden-matrix-fixed/qwen17-graph-model/results/summary.json",
+      "tokens_per_repeat": 4096,
+      "generation_on_seconds": [
+        1.8171688318252563,
+        1.8457705304026604
+      ],
+      "generation_off_seconds": [
+        1.8193609043955803,
+        1.8310074880719185
+      ],
+      "generation_overhead_percent": 0.3443753728078036,
+      "drain_validation_seconds": [
+        0.2770542502403259,
+        0.1503860354423523
+      ],
+      "raw_head_max_absolute_error": 0.0,
+      "fp32_projection_max_absolute_error": 0.11500167846679688,
+      "action_alignment": true,
+      "identical_output_owners": [
+        8,
+        7
+      ],
+      "session": {
+        "tokens": 2048,
+        "chunks": 16,
+        "action_alignment": true,
+        "seconds": 7.738939598202705,
+        "drain_validation_seconds": 0.5860785618424416,
+        "reconstructed_logits_max_abs_error": 0.0,
+        "fp32_projection_max_abs_error": 0.12498092651367188,
+        "owners": [
+          "session"
+        ]
+      }
+    },
+    {
+      "name": "qwen4-graph-fp32",
+      "source": "runs/prefix-critical-path-20261130/hidden-matrix-fixed/qwen4-graph-fp32/results/summary.json",
+      "tokens_per_repeat": 8192,
+      "generation_on_seconds": [
+        5.662916503846645,
+        5.6663001999258995
+      ],
+      "generation_off_seconds": [
+        5.673532322049141,
+        5.643134817481041
+      ],
+      "generation_overhead_percent": 0.11089452475390171,
+      "drain_validation_seconds": [
+        0.41131581366062164,
+        0.3285995274782181
+      ],
+      "raw_head_max_absolute_error": 0.0,
+      "fp32_projection_max_absolute_error": 0.0,
+      "action_alignment": true,
+      "identical_output_owners": [
+        8,
+        8
+      ],
+      "session": {
+        "tokens": 4096,
+        "chunks": 8,
+        "action_alignment": true,
+        "seconds": 22.07708739489317,
+        "drain_validation_seconds": 1.1015259698033333,
+        "reconstructed_logits_max_abs_error": 0.0,
+        "fp32_projection_max_abs_error": 0.0,
+        "owners": [
+          "session"
+        ]
+      }
+    }
+  ],
+  "scores": [
+    {
+      "name": "score-g1",
+      "source": "runs/prefix-critical-path-20261130/hidden-matrix-fixed/score-g1/results/summary.json",
+      "trajectories": 8,
+      "token_count": 8192,
+      "hidden_max_absolute_error": 2.0,
+      "cumulative_R_max_absolute_error": 1.9598312377929688,
+      "field_max_absolute_error": {
+        "teacher_logprob": 0.0,
+        "student_logprob": 0.22370529174804688,
+        "entropy": 0.0,
+        "varentropy": 0.0,
+        "expected_student": 0.17144083976745605,
+        "expected_teacher": 0.0,
+        "expected_delta": 0.1714409589767456,
+        "sampling_variance": 1.4605560302734375
+      },
+      "changed_cuts": {
+        "32": 2,
+        "128": 1,
+        "512": 0,
+        "2048": 0
+      },
+      "median_teacher_seconds": 0.02994408831000328,
+      "median_student_replay_seconds": 0.02888280153274536,
+      "median_captured_h2d_seconds": 0.003042846918106079,
+      "behavior_verified": false
+    },
+    {
+      "name": "score-g2",
+      "source": "runs/prefix-critical-path-20261130/hidden-matrix-fixed/score-g2/results/summary.json",
+      "trajectories": 8,
+      "token_count": 8192,
+      "hidden_max_absolute_error": 2.0,
+      "cumulative_R_max_absolute_error": 4.205780029296875,
+      "field_max_absolute_error": {
+        "teacher_logprob": 0.0,
+        "student_logprob": 0.22370529174804688,
+        "entropy": 0.0,
+        "varentropy": 0.0,
+        "expected_student": 0.479464054107666,
+        "expected_teacher": 0.0,
+        "expected_delta": 0.479464054107666,
+        "sampling_variance": 3.6825027465820312
+      },
+      "changed_cuts": {
+        "32": 2,
+        "128": 8,
+        "512": 0,
+        "2048": 0
+      },
+      "median_teacher_seconds": 0.04747827351093292,
+      "median_student_replay_seconds": 0.029530789703130722,
+      "median_captured_h2d_seconds": 0.002989616245031357,
+      "behavior_verified": false
+    },
+    {
+      "name": "score-g3",
+      "source": "runs/prefix-critical-path-20261130/hidden-matrix-fixed/score-g3/results/summary.json",
+      "trajectories": 8,
+      "token_count": 8192,
+      "hidden_max_absolute_error": 10.4375,
+      "cumulative_R_max_absolute_error": 1.9466552734375,
+      "field_max_absolute_error": {
+        "teacher_logprob": 0.0,
+        "student_logprob": 0.44964122772216797,
+        "entropy": 0.0,
+        "varentropy": 0.0,
+        "expected_student": 0.4685020446777344,
+        "expected_teacher": 0.0,
+        "expected_delta": 0.4685025215148926,
+        "sampling_variance": 2.254673957824707
+      },
+      "changed_cuts": {
+        "32": 1,
+        "128": 0,
+        "512": 2,
+        "2048": 0
+      },
+      "median_teacher_seconds": 0.04685075953602791,
+      "median_student_replay_seconds": 0.03201780840754509,
+      "median_captured_h2d_seconds": 0.0038209855556488037,
+      "behavior_verified": false
+    },
+    {
+      "name": "score-g4",
+      "source": "runs/prefix-critical-path-20261130/hidden-matrix-fixed/score-g4/results/summary.json",
+      "trajectories": 8,
+      "token_count": 8192,
+      "hidden_max_absolute_error": 18.71875,
+      "cumulative_R_max_absolute_error": 2.225311279296875,
+      "field_max_absolute_error": {
+        "teacher_logprob": 0.0,
+        "student_logprob": 0.23843050003051758,
+        "entropy": 0.0,
+        "varentropy": 0.0,
+        "expected_student": 0.3612287938594818,
+        "expected_teacher": 0.0,
+        "expected_delta": 0.3612287640571594,
+        "sampling_variance": 3.5861244201660156
+      },
+      "changed_cuts": {
+        "32": 0,
+        "128": 1,
+        "512": 0,
+        "2048": 0
+      },
+      "median_teacher_seconds": 0.04711359739303589,
+      "median_student_replay_seconds": 0.042032163590192795,
+      "median_captured_h2d_seconds": 0.003918156027793884,
+      "behavior_verified": false
+    },
+    {
+      "name": "score-moe",
+      "source": "runs/prefix-critical-path-20261130/hidden-matrix-fixed/score-moe/results/summary.json",
+      "trajectories": 8,
+      "token_count": 8192,
+      "hidden_max_absolute_error": 10.4375,
+      "cumulative_R_max_absolute_error": 1.906585693359375,
+      "field_max_absolute_error": {
+        "teacher_logprob": 0.0,
+        "student_logprob": 0.44964122772216797,
+        "entropy": 0.0,
+        "varentropy": 0.0,
+        "expected_student": 0.32061147689819336,
+        "expected_teacher": 0.0,
+        "expected_delta": 0.32061171531677246,
+        "sampling_variance": 3.786214828491211
+      },
+      "changed_cuts": {
+        "32": 0,
+        "128": 2,
+        "512": 1,
+        "2048": 0
+      },
+      "median_teacher_seconds": 0.09790901467204094,
+      "median_student_replay_seconds": 0.030784498900175095,
+      "median_captured_h2d_seconds": 0.003087896853685379,
+      "behavior_verified": false
+    }
+  ]
+}

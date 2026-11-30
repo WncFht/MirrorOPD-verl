@@ -1,0 +1,680 @@
+{
+  "large-fsdp-verification": {
+    "reference": "runs/gpu-scheduling-20261129/pilot-05/large-replay-fsdp8-whole",
+    "comparisons": [
+      {
+        "candidate": "runs/gpu-scheduling-20261129/pilot-05/large-replay-fsdp8-cohort-kv",
+        "tokens": 8192,
+        "max_abs_error_by_field": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "mean_abs_error_by_field": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_cumulative_R_error": 0.0,
+        "stop_length_difference": {
+          "128.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "512.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "2048.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "near_equal_is_not_bitwise_equal": true
+      },
+      {
+        "candidate": "runs/gpu-scheduling-20261129/pilot-05/large-replay-fsdp2-whole",
+        "tokens": 8192,
+        "max_abs_error_by_field": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "mean_abs_error_by_field": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_cumulative_R_error": 0.0,
+        "stop_length_difference": {
+          "128.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "512.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "2048.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "near_equal_is_not_bitwise_equal": true
+      }
+    ]
+  },
+  "tp2-verification": {
+    "reference": "runs/gpu-scheduling-20261129/pilot-05/large-replay-fsdp8-whole",
+    "comparisons": [
+      {
+        "candidate": "runs/gpu-scheduling-20261129/pilot-05/large-replay-tp2-whole",
+        "tokens": 8192,
+        "max_abs_error_by_field": [
+          2.9175214767456055,
+          0.0,
+          0.41968828439712524,
+          0.999072790145874,
+          2.953543186187744,
+          0.14662958681583405,
+          3.0050339698791504,
+          29.05483627319336
+        ],
+        "mean_abs_error_by_field": [
+          0.0215597658713753,
+          0.0,
+          0.008235484848126043,
+          0.012251995373690698,
+          0.02136072247387198,
+          0.004445162056371321,
+          0.02279306423243386,
+          0.0728724723799307
+        ],
+        "max_cumulative_R_error": 8.454777854724682,
+        "stop_length_difference": {
+          "128.0": {
+            "changed_rows": 6,
+            "max_absolute_tokens": 15,
+            "per_row_tokens": [
+              0,
+              -4,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              -1,
+              -4,
+              0,
+              15,
+              -1,
+              2,
+              0
+            ]
+          },
+          "512.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "2048.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "near_equal_is_not_bitwise_equal": true
+      }
+    ]
+  },
+  "tp-layout-verification": {
+    "reference": "runs/gpu-scheduling-20261129/pilot-05/large-replay-fsdp8-whole",
+    "comparisons": [
+      {
+        "candidate": "runs/gpu-scheduling-20261129/pilot-05/large-replay-tp4-whole",
+        "tokens": 8192,
+        "max_abs_error_by_field": [
+          1.6533632278442383,
+          0.0,
+          0.5442449748516083,
+          0.6783246994018555,
+          2.185469150543213,
+          0.20584994554519653,
+          2.3913192749023438,
+          16.44483184814453
+        ],
+        "mean_abs_error_by_field": [
+          0.02078477741451426,
+          0.0,
+          0.008165174120839266,
+          0.012363614287805628,
+          0.02026964270767344,
+          0.004409134480355794,
+          0.021853934344021473,
+          0.06894419157610823
+        ],
+        "max_cumulative_R_error": 8.26372714856933,
+        "stop_length_difference": {
+          "128.0": {
+            "changed_rows": 9,
+            "max_absolute_tokens": 7,
+            "per_row_tokens": [
+              0,
+              -3,
+              -1,
+              3,
+              0,
+              0,
+              7,
+              0,
+              0,
+              -1,
+              -4,
+              0,
+              1,
+              -2,
+              2,
+              0
+            ]
+          },
+          "512.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "2048.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "near_equal_is_not_bitwise_equal": true
+      },
+      {
+        "candidate": "runs/gpu-scheduling-20261129/pilot-05/large-replay-tp2-cohort-kv",
+        "tokens": 8192,
+        "max_abs_error_by_field": [
+          2.9175214767456055,
+          0.0,
+          0.41968828439712524,
+          0.999072790145874,
+          2.953543186187744,
+          0.14662958681583405,
+          3.0050339698791504,
+          29.05483627319336
+        ],
+        "mean_abs_error_by_field": [
+          0.0215597658713753,
+          0.0,
+          0.008235484848126043,
+          0.012251995373690698,
+          0.02136072247387198,
+          0.004445162056371321,
+          0.02279306423243386,
+          0.0728724723799307
+        ],
+        "max_cumulative_R_error": 8.454777854724682,
+        "stop_length_difference": {
+          "128.0": {
+            "changed_rows": 6,
+            "max_absolute_tokens": 15,
+            "per_row_tokens": [
+              0,
+              -4,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              -1,
+              -4,
+              0,
+              15,
+              -1,
+              2,
+              0
+            ]
+          },
+          "512.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "2048.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "near_equal_is_not_bitwise_equal": true
+      }
+    ]
+  },
+  "cache-layout-verification": {
+    "reference": "runs/gpu-scheduling-20261129/pilot-05/large-replay-fsdp8-whole",
+    "comparisons": [
+      {
+        "candidate": "runs/gpu-scheduling-20261129/pilot-05/large-replay-fsdp2-cohort-kv",
+        "tokens": 8192,
+        "max_abs_error_by_field": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "mean_abs_error_by_field": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max_cumulative_R_error": 0.0,
+        "stop_length_difference": {
+          "128.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "512.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "2048.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "near_equal_is_not_bitwise_equal": true
+      },
+      {
+        "candidate": "runs/gpu-scheduling-20261129/pilot-05/large-replay-tp4-cohort-kv",
+        "tokens": 8192,
+        "max_abs_error_by_field": [
+          2.3421833515167236,
+          0.0,
+          0.474299356341362,
+          1.36039400100708,
+          2.432851195335388,
+          0.14972169697284698,
+          2.5218511819839478,
+          6.884910583496094
+        ],
+        "mean_abs_error_by_field": [
+          0.021311471656176598,
+          0.0,
+          0.008482704302577304,
+          0.01271435313786429,
+          0.020687693157048128,
+          0.0043766462767248875,
+          0.022238814035981616,
+          0.06815478769142017
+        ],
+        "max_cumulative_R_error": 9.349498358091694,
+        "stop_length_difference": {
+          "128.0": {
+            "changed_rows": 8,
+            "max_absolute_tokens": 5,
+            "per_row_tokens": [
+              0,
+              -4,
+              0,
+              5,
+              0,
+              0,
+              0,
+              0,
+              5,
+              -1,
+              -4,
+              0,
+              1,
+              -1,
+              2,
+              0
+            ]
+          },
+          "512.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "2048.0": {
+            "changed_rows": 0,
+            "max_absolute_tokens": 0,
+            "per_row_tokens": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "near_equal_is_not_bitwise_equal": true
+      }
+    ]
+  }
+}

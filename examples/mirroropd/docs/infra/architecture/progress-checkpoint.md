@@ -21,7 +21,7 @@ Engine 通过 `optimizer_step_applied` 提供 `True/False/None`。`None` 表示�
 
 [OptimizerProgress](../../../../../verl/trainer/ppo/v1/progress.py) 保存 attempts 与 applied 两个非负计数，要求已知 applied 不大于 attempts。`advance` 传播未知值：某次实际执行状态未知后，绝对成功次数也未知，不用后续观测反推。
 
-[update_log_events](../../../../../verl/trainer/ppo/v1/progress.py) 为每条更新记录附加 `step/outer`、`step/update` 和已知时的 `step/optimizer`。Critic 使用独立坐标。旧 checkpoint 缺少绝对计数时，日志仍可继续，但不伪造绝对 update 轴。
+[update_log_events](../../../../../verl/trainer/ppo/v1/progress.py) 为每条更新记录附加 `step/outer`、`step/update` 和已知时的 `step/optimizer`。Critic 使用独立坐标。完整恢复要求当前 trainer state；引擎明确返回 applied=None 时仍保留未知事实，不伪造成功次数。
 
 例如一次 actor 调用有四次尝试，其中第三次跳过，则 attempts 增加 4、applied 增加 3。Scheduler 是否推进由实际调用位置决定，不能从 4 或 3 推算。当前 mini-batch 迭代器只在末次更新调用后请求推进 scheduler；日志分别记录用于本次更新的 LR 和推进后的下一轮 LR。
 
@@ -46,7 +46,7 @@ Engine 通过 `optimizer_step_applied` 提供 `True/False/None`。`None` 表示�
 | Rollout 权重                            | 恢复 student 后经 checkpoint manager 同步                                |
 | 未完成 prompt                           | Trainer 的 inflight 重发流程                                             |
 
-[save_optimizer_progress](../../../../../verl/trainer/ppo/v1/progress.py) 写临时文件后原子替换 `trainer_state.json`，schema version 为 1。[load_optimizer_progress](../../../../../verl/trainer/ppo/v1/progress.py) 校验 schema、计数和 checkpoint 的 global step；文件缺失时返回未知计数并警告，损坏或不一致时拒绝加载。
+[save_optimizer_progress](../../../../../verl/trainer/ppo/v1/progress.py) 写临时文件后原子替换 `trainer_state.json`，schema version 为 1。[load_optimizer_progress](../../../../../verl/trainer/ppo/v1/progress.py) 校验 schema、计数和 checkpoint 的 global step；文件缺失、损坏或不一致时均拒绝完整恢复；weights-only import 必须显式选择，不能自动降级。
 
 Scheduler 状态由 engine 保存与恢复，Trainer 不根据 optimizer 计数重建 scheduler。Student 的冻结 teacher head 缓存也不属于 checkpoint 参数。
 

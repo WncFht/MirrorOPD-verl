@@ -1,0 +1,151 @@
+{
+  "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/same-gpu-hidden-transport/results/summary.json",
+  "scope": "Same physical GPU transport only; no model, no vLLM, no cross-GPU access.",
+  "timing": "Round-trip includes export, descriptor RPC, GPU checksum, consumer release and GC.",
+  "comparisons": [
+    {
+      "width": 1536,
+      "chunk": 128,
+      "modes": {
+        "host": {
+          "seconds": 0.02744968980550766,
+          "export_seconds": 0.0012311562895774841,
+          "mapped_seconds": 0.0003842264413833618
+        },
+        "ipc": {
+          "seconds": 0.024672485888004303,
+          "export_seconds": 7.721036672592163e-05,
+          "mapped_seconds": 0.0002853795886039734
+        }
+      }
+    },
+    {
+      "width": 1536,
+      "chunk": 512,
+      "modes": {
+        "host": {
+          "seconds": 0.037523046135902405,
+          "export_seconds": 0.0048040971159935,
+          "mapped_seconds": 0.001302279531955719
+        },
+        "ipc": {
+          "seconds": 0.024959318339824677,
+          "export_seconds": 7.721781730651855e-05,
+          "mapped_seconds": 0.00029344111680984497
+        }
+      }
+    },
+    {
+      "width": 1536,
+      "chunk": 2048,
+      "modes": {
+        "host": {
+          "seconds": 0.07561247050762177,
+          "export_seconds": 0.02154920995235443,
+          "mapped_seconds": 0.005149319767951965
+        },
+        "ipc": {
+          "seconds": 0.02505313605070114,
+          "export_seconds": 7.206201553344727e-05,
+          "mapped_seconds": 0.0003476440906524658
+        }
+      }
+    },
+    {
+      "width": 2048,
+      "chunk": 128,
+      "modes": {
+        "host": {
+          "seconds": 0.027683667838573456,
+          "export_seconds": 0.00032598525285720825,
+          "mapped_seconds": 0.00048113614320755005
+        },
+        "ipc": {
+          "seconds": 0.0250350683927536,
+          "export_seconds": 7.077306509017944e-05,
+          "mapped_seconds": 0.00034645944833755493
+        }
+      }
+    },
+    {
+      "width": 2048,
+      "chunk": 512,
+      "modes": {
+        "host": {
+          "seconds": 0.0427723228931427,
+          "export_seconds": 0.007165394723415375,
+          "mapped_seconds": 0.002031773328781128
+        },
+        "ipc": {
+          "seconds": 0.03082825243473053,
+          "export_seconds": 0.00010246783494949341,
+          "mapped_seconds": 0.002784319221973419
+        }
+      }
+    },
+    {
+      "width": 2048,
+      "chunk": 2048,
+      "modes": {
+        "host": {
+          "seconds": 0.09748364239931107,
+          "export_seconds": 0.029521338641643524,
+          "mapped_seconds": 0.00737202912569046
+        },
+        "ipc": {
+          "seconds": 0.025281310081481934,
+          "export_seconds": 8.030235767364502e-05,
+          "mapped_seconds": 0.00036603212356567383
+        }
+      }
+    },
+    {
+      "width": 2560,
+      "chunk": 128,
+      "modes": {
+        "host": {
+          "seconds": 0.0301826074719429,
+          "export_seconds": 0.0003834962844848633,
+          "mapped_seconds": 0.0005702078342437744
+        },
+        "ipc": {
+          "seconds": 0.02540542185306549,
+          "export_seconds": 6.339699029922485e-05,
+          "mapped_seconds": 0.0003188326954841614
+        }
+      }
+    },
+    {
+      "width": 2560,
+      "chunk": 512,
+      "modes": {
+        "host": {
+          "seconds": 0.04448394477367401,
+          "export_seconds": 0.008820600807666779,
+          "mapped_seconds": 0.0020923614501953125
+        },
+        "ipc": {
+          "seconds": 0.025322169065475464,
+          "export_seconds": 9.444355964660645e-05,
+          "mapped_seconds": 0.000333346426486969
+        }
+      }
+    },
+    {
+      "width": 2560,
+      "chunk": 2048,
+      "modes": {
+        "host": {
+          "seconds": 0.11616304516792297,
+          "export_seconds": 0.03737787902355194,
+          "mapped_seconds": 0.009600169956684113
+        },
+        "ipc": {
+          "seconds": 0.026117347180843353,
+          "export_seconds": 7.818639278411865e-05,
+          "mapped_seconds": 0.0003260895609855652
+        }
+      }
+    }
+  ]
+}

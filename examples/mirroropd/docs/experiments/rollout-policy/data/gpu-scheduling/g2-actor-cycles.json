@@ -1,0 +1,3330 @@
+[
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor4-teacher4-batch48-full-outer0",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor4-teacher4-batch48-full-outer0",
+      "teacher_count": 4,
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "stats_mode": "labels",
+      "budget": null,
+      "chunk": 0,
+      "native_session": false,
+      "handoff": "teacher_resident",
+      "reuse_residency": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 4,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795972585.179252,
+      "setup_ended": 1795972591.770316,
+      "setup_seconds": 6.591063976287842,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.06271648406982422,
+          "activation_seconds": 1.7389912605285645,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.06285381317138672,
+          "activation_seconds": 1.7389776706695557,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.063446044921875,
+          "activation_seconds": 1.7390778064727783,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 1.7389295101165771,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 3.355170249938965,
+          "activation_seconds": 1.7388103008270264,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 3.3557586669921875,
+          "activation_seconds": 1.73879075050354,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 3.356513023376465,
+          "activation_seconds": 1.7388787269592285,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 3.356757164001465,
+          "activation_seconds": 1.7388381958007812,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "actor_cards": 4,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 1.511095404624939,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.8100945949554443,
+      "finalize_seconds": 2.938603639602661,
+      "head_activation_seconds": 0.2590813636779785,
+      "phase_started": 1795972664.694196,
+      "phase_ended": 1795972702.5997934,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 37.049631118774414,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 106.12371182441711,
+    "actor_non_update_wall_seconds": 73.74819254875183,
+    "observed_collection_plus_actor_wall_seconds": 115.2471182346344,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor4-teacher4-batch48-full-outer1",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor4-teacher4-batch48-full-outer1",
+      "teacher_count": 4,
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "stats_mode": "labels",
+      "budget": null,
+      "chunk": 0,
+      "native_session": false,
+      "handoff": "teacher_resident",
+      "reuse_residency": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 4,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795972707.4465842,
+      "setup_ended": 1795972707.7569299,
+      "setup_seconds": 0.3103456497192383,
+      "residency": [
+        {
+          "rank": 0,
+          "activation_seconds": 0.2204134464263916,
+          "reused_residency": true
+        },
+        {
+          "rank": 1,
+          "activation_seconds": 0.22041559219360352,
+          "reused_residency": true
+        },
+        {
+          "rank": 2,
+          "activation_seconds": 0.22041535377502441,
+          "reused_residency": true
+        },
+        {
+          "rank": 3,
+          "activation_seconds": 0.22041749954223633,
+          "reused_residency": true
+        },
+        {
+          "rank": 4,
+          "activation_seconds": 0.22042584419250488,
+          "reused_residency": true
+        },
+        {
+          "rank": 5,
+          "activation_seconds": 0.22042274475097656,
+          "reused_residency": true
+        },
+        {
+          "rank": 6,
+          "activation_seconds": 0.22042346000671387,
+          "reused_residency": true
+        },
+        {
+          "rank": 7,
+          "activation_seconds": 0.22044634819030762,
+          "reused_residency": true
+        }
+      ]
+    },
+    "actor_cards": 4,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 1.4957530498504639,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.755875825881958,
+      "finalize_seconds": 2.800961971282959,
+      "head_activation_seconds": 0.22241735458374023,
+      "phase_started": 1795972780.1485965,
+      "phase_ended": 1795972817.4796035,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 34.86708855628967,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 105.13831639289856,
+    "actor_non_update_wall_seconds": 73.07538747787476,
+    "observed_collection_plus_actor_wall_seconds": 112.5165183544159,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor4-teacher4-batch48-stop-outer0",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor4-teacher4-batch48-stop-outer0",
+      "teacher_count": 4,
+      "placement": "split_pipeline",
+      "score_cache": true,
+      "stats_mode": "paired",
+      "budget": 512,
+      "chunk": 512,
+      "native_session": true,
+      "handoff": "teacher_resident",
+      "reuse_residency": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 4,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795973565.2161849,
+      "setup_ended": 1795973572.796344,
+      "setup_seconds": 7.5801591873168945,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.06271648406982422,
+          "activation_seconds": 2.804750442504883,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.06285381317138672,
+          "activation_seconds": 2.8047170639038086,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.063446044921875,
+          "activation_seconds": 2.8048181533813477,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 2.804711103439331,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 7.683810234069824,
+          "activation_seconds": 2.8046703338623047,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 7.684398651123047,
+          "activation_seconds": 2.80458664894104,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 7.684298515319824,
+          "activation_seconds": 2.8047335147857666,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 7.684542655944824,
+          "activation_seconds": 2.804689884185791,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "actor_cards": 4,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 1.5189144611358643,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.5858776569366455,
+      "finalize_seconds": 2.8681533336639404,
+      "head_activation_seconds": 0.25844645500183105,
+      "phase_started": 1795973648.4575639,
+      "phase_ended": 1795973686.080715,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 40.733222007751465,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 104.812979221344,
+    "actor_non_update_wall_seconds": 72.50230264663696,
+    "observed_collection_plus_actor_wall_seconds": 117.78953886032104,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor4-teacher4-batch48-stop-outer1",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor4-teacher4-batch48-stop-outer1",
+      "teacher_count": 4,
+      "placement": "split_pipeline",
+      "score_cache": true,
+      "stats_mode": "paired",
+      "budget": 512,
+      "chunk": 512,
+      "native_session": true,
+      "handoff": "teacher_resident",
+      "reuse_residency": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 4,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795973690.9395404,
+      "setup_ended": 1795973691.648927,
+      "setup_seconds": 0.7093865871429443,
+      "residency": [
+        {
+          "rank": 0,
+          "activation_seconds": 0.6198186874389648,
+          "reused_residency": true
+        },
+        {
+          "rank": 1,
+          "activation_seconds": 0.6200141906738281,
+          "reused_residency": true
+        },
+        {
+          "rank": 2,
+          "activation_seconds": 0.619901180267334,
+          "reused_residency": true
+        },
+        {
+          "rank": 3,
+          "activation_seconds": 0.6199884414672852,
+          "reused_residency": true
+        },
+        {
+          "rank": 4,
+          "activation_seconds": 0.6199722290039062,
+          "reused_residency": true
+        },
+        {
+          "rank": 5,
+          "activation_seconds": 0.619971752166748,
+          "reused_residency": true
+        },
+        {
+          "rank": 6,
+          "activation_seconds": 0.6199727058410645,
+          "reused_residency": true
+        },
+        {
+          "rank": 7,
+          "activation_seconds": 0.6199729442596436,
+          "reused_residency": true
+        }
+      ]
+    },
+    "actor_cards": 4,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 1.5102770328521729,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.801074743270874,
+      "finalize_seconds": 2.8334035873413086,
+      "head_activation_seconds": 0.2610776424407959,
+      "phase_started": 1795973763.7108865,
+      "phase_ended": 1795973801.229207,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 37.901747703552246,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 102.0858302116394,
+    "actor_non_update_wall_seconds": 69.87841773033142,
+    "observed_collection_plus_actor_wall_seconds": 112.1886670589447,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor6-teacher2-batch48-full-outer0",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor6-teacher2-batch48-full-outer0",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "stats_mode": "labels",
+      "budget": null,
+      "chunk": 0,
+      "native_session": false,
+      "handoff": "teacher_resident",
+      "reuse_residency": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 6,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795972318.410239,
+      "setup_ended": 1795972321.4437103,
+      "setup_seconds": 3.0334713459014893,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.06271648406982422,
+          "activation_seconds": 1.439636468887329,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.06285381317138672,
+          "activation_seconds": 1.4397025108337402,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.063446044921875,
+          "activation_seconds": 1.4396796226501465,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 1.4395966529846191,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 1.4396605491638184,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.06308841705322266,
+          "activation_seconds": 1.4396147727966309,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 6.647772312164307,
+          "activation_seconds": 1.439532995223999,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 6.648575305938721,
+          "activation_seconds": 1.4395930767059326,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "actor_cards": 6,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 1.158478021621704,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.6165709495544434,
+      "finalize_seconds": 3.092883348464966,
+      "head_activation_seconds": 0.24520111083984375,
+      "phase_started": 1795972413.808203,
+      "phase_ended": 1795972445.125012,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 31.456878185272217,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 118.94439435005188,
+    "actor_non_update_wall_seconds": 92.87602472305298,
+    "observed_collection_plus_actor_wall_seconds": 128.15616989135742,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor6-teacher2-batch48-full-outer1",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor6-teacher2-batch48-full-outer1",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "stats_mode": "labels",
+      "budget": null,
+      "chunk": 0,
+      "native_session": false,
+      "handoff": "teacher_resident",
+      "reuse_residency": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 6,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795972450.9020789,
+      "setup_ended": 1795972451.3346307,
+      "setup_seconds": 0.43255186080932617,
+      "residency": [
+        {
+          "rank": 0,
+          "activation_seconds": 0.3086378574371338,
+          "reused_residency": true
+        },
+        {
+          "rank": 1,
+          "activation_seconds": 0.308643102645874,
+          "reused_residency": true
+        },
+        {
+          "rank": 2,
+          "activation_seconds": 0.308643102645874,
+          "reused_residency": true
+        },
+        {
+          "rank": 3,
+          "activation_seconds": 0.30864596366882324,
+          "reused_residency": true
+        },
+        {
+          "rank": 4,
+          "activation_seconds": 0.30864453315734863,
+          "reused_residency": true
+        },
+        {
+          "rank": 5,
+          "activation_seconds": 0.30864453315734863,
+          "reused_residency": true
+        },
+        {
+          "rank": 6,
+          "activation_seconds": 0.30865931510925293,
+          "reused_residency": true
+        },
+        {
+          "rank": 7,
+          "activation_seconds": 0.30866312980651855,
+          "reused_residency": true
+        }
+      ]
+    },
+    "actor_cards": 6,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 1.1535407304763794,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.5999271869659424,
+      "finalize_seconds": 2.682725667953491,
+      "head_activation_seconds": 0.22612953186035156,
+      "phase_started": 1795972548.61195,
+      "phase_ended": 1795972579.2556825,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 29.671773672103882,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 123.41933131217957,
+    "actor_non_update_wall_seconds": 97.43134808540344,
+    "observed_collection_plus_actor_wall_seconds": 131.35180044174194,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor6-teacher2-batch48-stop-outer0",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor6-teacher2-batch48-stop-outer0",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_cache": true,
+      "stats_mode": "paired",
+      "budget": 512,
+      "chunk": 512,
+      "native_session": true,
+      "handoff": "teacher_resident",
+      "reuse_residency": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 6,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795973295.1659896,
+      "setup_ended": 1795973300.9356956,
+      "setup_seconds": 5.7697060108184814,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.06271648406982422,
+          "activation_seconds": 4.0190110206604,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.06285381317138672,
+          "activation_seconds": 4.019222974777222,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.063446044921875,
+          "activation_seconds": 4.019275903701782,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 4.01933217048645,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 4.0193328857421875,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.06308841705322266,
+          "activation_seconds": 4.019272327423096,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 10.975191593170166,
+          "activation_seconds": 4.01918363571167,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 10.97599458694458,
+          "activation_seconds": 4.019249439239502,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "actor_cards": 6,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 1.169020652770996,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.5096948146820068,
+      "finalize_seconds": 2.574960231781006,
+      "head_activation_seconds": 0.27310967445373535,
+      "phase_started": 1795973395.436992,
+      "phase_ended": 1795973426.337193,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 37.23809337615967,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 115.57831335067749,
+    "actor_non_update_wall_seconds": 89.31066727638245,
+    "observed_collection_plus_actor_wall_seconds": 131.0274212360382,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor6-teacher2-batch48-stop-outer1",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor6-teacher2-batch48-stop-outer1",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_cache": true,
+      "stats_mode": "paired",
+      "budget": 512,
+      "chunk": 512,
+      "native_session": true,
+      "handoff": "teacher_resident",
+      "reuse_residency": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 6,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795973432.0389066,
+      "setup_ended": 1795973432.773644,
+      "setup_seconds": 0.7347373962402344,
+      "residency": [
+        {
+          "rank": 0,
+          "activation_seconds": 0.6312386989593506,
+          "reused_residency": true
+        },
+        {
+          "rank": 1,
+          "activation_seconds": 0.6314539909362793,
+          "reused_residency": true
+        },
+        {
+          "rank": 2,
+          "activation_seconds": 0.6313436031341553,
+          "reused_residency": true
+        },
+        {
+          "rank": 3,
+          "activation_seconds": 0.6315014362335205,
+          "reused_residency": true
+        },
+        {
+          "rank": 4,
+          "activation_seconds": 0.631519079208374,
+          "reused_residency": true
+        },
+        {
+          "rank": 5,
+          "activation_seconds": 0.6314914226531982,
+          "reused_residency": true
+        },
+        {
+          "rank": 6,
+          "activation_seconds": 0.6314737796783447,
+          "reused_residency": true
+        },
+        {
+          "rank": 7,
+          "activation_seconds": 0.631479024887085,
+          "reused_residency": true
+        }
+      ]
+    },
+    "actor_cards": 6,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 1.1535158157348633,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.6638951301574707,
+      "finalize_seconds": 2.5016300678253174,
+      "head_activation_seconds": 0.2644069194793701,
+      "phase_started": 1795973528.5167043,
+      "phase_ended": 1795973559.428913,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 33.22372913360596,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 117.49312257766724,
+    "actor_non_update_wall_seconds": 91.04424786567688,
+    "observed_collection_plus_actor_wall_seconds": 129.0950734615326,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor7-teacher1-batch56-full-outer0",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 56,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor7-teacher1-batch56-full-outer0",
+      "teacher_count": 1,
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "stats_mode": "labels",
+      "budget": null,
+      "chunk": 0,
+      "native_session": false,
+      "handoff": "teacher_resident",
+      "reuse_residency": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 7,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795972887.3528404,
+      "setup_ended": 1795972895.314228,
+      "setup_seconds": 7.961387634277344,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.06271648406982422,
+          "activation_seconds": 6.329582691192627,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.06285381317138672,
+          "activation_seconds": 6.3295814990997314,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.063446044921875,
+          "activation_seconds": 6.329569101333618,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 6.3294677734375,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 6.3294336795806885,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.06308841705322266,
+          "activation_seconds": 6.329618692398071,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 6.329582452774048,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 13.273885726928711,
+          "activation_seconds": 6.329391002655029,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "actor_cards": 7,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 1.1747689247131348,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.4716145992279053,
+      "finalize_seconds": 1.7469897270202637,
+      "head_activation_seconds": 0.2727510929107666,
+      "phase_started": 1795973029.2812638,
+      "phase_ended": 1795973059.799115,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 36.89830303192139,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 154.5390386581421,
+    "actor_non_update_wall_seconds": 127.77266359329224,
+    "observed_collection_plus_actor_wall_seconds": 170.42243456840515,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor7-teacher1-batch56-full-outer1",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 56,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor7-teacher1-batch56-full-outer1",
+      "teacher_count": 1,
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "stats_mode": "labels",
+      "budget": null,
+      "chunk": 0,
+      "native_session": false,
+      "handoff": "teacher_resident",
+      "reuse_residency": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 7,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795973065.3761735,
+      "setup_ended": 1795973065.8758774,
+      "setup_seconds": 0.49970388412475586,
+      "residency": [
+        {
+          "rank": 0,
+          "activation_seconds": 0.42064881324768066,
+          "reused_residency": true
+        },
+        {
+          "rank": 1,
+          "activation_seconds": 0.42064929008483887,
+          "reused_residency": true
+        },
+        {
+          "rank": 2,
+          "activation_seconds": 0.42064666748046875,
+          "reused_residency": true
+        },
+        {
+          "rank": 3,
+          "activation_seconds": 0.420651912689209,
+          "reused_residency": true
+        },
+        {
+          "rank": 4,
+          "activation_seconds": 0.4206514358520508,
+          "reused_residency": true
+        },
+        {
+          "rank": 5,
+          "activation_seconds": 0.42064929008483887,
+          "reused_residency": true
+        },
+        {
+          "rank": 6,
+          "activation_seconds": 0.42064929008483887,
+          "reused_residency": true
+        },
+        {
+          "rank": 7,
+          "activation_seconds": 0.4206669330596924,
+          "reused_residency": true
+        }
+      ]
+    },
+    "actor_cards": 7,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 1.1687320470809937,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.5525162220001221,
+      "finalize_seconds": 1.852381706237793,
+      "head_activation_seconds": 0.27000880241394043,
+      "phase_started": 1795973179.41187,
+      "phase_ended": 1795973210.023606,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 30.825815439224243,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 134.21096777915955,
+    "actor_non_update_wall_seconds": 107.32993412017822,
+    "observed_collection_plus_actor_wall_seconds": 143.93217253684998,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor7-teacher1-batch56-stop-outer0",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 56,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor7-teacher1-batch56-stop-outer0",
+      "teacher_count": 1,
+      "placement": "split_pipeline",
+      "score_cache": true,
+      "stats_mode": "paired",
+      "budget": 512,
+      "chunk": 512,
+      "native_session": true,
+      "handoff": "teacher_resident",
+      "reuse_residency": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 7,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795973880.8195817,
+      "setup_ended": 1795973885.8233862,
+      "setup_seconds": 5.003804445266724,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.06271648406982422,
+          "activation_seconds": 3.6300899982452393,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.06285381317138672,
+          "activation_seconds": 3.6301181316375732,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.063446044921875,
+          "activation_seconds": 3.630093574523926,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 3.630277395248413,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 3.6302804946899414,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.06308841705322266,
+          "activation_seconds": 3.6301887035369873,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 3.6302831172943115,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 17.60179328918457,
+          "activation_seconds": 3.6300907135009766,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "actor_cards": 7,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 1.1775519847869873,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.5344240665435791,
+      "finalize_seconds": 1.9244029521942139,
+      "head_activation_seconds": 0.2381911277770996,
+      "phase_started": 1795974011.4061332,
+      "phase_ended": 1795974042.249246,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 41.31140398979187,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 138.80884075164795,
+    "actor_non_update_wall_seconds": 111.88010549545288,
+    "observed_collection_plus_actor_wall_seconds": 158.82058596611023,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor7-teacher1-batch56-stop-outer1",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 56,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor7-teacher1-batch56-stop-outer1",
+      "teacher_count": 1,
+      "placement": "split_pipeline",
+      "score_cache": true,
+      "stats_mode": "paired",
+      "budget": 512,
+      "chunk": 512,
+      "native_session": true,
+      "handoff": "teacher_resident",
+      "reuse_residency": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 7,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795974048.162645,
+      "setup_ended": 1795974048.9546065,
+      "setup_seconds": 0.7919614315032959,
+      "residency": [
+        {
+          "rank": 0,
+          "activation_seconds": 0.7016720771789551,
+          "reused_residency": true
+        },
+        {
+          "rank": 1,
+          "activation_seconds": 0.7018771171569824,
+          "reused_residency": true
+        },
+        {
+          "rank": 2,
+          "activation_seconds": 0.7017731666564941,
+          "reused_residency": true
+        },
+        {
+          "rank": 3,
+          "activation_seconds": 0.7020778656005859,
+          "reused_residency": true
+        },
+        {
+          "rank": 4,
+          "activation_seconds": 0.7020993232727051,
+          "reused_residency": true
+        },
+        {
+          "rank": 5,
+          "activation_seconds": 0.7019670009613037,
+          "reused_residency": true
+        },
+        {
+          "rank": 6,
+          "activation_seconds": 0.7020881175994873,
+          "reused_residency": true
+        },
+        {
+          "rank": 7,
+          "activation_seconds": 0.7020587921142578,
+          "reused_residency": true
+        }
+      ]
+    },
+    "actor_cards": 7,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 1.1531422138214111,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.5415854454040527,
+      "finalize_seconds": 1.823582410812378,
+      "head_activation_seconds": 0.27509498596191406,
+      "phase_started": 1795974176.0620892,
+      "phase_ended": 1795974205.9191148,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 37.189077854156494,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 139.50804781913757,
+    "actor_non_update_wall_seconds": 113.29221177101135,
+    "observed_collection_plus_actor_wall_seconds": 155.88168239593506,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor8-teacher8-batch48-full-outer0",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor8-teacher8-batch48-full-outer0",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_cache": false,
+      "stats_mode": "labels",
+      "budget": null,
+      "chunk": 0,
+      "native_session": false,
+      "handoff": "teacher_resident",
+      "reuse_residency": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795972245.210895,
+      "setup_ended": 1795972247.040013,
+      "setup_seconds": 1.829118013381958,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 1.6782703399658203,
+          "activation_seconds": 1.1659317016601562,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 1.6785144805908203,
+          "activation_seconds": 1.1657109260559082,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 1.6782703399658203,
+          "activation_seconds": 1.1659913063049316,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 1.6785144805908203,
+          "activation_seconds": 1.165666103363037,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 1.6785144805908203,
+          "activation_seconds": 1.1657779216766357,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 1.6785144805908203,
+          "activation_seconds": 1.1736900806427002,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 1.6782703399658203,
+          "activation_seconds": 1.1657745838165283,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 1.6782703399658203,
+          "activation_seconds": 1.1656947135925293,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.8220828771591187,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.5004637241363525,
+      "finalize_seconds": 1.7237467765808105,
+      "head_activation_seconds": 0.2832791805267334,
+      "phase_started": 1795972266.427093,
+      "phase_ended": 1795972288.606053,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 22.974571228027344,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 33.85304617881775,
+    "actor_non_update_wall_seconds": 15.089001178741455,
+    "observed_collection_plus_actor_wall_seconds": 41.45008087158203,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor8-teacher8-batch48-full-outer1",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor8-teacher8-batch48-full-outer1",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_cache": false,
+      "stats_mode": "labels",
+      "budget": null,
+      "chunk": 0,
+      "native_session": false,
+      "handoff": "teacher_resident",
+      "reuse_residency": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795972288.7824469,
+      "setup_ended": 1795972289.495104,
+      "setup_seconds": 0.7126572132110596,
+      "residency": [
+        {
+          "rank": 0,
+          "activation_seconds": 0.6196498870849609,
+          "reused_residency": true
+        },
+        {
+          "rank": 1,
+          "activation_seconds": 0.6198625564575195,
+          "reused_residency": true
+        },
+        {
+          "rank": 2,
+          "activation_seconds": 0.6197528839111328,
+          "reused_residency": true
+        },
+        {
+          "rank": 3,
+          "activation_seconds": 0.6198437213897705,
+          "reused_residency": true
+        },
+        {
+          "rank": 4,
+          "activation_seconds": 0.6198453903198242,
+          "reused_residency": true
+        },
+        {
+          "rank": 5,
+          "activation_seconds": 0.619854211807251,
+          "reused_residency": true
+        },
+        {
+          "rank": 6,
+          "activation_seconds": 0.619837760925293,
+          "reused_residency": true
+        },
+        {
+          "rank": 7,
+          "activation_seconds": 0.6198534965515137,
+          "reused_residency": true
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.7780014276504517,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.6083297729492188,
+      "finalize_seconds": 0.6490020751953125,
+      "head_activation_seconds": 0.2257232666015625,
+      "phase_started": 1795972298.1771965,
+      "phase_ended": 1795972318.2656178,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 20.9326434135437,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 20.79706358909607,
+    "actor_non_update_wall_seconds": 3.8479597568511963,
+    "observed_collection_plus_actor_wall_seconds": 28.024352312088013,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor8-teacher8-batch48-stop-outer0",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor8-teacher8-batch48-stop-outer0",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_cache": true,
+      "stats_mode": "paired",
+      "budget": 512,
+      "chunk": 512,
+      "native_session": true,
+      "handoff": "teacher_resident",
+      "reuse_residency": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795973215.4889472,
+      "setup_ended": 1795973226.3897727,
+      "setup_seconds": 10.900825500488281,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 6.03651237487793,
+          "activation_seconds": 2.55645489692688,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 6.036927223205566,
+          "activation_seconds": 2.556351661682129,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 6.038190841674805,
+          "activation_seconds": 2.556417465209961,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 6.03730583190918,
+          "activation_seconds": 2.5562853813171387,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 6.03730583190918,
+          "activation_seconds": 2.5562894344329834,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 6.036795616149902,
+          "activation_seconds": 2.5562775135040283,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 6.036576271057129,
+          "activation_seconds": 2.556224822998047,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 6.038047790527344,
+          "activation_seconds": 2.5563652515411377,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.7812992334365845,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.4986152648925781,
+      "finalize_seconds": 0.640333890914917,
+      "head_activation_seconds": 0.22531437873840332,
+      "phase_started": 1795973241.4779208,
+      "phase_ended": 1795973260.9221175,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 27.826744079589844,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 20.62006139755249,
+    "actor_non_update_wall_seconds": 3.669569492340088,
+    "observed_collection_plus_actor_wall_seconds": 34.80706858634949,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor8-teacher8-batch48-stop-outer1",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor8-teacher8-batch48-stop-outer1",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_cache": true,
+      "stats_mode": "paired",
+      "budget": 512,
+      "chunk": 512,
+      "native_session": true,
+      "handoff": "teacher_resident",
+      "reuse_residency": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795973261.0855324,
+      "setup_ended": 1795973262.4759622,
+      "setup_seconds": 1.3904297351837158,
+      "residency": [
+        {
+          "rank": 0,
+          "activation_seconds": 1.2956748008728027,
+          "reused_residency": true
+        },
+        {
+          "rank": 1,
+          "activation_seconds": 1.2958745956420898,
+          "reused_residency": true
+        },
+        {
+          "rank": 2,
+          "activation_seconds": 1.2957749366760254,
+          "reused_residency": true
+        },
+        {
+          "rank": 3,
+          "activation_seconds": 1.296255111694336,
+          "reused_residency": true
+        },
+        {
+          "rank": 4,
+          "activation_seconds": 1.296294927597046,
+          "reused_residency": true
+        },
+        {
+          "rank": 5,
+          "activation_seconds": 1.2959818840026855,
+          "reused_residency": true
+        },
+        {
+          "rank": 6,
+          "activation_seconds": 1.2960772514343262,
+          "reused_residency": true
+        },
+        {
+          "rank": 7,
+          "activation_seconds": 1.2961740493774414,
+          "reused_residency": true
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.7724847793579102,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.5102767944335938,
+      "finalize_seconds": 1.082876443862915,
+      "head_activation_seconds": 0.22626638412475586,
+      "phase_started": 1795973275.4854481,
+      "phase_ended": 1795973294.9878905,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 24.79258108139038,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 20.895828008651733,
+    "actor_non_update_wall_seconds": 4.2514002323150635,
+    "observed_collection_plus_actor_wall_seconds": 31.735499382019043,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor8-teacher8-batch56-full-outer0",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 56,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor8-teacher8-batch56-full-outer0",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_cache": false,
+      "stats_mode": "labels",
+      "budget": null,
+      "chunk": 0,
+      "native_session": false,
+      "handoff": "teacher_resident",
+      "reuse_residency": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795972822.3736172,
+      "setup_ended": 1795972825.7411783,
+      "setup_seconds": 3.367561101913452,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 1.7090930938720703,
+          "activation_seconds": 0.8197481632232666,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 1.709141731262207,
+          "activation_seconds": 0.8197364807128906,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 1.7107715606689453,
+          "activation_seconds": 0.8198049068450928,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 1.7095203399658203,
+          "activation_seconds": 0.8196463584899902,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 1.7095203399658203,
+          "activation_seconds": 0.8196589946746826,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 1.709376335144043,
+          "activation_seconds": 0.8196213245391846,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 1.7091569900512695,
+          "activation_seconds": 0.8196549415588379,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 1.7106285095214844,
+          "activation_seconds": 0.8196780681610107,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.8925783634185791,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.5429351329803467,
+      "finalize_seconds": 0.46097803115844727,
+      "head_activation_seconds": 0.24777770042419434,
+      "phase_started": 1795972834.8384154,
+      "phase_ended": 1795972856.1222,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 22.663039922714233,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 22.466347217559814,
+    "actor_non_update_wall_seconds": 3.742487907409668,
+    "observed_collection_plus_actor_wall_seconds": 29.84422016143799,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor8-teacher8-batch56-full-outer1",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 56,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor8-teacher8-batch56-full-outer1",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_cache": false,
+      "stats_mode": "labels",
+      "budget": null,
+      "chunk": 0,
+      "native_session": false,
+      "handoff": "teacher_resident",
+      "reuse_residency": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795972856.3010778,
+      "setup_ended": 1795972856.7541249,
+      "setup_seconds": 0.4530470371246338,
+      "residency": [
+        {
+          "rank": 0,
+          "activation_seconds": 0.3635849952697754,
+          "reused_residency": true
+        },
+        {
+          "rank": 1,
+          "activation_seconds": 0.36359620094299316,
+          "reused_residency": true
+        },
+        {
+          "rank": 2,
+          "activation_seconds": 0.3635871410369873,
+          "reused_residency": true
+        },
+        {
+          "rank": 3,
+          "activation_seconds": 0.3635866641998291,
+          "reused_residency": true
+        },
+        {
+          "rank": 4,
+          "activation_seconds": 0.3635878562927246,
+          "reused_residency": true
+        },
+        {
+          "rank": 5,
+          "activation_seconds": 0.3635878562927246,
+          "reused_residency": true
+        },
+        {
+          "rank": 6,
+          "activation_seconds": 0.3635859489440918,
+          "reused_residency": true
+        },
+        {
+          "rank": 7,
+          "activation_seconds": 0.3635885715484619,
+          "reused_residency": true
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.8792282342910767,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.5407662391662598,
+      "finalize_seconds": 0.6658401489257812,
+      "head_activation_seconds": 0.22743868827819824,
+      "phase_started": 1795972865.9595492,
+      "phase_ended": 1795972887.2013552,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 22.453362941741943,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 22.29327154159546,
+    "actor_non_update_wall_seconds": 3.835512399673462,
+    "observed_collection_plus_actor_wall_seconds": 29.472376346588135,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor8-teacher8-batch56-stop-outer0",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 56,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor8-teacher8-batch56-stop-outer0",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_cache": true,
+      "stats_mode": "paired",
+      "budget": 512,
+      "chunk": 512,
+      "native_session": true,
+      "handoff": "teacher_resident",
+      "reuse_residency": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795973806.3189778,
+      "setup_ended": 1795973811.0885487,
+      "setup_seconds": 4.769570827484131,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 6.03651237487793,
+          "activation_seconds": 2.1581990718841553,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 6.036927223205566,
+          "activation_seconds": 2.158297061920166,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 6.038190841674805,
+          "activation_seconds": 2.158245325088501,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 6.03730583190918,
+          "activation_seconds": 2.158668041229248,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 6.03730583190918,
+          "activation_seconds": 2.1587936878204346,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 6.036795616149902,
+          "activation_seconds": 2.158447265625,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 6.036576271057129,
+          "activation_seconds": 2.1586155891418457,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 6.038047790527344,
+          "activation_seconds": 2.158656358718872,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.8861188888549805,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.7380599975585938,
+      "finalize_seconds": 0.7180025577545166,
+      "head_activation_seconds": 0.2321300506591797,
+      "phase_started": 1795973823.6376197,
+      "phase_ended": 1795973845.0722768,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 27.069740533828735,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 22.282389402389526,
+    "actor_non_update_wall_seconds": 3.6692614555358887,
+    "observed_collection_plus_actor_wall_seconds": 33.718165159225464,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/actor8-teacher8-batch56-stop-outer1",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 56,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "actor8-teacher8-batch56-stop-outer1",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_cache": true,
+      "stats_mode": "paired",
+      "budget": 512,
+      "chunk": 512,
+      "native_session": true,
+      "handoff": "teacher_resident",
+      "reuse_residency": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795973845.23419,
+      "setup_ended": 1795973846.661992,
+      "setup_seconds": 1.4278020858764648,
+      "residency": [
+        {
+          "rank": 0,
+          "activation_seconds": 1.3178372383117676,
+          "reused_residency": true
+        },
+        {
+          "rank": 1,
+          "activation_seconds": 1.3178935050964355,
+          "reused_residency": true
+        },
+        {
+          "rank": 2,
+          "activation_seconds": 1.3178515434265137,
+          "reused_residency": true
+        },
+        {
+          "rank": 3,
+          "activation_seconds": 1.317833662033081,
+          "reused_residency": true
+        },
+        {
+          "rank": 4,
+          "activation_seconds": 1.3178958892822266,
+          "reused_residency": true
+        },
+        {
+          "rank": 5,
+          "activation_seconds": 1.3179073333740234,
+          "reused_residency": true
+        },
+        {
+          "rank": 6,
+          "activation_seconds": 1.3178956508636475,
+          "reused_residency": true
+        },
+        {
+          "rank": 7,
+          "activation_seconds": 1.317901611328125,
+          "reused_residency": true
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.8879491090774536,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.5410749912261963,
+      "finalize_seconds": 0.45764660835266113,
+      "head_activation_seconds": 0.2338426113128662,
+      "phase_started": 1795973859.1120791,
+      "phase_ended": 1795973880.652239,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 26.025507926940918,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 22.198924779891968,
+    "actor_non_update_wall_seconds": 3.472435474395752,
+    "observed_collection_plus_actor_wall_seconds": 33.01852536201477,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/hybrid-actor8-teacher1-full-outer0",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "hybrid-actor8-teacher1-full-outer0",
+      "teacher_count": 1,
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "stats_mode": "labels",
+      "budget": null,
+      "chunk": 0,
+      "native_session": false,
+      "handoff": "teacher_resident",
+      "reuse_residency": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795974211.2998965,
+      "setup_ended": 1795974223.0129797,
+      "setup_seconds": 11.713083267211914,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.06271648406982422,
+          "activation_seconds": 2.816592216491699,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.06285381317138672,
+          "activation_seconds": 2.8169171810150146,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.063446044921875,
+          "activation_seconds": 2.816662311553955,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 2.816718578338623,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 2.817594528198242,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.06308841705322266,
+          "activation_seconds": 2.8166472911834717,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 2.816699504852295,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 13.273885726928711,
+          "activation_seconds": 2.816659688949585,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.785847544670105,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.5715165138244629,
+      "finalize_seconds": 0.6566309928894043,
+      "head_activation_seconds": 0.23157763481140137,
+      "phase_started": 1795974237.8316345,
+      "phase_ended": 1795974257.152673,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 25.585148096084595,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 20.141759634017944,
+    "actor_non_update_wall_seconds": 3.1527717113494873,
+    "observed_collection_plus_actor_wall_seconds": 31.925199508666992,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/hybrid-actor8-teacher1-full-outer1",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "hybrid-actor8-teacher1-full-outer1",
+      "teacher_count": 1,
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "stats_mode": "labels",
+      "budget": null,
+      "chunk": 0,
+      "native_session": false,
+      "handoff": "teacher_resident",
+      "reuse_residency": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795974257.3174486,
+      "setup_ended": 1795974257.7127059,
+      "setup_seconds": 0.39525723457336426,
+      "residency": [
+        {
+          "rank": 0,
+          "activation_seconds": 0.3022186756134033,
+          "reused_residency": true
+        },
+        {
+          "rank": 1,
+          "activation_seconds": 0.30222630500793457,
+          "reused_residency": true
+        },
+        {
+          "rank": 2,
+          "activation_seconds": 0.3022267818450928,
+          "reused_residency": true
+        },
+        {
+          "rank": 3,
+          "activation_seconds": 0.3022277355194092,
+          "reused_residency": true
+        },
+        {
+          "rank": 4,
+          "activation_seconds": 0.3022322654724121,
+          "reused_residency": true
+        },
+        {
+          "rank": 5,
+          "activation_seconds": 0.30222463607788086,
+          "reused_residency": true
+        },
+        {
+          "rank": 6,
+          "activation_seconds": 0.30222415924072266,
+          "reused_residency": true
+        },
+        {
+          "rank": 7,
+          "activation_seconds": 0.3022451400756836,
+          "reused_residency": true
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.7895603179931641,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.4813046455383301,
+      "finalize_seconds": 0.6102566719055176,
+      "head_activation_seconds": 0.22676491737365723,
+      "phase_started": 1795974273.0902853,
+      "phase_ended": 1795974292.5953243,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 23.25555658340454,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 20.44676446914673,
+    "actor_non_update_wall_seconds": 3.2612690925598145,
+    "observed_collection_plus_actor_wall_seconds": 29.977794647216797,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/hybrid-actor8-teacher1-stop-outer0",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "hybrid-actor8-teacher1-stop-outer0",
+      "teacher_count": 1,
+      "placement": "split_pipeline",
+      "score_cache": true,
+      "stats_mode": "paired",
+      "budget": 512,
+      "chunk": 512,
+      "native_session": true,
+      "handoff": "teacher_resident",
+      "reuse_residency": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795974434.116857,
+      "setup_ended": 1795974445.4554603,
+      "setup_seconds": 11.338603258132935,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.06271648406982422,
+          "activation_seconds": 8.116470098495483,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.06285381317138672,
+          "activation_seconds": 8.116439580917358,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.063446044921875,
+          "activation_seconds": 8.116501569747925,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 8.11654257774353,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 8.116546154022217,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.06308841705322266,
+          "activation_seconds": 8.116487741470337,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 8.116575479507446,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 17.60179328918457,
+          "activation_seconds": 8.116462469100952,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.7808526754379272,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.7271130084991455,
+      "finalize_seconds": 0.838982343673706,
+      "head_activation_seconds": 0.23716235160827637,
+      "phase_started": 1795974462.7296574,
+      "phase_ended": 1795974484.47291,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 32.53096151351929,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 22.821852922439575,
+    "actor_non_update_wall_seconds": 6.0217671394348145,
+    "observed_collection_plus_actor_wall_seconds": 41.293076276779175,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/hybrid-actor8-teacher1-stop-outer1",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "hybrid-actor8-teacher1-stop-outer1",
+      "teacher_count": 1,
+      "placement": "split_pipeline",
+      "score_cache": true,
+      "stats_mode": "paired",
+      "budget": 512,
+      "chunk": 512,
+      "native_session": true,
+      "handoff": "teacher_resident",
+      "reuse_residency": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795974484.64438,
+      "setup_ended": 1795974485.5396287,
+      "setup_seconds": 0.8952486515045166,
+      "residency": [
+        {
+          "rank": 0,
+          "activation_seconds": 0.8057489395141602,
+          "reused_residency": true
+        },
+        {
+          "rank": 1,
+          "activation_seconds": 0.8059520721435547,
+          "reused_residency": true
+        },
+        {
+          "rank": 2,
+          "activation_seconds": 0.8058571815490723,
+          "reused_residency": true
+        },
+        {
+          "rank": 3,
+          "activation_seconds": 0.806100606918335,
+          "reused_residency": true
+        },
+        {
+          "rank": 4,
+          "activation_seconds": 0.8061039447784424,
+          "reused_residency": true
+        },
+        {
+          "rank": 5,
+          "activation_seconds": 0.8060541152954102,
+          "reused_residency": true
+        },
+        {
+          "rank": 6,
+          "activation_seconds": 0.8061003684997559,
+          "reused_residency": true
+        },
+        {
+          "rank": 7,
+          "activation_seconds": 0.8060703277587891,
+          "reused_residency": true
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.7822204828262329,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.5725700855255127,
+      "finalize_seconds": 0.6861903667449951,
+      "head_activation_seconds": 0.2338428497314453,
+      "phase_started": 1795974502.9357698,
+      "phase_ended": 1795974522.332685,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 25.352601766586304,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 20.134448289871216,
+    "actor_non_update_wall_seconds": 3.32863450050354,
+    "observed_collection_plus_actor_wall_seconds": 31.712761878967285,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/hybrid-actor8-teacher2-full-outer0",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "hybrid-actor8-teacher2-full-outer0",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "stats_mode": "labels",
+      "budget": null,
+      "chunk": 0,
+      "native_session": false,
+      "handoff": "teacher_resident",
+      "reuse_residency": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795974292.7429473,
+      "setup_ended": 1795974304.5987685,
+      "setup_seconds": 11.855821132659912,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.06271648406982422,
+          "activation_seconds": 3.25126051902771,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.06285381317138672,
+          "activation_seconds": 3.2513108253479004,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.063446044921875,
+          "activation_seconds": 3.2512919902801514,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 3.251237154006958,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 3.251222848892212,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.06308841705322266,
+          "activation_seconds": 3.2512035369873047,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 6.647772312164307,
+          "activation_seconds": 3.251129150390625,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 6.648575305938721,
+          "activation_seconds": 3.251358985900879,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.7947884798049927,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 1.6430532932281494,
+      "finalize_seconds": 0.47101354598999023,
+      "head_activation_seconds": 0.23062753677368164,
+      "phase_started": 1795974315.5552151,
+      "phase_ended": 1795974335.6953924,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 25.538532972335815,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 20.90692377090454,
+    "actor_non_update_wall_seconds": 3.994762897491455,
+    "observed_collection_plus_actor_wall_seconds": 31.614774227142334,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/hybrid-actor8-teacher2-full-outer1",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "hybrid-actor8-teacher2-full-outer1",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "stats_mode": "labels",
+      "budget": null,
+      "chunk": 0,
+      "native_session": false,
+      "handoff": "teacher_resident",
+      "reuse_residency": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795974335.8692572,
+      "setup_ended": 1795974336.7321398,
+      "setup_seconds": 0.8628826141357422,
+      "residency": [
+        {
+          "rank": 0,
+          "activation_seconds": 0.26351046562194824,
+          "reused_residency": true
+        },
+        {
+          "rank": 1,
+          "activation_seconds": 0.26351332664489746,
+          "reused_residency": true
+        },
+        {
+          "rank": 2,
+          "activation_seconds": 0.26350903511047363,
+          "reused_residency": true
+        },
+        {
+          "rank": 3,
+          "activation_seconds": 0.26351332664489746,
+          "reused_residency": true
+        },
+        {
+          "rank": 4,
+          "activation_seconds": 0.2635190486907959,
+          "reused_residency": true
+        },
+        {
+          "rank": 5,
+          "activation_seconds": 0.2635068893432617,
+          "reused_residency": true
+        },
+        {
+          "rank": 6,
+          "activation_seconds": 0.26351475715637207,
+          "reused_residency": true
+        },
+        {
+          "rank": 7,
+          "activation_seconds": 0.26352858543395996,
+          "reused_residency": true
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.7819255590438843,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.5339901447296143,
+      "finalize_seconds": 0.5328185558319092,
+      "head_activation_seconds": 0.24618816375732422,
+      "phase_started": 1795974348.3047576,
+      "phase_ended": 1795974367.1116686,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 21.67281937599182,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 19.52676248550415,
+    "actor_non_update_wall_seconds": 2.8461053371429443,
+    "observed_collection_plus_actor_wall_seconds": 27.6219642162323,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/hybrid-actor8-teacher2-stop-outer0",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "hybrid-actor8-teacher2-stop-outer0",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_cache": true,
+      "stats_mode": "paired",
+      "budget": 512,
+      "chunk": 512,
+      "native_session": true,
+      "handoff": "teacher_resident",
+      "reuse_residency": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795974522.4947932,
+      "setup_ended": 1795974536.1303253,
+      "setup_seconds": 13.635532140731812,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.06271648406982422,
+          "activation_seconds": 5.118297815322876,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.06285381317138672,
+          "activation_seconds": 5.118335247039795,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.063446044921875,
+          "activation_seconds": 5.11832070350647,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 5.118403434753418,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 5.118319988250732,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.06308841705322266,
+          "activation_seconds": 5.118330717086792,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 10.975191593170166,
+          "activation_seconds": 5.1180031299591064,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 10.97599458694458,
+          "activation_seconds": 5.118346214294434,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.781846284866333,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 2.008685827255249,
+      "finalize_seconds": 0.49086880683898926,
+      "head_activation_seconds": 0.2748072147369385,
+      "phase_started": 1795974552.9705791,
+      "phase_ended": 1795974574.400389,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 32.54436707496643,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 22.188965797424316,
+    "actor_non_update_wall_seconds": 4.486031532287598,
+    "observed_collection_plus_actor_wall_seconds": 39.72423768043518,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/hybrid-actor8-teacher2-stop-outer1",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "hybrid-actor8-teacher2-stop-outer1",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_cache": true,
+      "stats_mode": "paired",
+      "budget": 512,
+      "chunk": 512,
+      "native_session": true,
+      "handoff": "teacher_resident",
+      "reuse_residency": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795974574.5690267,
+      "setup_ended": 1795974575.2380445,
+      "setup_seconds": 0.6690177917480469,
+      "residency": [
+        {
+          "rank": 0,
+          "activation_seconds": 0.5876948833465576,
+          "reused_residency": true
+        },
+        {
+          "rank": 1,
+          "activation_seconds": 0.5879087448120117,
+          "reused_residency": true
+        },
+        {
+          "rank": 2,
+          "activation_seconds": 0.587803840637207,
+          "reused_residency": true
+        },
+        {
+          "rank": 3,
+          "activation_seconds": 0.5879507064819336,
+          "reused_residency": true
+        },
+        {
+          "rank": 4,
+          "activation_seconds": 0.5879578590393066,
+          "reused_residency": true
+        },
+        {
+          "rank": 5,
+          "activation_seconds": 0.5879659652709961,
+          "reused_residency": true
+        },
+        {
+          "rank": 6,
+          "activation_seconds": 0.5879361629486084,
+          "reused_residency": true
+        },
+        {
+          "rank": 7,
+          "activation_seconds": 0.5879297256469727,
+          "reused_residency": true
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.779975414276123,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.4994165897369385,
+      "finalize_seconds": 0.46416258811950684,
+      "head_activation_seconds": 0.2362196445465088,
+      "phase_started": 1795974591.30488,
+      "phase_ended": 1795974611.0045815,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 24.483535289764404,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 21.6524019241333,
+    "actor_non_update_wall_seconds": 4.647960424423218,
+    "observed_collection_plus_actor_wall_seconds": 32.69275140762329,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/hybrid-actor8-teacher4-full-outer0",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "hybrid-actor8-teacher4-full-outer0",
+      "teacher_count": 4,
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "stats_mode": "labels",
+      "budget": null,
+      "chunk": 0,
+      "native_session": false,
+      "handoff": "teacher_resident",
+      "reuse_residency": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795974367.2776139,
+      "setup_ended": 1795974373.5287669,
+      "setup_seconds": 6.251152992248535,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.06271648406982422,
+          "activation_seconds": 1.645186185836792,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.06285381317138672,
+          "activation_seconds": 1.644935131072998,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.063446044921875,
+          "activation_seconds": 1.6450011730194092,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 1.6448886394500732,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 3.355170249938965,
+          "activation_seconds": 1.644768476486206,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 3.3557586669921875,
+          "activation_seconds": 1.644747257232666,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 3.356513023376465,
+          "activation_seconds": 1.6447930335998535,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 3.356757164001465,
+          "activation_seconds": 1.6448004245758057,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.7915476560592651,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.7186181545257568,
+      "finalize_seconds": 0.4812922477722168,
+      "head_activation_seconds": 0.2768893241882324,
+      "phase_started": 1795974383.580841,
+      "phase_ended": 1795974403.023216,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 22.743586778640747,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 20.047830820083618,
+    "actor_non_update_wall_seconds": 3.0726606845855713,
+    "observed_collection_plus_actor_wall_seconds": 28.92674469947815,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/hybrid-actor8-teacher4-full-outer1",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "hybrid-actor8-teacher4-full-outer1",
+      "teacher_count": 4,
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "stats_mode": "labels",
+      "budget": null,
+      "chunk": 0,
+      "native_session": false,
+      "handoff": "teacher_resident",
+      "reuse_residency": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795974403.1838753,
+      "setup_ended": 1795974403.572697,
+      "setup_seconds": 0.3888216018676758,
+      "residency": [
+        {
+          "rank": 0,
+          "activation_seconds": 0.2996377944946289,
+          "reused_residency": true
+        },
+        {
+          "rank": 1,
+          "activation_seconds": 0.299633264541626,
+          "reused_residency": true
+        },
+        {
+          "rank": 2,
+          "activation_seconds": 0.2996373176574707,
+          "reused_residency": true
+        },
+        {
+          "rank": 3,
+          "activation_seconds": 0.2996339797973633,
+          "reused_residency": true
+        },
+        {
+          "rank": 4,
+          "activation_seconds": 0.29964661598205566,
+          "reused_residency": true
+        },
+        {
+          "rank": 5,
+          "activation_seconds": 0.2996399402618408,
+          "reused_residency": true
+        },
+        {
+          "rank": 6,
+          "activation_seconds": 0.29964470863342285,
+          "reused_residency": true
+        },
+        {
+          "rank": 7,
+          "activation_seconds": 0.29964470863342285,
+          "reused_residency": true
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.7813116312026978,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.5813627243041992,
+      "finalize_seconds": 1.023052453994751,
+      "head_activation_seconds": 0.23562264442443848,
+      "phase_started": 1795974414.645929,
+      "phase_ended": 1795974433.9415696,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 21.87562394142151,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 20.8249454498291,
+    "actor_non_update_wall_seconds": 4.08083701133728,
+    "observed_collection_plus_actor_wall_seconds": 28.595168113708496,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/hybrid-actor8-teacher4-stop-outer0",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "hybrid-actor8-teacher4-stop-outer0",
+      "teacher_count": 4,
+      "placement": "split_pipeline",
+      "score_cache": true,
+      "stats_mode": "paired",
+      "budget": 512,
+      "chunk": 512,
+      "native_session": true,
+      "handoff": "teacher_resident",
+      "reuse_residency": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795974611.2167063,
+      "setup_ended": 1795974618.9681077,
+      "setup_seconds": 7.751401424407959,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.06271648406982422,
+          "activation_seconds": 3.0490713119506836,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.06285381317138672,
+          "activation_seconds": 3.049081802368164,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.063446044921875,
+          "activation_seconds": 3.049142837524414,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.0625,
+          "activation_seconds": 3.0490472316741943,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 7.683810234069824,
+          "activation_seconds": 3.048917293548584,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 7.684398651123047,
+          "activation_seconds": 3.048905611038208,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 7.684298515319824,
+          "activation_seconds": 3.049074649810791,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 7.684542655944824,
+          "activation_seconds": 3.049079656600952,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.7816343307495117,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 0.593376636505127,
+      "finalize_seconds": 0.6215395927429199,
+      "head_activation_seconds": 0.23373723030090332,
+      "phase_started": 1795974634.7870932,
+      "phase_ended": 1795974654.1329062,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 26.596169233322144,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 20.979254484176636,
+    "actor_non_update_wall_seconds": 4.076651096343994,
+    "observed_collection_plus_actor_wall_seconds": 33.854358196258545,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  },
+  {
+    "case": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/flash-g2-01/hybrid-actor8-teacher4-stop-outer1",
+    "config": {
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-7B/916b56a44061fd5cd7d6a8fb632557ed4f724f60",
+      "teacher_parallel": "fsdp",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "statistics_impl": "collector",
+      "name": "hybrid-actor8-teacher4-stop-outer1",
+      "teacher_count": 4,
+      "placement": "split_pipeline",
+      "score_cache": true,
+      "stats_mode": "paired",
+      "budget": 512,
+      "chunk": 512,
+      "native_session": true,
+      "handoff": "teacher_resident",
+      "reuse_residency": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+      "actor_statistics": "off",
+      "setup_started": 1795974654.3154213,
+      "setup_ended": 1795974655.2062023,
+      "setup_seconds": 0.8907809257507324,
+      "residency": [
+        {
+          "rank": 0,
+          "activation_seconds": 0.7954967021942139,
+          "reused_residency": true
+        },
+        {
+          "rank": 1,
+          "activation_seconds": 0.7956969738006592,
+          "reused_residency": true
+        },
+        {
+          "rank": 2,
+          "activation_seconds": 0.795555591583252,
+          "reused_residency": true
+        },
+        {
+          "rank": 3,
+          "activation_seconds": 0.7959327697753906,
+          "reused_residency": true
+        },
+        {
+          "rank": 4,
+          "activation_seconds": 0.7958991527557373,
+          "reused_residency": true
+        },
+        {
+          "rank": 5,
+          "activation_seconds": 0.7957520484924316,
+          "reused_residency": true
+        },
+        {
+          "rank": 6,
+          "activation_seconds": 0.7958455085754395,
+          "reused_residency": true
+        },
+        {
+          "rank": 7,
+          "activation_seconds": 0.7959458827972412,
+          "reused_residency": true
+        }
+      ]
+    },
+    "actor_cards": 8,
+    "applied_updates": 18,
+    "warm_median_seconds": {
+      "False": 0.7946221828460693,
+      "True": null
+    },
+    "actor_residency": {
+      "resident_updates": true,
+      "activation_seconds": 2.0563082695007324,
+      "finalize_seconds": 0.6410653591156006,
+      "head_activation_seconds": 0.27780723571777344,
+      "phase_started": 1795974672.6463816,
+      "phase_ended": 1795974695.1499717,
+      "note": "Reuse block loads actor/optimizer once and retains the frozen head, matching train_mini_batch"
+    },
+    "actor_mode": "reuse_block",
+    "estimated_reuse16_cycle_seconds": null,
+    "estimated_reuse16_statistics_off_seconds": 27.02563714981079,
+    "estimate_definition": "collection activation+collection+actor staging+one warm statistics-on+15 warm statistics-off",
+    "actor_wall_seconds": 24.127479791641235,
+    "actor_non_update_wall_seconds": 5.542995452880859,
+    "observed_collection_plus_actor_wall_seconds": 35.741788387298584,
+    "cold_constructor_and_transport_excluded_from_estimate": true,
+    "production_weight_sync_not_measured": true
+  }
+]

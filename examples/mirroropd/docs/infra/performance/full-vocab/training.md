@@ -2,6 +2,94 @@
 
 本页维护固定输入管线、自然生成训练、reuse 与 full/sample 成本。计时、显存和 trace 口径见[测量方法](methodology.md)，head-loss 微基准见[算子性能](operators.md)。各节保留测量身份，当前代码或预设改变后不据此修改旧读数。
 
+## 共享八卡的阶段与生成长尾（2026-11-29）
+
+在 `bsud-quicksilver-glrm-7` 的 8×H800（约 80GB/卡）执行当前主线 `shared_sync`：Qwen3-1.7B student、Qwen3-4B-Instruct-2507 teacher、batch64、n=1、TP=1、response cap16384、reuse1、seed43，共两个 outer。关闭额外 readout、prefix 统计和 checkpoint，实际完成两次有限梯度的 optimizer 更新；这不是之前 reuse16 训练的精确重放，也不是 Flash-OPD 复现。[Flash-OPD 源码核验](../../../literature/infra/signal-stopping.md#flash-opd共享八卡轮流生成与验证)确认其默认同样共享八卡，但 vLLM 保持驻留；本测量仍使用本地原有阶段释放协议。
+
+| 阶段/观察                  | Outer1，含冷启动 | Outer2，已预热 |
+| -------------------------- | ---------------: | -------------: |
+| 提交至 `gen` 开始          |          110.44s |          0.06s |
+| `gen` 等待（含取样与释放） |          102.68s |         62.62s |
+| teacher 上下卡合计         |            0.91s |          1.19s |
+| teacher hidden forward     |            2.95s |          1.06s |
+| actor 更新                 |           14.78s |          3.95s |
+| outer 总时间               |          233.01s |         70.16s |
+| `gen` 中至多一张卡活跃     |           46.00s |          7.23s |
+| `gen` 低活跃卡时间之和     |     503.11 GPU·s |   176.80 GPU·s |
+
+阶段行不穷尽 outer：还包括 balancing、RPC 与 weight sync；teacher forward 只含 backbone/hidden，teacher head 和全词表 KL 计入 actor。首次 outer 前另有约 789s 进程/模型初始化，首次提交还创建 AgentLoop worker；不能把这些冷启动计入稳定训练的 bubble，也不能把 outer1→2 的差异解释成优化收益。两批平均/最长 response 分别为 1622/7232 与 2041/5741 tokens，均未触及 16K cap。
+
+![预热 outer 的每卡利用率、显存和阶段](data/opd-bubbles/gpu-timeline-warm.png)
+
+第二轮生成从八卡活跃逐渐降到两卡、最后一卡，低活跃卡时间占八卡生成预算约 **35.3%**。第一轮也出现 GPU7 独自完成后缀的长尾。这支持优先研究减少长尾、缩短低价值后缀，以及在请求级 checkpoint 后让其他请求继续；没有证据表明应优先永久拿走一张 rollout 卡。第二轮 teacher 上下卡与 hidden forward 合计约 2.25s，即使完全消除也只占该 outer 约 3.2%；它不是本批次的主要耗时。Teacher 内部是否有可利用的算子间隙仍需 CUDA trace，不能用约一秒窗口的 NVML 读数量化精确 kernel bubble。
+
+采样目标间隔为 0.2s，最大间隔 2.81s；“活跃”定义为 NVML util>10%，按相邻样本持续时间加权。阶段为 driver 墙钟包络，含事件写盘开销，不额外插入 CUDA 同步；因此略大于原生 timer。上述 GPU·s 是低活跃代理，不是可无损回收的算力，也不是 SM occupancy。完整冷/热时间线见[全图](data/opd-bubbles/gpu-timeline.png)，数值见[聚合结果](data/opd-bubbles/summary.json)。
+
+执行入口为 [opd_bubbles.py](../../../../benchmarks/profile/opd_bubbles.py)，分析入口为 [analyze_opd_bubbles.py](../../../../benchmarks/profile/analyze_opd_bubbles.py)。原始 `gpu.jsonl`、`phases.jsonl`、resolved config、metrics、配置/源码 SHA256 与回收收据保存在仓库 `runs/opd-bubbles-8gpu-20261129-retry1/`。首次启动因 Ray 连接配置冲突失败，未进入模型计算；独立 Ray 重试成功。运行后 guardian 在 22.57s 恢复全部八卡的 `gpu_occupy_old.sh`，未重启长期训练。
+
+## 八卡放置与 chunk 调度消融（2026-11-29）
+
+本组使用同机 8×H800、NV8 互联，student 改为 **Qwen3-1.7B-Base**；teacher 分别为 Qwen3-4B-Instruct-2507 与本地可用的 **Qwen3-30B-A3B-Instruct-2507**。30B MoE 的 BF16 权重约 61.06GB，不能按激活参数 3B 估算驻留成本。实验工具见[八卡调度 benchmark](../../../../benchmarks/gpu_scheduling/README.md)，它独立于训练主线；资源外层沿用 guardian，训练内部调度不依赖 HQ。
+
+Flash-OPD 四个原始 pair 的矩阵、冻结 teacher 卸载优化和后续结果统一维护于[调度实验](../../../experiments/rollout-policy/gpu-scheduling.md)。早期首次 activation 可能包含其他 rank 的冷构造等待，不能据此比较完整周期；修正版本先同步冷构造终点再开始 activation 计时。
+
+### 比较范围与计时起点
+
+比较分阶段八卡、共享八卡 round/pipeline、7+1、6+2、4+4，以及无需评分 collective 的完整 teacher 副本。分卡发生在收集阶段；更新阶段另比较永久少卡 actor、释放 scorer 后八卡 actor、保留 teacher 但 sleep decoder 后八卡 actor。不能由 collection 最快直接推断 reuse16 最快：永久分卡的 teacher 在十六次更新期间可能一直空闲。
+
+无停止只做 teacher hidden forward，student 与全词表统计复用 actor；有停止则在 chunk 内联合计算两个模型分布，累计 R，越界 token 不保留。固定工作量使用 batch64、cap2048 或 16384、greedy、ignore-EOS，隔离生成长度影响；自然 EOS 输入另列，避免把固定长度吞吐当成真实回答分布。原生 chunk 请求保留 decoder KV，scorer 同时比较 prefix replay、单条 KV 与稳定 cohort KV。
+
+吞吐排名使用未开 profiler 的 Graph 测量，冷进程/模型构造与 Graph capture 单列；共同起点的恢复成本用 activation + collection + handoff 计入。更新按主线 reuse block 生命周期只恢复/卸载一次 actor、optimizer 与冻结 head。所有 actor 实验 LR=0，但实际执行 forward/backward、clipping、AdamW，检查每一步有限且 optimizer step 已应用；跨 outer 的资源恢复不代表生产权重同步已经验收。
+
+早期 116 个短 case 不参加排名：脚手架以未指定 index 的 `cuda` 查询 head 缓存，导致每次评分重复传输两个 head；CPU 也只分配 NUMA0。生产 actor 使用具体 tensor.device，不受该调用错误影响。修复后显式指定当前设备并断言 head 对象复用，按 GPU 所在 NUMA 绑核。旧读数只作诊断归档于[粗筛摘要](data/gpu-scheduling/scout-summary.json)。无停止 hidden-only 不调用这些 head；其有效 eager 对照保留在下文 Graph 消融。
+
+### 统计与未来停止的成本边界
+
+无动态停止时，只需生成后准备 teacher hidden，在 actor forward 复用 student hidden/head 来计算联合统计；没有必要为这些日志另跑一次 student。在线 R 停止则在当前位置需同时取得两个完整分布。当前实验从 HF 额外重算 student，最终只传每位置八个 FP32 标量与 teacher BF16 hidden，不传全词表 logits。它未经证明等于真实 vLLM behavior distribution，尤其 greedy 控制不是 raw softmax 采样，因此调度实验不提供严格 behavior 预算保证。
+
+固定 16×512 轨迹上，逐块同步/计算多余梯度的旧统计与新的批末检查、value-only 实现在八项统计上完全一致。Cohort KV 对照的 student 数值一致，teacher 续算有 BF16 差异：teacher sampled logprob 的 MAE0.006925、最大 0.8186，累计 R 最大差 1.0083；预算 128、512、2048 下 16 条轨迹的截断位置均未改变。此项只覆盖 4B 短输入，不能替代长序列和 MoE 验收。原生 StreamingInput 的完整 512-token 续传已执行，16 条 greedy 轨迹中 15 条与一次性生成相同，因此数值验证必须复用冻结 token，不能只固定 seed。
+
+### CUDA kernel、通信与真正无活动的时间
+
+修复后的 Nsight 对照覆盖两组 teacher 的 phased/shared/split2 无停止，以及 shared pipeline/split2 的 native chunk 停止。每张物理卡独立采集，case 边界有同步；子阶段按 CUDA correlation ID 关联异步 kernel 与 memcpy/set，取 device 活动包络，保留 host 时间。下图的各类区间互斥：非 NCCL kernel、仅 NCCL、仅拷贝/清零、完全无设备活动。Kernel 在运行不等于高 SM occupancy，NCCL kernel 还可能等待。
+
+![逐卡时间并集：计算、NCCL、拷贝与无活动](data/gpu-scheduling/kernels-collection.png)
+
+这些是 eager、开 profiler 的诊断运行，不参加吞吐排名。4B 的 shared pipeline 中仅观察到 0.007GPU·s 跨 CUDA context kernel 重叠，30B 为 0.395GPU·s；“请求允许流水”并未自动兑现为大量同卡并发。30B 该 case 中 NCCL-only 约占全部卡时间 15.0%；teacher 阶段 device 包络内非 NCCL/NCCL-only 分别 13.4%/71.8%。它支持继续比较无需评分 collective 的完整副本、以及 TP，不支持把 NVML 的 busy 都算作有效计算。
+
+首次 FSDP forward 有明显初始化等待。例如 4B 的 shared 首次 teacher device 包络合计 34.93GPU·s，后续 phased 为 3.28GPU·s，不能把前者空闲比例当作稳定 teacher 算子瓶颈。详细分类、阶段 GPU·s 和 context 重叠见[CUDA 摘要](data/gpu-scheduling/kernel-summary.json)。Graph 的活动结构另行采集，不能把 eager 空隙比例套到 Graph 吞吐。
+
+### 解码 CUDA Graph 的独立对照
+
+本机 vLLM0.28 的 `FULL_DECODE_ONLY`、无 Inductor 编译、有限 capture batch 尺寸，在八卡完成初始化和真实 actor 交接。相同 Base student、batch64、固定 2048 tokens、hidden-only 评分下，4B teacher 的常驻八卡预热 collection+handoff 从 eager30.70s 降到 Graph8.37s；两者设备显存峰值分别为 34.85/34.75GiB。Graph 的首遍 8.94s，30B 的两遍为 13.96/12.88s。这是独立实验输入上的性能对照，不是生产训练已获得的提速。
+
+Graph 下 4B 的 chunk512、R 预算 512 保留 69,120、生成 84,992 tokens，低于完整 131,072；collection+handoff 却为 11.57s。额外 student/teacher 评分、cohort 变化重算及多轮调用吃掉生成节省。停止是否省墙钟取决于 cap、预算与评分成本，不能由保留比例单独判断。
+
+固定 64×16K 的两组对照均已完成：4B 为生成 82.33s、hidden 评分 5.47s、collection+handoff89.83s、设备峰值 36.49GiB；30B 分别为 82.51s、8.05s、96.21s、49.16GiB。两组都实际生成 1,048,576 个 response tokens；NVML 平均利用率分别 96.7%/93.5%，不等于 SM occupancy。配置与阶段时间见[Graph 原始读数](data/gpu-scheduling/graph-results.json)。Graph 内存、动态停止及各分卡结果必须按各自完整周期比较；capture 初始化不计入预热吞吐。
+
+### 同轨迹评分的缓存与批处理成本
+
+修复 head 缓存、按 GPU 所在 NUMA 绑核后，对两组相同的 16×512 冻结轨迹执行正反顺序两遍评分。以下仅是第二遍评分墙钟，排除 activation、rollout 与最终 offload；不是完整训练吞吐。
+
+| 评分方式                     | 4B teacher | 30B-A3B teacher | 实际 forward tokens |
+| ---------------------------- | ---------: | --------------: | ------------------: |
+| 整条、每 rank batch2         |     0.192s |          0.442s |               9,821 |
+| chunk128 重算 prefix、batch1 |     1.389s |          4.352s |              26,996 |
+| chunk128 单条 KV、batch1     |     1.524s |          4.731s |               9,821 |
+| chunk128 cohort KV、batch2   |     0.859s |          2.487s |               9,821 |
+
+![相同轨迹的评分与缓存成本](data/gpu-scheduling/cache-scoring.png)
+
+缓存减少重算量不保证更快：单条 KV 仍有小 forward、调度与通信开销，cohort 批处理更快。所有原始评分时间与完整收集/交接计时见[同轨迹读数](data/gpu-scheduling/cache-scoring.json)。本输入较短，不能据此否定长 prefix 缓存的价值。
+
+数值也依赖评分布局。以整条 batch2 为参考，cohort KV 在 4B 的 teacher logprob MAE 为 0.006925、累计 R 最大差 1.0083，预算 128/512/2048 均未改变 16 条轨迹的停止位置；30B 对照八项统计逐位一致。改成单条重算后，预算 128 的停止位置在 4B 有 4/16 条相差最多 1 token，30B 有 7/16 条相差最多 19 tokens。单独比较单条缓存与单条重算，30B 为 1/16 条相差 2 tokens；预算 512/2048 均未变化。结果分别见 [4B 布局](data/gpu-scheduling/small-verification.json)、[30B 布局](data/gpu-scheduling/large-verification.json)及 [4B 缓存](data/gpu-scheduling/small-cache-isolation.json)、[30B 缓存](data/gpu-scheduling/large-cache-isolation.json)。这支持固定稳定 cohort 并记录数值敏感性，不支持把缓存宣称为普遍逐位等价。
+
+### 长序列显存约束
+
+Student BF16 KV 为 112KiB/token，30B teacher 为 96KiB/token。当前双 forward 同时保留两套 scorer KV；batch64、每条 16K 时，仅权重与 KV 的每卡下限在 FSDP teacher1/2/4/8 下分别约 268.7/136.5/70.4/65.3GiB，八卡项还含 35% vLLM 显存池，均未含激活、NCCL 和碎片。超过容量可判不可行，低于容量不能判已验证可行。当前 TP2/4 由 leader 额外保存全部 student KV，其下限分别约 192.5/154.4GiB，分片 teacher 本身不能解决这个 leader 瓶颈。
+
+未来可从 decoder 导出采样状态的 student hidden（2048 维 BF16 仅 4KiB/token），由固定 head 计算对应分布，减少重复 backbone/KV；标准 vLLM 输出当前不直接提供该接口，需扩展并验收 action 对齐、参数版本和采样变换。此项是待实现的优化方向，不计入已测吞吐。真正省生成成本还需保留 request/session KV、按 chunk 检查后取消后续生成，并记录越界 token 之外已生成的浪费；整条生成后再裁短只能省后续训练。
+
 ## 公共 KL 执行器的新旧 actor 对照（2026-11-04）
 
 新旧版本复用下一节的三组原始缓存、模型、EOS、MDPO κ=1/η=0.1、BF16、activation checkpointing、chunk256、offload 和 lr=0 设置。旧版固定为 `3f4ebd96`，新版使用独立冻结源码。计时含 anchor capture、backbone/head 前反向、clipping、AdamW 和参数/optimizer 上下卡，排除 teacher 准备、Ray/TQ 与 rollout；每个版本内部对 mean 与 discounted_sequence 分别做 A–B–B–A，各 block 2 次预热、3 次采集。None 合并两个对照的 12 个样本，future 各 6 个；版本之间按顺序运行，未做跨版本 ABBA。
@@ -73,6 +161,72 @@
 各对照有自己的 baseline cohort，不能拿某行较快的基线替换另一行分母，也不跨长度排名。短／长两组的回答等长，token-mean 与 seq-mean-token-mean 的题目权重等价；混合长度才改变题目相对权重。Future 更改训练信用目标，耗时比较只回答工程成本，不解释学习效果。实际 forward 次数指 engine 调用，不统计 activation checkpointing 内部的层级重算或 head 内部投影次数；这些工作及 score／suffix 与 VJP 成本均已包含在整步计时中。该 8 条前缀条件不代表正式大 batch 或更长回答的 outer 吞吐。
 
 [完整采集样本与输入身份](data/aggregate-future-20261104/actor-paired-summary.json)保留每个 cohort 的六个样本、loss／梯度范数、各 rank forward 次数、cache hash、参数 hash 与 settings；[命令／源码身份和退出状态](data/aggregate-future-20261104/actor-paired-manifest.json)绑定冻结源码。原始 100 条记录（含 40 条预热）及大缓存留在各运行目录。该配对没有修改 kernel 或生产默认值，数值验收与仍失败的混合精度严格参数门槛见[验证矩阵](../../numerics/full-vocab/validation.md#混合精度-mdpo-参数差异)。
+
+## 更新 token 数与 actor 耗时
+
+对于同批 reuse 后逐步删掉 suffix，现有证据支持“真实裁短有机会省时”，但不支持“loss token 减半，actor 必然减半”。需要同时计算固定开销、backbone 实际输入和 head 的监督位置。仅修改 loss mask 与实际裁短 input 是两个不同的干预。
+
+### 现有短／长输入对照能说明多少
+
+上面的 2026-11-04 两卡、batch8、offload、MDPO 完整 actor 测量中，backend 对照的 baseline cohort 如下。此处保留各 case 自己的六个样本，不将不同 baseline cohort 混在一起。
+
+| 输入前缀     | Response tokens | Input tokens | Actor 中位数 |
+| ------------ | --------------: | -----------: | -----------: |
+| 每条 64      |             512 |         1468 |      4.821 s |
+| 每条 1024    |            8192 |         9148 |      5.572 s |
+| 交替 64/1024 |            4352 |         5308 |      4.657 s |
+
+回答 token 从 8192 降到 512，减少 93.75%，actor 中位数只下降 13.48%（速度比 1.156）。Input token 减少约 84%，因为 prompt 仍保留。这说明在该小输入、参数及 AdamW offload 场景中，固定工作可以主导整步成本。混合条件比短条件还快，且样本范围重叠，进一步说明不能以三点拟合一条可信的因果吞吐曲线。跨 case 的 token budget 和 engine 调用次数也改变，不能把该 13.48% 当成只由长度造成的效果；详见上节身份与原始数据。
+
+### 当前八卡 reuse 日志
+
+读取本地 `runs/reuse-compare-20261124/{reuse8,fork8,long0}/metrics.jsonl`。Actor outer timer 包含逐次 `on_optimizer_update` readout，不能直接除以 reuse 数。按 `step/outer` 汇总带 `step/inner` 的 evaluation timer，扣除后再除以成功更新次数，得到下面的**计时残差**。回调、日志、RPC、评估边界外的恢复工作仍可能留在残差中，它不是 CUDA kernel 独占时间。初始和普通 outer evaluation 不参加扣除。
+
+| 日志   | 有完整 outer timer 的 batch 数 | Input tokens 范围 | 残差 s/update，中位数 [范围] | Tokens／残差 Pearson r |
+| ------ | -----------------------------: | ----------------: | ---------------------------: | ---------------------: |
+| reuse8 |                             59 |     120009–362449 |         6.496 [4.312, 9.681] |                  0.681 |
+| fork8  |                             20 |     269336–343268 |         6.623 [5.629, 7.322] |                  0.599 |
+| long0  |                              1 |            122280 |    3.896（128 次更新的均值） |                 不适用 |
+
+Reuse8 有 480 次成功更新，outer20 的汇总 timer 缺失，因此只纳入其余 59 个 batch；fork8 有 160 次、long0 有 128 次成功更新。Long0 固定一批数据，没有长度 sweep。此处是原始计时日志，不是前一份 rebound 分析冻结快照的 batch 截止口径。
+
+当前配置为八卡、batch64、full-vocab OPD、activation checkpointing、参数与 optimizer offload，每卡 token budget 16384。Reuse8 运行期间评估协议改变；fork8 的 20 个 batch 作为相对一致的后续窗口单独统计。不同 batch 的回答形状、负载分配和并行竞争仍然变化，因此相关性只说明 token 工作量与时间有关系，不能证明裁短当前 batch 的收益。
+
+描述性 OLS 拟合 `T = a + b × input_tokens/100000`：reuse8 的 a=2.083 s、b=1.468 s、R²=0.464；fork8 的 a=3.167 s、b=1.097 s、R²=0.359。**截距不是测得的固定开销**，不应用它外推 128-token 前缀或声称减半 token 可固定节约多少。尤其 fork8 的 token 变化范围较窄。
+
+![现有日志的 token 与更新时间](data/update-horizon/timing.png)
+
+[冻结聚合结果](data/update-horizon/summary.json)保存所有纳入点、源文件 SHA256、缺失 timer 和描述性拟合。[CPU 分析脚本](../../../../benchmarks/profile/analyze_update_horizon.py)可复算，不启动训练或访问 GPU：
+
+```bash
+python examples/mirroropd/benchmarks/profile/analyze_update_horizon.py
+```
+
+源日志可能继续更新；重跑会更新摘要及图。当前 frozen summary 对应当时读取的字节哈希。
+
+### 应用到渐缩 update 的成本模型
+
+令第 i 条输入长度 Si(h)=Pi+min(Li,h)，Pi 是 prompt 长度，监督 token 数 Nloss(h)=Σimin(Li,h)。一个用于分析、而非精确性能预测的模型是
+
+$$
+T_{\mathrm{update}}(h)\approx T_{\mathrm{fixed}}
++a\sum_i S_i(h)+b\sum_i S_i(h)^2+cN_{\mathrm{loss}}(h)
++T_{\mathrm{microbatch/comm}}(h).
+$$
+
+线性项包括 backbone 的投影和 MLP，二次项表示 dense attention 的长度工作量，head 全词表投影和 KL 按 loss token 缩放；activation checkpointing 增加重算。固定项包括每个 optimizer step 的参数／optimizer 工作、部分上下卡和控制开销。通信、packing、每卡最慢分片和 microbatch 数量使实际曲线可能呈台阶，短输入还可能降低 GPU 利用率。该模型不等于“attention 二次所以总训练时间二次”。
+
+当前 `transformer_impl.py::_full_vocab_output` 通过 `prediction_positions(input_ids, loss_mask)` 选择 head 位置，而 backbone 处理实际 packed input。Mask-only 可减少 full-vocab head／KL 工作；普通 dense backbone 仍处理完整输入，其常规 backward 不会因后段 loss 为零自动变成短序列 backward。实际 crop 才能系统性减少主干输入，还必须同步 teacher hidden/positions，否则位置一致性检查会失败。
+
+对 prompt 或任意中间前缀的 train-time KV 不能跨 optimizer step 无条件复用：参数变化后 KV 已陈旧。冻结 teacher 的已有 hidden 可切片读取，但 teacher 全长准备的既有成本已支付。渐缩方案也不能节省已经生成的完整 rollout。
+
+若固定开销占全长 update 的 f，token 相关工作保留比例为 q，理想化速度比为 `1/[f+(1−f)q]`。f=0.7、q=0.5 时只有 1.176 倍加速；f=0.2 时才有 1.667 倍。这只是 Amdahl 示例，不是当前 f 的估计。
+
+总训练应比较 `C_rollout(full)+C_teacher(full)+Σk T_update(hk)+C_controller`。Fork8 的 nonactor outer timer 中位数为 95.481 s，八次 update 的残差总量约 53 s，另有约 66 s inner evaluation；这些中位数不能逐项严格相加成一个真实 outer。即使设想 update 部分减半，无诊断工作量下也只是大约 `26.5/(95.5+53)=17.8%` 的外层成本节约，尚未计 controller。这说明必须以 end-to-end 时间验收，不能只报 retained tokens。
+
+### 最小的因果验收
+
+已有数据不足以确定当前八卡长 batch 的 crop 加速曲线。需要相同轨迹、相同参数及 optimizer 初态，在相同 token budget/offload 下交错比较：全长、mask-only、实际裁到 4096/2048/1024/512；同步 slice 缓存并检查保留 loss／梯度。计时分开报告准备、actor RPC、前反向、optimizer/offload 和控制器，预热后多次交错采样。若实际 crop 没有明显减少 actor 时间，则渐缩至多是监督选择方案，优先考虑减少整个 update 次数或减少尚未生成的 rollout；若 crop 有效，再评价等质量 GPU-hours。本次只做 CPU 日志分析，没有新增 GPU benchmark。
 
 ## 固定输入管线
 
@@ -293,7 +447,7 @@ DAPO 原文件 17,917 行，按 prompt 精确去重得到 17,255 道题；使用
 
 后续工程优先级是：先对 budget65536＋关闭诊断的标准配置补四卡完整 outer、长回答与权重同步验收；再沿 trace 优化目标／诊断的重复行归约，并检查 norm／MLP 的高频逐元素算子。Frozen q/T 的逐 token 稳定归一化标量可考虑有界跨 reuse 缓存，需绑定 sample／position、anchor version 和 EOS 协议；完整 FP32 target 在原批量下约 690GiB，不直接缓存。reshard／预取策略和完整 TQ 路径仍未在这组对照中测量。
 
-可复用入口为[固定 token 配置 probe](../../../../benchmarks/profile/benchmark_actor_settings.py)、[选择性 checkpoint probe](../../../../benchmarks/profile/benchmark_partial_checkpoint.py)和[allocator probe](../../../../benchmarks/profile/benchmark_expandable_checkpoint.py)。完整日志、退出码、缓存哈希、源码快照、参数哈希及复算脚本位于仓库`examples/mirroropd/research-evidence/engineering-evidence/actor-settings-20261101/`。[候选正式配置](data/actor-settings-20261101/candidate-config.yaml)保留 256 题×n4、reuse32、outer50 及仅终点 accuracy，使用全部 checkpoint、actor budget65536、diagnostics 关闭、chunk512、no-sync 关闭；该 50 轮实验尚未启动。
+可复用入口为[固定 token 配置 probe](../../../../benchmarks/profile/benchmark_actor_settings.py)，选择性 checkpoint 和 allocator 消融分别使用显式 `--checkpoint-stride 2` 与 `--expandable-segments` 参数。完整日志、退出码、缓存哈希、源码快照、参数哈希及复算脚本位于仓库`examples/mirroropd/research-evidence/engineering-evidence/actor-settings-20261101/`。[候选正式配置](data/actor-settings-20261101/candidate-config.yaml)保留 256 题×n4、reuse32、outer50 及仅终点 accuracy，使用全部 checkpoint、actor budget65536、diagnostics 关闭、chunk512、no-sync 关闭；该 50 轮实验尚未启动。
 
 ### Rollout 并发扫描
 

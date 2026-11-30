@@ -1,0 +1,2157 @@
+[
+  {
+    "backend": "eager",
+    "name": "small-shared-labels-2k-r1",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B-Instruct-2507/cdbee75f17c01a7cc42f958dc650907174af0554",
+      "teacher_count": 8,
+      "teacher_parallel": "fsdp",
+      "placement": "resident_round",
+      "score_cache": false,
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 64,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "statistics_impl": "collector",
+      "stats_mode": "labels",
+      "name": "small-shared-labels-2k-r1",
+      "setup_started": 1795954965.8908281,
+      "setup_ended": 1795954967.2129567,
+      "setup_seconds": 1.3221285343170166,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.9812908172607422,
+          "activation_seconds": 0.9067730903625488,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.9822063446044922,
+          "activation_seconds": 0.9065759181976318,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.9812908172607422,
+          "activation_seconds": 0.9055838584899902,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.9818553924560547,
+          "activation_seconds": 0.9043574333190918,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.9821453094482422,
+          "activation_seconds": 0.9060406684875488,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.9812908172607422,
+          "activation_seconds": 0.9091575145721436,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 0.9812908172607422,
+          "activation_seconds": 0.8721568584442139,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 0.9813060760498047,
+          "activation_seconds": 0.8755638599395752,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "scope": "real_vllm_collection",
+    "started": 1795954967.2378838,
+    "ended": 1795954997.933116,
+    "seconds": 30.695232152938843,
+    "activation_seconds": 0.9091575145721436,
+    "activation_plus_collection_seconds": 31.604389667510986,
+    "retained_tokens": 131072,
+    "generated_tokens": 131072,
+    "forwarded_tokens": 137471,
+    "finish_counts": {
+      "signal": 0,
+      "eos": 0,
+      "cap": 64
+    },
+    "behavior_verified": false,
+    "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+    "sampled_logprob_abs_error_max": null,
+    "sampled_logprob_abs_error_mean": null,
+    "retained_tps": 4270.109421128806,
+    "generated_tps": 4270.109421128806,
+    "mean_util_percent": 26.115794816246844,
+    "low_util_gpu_seconds": 17.29224181175232,
+    "low_util_fraction": 0.07041908709793189,
+    "at_most_one_active_seconds": 1.0934412479400635,
+    "peak_card_memory_gib": 34.85430908203125,
+    "per_card_peak_memory_gib": [
+      34.54962158203125,
+      34.53399658203125,
+      34.55938720703125,
+      34.53399658203125,
+      34.85430908203125,
+      34.81524658203125,
+      34.53399658203125,
+      34.54766845703125
+    ],
+    "energy_kj": 42.94222217397308,
+    "sample_max_gap_seconds": 0.5256960391998291,
+    "generated_but_discarded_tokens": 0,
+    "scorer_prefix_amplification": 1.0488204956054688,
+    "stage_seconds": {
+      "handoff_scorer_offload": 1.1334216594696045,
+      "handoff_rollout_sleep": 0.729456901550293,
+      "generation": 28.219783306121826,
+      "score": 0.5680363178253174
+    },
+    "setup_peak_card_memory_gib": 31.07305908203125,
+    "worker_stream_elapsed_sum": {
+      "sleep": 5.5308645019531255,
+      "unload": 7.173840209960938,
+      "teacher_backbone": 3.6361634521484376,
+      "paired_score": 4.032083129882812
+    },
+    "scorer_wave_count": 1,
+    "scorer_padding_slots": 0,
+    "lengths": {
+      "generated": {
+        "minimum": 2048,
+        "median": 2048.0,
+        "p90": 2048.0,
+        "maximum": 2048,
+        "total": 131072
+      },
+      "retained": {
+        "minimum": 2048,
+        "median": 2048.0,
+        "p90": 2048.0,
+        "maximum": 2048,
+        "total": 131072
+      }
+    },
+    "scorer_cache_hit_rows": 0,
+    "scorer_padded_forwarded_tokens": 137471,
+    "scorer_queue_wait_p50_seconds": 1.0927462577819824,
+    "scorer_queue_wait_p95_seconds": 1.761223566532135
+  },
+  {
+    "backend": "graph",
+    "name": "small-shared-labels-2k-r1",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B-Instruct-2507/cdbee75f17c01a7cc42f958dc650907174af0554",
+      "teacher_count": 8,
+      "teacher_parallel": "fsdp",
+      "placement": "resident_round",
+      "score_cache": false,
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 64,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "statistics_impl": "collector",
+      "stats_mode": "labels",
+      "name": "small-shared-labels-2k-r1",
+      "handoff": "offload",
+      "setup_started": 1795957113.906326,
+      "setup_ended": 1795957115.0945594,
+      "setup_seconds": 1.1882333755493164,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 1.0125408172607422,
+          "activation_seconds": 0.681861400604248,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 1.0125408172607422,
+          "activation_seconds": 0.678912878036499,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 1.0125408172607422,
+          "activation_seconds": 0.6794281005859375,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 1.0125408172607422,
+          "activation_seconds": 0.4548659324645996,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 1.0125408172607422,
+          "activation_seconds": 0.4544816017150879,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 1.0125408172607422,
+          "activation_seconds": 0.6819958686828613,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 1.0125408172607422,
+          "activation_seconds": 0.45697712898254395,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 1.0125408172607422,
+          "activation_seconds": 0.45775938034057617,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "cuda_graph": true,
+    "scope": "real_vllm_collection",
+    "started": 1795957115.1331093,
+    "ended": 1795957123.5055811,
+    "seconds": 8.372471809387207,
+    "activation_seconds": 0.6819958686828613,
+    "activation_plus_collection_seconds": 9.054467678070068,
+    "retained_tokens": 131072,
+    "generated_tokens": 131072,
+    "forwarded_tokens": 137471,
+    "finish_counts": {
+      "signal": 0,
+      "eos": 0,
+      "cap": 64
+    },
+    "behavior_verified": false,
+    "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+    "sampled_logprob_abs_error_max": null,
+    "sampled_logprob_abs_error_mean": null,
+    "retained_tps": 15655.113923828589,
+    "generated_tps": 15655.113923828589,
+    "mean_util_percent": 80.00646285248052,
+    "nvml_covered_seconds": 8.372471809387207,
+    "nvml_interval_coverage_fraction": 1.0,
+    "low_util_gpu_seconds": 9.329423427581787,
+    "low_util_fraction": 0.13928717289202525,
+    "at_most_one_active_seconds": 1.0594980716705322,
+    "peak_card_memory_gib": 34.75274658203125,
+    "per_card_peak_memory_gib": [
+      34.72540283203125,
+      34.69219970703125,
+      34.75274658203125,
+      34.70587158203125,
+      34.70782470703125,
+      34.68829345703125,
+      34.72735595703125,
+      34.73712158203125
+    ],
+    "energy_kj": 21.733044529194114,
+    "sample_max_gap_seconds": 0.2701292037963867,
+    "generated_but_discarded_tokens": 0,
+    "scorer_prefix_amplification": 1.0488204956054688,
+    "phase_measurements": [
+      {
+        "phase": "generation",
+        "start": 1795957115.136272,
+        "end": 1795957121.252132,
+        "nvml_covered_seconds": 6.1158599853515625,
+        "mean_util_percent": 96.2882714826451,
+        "per_card_mean_util_percent": [
+          97.12743125466244,
+          96.65898521022483,
+          97.2567294365895,
+          96.92982996576923,
+          95.88507123249478,
+          95.77687724233986,
+          95.07637038464705,
+          95.5948771344331
+        ],
+        "low_util_gpu_seconds": 0.04907727241516113,
+        "peak_card_memory_gib": 31.03204345703125,
+        "sample_max_gap_seconds": 0.2701292037963867
+      },
+      {
+        "phase": "score",
+        "start": 1795957121.2523236,
+        "end": 1795957121.7625499,
+        "nvml_covered_seconds": 0.5102262496948242,
+        "mean_util_percent": 65.50707333587533,
+        "per_card_mean_util_percent": [
+          61.98828996039334,
+          63.24426226750478,
+          94.81958314875769,
+          77.23091487838568,
+          61.66469287547359,
+          57.44054888591076,
+          57.359396348860116,
+          50.30889832171675
+        ],
+        "low_util_gpu_seconds": 0.8011989593505859,
+        "peak_card_memory_gib": 34.75274658203125,
+        "sample_max_gap_seconds": 0.20029973983764648
+      },
+      {
+        "phase": "handoff_rollout_sleep",
+        "start": 1795957121.8017814,
+        "end": 1795957122.0705566,
+        "nvml_covered_seconds": 0.26877522468566895,
+        "mean_util_percent": 87.27168462954339,
+        "per_card_mean_util_percent": [
+          85.57947708069989,
+          78.55874392921297,
+          88.4139622557825,
+          93.04837735346949,
+          78.55874392921297,
+          87.75190295611293,
+          91.39322910429557,
+          94.86904042756082
+        ],
+        "low_util_gpu_seconds": 0.0,
+        "peak_card_memory_gib": 34.75274658203125,
+        "sample_max_gap_seconds": 0.2242889404296875
+      },
+      {
+        "phase": "handoff_scorer_offload",
+        "start": 1795957122.0705621,
+        "end": 1795957123.5014741,
+        "nvml_covered_seconds": 1.4309120178222656,
+        "mean_util_percent": 14.182287646958851,
+        "per_card_mean_util_percent": [
+          14.131849082256968,
+          13.86842817344477,
+          16.170670878820598,
+          13.011594920089042,
+          13.87605587102278,
+          14.925000833100066,
+          11.72400611162208,
+          15.750695305314512
+        ],
+        "low_util_gpu_seconds": 8.44312858581543,
+        "peak_card_memory_gib": 16.96173095703125,
+        "sample_max_gap_seconds": 0.2113187313079834
+      }
+    ],
+    "stage_seconds": {
+      "handoff_scorer_offload": 1.4309120178222656,
+      "generation": 6.1158599853515625,
+      "score": 0.5102262496948242,
+      "handoff_rollout_sleep": 0.26877522468566895
+    },
+    "scorer_process_memory": [
+      {
+        "rank": 0,
+        "scorer_process_peak_allocated_gib": 3.38516902923584,
+        "scorer_process_peak_reserved_gib": 4.779296875,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 1,
+        "scorer_process_peak_allocated_gib": 3.3897199630737305,
+        "scorer_process_peak_reserved_gib": 4.78515625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 2,
+        "scorer_process_peak_allocated_gib": 3.383021354675293,
+        "scorer_process_peak_reserved_gib": 4.76953125,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 3,
+        "scorer_process_peak_allocated_gib": 3.3982067108154297,
+        "scorer_process_peak_reserved_gib": 4.794921875,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 4,
+        "scorer_process_peak_allocated_gib": 3.389876365661621,
+        "scorer_process_peak_reserved_gib": 4.78515625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 5,
+        "scorer_process_peak_allocated_gib": 3.389523506164551,
+        "scorer_process_peak_reserved_gib": 4.78515625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 6,
+        "scorer_process_peak_allocated_gib": 3.382963180541992,
+        "scorer_process_peak_reserved_gib": 4.76953125,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 7,
+        "scorer_process_peak_allocated_gib": 3.381718635559082,
+        "scorer_process_peak_reserved_gib": 4.76953125,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      }
+    ],
+    "setup_peak_card_memory_gib": 30.94805908203125,
+    "worker_stream_elapsed_sum": {
+      "unload": 10.222767333984375,
+      "teacher_backbone": 3.1920655212402345,
+      "paired_score": 3.6209574279785155,
+      "sleep": 1.7370067749023437
+    },
+    "scorer_wave_count": 1,
+    "scorer_padding_slots": 0,
+    "lengths": {
+      "generated": {
+        "minimum": 2048,
+        "median": 2048.0,
+        "p90": 2048.0,
+        "maximum": 2048,
+        "total": 131072
+      },
+      "retained": {
+        "minimum": 2048,
+        "median": 2048.0,
+        "p90": 2048.0,
+        "maximum": 2048,
+        "total": 131072
+      }
+    },
+    "scorer_cache_hit_rows": 0,
+    "scorer_padded_forwarded_tokens": 137471,
+    "scorer_queue_wait_p50_seconds": 0.1876741647720337,
+    "scorer_queue_wait_p95_seconds": 0.20669230222702026
+  },
+  {
+    "backend": "eager",
+    "name": "small-resident_round-fixed16k-labels",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B-Instruct-2507/cdbee75f17c01a7cc42f958dc650907174af0554",
+      "teacher_count": 8,
+      "teacher_parallel": "fsdp",
+      "placement": "resident_round",
+      "score_cache": false,
+      "score_batch_size": 1,
+      "score_wait_ms": 10,
+      "cap": 16384,
+      "batch": 64,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "statistics_impl": "collector",
+      "name": "small-resident_round-fixed16k-labels",
+      "stats_mode": "labels",
+      "setup_started": 1795959185.2616081,
+      "setup_ended": 1795959186.6188247,
+      "setup_seconds": 1.3572165966033936,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.9825115203857422,
+          "activation_seconds": 0.8774430751800537,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.9825115203857422,
+          "activation_seconds": 0.877758264541626,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.9825115203857422,
+          "activation_seconds": 0.8798408508300781,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.9825115203857422,
+          "activation_seconds": 0.8708205223083496,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.9825115203857422,
+          "activation_seconds": 0.8707611560821533,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.9825115203857422,
+          "activation_seconds": 0.8752763271331787,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 0.9825115203857422,
+          "activation_seconds": 0.842625617980957,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 0.9825115203857422,
+          "activation_seconds": 0.8481721878051758,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "cuda_graph": false,
+    "scope": "real_vllm_collection",
+    "started": 1795959186.6487248,
+    "ended": 1795959419.5340643,
+    "seconds": 232.8853394985199,
+    "activation_seconds": 0.8798408508300781,
+    "activation_plus_collection_seconds": 233.76518034934998,
+    "retained_tokens": 1048576,
+    "generated_tokens": 1048576,
+    "forwarded_tokens": 1054975,
+    "finish_counts": {
+      "signal": 0,
+      "eos": 0,
+      "cap": 64
+    },
+    "behavior_verified": false,
+    "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+    "sampled_logprob_abs_error_max": null,
+    "sampled_logprob_abs_error_mean": null,
+    "retained_tps": 4502.541904346298,
+    "generated_tps": 4502.541904346298,
+    "mean_util_percent": 41.5704859532769,
+    "nvml_covered_seconds": 232.8853394985199,
+    "nvml_interval_coverage_fraction": 1.0,
+    "low_util_gpu_seconds": 59.883495807647705,
+    "low_util_fraction": 0.03214215627344604,
+    "at_most_one_active_seconds": 6.815898418426514,
+    "peak_card_memory_gib": 36.31134033203125,
+    "per_card_peak_memory_gib": [
+      35.37774658203125,
+      35.36993408203125,
+      36.31134033203125,
+      35.37384033203125,
+      36.01055908203125,
+      35.99102783203125,
+      34.48321533203125,
+      34.48321533203125
+    ],
+    "energy_kj": 495.8855016848545,
+    "sample_max_gap_seconds": 0.6508159637451172,
+    "generated_but_discarded_tokens": 0,
+    "scorer_prefix_amplification": 1.0061025619506836,
+    "phase_measurements": [
+      {
+        "phase": "generation",
+        "start": 1795959186.6521869,
+        "end": 1795959412.7759335,
+        "nvml_covered_seconds": 226.12374663352966,
+        "mean_util_percent": 40.723365992308345,
+        "per_card_mean_util_percent": [
+          40.572903140994114,
+          40.42317436162129,
+          40.63831608818952,
+          41.324629083610326,
+          40.4378154754596,
+          40.62528572918324,
+          40.999057459839214,
+          40.76574659956945
+        ],
+        "low_util_gpu_seconds": 55.14169788360596,
+        "peak_card_memory_gib": 31.45196533203125,
+        "sample_max_gap_seconds": 0.6508159637451172
+      },
+      {
+        "phase": "score",
+        "start": 1795959412.776161,
+        "end": 1795959418.2366695,
+        "nvml_covered_seconds": 5.460508584976196,
+        "mean_util_percent": 79.18189508459426,
+        "per_card_mean_util_percent": [
+          78.54497327930322,
+          76.74770481272066,
+          84.2689346428484,
+          78.88462929778777,
+          78.71388413927535,
+          77.34838237363584,
+          78.12416914388588,
+          80.82248298729692
+        ],
+        "low_util_gpu_seconds": 2.017008066177368,
+        "peak_card_memory_gib": 36.31134033203125,
+        "sample_max_gap_seconds": 0.2723197937011719
+      },
+      {
+        "phase": "handoff_rollout_sleep",
+        "start": 1795959418.2780588,
+        "end": 1795959418.604627,
+        "nvml_covered_seconds": 0.3265681266784668,
+        "mean_util_percent": 58.91582659597613,
+        "per_card_mean_util_percent": [
+          48.52081000141634,
+          37.02544304481334,
+          58.02574748526347,
+          76.43226528517383,
+          41.16402769605016,
+          44.84241884873325,
+          76.009266086794,
+          89.30663431956464
+        ],
+        "low_util_gpu_seconds": 0.0,
+        "peak_card_memory_gib": 36.31134033203125,
+        "sample_max_gap_seconds": 0.21262145042419434
+      },
+      {
+        "phase": "handoff_scorer_offload",
+        "start": 1795959418.6046324,
+        "end": 1795959419.5295653,
+        "nvml_covered_seconds": 0.9249329566955566,
+        "mean_util_percent": 18.059741522638518,
+        "per_card_mean_util_percent": [
+          20.2764778512418,
+          12.92598512675766,
+          21.03331451623297,
+          19.91513565067213,
+          20.765088865689723,
+          20.412277255796567,
+          12.595294436066968,
+          16.554358478650325
+        ],
+        "low_util_gpu_seconds": 2.6872060298919678,
+        "peak_card_memory_gib": 9.17266845703125,
+        "sample_max_gap_seconds": 0.20046448707580566
+      }
+    ],
+    "stage_seconds": {
+      "score": 5.460508584976196,
+      "generation": 226.12374663352966,
+      "handoff_rollout_sleep": 0.3265681266784668,
+      "handoff_scorer_offload": 0.9249329566955566
+    },
+    "scorer_process_memory": [
+      {
+        "rank": 0,
+        "scorer_process_peak_allocated_gib": 3.306807041168213,
+        "scorer_process_peak_reserved_gib": 5.587890625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 1,
+        "scorer_process_peak_allocated_gib": 3.3273463249206543,
+        "scorer_process_peak_reserved_gib": 6.501953125,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 2,
+        "scorer_process_peak_allocated_gib": 3.307739734649658,
+        "scorer_process_peak_reserved_gib": 5.587890625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 3,
+        "scorer_process_peak_allocated_gib": 3.306673526763916,
+        "scorer_process_peak_reserved_gib": 4.6953125,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 4,
+        "scorer_process_peak_allocated_gib": 3.3113064765930176,
+        "scorer_process_peak_reserved_gib": 4.6953125,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 5,
+        "scorer_process_peak_allocated_gib": 3.308178424835205,
+        "scorer_process_peak_reserved_gib": 5.587890625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 6,
+        "scorer_process_peak_allocated_gib": 3.307410717010498,
+        "scorer_process_peak_reserved_gib": 5.587890625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 7,
+        "scorer_process_peak_allocated_gib": 3.3051276206970215,
+        "scorer_process_peak_reserved_gib": 5.587890625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      }
+    ],
+    "setup_peak_card_memory_gib": 30.75860595703125,
+    "worker_stream_elapsed_sum": {
+      "unload": 5.7620719604492185,
+      "teacher_backbone": 36.40363897705078,
+      "paired_score": 39.78603997802735,
+      "sleep": 2.251583465576172
+    },
+    "scorer_wave_count": 8,
+    "scorer_padding_slots": 0,
+    "lengths": {
+      "generated": {
+        "minimum": 16384,
+        "median": 16384.0,
+        "p90": 16384.0,
+        "maximum": 16384,
+        "total": 1048576
+      },
+      "retained": {
+        "minimum": 16384,
+        "median": 16384.0,
+        "p90": 16384.0,
+        "maximum": 16384,
+        "total": 1048576
+      }
+    },
+    "scorer_cache_hit_rows": 0,
+    "scorer_padded_forwarded_tokens": 1054975,
+    "scorer_queue_wait_p50_seconds": 10.196173191070557,
+    "scorer_queue_wait_p95_seconds": 13.346123647689819
+  },
+  {
+    "backend": "graph",
+    "name": "small-resident_round-fixed16k-labels",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B-Instruct-2507/cdbee75f17c01a7cc42f958dc650907174af0554",
+      "teacher_count": 8,
+      "teacher_parallel": "fsdp",
+      "placement": "resident_round",
+      "score_cache": false,
+      "score_batch_size": 1,
+      "score_wait_ms": 10,
+      "cap": 16384,
+      "batch": 64,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "statistics_impl": "collector",
+      "name": "small-resident_round-fixed16k-labels",
+      "stats_mode": "labels",
+      "setup_started": 1795957254.305368,
+      "setup_ended": 1795957255.7825522,
+      "setup_seconds": 1.4771842956542969,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 1.0125408172607422,
+          "activation_seconds": 0.9025273323059082,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 1.0125408172607422,
+          "activation_seconds": 0.8908772468566895,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 1.0125408172607422,
+          "activation_seconds": 0.9055225849151611,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 1.0125408172607422,
+          "activation_seconds": 0.8837630748748779,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 1.0125408172607422,
+          "activation_seconds": 0.702850341796875,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 1.0125408172607422,
+          "activation_seconds": 0.8987035751342773,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 1.0125408172607422,
+          "activation_seconds": 0.7082705497741699,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 1.0125408172607422,
+          "activation_seconds": 0.9001743793487549,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "cuda_graph": true,
+    "scope": "real_vllm_collection",
+    "started": 1795957255.816108,
+    "ended": 1795957345.643009,
+    "seconds": 89.82690095901489,
+    "activation_seconds": 0.9055225849151611,
+    "activation_plus_collection_seconds": 90.73242354393005,
+    "retained_tokens": 1048576,
+    "generated_tokens": 1048576,
+    "forwarded_tokens": 1054975,
+    "finish_counts": {
+      "signal": 0,
+      "eos": 0,
+      "cap": 64
+    },
+    "behavior_verified": false,
+    "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+    "sampled_logprob_abs_error_max": null,
+    "sampled_logprob_abs_error_mean": null,
+    "retained_tps": 11673.295959285419,
+    "generated_tps": 11673.295959285419,
+    "mean_util_percent": 96.67217466525824,
+    "nvml_covered_seconds": 89.82690095901489,
+    "nvml_interval_coverage_fraction": 1.0,
+    "low_util_gpu_seconds": 11.658598184585571,
+    "low_util_fraction": 0.01622370089042843,
+    "at_most_one_active_seconds": 1.1645708084106445,
+    "peak_card_memory_gib": 36.48712158203125,
+    "per_card_peak_memory_gib": [
+      35.55157470703125,
+      35.52813720703125,
+      36.48712158203125,
+      35.54376220703125,
+      35.54571533203125,
+      35.52618408203125,
+      34.65509033203125,
+      34.65509033203125
+    ],
+    "energy_kj": 362.0292486496286,
+    "sample_max_gap_seconds": 0.6764669418334961,
+    "generated_but_discarded_tokens": 0,
+    "scorer_prefix_amplification": 1.0061025619506836,
+    "phase_measurements": [
+      {
+        "phase": "generation",
+        "start": 1795957255.819927,
+        "end": 1795957338.1490479,
+        "nvml_covered_seconds": 82.32912087440491,
+        "mean_util_percent": 99.50318227912415,
+        "per_card_mean_util_percent": [
+          99.61146643555446,
+          99.6721588800614,
+          99.73564922094052,
+          99.51443045089704,
+          99.25449142988707,
+          99.456376601078,
+          99.320071765193,
+          99.4608134493817
+        ],
+        "low_util_gpu_seconds": 1.4195373058319092,
+        "peak_card_memory_gib": 31.03399658203125,
+        "sample_max_gap_seconds": 0.6764669418334961
+      },
+      {
+        "phase": "score",
+        "start": 1795957338.1492457,
+        "end": 1795957343.6213458,
+        "nvml_covered_seconds": 5.472100019454956,
+        "mean_util_percent": 79.66950624815618,
+        "per_card_mean_util_percent": [
+          78.78245151078674,
+          81.19062593797719,
+          81.65152458966895,
+          77.97530138463678,
+          80.1591055475704,
+          79.7012441501485,
+          80.50214134922146,
+          77.3936555152394
+        ],
+        "low_util_gpu_seconds": 2.320244312286377,
+        "peak_card_memory_gib": 36.48712158203125,
+        "sample_max_gap_seconds": 0.2683415412902832
+      },
+      {
+        "phase": "handoff_rollout_sleep",
+        "start": 1795957343.664715,
+        "end": 1795957344.4482672,
+        "nvml_covered_seconds": 0.7835521697998047,
+        "mean_util_percent": 49.863096562071725,
+        "per_card_mean_util_percent": [
+          31.11306282512226,
+          55.13739572353928,
+          55.90859059120219,
+          50.17535454605204,
+          53.45580315087133,
+          56.81898829620722,
+          44.976565637878615,
+          51.319011725700875
+        ],
+        "low_util_gpu_seconds": 1.1926190853118896,
+        "peak_card_memory_gib": 36.48712158203125,
+        "sample_max_gap_seconds": 0.30316877365112305
+      },
+      {
+        "phase": "handoff_scorer_offload",
+        "start": 1795957344.448273,
+        "end": 1795957345.638912,
+        "nvml_covered_seconds": 1.1906390190124512,
+        "mean_util_percent": 10.243480398694247,
+        "per_card_mean_util_percent": [
+          7.367197634234713,
+          10.371097590621522,
+          13.788593969204841,
+          10.735991214885674,
+          11.211584848881696,
+          8.01479003793026,
+          10.229628454863551,
+          10.22895943893172
+        ],
+        "low_util_gpu_seconds": 6.688375234603882,
+        "peak_card_memory_gib": 32.22540283203125,
+        "sample_max_gap_seconds": 0.20046162605285645
+      }
+    ],
+    "stage_seconds": {
+      "handoff_scorer_offload": 1.1906390190124512,
+      "generation": 82.32912087440491,
+      "score": 5.472100019454956,
+      "handoff_rollout_sleep": 0.7835521697998047
+    },
+    "scorer_process_memory": [
+      {
+        "rank": 0,
+        "scorer_process_peak_allocated_gib": 3.337446689605713,
+        "scorer_process_peak_reserved_gib": 5.603515625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 1,
+        "scorer_process_peak_allocated_gib": 3.3579859733581543,
+        "scorer_process_peak_reserved_gib": 6.517578125,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 2,
+        "scorer_process_peak_allocated_gib": 3.338379383087158,
+        "scorer_process_peak_reserved_gib": 5.603515625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 3,
+        "scorer_process_peak_allocated_gib": 3.337313175201416,
+        "scorer_process_peak_reserved_gib": 4.7109375,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 4,
+        "scorer_process_peak_allocated_gib": 3.3419461250305176,
+        "scorer_process_peak_reserved_gib": 4.7109375,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 5,
+        "scorer_process_peak_allocated_gib": 3.338818073272705,
+        "scorer_process_peak_reserved_gib": 5.603515625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 6,
+        "scorer_process_peak_allocated_gib": 3.338050365447998,
+        "scorer_process_peak_reserved_gib": 5.603515625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 7,
+        "scorer_process_peak_allocated_gib": 3.3357672691345215,
+        "scorer_process_peak_reserved_gib": 5.603515625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      }
+    ],
+    "setup_peak_card_memory_gib": 30.95196533203125,
+    "worker_stream_elapsed_sum": {
+      "unload": 7.161372985839844,
+      "teacher_backbone": 36.583210571289065,
+      "paired_score": 40.05197003173828,
+      "sleep": 5.499685241699218
+    },
+    "scorer_wave_count": 8,
+    "scorer_padding_slots": 0,
+    "lengths": {
+      "generated": {
+        "minimum": 16384,
+        "median": 16384.0,
+        "p90": 16384.0,
+        "maximum": 16384,
+        "total": 1048576
+      },
+      "retained": {
+        "minimum": 16384,
+        "median": 16384.0,
+        "p90": 16384.0,
+        "maximum": 16384,
+        "total": 1048576
+      }
+    },
+    "scorer_cache_hit_rows": 0,
+    "scorer_padded_forwarded_tokens": 1054975,
+    "scorer_queue_wait_p50_seconds": 2.7675851583480835,
+    "scorer_queue_wait_p95_seconds": 5.195832931995392
+  },
+  {
+    "backend": "eager",
+    "name": "large-shared-labels-2k-r1",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-30B-A3B-Instruct-2507/0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe",
+      "teacher_count": 8,
+      "teacher_parallel": "fsdp",
+      "placement": "resident_round",
+      "score_cache": false,
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 64,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "statistics_impl": "collector",
+      "stats_mode": "labels",
+      "name": "large-shared-labels-2k-r1",
+      "setup_started": 1795958495.7922604,
+      "setup_ended": 1795958500.0442913,
+      "setup_seconds": 4.252030849456787,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 7.0676589012146,
+          "activation_seconds": 3.8024988174438477,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 7.0676589012146,
+          "activation_seconds": 3.8038408756256104,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 7.0676589012146,
+          "activation_seconds": 3.8064334392547607,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 7.0676589012146,
+          "activation_seconds": 3.8004629611968994,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 7.0676589012146,
+          "activation_seconds": 3.796825885772705,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 7.0676589012146,
+          "activation_seconds": 3.8092498779296875,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 7.0676589012146,
+          "activation_seconds": 3.754611015319824,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 7.0676589012146,
+          "activation_seconds": 3.753326892852783,
+          "teacher_experts_implementation": "grouped_mm"
+        }
+      ]
+    },
+    "cuda_graph": false,
+    "scope": "real_vllm_collection",
+    "started": 1795958500.0735393,
+    "ended": 1795958534.5331738,
+    "seconds": 34.45963454246521,
+    "activation_seconds": 3.8092498779296875,
+    "activation_plus_collection_seconds": 38.2688844203949,
+    "retained_tokens": 131072,
+    "generated_tokens": 131072,
+    "forwarded_tokens": 137471,
+    "finish_counts": {
+      "signal": 0,
+      "eos": 0,
+      "cap": 64
+    },
+    "behavior_verified": false,
+    "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+    "sampled_logprob_abs_error_max": null,
+    "sampled_logprob_abs_error_mean": null,
+    "retained_tps": 3803.63871353533,
+    "generated_tps": 3803.63871353533,
+    "mean_util_percent": 25.229329350068003,
+    "nvml_covered_seconds": 34.45963454246521,
+    "nvml_interval_coverage_fraction": 1.0,
+    "low_util_gpu_seconds": 45.04562735557556,
+    "low_util_fraction": 0.16339997490420657,
+    "at_most_one_active_seconds": 4.927953004837036,
+    "peak_card_memory_gib": 45.50274658203125,
+    "per_card_peak_memory_gib": [
+      45.08477783203125,
+      44.86407470703125,
+      45.11407470703125,
+      45.08087158203125,
+      45.50274658203125,
+      45.47540283203125,
+      45.09063720703125,
+      44.90509033203125
+    ],
+    "energy_kj": 47.68655511538625,
+    "sample_max_gap_seconds": 0.23002839088439941,
+    "generated_but_discarded_tokens": 0,
+    "scorer_prefix_amplification": 1.0488204956054688,
+    "phase_measurements": [
+      {
+        "phase": "generation",
+        "start": 1795958500.0768454,
+        "end": 1795958528.101611,
+        "nvml_covered_seconds": 28.024765491485596,
+        "mean_util_percent": 26.61694226723852,
+        "per_card_mean_util_percent": [
+          26.361431816913825,
+          26.567083909902767,
+          27.103471389947963,
+          26.29994164076879,
+          26.78543823437046,
+          26.821672853010607,
+          26.30513824794661,
+          26.691360045047155
+        ],
+        "low_util_gpu_seconds": 5.144065856933594,
+        "peak_card_memory_gib": 37.49884033203125,
+        "sample_max_gap_seconds": 0.23002839088439941
+      },
+      {
+        "phase": "score",
+        "start": 1795958528.1018064,
+        "end": 1795958528.9165988,
+        "nvml_covered_seconds": 0.8147923946380615,
+        "mean_util_percent": 53.69492740572239,
+        "per_card_mean_util_percent": [
+          56.41456105026881,
+          59.11990828348433,
+          64.66261524915822,
+          46.82253363363196,
+          38.95277436315047,
+          56.66050170783386,
+          43.62564685688636,
+          63.30087810136513
+        ],
+        "low_util_gpu_seconds": 2.0791404247283936,
+        "peak_card_memory_gib": 45.50274658203125,
+        "sample_max_gap_seconds": 0.20039057731628418
+      },
+      {
+        "phase": "handoff_rollout_sleep",
+        "start": 1795958528.9538136,
+        "end": 1795958529.2290685,
+        "nvml_covered_seconds": 0.2752549648284912,
+        "mean_util_percent": 85.40294914781512,
+        "per_card_mean_util_percent": [
+          86.43232369253263,
+          79.87244294731153,
+          93.89939393834403,
+          94.61711229853886,
+          79.14468303676993,
+          85.70456378199104,
+          94.61711229853886,
+          68.93596118849409
+        ],
+        "low_util_gpu_seconds": 0.0,
+        "peak_card_memory_gib": 45.50274658203125,
+        "sample_max_gap_seconds": 0.20031952857971191
+      },
+      {
+        "phase": "handoff_scorer_offload",
+        "start": 1795958529.2290742,
+        "end": 1795958534.527831,
+        "nvml_covered_seconds": 5.298756837844849,
+        "mean_util_percent": 9.853723523085705,
+        "per_card_mean_util_percent": [
+          9.60490770653794,
+          9.54069218892923,
+          9.720664406198232,
+          10.589624774748447,
+          9.502595165167675,
+          9.66475266120686,
+          10.362456201118068,
+          9.844095080779192
+        ],
+        "low_util_gpu_seconds": 37.778310775756836,
+        "peak_card_memory_gib": 18.39141845703125,
+        "sample_max_gap_seconds": 0.2246854305267334
+      }
+    ],
+    "stage_seconds": {
+      "score": 0.8147923946380615,
+      "generation": 28.024765491485596,
+      "handoff_rollout_sleep": 0.2752549648284912,
+      "handoff_scorer_offload": 5.298756837844849
+    },
+    "scorer_process_memory": [
+      {
+        "rank": 0,
+        "scorer_process_peak_allocated_gib": 12.348037242889404,
+        "scorer_process_peak_reserved_gib": 15.296875,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 1,
+        "scorer_process_peak_allocated_gib": 12.354857444763184,
+        "scorer_process_peak_reserved_gib": 15.3046875,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 2,
+        "scorer_process_peak_allocated_gib": 12.34406042098999,
+        "scorer_process_peak_reserved_gib": 15.08203125,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 3,
+        "scorer_process_peak_allocated_gib": 12.36760663986206,
+        "scorer_process_peak_reserved_gib": 15.12109375,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 4,
+        "scorer_process_peak_allocated_gib": 12.355616569519043,
+        "scorer_process_peak_reserved_gib": 15.3046875,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 5,
+        "scorer_process_peak_allocated_gib": 12.35390567779541,
+        "scorer_process_peak_reserved_gib": 15.296875,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 6,
+        "scorer_process_peak_allocated_gib": 12.338480949401855,
+        "scorer_process_peak_reserved_gib": 15.08203125,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 7,
+        "scorer_process_peak_allocated_gib": 12.336393356323242,
+        "scorer_process_peak_reserved_gib": 15.07421875,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      }
+    ],
+    "setup_peak_card_memory_gib": 37.44219970703125,
+    "worker_stream_elapsed_sum": {
+      "unload": 39.79240185546875,
+      "teacher_backbone": 5.786326721191406,
+      "paired_score": 6.079665649414062,
+      "sleep": 1.8714894409179688
+    },
+    "scorer_wave_count": 1,
+    "scorer_padding_slots": 0,
+    "lengths": {
+      "generated": {
+        "minimum": 2048,
+        "median": 2048.0,
+        "p90": 2048.0,
+        "maximum": 2048,
+        "total": 131072
+      },
+      "retained": {
+        "minimum": 2048,
+        "median": 2048.0,
+        "p90": 2048.0,
+        "maximum": 2048,
+        "total": 131072
+      }
+    },
+    "scorer_cache_hit_rows": 0,
+    "scorer_padded_forwarded_tokens": 137471,
+    "scorer_queue_wait_p50_seconds": 1.0229862928390503,
+    "scorer_queue_wait_p95_seconds": 1.2701330184936523
+  },
+  {
+    "backend": "graph",
+    "name": "large-shared-labels-2k-r1",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-30B-A3B-Instruct-2507/0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe",
+      "teacher_count": 8,
+      "teacher_parallel": "fsdp",
+      "placement": "resident_round",
+      "score_cache": false,
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 64,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "statistics_impl": "collector",
+      "stats_mode": "labels",
+      "name": "large-shared-labels-2k-r1",
+      "handoff": "offload",
+      "setup_started": 1795957214.0916119,
+      "setup_ended": 1795957217.007789,
+      "setup_seconds": 2.9161770343780518,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 7.0989089012146,
+          "activation_seconds": 2.182582139968872,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 7.0989089012146,
+          "activation_seconds": 2.1771748065948486,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 7.0989089012146,
+          "activation_seconds": 2.176920175552368,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 7.0989089012146,
+          "activation_seconds": 1.9772536754608154,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 7.0989089012146,
+          "activation_seconds": 1.979682207107544,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 7.0989089012146,
+          "activation_seconds": 2.1808066368103027,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 7.0989089012146,
+          "activation_seconds": 1.9850399494171143,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 7.0989089012146,
+          "activation_seconds": 1.976654052734375,
+          "teacher_experts_implementation": "grouped_mm"
+        }
+      ]
+    },
+    "cuda_graph": true,
+    "scope": "real_vllm_collection",
+    "started": 1795957217.0360153,
+    "ended": 1795957229.9162426,
+    "seconds": 12.880227327346802,
+    "activation_seconds": 2.182582139968872,
+    "activation_plus_collection_seconds": 15.062809467315674,
+    "retained_tokens": 131072,
+    "generated_tokens": 131072,
+    "forwarded_tokens": 137471,
+    "finish_counts": {
+      "signal": 0,
+      "eos": 0,
+      "cap": 64
+    },
+    "behavior_verified": false,
+    "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+    "sampled_logprob_abs_error_max": null,
+    "sampled_logprob_abs_error_mean": null,
+    "retained_tps": 10176.217908958251,
+    "generated_tps": 10176.217908958251,
+    "mean_util_percent": 55.68752926846456,
+    "nvml_covered_seconds": 12.880227327346802,
+    "nvml_interval_coverage_fraction": 1.0,
+    "low_util_gpu_seconds": 41.092466592788696,
+    "low_util_fraction": 0.398794073548131,
+    "at_most_one_active_seconds": 4.661520957946777,
+    "peak_card_memory_gib": 45.30938720703125,
+    "per_card_peak_memory_gib": [
+      45.28009033203125,
+      45.05548095703125,
+      45.30938720703125,
+      45.27227783203125,
+      45.05938720703125,
+      45.03204345703125,
+      45.28399658203125,
+      45.10040283203125
+    ],
+    "energy_kj": 27.15207775425124,
+    "sample_max_gap_seconds": 0.23987889289855957,
+    "generated_but_discarded_tokens": 0,
+    "scorer_prefix_amplification": 1.0488204956054688,
+    "phase_measurements": [
+      {
+        "phase": "generation",
+        "start": 1795957217.0397475,
+        "end": 1795957223.1548214,
+        "nvml_covered_seconds": 6.115073919296265,
+        "mean_util_percent": 94.61161034149433,
+        "per_card_mean_util_percent": [
+          94.3657842634645,
+          94.39146414880976,
+          94.43019747876667,
+          94.78771497522328,
+          94.39339432174516,
+          94.26742490266187,
+          95.8616923833963,
+          94.39521025788703
+        ],
+        "low_util_gpu_seconds": 1.5786914825439453,
+        "peak_card_memory_gib": 37.08282470703125,
+        "sample_max_gap_seconds": 0.23987889289855957
+      },
+      {
+        "phase": "score",
+        "start": 1795957223.1549954,
+        "end": 1795957223.9656987,
+        "nvml_covered_seconds": 0.8107032775878906,
+        "mean_util_percent": 72.98382317953285,
+        "per_card_mean_util_percent": [
+          75.83690023574141,
+          74.21937067395693,
+          96.540937719096,
+          51.931138569835454,
+          71.65213026006842,
+          68.96324010333096,
+          73.00132869222335,
+          71.72553918201025
+        ],
+        "low_util_gpu_seconds": 0.6087374687194824,
+        "peak_card_memory_gib": 45.30938720703125,
+        "sample_max_gap_seconds": 0.20812702178955078
+      },
+      {
+        "phase": "handoff_rollout_sleep",
+        "start": 1795957224.006966,
+        "end": 1795957224.4327974,
+        "nvml_covered_seconds": 0.42583131790161133,
+        "mean_util_percent": 64.39780465839448,
+        "per_card_mean_util_percent": [
+          66.80969348277164,
+          64.55587139556992,
+          73.61796148630566,
+          69.78831073431778,
+          64.55587139556992,
+          67.66072698321338,
+          49.817357253315386,
+          58.37664453609217
+        ],
+        "low_util_gpu_seconds": 0.0,
+        "peak_card_memory_gib": 45.30938720703125,
+        "sample_max_gap_seconds": 0.20807647705078125
+      },
+      {
+        "phase": "handoff_scorer_offload",
+        "start": 1795957224.432804,
+        "end": 1795957229.9118445,
+        "nvml_covered_seconds": 5.4790403842926025,
+        "mean_util_percent": 8.737698454589907,
+        "per_card_mean_util_percent": [
+          8.226362129609198,
+          8.764082747303277,
+          8.981042533795987,
+          8.729235859508742,
+          8.946949537484855,
+          9.148294175288624,
+          8.57739741516828,
+          8.52822323856029
+        ],
+        "low_util_gpu_seconds": 38.862388372421265,
+        "peak_card_memory_gib": 42.60040283203125,
+        "sample_max_gap_seconds": 0.21589016914367676
+      }
+    ],
+    "stage_seconds": {
+      "handoff_scorer_offload": 5.4790403842926025,
+      "generation": 6.115073919296265,
+      "score": 0.8107032775878906,
+      "handoff_rollout_sleep": 0.42583131790161133
+    },
+    "scorer_process_memory": [
+      {
+        "rank": 0,
+        "scorer_process_peak_allocated_gib": 12.37969160079956,
+        "scorer_process_peak_reserved_gib": 15.33203125,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 1,
+        "scorer_process_peak_allocated_gib": 12.38652515411377,
+        "scorer_process_peak_reserved_gib": 15.33984375,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 2,
+        "scorer_process_peak_allocated_gib": 12.374905586242676,
+        "scorer_process_peak_reserved_gib": 15.1171875,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 3,
+        "scorer_process_peak_allocated_gib": 12.398709297180176,
+        "scorer_process_peak_reserved_gib": 15.15625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 4,
+        "scorer_process_peak_allocated_gib": 12.387290000915527,
+        "scorer_process_peak_reserved_gib": 15.33984375,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 5,
+        "scorer_process_peak_allocated_gib": 12.384822368621826,
+        "scorer_process_peak_reserved_gib": 15.33203125,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 6,
+        "scorer_process_peak_allocated_gib": 12.370077133178711,
+        "scorer_process_peak_reserved_gib": 15.1171875,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 7,
+        "scorer_process_peak_allocated_gib": 12.367210865020752,
+        "scorer_process_peak_reserved_gib": 15.109375,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      }
+    ],
+    "setup_peak_card_memory_gib": 37.00079345703125,
+    "worker_stream_elapsed_sum": {
+      "unload": 42.14136865234375,
+      "teacher_backbone": 5.749950805664063,
+      "paired_score": 6.095798461914063,
+      "sleep": 3.0218641967773436
+    },
+    "scorer_wave_count": 1,
+    "scorer_padding_slots": 0,
+    "lengths": {
+      "generated": {
+        "minimum": 2048,
+        "median": 2048.0,
+        "p90": 2048.0,
+        "maximum": 2048,
+        "total": 131072
+      },
+      "retained": {
+        "minimum": 2048,
+        "median": 2048.0,
+        "p90": 2048.0,
+        "maximum": 2048,
+        "total": 131072
+      }
+    },
+    "scorer_cache_hit_rows": 0,
+    "scorer_padded_forwarded_tokens": 137471,
+    "scorer_queue_wait_p50_seconds": 0.19462084770202637,
+    "scorer_queue_wait_p95_seconds": 0.23380151987075803
+  },
+  {
+    "backend": "eager",
+    "name": "large-resident_round-fixed16k-labels",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-30B-A3B-Instruct-2507/0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe",
+      "teacher_count": 8,
+      "teacher_parallel": "fsdp",
+      "placement": "resident_round",
+      "score_cache": false,
+      "score_batch_size": 1,
+      "score_wait_ms": 10,
+      "cap": 16384,
+      "batch": 64,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "statistics_impl": "collector",
+      "name": "large-resident_round-fixed16k-labels",
+      "stats_mode": "labels",
+      "setup_started": 1795959421.5559528,
+      "setup_ended": 1795959424.5134385,
+      "setup_seconds": 2.9574856758117676,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 7.0676589012146,
+          "activation_seconds": 2.4418601989746094,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 7.0676589012146,
+          "activation_seconds": 2.4429712295532227,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 7.0676589012146,
+          "activation_seconds": 2.440558433532715,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 7.0676589012146,
+          "activation_seconds": 2.4487106800079346,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 7.0676589012146,
+          "activation_seconds": 2.4488351345062256,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 7.0676589012146,
+          "activation_seconds": 2.4412426948547363,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 7.0676589012146,
+          "activation_seconds": 2.423567295074463,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 7.0676589012146,
+          "activation_seconds": 2.4297854900360107,
+          "teacher_experts_implementation": "grouped_mm"
+        }
+      ]
+    },
+    "cuda_graph": false,
+    "scope": "real_vllm_collection",
+    "started": 1795959424.5442016,
+    "ended": 1795959668.8457696,
+    "seconds": 244.30156803131104,
+    "activation_seconds": 2.4488351345062256,
+    "activation_plus_collection_seconds": 246.75040316581726,
+    "retained_tokens": 1048576,
+    "generated_tokens": 1048576,
+    "forwarded_tokens": 1054975,
+    "finish_counts": {
+      "signal": 0,
+      "eos": 0,
+      "cap": 64
+    },
+    "behavior_verified": false,
+    "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+    "sampled_logprob_abs_error_max": null,
+    "sampled_logprob_abs_error_mean": null,
+    "retained_tps": 4292.137821504317,
+    "generated_tps": 4292.137821504317,
+    "mean_util_percent": 40.75674691653757,
+    "nvml_covered_seconds": 244.30156803131104,
+    "nvml_interval_coverage_fraction": 1.0,
+    "low_util_gpu_seconds": 126.18915820121765,
+    "low_util_fraction": 0.06456628544083094,
+    "at_most_one_active_seconds": 15.178562879562378,
+    "peak_card_memory_gib": 48.96563720703125,
+    "per_card_peak_memory_gib": [
+      46.96173095703125,
+      46.94610595703125,
+      47.01446533203125,
+      48.96563720703125,
+      47.59454345703125,
+      45.55352783203125,
+      44.76251220703125,
+      44.76055908203125
+    ],
+    "energy_kj": 520.6290620741705,
+    "sample_max_gap_seconds": 0.6650230884552002,
+    "generated_but_discarded_tokens": 0,
+    "scorer_prefix_amplification": 1.0061025619506836,
+    "phase_measurements": [
+      {
+        "phase": "generation",
+        "start": 1795959424.548419,
+        "end": 1795959655.0972157,
+        "nvml_covered_seconds": 230.54879665374756,
+        "mean_util_percent": 39.79819849288475,
+        "per_card_mean_util_percent": [
+          39.87199799452269,
+          39.62450690116546,
+          39.87206890309115,
+          39.84270210519068,
+          39.680019261591625,
+          39.81527099290424,
+          39.709004213417586,
+          39.97001757119456
+        ],
+        "low_util_gpu_seconds": 87.13641548156738,
+        "peak_card_memory_gib": 37.50079345703125,
+        "sample_max_gap_seconds": 0.6650230884552002
+      },
+      {
+        "phase": "score",
+        "start": 1795959655.0974503,
+        "end": 1795959663.1209776,
+        "nvml_covered_seconds": 8.023527383804321,
+        "mean_util_percent": 87.07960379846584,
+        "per_card_mean_util_percent": [
+          86.27909620129347,
+          86.04387314778279,
+          89.30222366055705,
+          86.69619933823061,
+          88.23219076345181,
+          86.14579284240361,
+          87.38763483782317,
+          86.54981959618416
+        ],
+        "low_util_gpu_seconds": 2.0192809104919434,
+        "peak_card_memory_gib": 48.96563720703125,
+        "sample_max_gap_seconds": 0.24228215217590332
+      },
+      {
+        "phase": "handoff_rollout_sleep",
+        "start": 1795959663.1666217,
+        "end": 1795959663.684149,
+        "nvml_covered_seconds": 0.5175273418426514,
+        "mean_util_percent": 64.22549330459255,
+        "per_card_mean_util_percent": [
+          68.39348734743744,
+          63.21651040901253,
+          70.79706882723144,
+          77.26113402009612,
+          62.33799150215118,
+          65.89962255841176,
+          49.25682704901305,
+          56.64130472338687
+        ],
+        "low_util_gpu_seconds": 0.0,
+        "peak_card_memory_gib": 48.96563720703125,
+        "sample_max_gap_seconds": 0.2633202075958252
+      },
+      {
+        "phase": "handoff_scorer_offload",
+        "start": 1795959663.6841528,
+        "end": 1795959668.8412566,
+        "nvml_covered_seconds": 5.157103776931763,
+        "mean_util_percent": 8.70229675756795,
+        "per_card_mean_util_percent": [
+          8.967489735886813,
+          8.203334778671614,
+          8.072608068778562,
+          8.41065532537656,
+          9.677738722258393,
+          9.00997644016926,
+          8.554462940017784,
+          8.722108049384616
+        ],
+        "low_util_gpu_seconds": 36.995715379714966,
+        "peak_card_memory_gib": 21.85235595703125,
+        "sample_max_gap_seconds": 0.25555968284606934
+      }
+    ],
+    "stage_seconds": {
+      "score": 8.023527383804321,
+      "generation": 230.54879665374756,
+      "handoff_rollout_sleep": 0.5175273418426514,
+      "handoff_scorer_offload": 5.157103776931763
+    },
+    "scorer_process_memory": [
+      {
+        "rank": 0,
+        "scorer_process_peak_allocated_gib": 12.257327556610107,
+        "scorer_process_peak_reserved_gib": 17.171875,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 1,
+        "scorer_process_peak_allocated_gib": 12.300222873687744,
+        "scorer_process_peak_reserved_gib": 17.205078125,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 2,
+        "scorer_process_peak_allocated_gib": 12.25879955291748,
+        "scorer_process_peak_reserved_gib": 17.1640625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 3,
+        "scorer_process_peak_allocated_gib": 12.259727001190186,
+        "scorer_process_peak_reserved_gib": 14.97265625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 4,
+        "scorer_process_peak_allocated_gib": 12.266299724578857,
+        "scorer_process_peak_reserved_gib": 14.974609375,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 5,
+        "scorer_process_peak_allocated_gib": 12.259623527526855,
+        "scorer_process_peak_reserved_gib": 19.1796875,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 6,
+        "scorer_process_peak_allocated_gib": 12.258181095123291,
+        "scorer_process_peak_reserved_gib": 17.171875,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 7,
+        "scorer_process_peak_allocated_gib": 12.257327556610107,
+        "scorer_process_peak_reserved_gib": 15.150390625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      }
+    ],
+    "setup_peak_card_memory_gib": 37.44415283203125,
+    "worker_stream_elapsed_sum": {
+      "unload": 37.45797875976562,
+      "teacher_backbone": 58.37868090820312,
+      "paired_score": 61.216686889648436,
+      "sleep": 3.037296325683594
+    },
+    "scorer_wave_count": 8,
+    "scorer_padding_slots": 0,
+    "lengths": {
+      "generated": {
+        "minimum": 16384,
+        "median": 16384.0,
+        "p90": 16384.0,
+        "maximum": 16384,
+        "total": 1048576
+      },
+      "retained": {
+        "minimum": 16384,
+        "median": 16384.0,
+        "p90": 16384.0,
+        "maximum": 16384,
+        "total": 1048576
+      }
+    },
+    "scorer_cache_hit_rows": 0,
+    "scorer_padded_forwarded_tokens": 1054975,
+    "scorer_queue_wait_p50_seconds": 15.838722467422485,
+    "scorer_queue_wait_p95_seconds": 20.37317550182342
+  },
+  {
+    "backend": "graph",
+    "name": "large-resident_round-fixed16k-labels",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-30B-A3B-Instruct-2507/0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe",
+      "teacher_count": 8,
+      "teacher_parallel": "fsdp",
+      "placement": "resident_round",
+      "score_cache": false,
+      "score_batch_size": 1,
+      "score_wait_ms": 10,
+      "cap": 16384,
+      "batch": 64,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "statistics_impl": "collector",
+      "name": "large-resident_round-fixed16k-labels",
+      "stats_mode": "labels",
+      "setup_started": 1795957347.667875,
+      "setup_ended": 1795957350.9945204,
+      "setup_seconds": 3.3266453742980957,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 7.0989089012146,
+          "activation_seconds": 2.7387523651123047,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 7.0989089012146,
+          "activation_seconds": 2.7326831817626953,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 7.0989089012146,
+          "activation_seconds": 2.738774299621582,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 7.0989089012146,
+          "activation_seconds": 2.7220137119293213,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 7.0989089012146,
+          "activation_seconds": 2.6894724369049072,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 7.0989089012146,
+          "activation_seconds": 2.7375380992889404,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 7.0989089012146,
+          "activation_seconds": 2.725078821182251,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 7.0989089012146,
+          "activation_seconds": 2.730588674545288,
+          "teacher_experts_implementation": "grouped_mm"
+        }
+      ]
+    },
+    "cuda_graph": true,
+    "scope": "real_vllm_collection",
+    "started": 1795957351.0222776,
+    "ended": 1795957447.2362914,
+    "seconds": 96.21401381492615,
+    "activation_seconds": 2.738774299621582,
+    "activation_plus_collection_seconds": 98.95278811454773,
+    "retained_tokens": 1048576,
+    "generated_tokens": 1048576,
+    "forwarded_tokens": 1054975,
+    "finish_counts": {
+      "signal": 0,
+      "eos": 0,
+      "cap": 64
+    },
+    "behavior_verified": false,
+    "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+    "sampled_logprob_abs_error_max": null,
+    "sampled_logprob_abs_error_mean": null,
+    "retained_tps": 10898.370813393187,
+    "generated_tps": 10898.370813393187,
+    "mean_util_percent": 93.52024179430308,
+    "nvml_covered_seconds": 96.21401381492615,
+    "nvml_interval_coverage_fraction": 1.0,
+    "low_util_gpu_seconds": 41.18720364570618,
+    "low_util_fraction": 0.05350988126965114,
+    "at_most_one_active_seconds": 4.472288608551025,
+    "peak_card_memory_gib": 49.15509033203125,
+    "per_card_peak_memory_gib": [
+      47.15509033203125,
+      47.13751220703125,
+      47.20977783203125,
+      49.15509033203125,
+      47.14923095703125,
+      45.10821533203125,
+      44.95391845703125,
+      44.95196533203125
+    ],
+    "energy_kj": 382.6250737104173,
+    "sample_max_gap_seconds": 0.6535689830780029,
+    "generated_but_discarded_tokens": 0,
+    "scorer_prefix_amplification": 1.0061025619506836,
+    "phase_measurements": [
+      {
+        "phase": "generation",
+        "start": 1795957351.0261595,
+        "end": 1795957433.5373342,
+        "nvml_covered_seconds": 82.51117467880249,
+        "mean_util_percent": 99.50313905476803,
+        "per_card_mean_util_percent": [
+          99.76115474896551,
+          99.7364541180798,
+          99.75165198086727,
+          99.643827287544,
+          99.42660215885513,
+          99.13097327631904,
+          99.3318492433547,
+          99.24259962415873
+        ],
+        "low_util_gpu_seconds": 1.1381120681762695,
+        "peak_card_memory_gib": 37.08282470703125,
+        "sample_max_gap_seconds": 0.6535689830780029
+      },
+      {
+        "phase": "score",
+        "start": 1795957433.5375414,
+        "end": 1795957441.583157,
+        "nvml_covered_seconds": 8.045615673065186,
+        "mean_util_percent": 87.9059155042539,
+        "per_card_mean_util_percent": [
+          88.84763436044317,
+          89.3009635759256,
+          89.53829530218287,
+          86.0272426537285,
+          89.83598110316562,
+          86.97843803064077,
+          84.9454652937415,
+          87.77330371420312
+        ],
+        "low_util_gpu_seconds": 2.137892961502075,
+        "peak_card_memory_gib": 49.15509033203125,
+        "sample_max_gap_seconds": 0.27846789360046387
+      },
+      {
+        "phase": "handoff_rollout_sleep",
+        "start": 1795957441.626573,
+        "end": 1795957441.8883204,
+        "nvml_covered_seconds": 0.2617473602294922,
+        "mean_util_percent": 82.09047609505141,
+        "per_card_mean_util_percent": [
+          79.83584612806145,
+          79.21764761606343,
+          81.07224315205748,
+          91.8907171120228,
+          79.52674687206243,
+          79.83584612806145,
+          89.41792306403072,
+          75.92683868805153
+        ],
+        "low_util_gpu_seconds": 0.0,
+        "peak_card_memory_gib": 49.15509033203125,
+        "sample_max_gap_seconds": 0.18084144592285156
+      },
+      {
+        "phase": "handoff_scorer_offload",
+        "start": 1795957441.8883262,
+        "end": 1795957447.2321098,
+        "nvml_covered_seconds": 5.343783617019653,
+        "mean_util_percent": 10.190148099893399,
+        "per_card_mean_util_percent": [
+          10.081175265587145,
+          9.75415920964967,
+          10.743008049674453,
+          11.421697584928124,
+          9.926543625384273,
+          9.761783246874097,
+          9.367318636713406,
+          10.465499180336025
+        ],
+        "low_util_gpu_seconds": 37.8852801322937,
+        "peak_card_memory_gib": 39.59649658203125,
+        "sample_max_gap_seconds": 0.2393326759338379
+      }
+    ],
+    "stage_seconds": {
+      "handoff_scorer_offload": 5.343783617019653,
+      "generation": 82.51117467880249,
+      "score": 8.045615673065186,
+      "handoff_rollout_sleep": 0.2617473602294922
+    },
+    "scorer_process_memory": [
+      {
+        "rank": 0,
+        "scorer_process_peak_allocated_gib": 12.289258003234863,
+        "scorer_process_peak_reserved_gib": 17.20703125,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 1,
+        "scorer_process_peak_allocated_gib": 12.331274509429932,
+        "scorer_process_peak_reserved_gib": 17.240234375,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 2,
+        "scorer_process_peak_allocated_gib": 12.290881156921387,
+        "scorer_process_peak_reserved_gib": 17.19921875,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 3,
+        "scorer_process_peak_allocated_gib": 12.291043281555176,
+        "scorer_process_peak_reserved_gib": 15.0078125,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 4,
+        "scorer_process_peak_allocated_gib": 12.297566890716553,
+        "scorer_process_peak_reserved_gib": 15.009765625,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 5,
+        "scorer_process_peak_allocated_gib": 12.291644096374512,
+        "scorer_process_peak_reserved_gib": 19.21484375,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 6,
+        "scorer_process_peak_allocated_gib": 12.290308475494385,
+        "scorer_process_peak_reserved_gib": 17.20703125,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      },
+      {
+        "rank": 7,
+        "scorer_process_peak_allocated_gib": 12.288529396057129,
+        "scorer_process_peak_reserved_gib": 15.185546875,
+        "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+      }
+    ],
+    "setup_peak_card_memory_gib": 37.00079345703125,
+    "worker_stream_elapsed_sum": {
+      "unload": 41.281072265625,
+      "teacher_backbone": 58.34675518798828,
+      "paired_score": 61.22564202880859,
+      "sleep": 1.7863964233398437
+    },
+    "scorer_wave_count": 8,
+    "scorer_padding_slots": 0,
+    "lengths": {
+      "generated": {
+        "minimum": 16384,
+        "median": 16384.0,
+        "p90": 16384.0,
+        "maximum": 16384,
+        "total": 1048576
+      },
+      "retained": {
+        "minimum": 16384,
+        "median": 16384.0,
+        "p90": 16384.0,
+        "maximum": 16384,
+        "total": 1048576
+      }
+    },
+    "scorer_cache_hit_rows": 0,
+    "scorer_padded_forwarded_tokens": 1054975,
+    "scorer_queue_wait_p50_seconds": 3.952573537826538,
+    "scorer_queue_wait_p95_seconds": 7.545889091491699
+  }
+]

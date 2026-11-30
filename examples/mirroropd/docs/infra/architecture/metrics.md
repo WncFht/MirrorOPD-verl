@@ -4,6 +4,24 @@
 
 ## 按训练阶段解释日志
 
+SwanLab 可以通过 `trainer.swanlab_metrics` 精选并重命名云端曲线；完整本地文件记录不受影响。省略该配置或设为 `null` 时上传全部指标，空映射则不上传标量。每条规则使用精确源字段，`name` 按 `group/chart` 命名，可选 `once_per` 指定不可变诊断的去重坐标：
+
+```yaml
+trainer:
+  swanlab_metrics:
+    distill/teacher_rkl:
+      name: train/rkl
+    eval/teacher_surprisal/entropy_token_mean:
+      name: teacher/H_mean
+      once_per: eval/teacher_surprisal/outer
+```
+
+上述 H 每个 rollout outer 只上传一次，横轴仍使用调用方传入的实际更新 step；这不把 outer 编号当作更新编号。逐 inner 变化的训练与 bank RKL 不使用去重。未选中的字段保留在本地；一条规则引用缺失的去重坐标会报错，避免静默错记。去重状态仅在当前 writer 进程内有效，重启后可以重新发布首个观测。实现见 [Tracking](../../../../../verl/utils/tracking.py)，传输失败时不提前消费去重坐标。
+
+Teacher 惊讶度实验的云端目录按含义细分，避免所有指标平铺在 `eval/teacher_surprisal` 下。推荐 `teacher_surprisal/distribution/H`、`distribution/variance`、`distribution/U` 放 teacher 不确定性；`teacher_surprisal/token/e`、`token/d` 放单 token 偏差；`teacher_surprisal/prefix/C`、`prefix/P`、`prefix/D`、`prefix/B` 放逐轨迹累计终值。均值、P50/P90 的统计单位写入叶子名：`final_mean` 是轨迹终值的跨轨迹平均，`final_p90` 是跨轨迹分位数，`token/e/p90` 是有效 token 总体分位数。
+
+`eval/rkl/initial` 与 `eval/rkl/teacher` 分别保留逐更新的 bank RKL 和覆盖；训练分为 `train/objective`、`train/optimizer`、`train/health`。新的 prefix 诊断不再重复写入 `prefix_agreement` 别名。历史云端 run 已上传的目录不会因本地选择配置改变而被删除。序贯背景 μ、ψ、log 证据及 λ/α 截断指标需要采集器实际产出后再接入，不能用 H/方差近似后冒称精确结果。
+
 | 观测阶段              | 数据来源                                         | 能回答的问题                                         | 比较时的边界                                            |
 | --------------------- | ------------------------------------------------ | ---------------------------------------------------- | ------------------------------------------------------- |
 | Rollout/teacher       | 新生成轨迹、冻结教师评分                         | 生成长度、任务得分、教师阶段开销                     | 固定轨迹在 reuse 中不会重新生成                         |

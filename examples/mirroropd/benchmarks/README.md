@@ -37,6 +37,6 @@ GPU 入口按自身资源约束、显式计划和现有 guardian 运行；`--hel
 
 生成、评分、更新和 GPU 回收分别验收。保留 token、生成 token、scorer forward token 分开计数；NVML、allocator、CUDA elapsed 和 kernel interval union 使用各自口径。LR0 测生命周期，非零 LR 冻结批测局部学习，完整多 outer 才包含真实同步与策略更新。
 
-`gpu_scheduling.run` 为新运行冻结整个 benchmark Python 包，子进程从该 overlay 导入 helper，保留历史 `source/worker.py` 与 `source/actor.py` 入口。主线依赖仍从 checkout 导入并记录指定文件 hash；这不是完整环境或整个 `verl/` 的可执行冻结，不能在运行期间修改未冻结的主线依赖。
+`gpu_scheduling.run` 复用研究运行时的 source freezer，冻结完整 `verl/` 和显式项目依赖。子进程从冻结包以 canonical 模块入口执行，PYTHONPATH 不混入 checkout；不提供 flat worker/actor 别名。模型、数据和 Python 环境仍需独立记录，源码快照不等于完整环境冻结。
 
 修改 Python 后按仓库要求依次运行 Ruff 与 Ruff-format；运行对应 CPU 合同测试。真实模型/性能验收单独记录硬件、源码、输入、数值容差与成本范围，不以重构后的 CPU 回归代替 GPU 性能结论。

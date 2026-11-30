@@ -1,0 +1,179 @@
+{
+  "scope": "Matched captured decoder path, no stopping; two reverse-order repeats per scorer count. LR=0.",
+  "comparisons": [
+    {
+      "teacher_count": 8,
+      "modes": {
+        "token_views": {
+          "collections": 2,
+          "complete_cycles": 2,
+          "collection_seconds": [
+            14.723427057266235,
+            14.011323690414429
+          ],
+          "cycle_seconds": [
+            35.5053288936615,
+            35.10981225967407
+          ],
+          "align_seconds": [
+            1.5073347091674805,
+            1.1174275875091553
+          ],
+          "drain_seconds": [
+            0.44876551628112793,
+            0.4293375015258789
+          ],
+          "sampled_logprob_max_errors": [
+            3.6841811379417777e-06,
+            3.6841811379417777e-06
+          ],
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        "batched": {
+          "collections": 2,
+          "complete_cycles": 2,
+          "collection_seconds": [
+            13.41321587562561,
+            14.01305103302002
+          ],
+          "cycle_seconds": [
+            34.022045850753784,
+            33.77940773963928
+          ],
+          "align_seconds": [
+            0.18681979179382324,
+            0.5512018203735352
+          ],
+          "drain_seconds": [
+            0.4661579132080078,
+            0.5212664604187012
+          ],
+          "sampled_logprob_max_errors": [
+            3.6841811379417777e-06,
+            3.6841811379417777e-06
+          ],
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        }
+      },
+      "median_ratios_batched_over_original": {
+        "collection_seconds": 0.9544633656117358,
+        "cycle_seconds": 0.9601546139115861,
+        "align_seconds": 0.2811765519116952,
+        "drain_seconds": 1.1244971872351874
+      },
+      "same_repeat_identical_owners": [
+        {
+          "repeat": 0,
+          "identical": 35,
+          "total": 48
+        },
+        {
+          "repeat": 1,
+          "identical": 36,
+          "total": 48
+        }
+      ]
+    },
+    {
+      "teacher_count": 2,
+      "modes": {
+        "token_views": {
+          "collections": 2,
+          "complete_cycles": 2,
+          "collection_seconds": [
+            17.068706512451172,
+            16.36747646331787
+          ],
+          "cycle_seconds": [
+            37.24475145339966,
+            36.75515580177307
+          ],
+          "align_seconds": [
+            1.3320674896240234,
+            1.0232694149017334
+          ],
+          "drain_seconds": [
+            0.4570345878601074,
+            0.7925000190734863
+          ],
+          "sampled_logprob_max_errors": [
+            3.3614342100918293e-06,
+            3.4697441151365638e-06
+          ],
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        "batched": {
+          "collections": 2,
+          "complete_cycles": 2,
+          "collection_seconds": [
+            17.035576343536377,
+            18.48706078529358
+          ],
+          "cycle_seconds": [
+            36.98031044006348,
+            39.59444737434387
+          ],
+          "align_seconds": [
+            0.576991081237793,
+            0.5440936088562012
+          ],
+          "drain_seconds": [
+            0.45388197898864746,
+            0.46222352981567383
+          ],
+          "sampled_logprob_max_errors": [
+            3.4697441151365638e-06,
+            3.4697441151365638e-06
+          ],
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        }
+      },
+      "median_ratios_batched_over_original": {
+        "collection_seconds": 1.0624010867081615,
+        "cycle_seconds": 1.0347953214367662,
+        "align_seconds": 0.47597636157266543,
+        "drain_seconds": 0.733157372129516
+      },
+      "same_repeat_identical_owners": [
+        {
+          "repeat": 0,
+          "identical": 29,
+          "total": 48
+        },
+        {
+          "repeat": 1,
+          "identical": 19,
+          "total": 48
+        }
+      ]
+    }
+  ]
+}

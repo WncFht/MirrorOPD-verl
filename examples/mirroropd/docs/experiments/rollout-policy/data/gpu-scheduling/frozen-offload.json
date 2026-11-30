@@ -1,0 +1,934 @@
+[
+  {
+    "case": "runs/gpu-scheduling-20261129/frozen-mirror/small-scorer8-legacy",
+    "handoff_scorer_seconds": 3.41416597366333,
+    "config": {
+      "name": "small-scorer8-legacy",
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B-Instruct-2507/cdbee75f17c01a7cc42f958dc650907174af0554",
+      "teacher_count": 8,
+      "teacher_parallel": "fsdp",
+      "placement": "resident_round",
+      "score_cache": false,
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 512,
+      "batch": 16,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/scout-02/t0-phased-8-whole-r1/trajectories.json",
+      "cuda_graph": true,
+      "setup_started": 1795961364.118908,
+      "setup_ended": 1795961382.0989249,
+      "setup_seconds": 17.980016946792603,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.461272239685059,
+          "activation_seconds": 10.743871927261353,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.461272239685059,
+          "activation_seconds": 6.427678108215332,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.461272239685059,
+          "activation_seconds": 6.472685098648071,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.461272239685059,
+          "activation_seconds": 6.4454216957092285,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.461272239685059,
+          "activation_seconds": 6.372759819030762,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.461272239685059,
+          "activation_seconds": 6.407313823699951,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.461272239685059,
+          "activation_seconds": 6.337586164474487,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.461272239685059,
+          "activation_seconds": 6.39081335067749,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    }
+  },
+  {
+    "case": "runs/gpu-scheduling-20261129/frozen-mirror/small-scorer8-mirror0",
+    "handoff_scorer_seconds": 3.09015154838562,
+    "config": {
+      "name": "small-scorer8-mirror0",
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B-Instruct-2507/cdbee75f17c01a7cc42f958dc650907174af0554",
+      "teacher_count": 8,
+      "teacher_parallel": "fsdp",
+      "placement": "resident_round",
+      "score_cache": false,
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 512,
+      "batch": 16,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/scout-02/t0-phased-8-whole-r1/trajectories.json",
+      "cuda_graph": true,
+      "offload_policy": "cpu_mirror",
+      "setup_started": 1795961388.8761306,
+      "setup_ended": 1795961391.1082718,
+      "setup_seconds": 2.2321412563323975,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.39579439163208,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.388033151626587,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3988521099090576,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3552377223968506,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3726270198822021,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4045653343200684,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3890695571899414,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.418013334274292,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    }
+  },
+  {
+    "case": "runs/gpu-scheduling-20261129/frozen-mirror/small-scorer8-mirror1",
+    "handoff_scorer_seconds": 2.4045846462249756,
+    "config": {
+      "name": "small-scorer8-mirror1",
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B-Instruct-2507/cdbee75f17c01a7cc42f958dc650907174af0554",
+      "teacher_count": 8,
+      "teacher_parallel": "fsdp",
+      "placement": "resident_round",
+      "score_cache": false,
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 512,
+      "batch": 16,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/scout-02/t0-phased-8-whole-r1/trajectories.json",
+      "cuda_graph": true,
+      "offload_policy": "cpu_mirror",
+      "setup_started": 1795961395.193398,
+      "setup_ended": 1795961397.554896,
+      "setup_seconds": 2.3614981174468994,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.6456654071807861,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.7184834480285645,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.6423957347869873,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.7278237342834473,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.7206435203552246,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.7232599258422852,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.6327250003814697,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.7281162738800049,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    }
+  },
+  {
+    "case": "runs/gpu-scheduling-20261129/frozen-mirror/small-scorer1-legacy",
+    "handoff_scorer_seconds": 5.169568300247192,
+    "config": {
+      "name": "small-scorer1-legacy",
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B-Instruct-2507/cdbee75f17c01a7cc42f958dc650907174af0554",
+      "teacher_count": 1,
+      "teacher_parallel": "fsdp",
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 512,
+      "batch": 16,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/scout-02/t0-phased-8-whole-r1/trajectories.json",
+      "cuda_graph": true,
+      "setup_started": 1795961400.9603267,
+      "setup_ended": 1795961411.3736665,
+      "setup_seconds": 10.413339853286743,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 9.795348167419434,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 9.703487396240234,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 9.766075611114502,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 9.743412494659424,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 9.684426069259644,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 9.641551494598389,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 9.792022943496704,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 12.086565971374512,
+          "activation_seconds": 2.5662245750427246,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    }
+  },
+  {
+    "case": "runs/gpu-scheduling-20261129/frozen-mirror/small-scorer1-mirror0",
+    "handoff_scorer_seconds": 3.0224461555480957,
+    "config": {
+      "name": "small-scorer1-mirror0",
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B-Instruct-2507/cdbee75f17c01a7cc42f958dc650907174af0554",
+      "teacher_count": 1,
+      "teacher_parallel": "fsdp",
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 512,
+      "batch": 16,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/scout-02/t0-phased-8-whole-r1/trajectories.json",
+      "cuda_graph": true,
+      "offload_policy": "cpu_mirror",
+      "setup_started": 1795961418.387356,
+      "setup_ended": 1795961423.4585917,
+      "setup_seconds": 5.071235656738281,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 4.626847267150879,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 4.629615783691406,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 4.632405042648315,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 4.631677865982056,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 4.624512434005737,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 4.628082990646362,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 4.62858510017395,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 12.086565971374512,
+          "activation_seconds": 2.4507811069488525,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    }
+  },
+  {
+    "case": "runs/gpu-scheduling-20261129/frozen-mirror/small-scorer1-mirror1",
+    "handoff_scorer_seconds": 2.9170830249786377,
+    "config": {
+      "name": "small-scorer1-mirror1",
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B-Instruct-2507/cdbee75f17c01a7cc42f958dc650907174af0554",
+      "teacher_count": 1,
+      "teacher_parallel": "fsdp",
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 512,
+      "batch": 16,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/scout-02/t0-phased-8-whole-r1/trajectories.json",
+      "cuda_graph": true,
+      "offload_policy": "cpu_mirror",
+      "setup_started": 1795961428.2376685,
+      "setup_ended": 1795961433.0439372,
+      "setup_seconds": 4.806268692016602,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 4.3421630859375,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 4.34015417098999,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 4.337840795516968,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 4.345552444458008,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 4.339807748794556,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 4.341259479522705,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 4.33871865272522,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 12.086565971374512,
+          "activation_seconds": 2.301053047180176,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    }
+  },
+  {
+    "case": "runs/gpu-scheduling-20261129/frozen-mirror/large-scorer8-legacy",
+    "handoff_scorer_seconds": 6.685837507247925,
+    "config": {
+      "name": "large-scorer8-legacy",
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-30B-A3B-Instruct-2507/0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe",
+      "teacher_count": 8,
+      "teacher_parallel": "fsdp",
+      "placement": "resident_round",
+      "score_cache": false,
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 512,
+      "batch": 16,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/scout-02/t0-phased-8-whole-r1/trajectories.json",
+      "cuda_graph": true,
+      "setup_started": 1795961437.898656,
+      "setup_ended": 1795961499.7603943,
+      "setup_seconds": 61.861738443374634,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 7.621106863021851,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 7.3382790088653564,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 9.823553085327148,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 7.475524663925171,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 8.077267408370972,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 7.3392157554626465,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 7.284838914871216,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 3.3594706058502197,
+          "teacher_experts_implementation": "grouped_mm"
+        }
+      ]
+    }
+  },
+  {
+    "case": "runs/gpu-scheduling-20261129/frozen-mirror/large-scorer8-mirror0",
+    "handoff_scorer_seconds": 3.258979320526123,
+    "config": {
+      "name": "large-scorer8-mirror0",
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-30B-A3B-Instruct-2507/0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe",
+      "teacher_count": 8,
+      "teacher_parallel": "fsdp",
+      "placement": "resident_round",
+      "score_cache": false,
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 512,
+      "batch": 16,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/scout-02/t0-phased-8-whole-r1/trajectories.json",
+      "cuda_graph": true,
+      "offload_policy": "cpu_mirror",
+      "setup_started": 1795961507.817491,
+      "setup_ended": 1795961513.0900047,
+      "setup_seconds": 5.2725136280059814,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 2.90771746635437,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 2.880937099456787,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 2.9057796001434326,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 2.9138333797454834,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 2.9468159675598145,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 2.8968677520751953,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 2.9877378940582275,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 2.9643983840942383,
+          "teacher_experts_implementation": "grouped_mm"
+        }
+      ]
+    }
+  },
+  {
+    "case": "runs/gpu-scheduling-20261129/frozen-mirror/large-scorer8-mirror1",
+    "handoff_scorer_seconds": 3.5774989128112793,
+    "config": {
+      "name": "large-scorer8-mirror1",
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-30B-A3B-Instruct-2507/0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe",
+      "teacher_count": 8,
+      "teacher_parallel": "fsdp",
+      "placement": "resident_round",
+      "score_cache": false,
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 512,
+      "batch": 16,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/scout-02/t0-phased-8-whole-r1/trajectories.json",
+      "cuda_graph": true,
+      "offload_policy": "cpu_mirror",
+      "setup_started": 1795961517.5616927,
+      "setup_ended": 1795961523.7114773,
+      "setup_seconds": 6.149784564971924,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 3.124441385269165,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 3.131852388381958,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 3.122844934463501,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 3.0915040969848633,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 3.0542330741882324,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 3.0873496532440186,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 3.113741874694824,
+          "teacher_experts_implementation": "grouped_mm"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 11.433138370513916,
+          "activation_seconds": 3.1825461387634277,
+          "teacher_experts_implementation": "grouped_mm"
+        }
+      ]
+    }
+  },
+  {
+    "case": "runs/gpu-scheduling-20261129/frozen-mirror/large-scorer1-legacy",
+    "handoff_scorer_seconds": 35.42339491844177,
+    "config": {
+      "name": "large-scorer1-legacy",
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-30B-A3B-Instruct-2507/0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe",
+      "teacher_count": 1,
+      "teacher_parallel": "fsdp",
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 512,
+      "batch": 16,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/scout-02/t0-phased-8-whole-r1/trajectories.json",
+      "cuda_graph": true,
+      "setup_started": 1795961528.71574,
+      "setup_ended": 1795961637.0093803,
+      "setup_seconds": 108.29364037513733,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 105.25124025344849,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 105.19986867904663,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 105.24273419380188,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 105.21981167793274,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 105.29776430130005,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 105.28943824768066,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 105.2375316619873,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 60.688161849975586,
+          "activation_seconds": 21.67148733139038,
+          "teacher_experts_implementation": "grouped_mm"
+        }
+      ]
+    }
+  },
+  {
+    "case": "runs/gpu-scheduling-20261129/frozen-mirror/large-scorer1-mirror0",
+    "handoff_scorer_seconds": 17.066319465637207,
+    "config": {
+      "name": "large-scorer1-mirror0",
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-30B-A3B-Instruct-2507/0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe",
+      "teacher_count": 1,
+      "teacher_parallel": "fsdp",
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 512,
+      "batch": 16,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/scout-02/t0-phased-8-whole-r1/trajectories.json",
+      "cuda_graph": true,
+      "offload_policy": "cpu_mirror",
+      "setup_started": 1795961674.6818073,
+      "setup_ended": 1795961706.1381662,
+      "setup_seconds": 31.456358909606934,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 30.88683795928955,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 30.883140802383423,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 30.88186526298523,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 30.886265993118286,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 30.88642644882202,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 30.888397693634033,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 30.890384674072266,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 60.688161849975586,
+          "activation_seconds": 15.79041862487793,
+          "teacher_experts_implementation": "grouped_mm"
+        }
+      ]
+    }
+  },
+  {
+    "case": "runs/gpu-scheduling-20261129/frozen-mirror/large-scorer1-mirror1",
+    "handoff_scorer_seconds": 15.518739461898804,
+    "config": {
+      "name": "large-scorer1-mirror1",
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-30B-A3B-Instruct-2507/0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe",
+      "teacher_count": 1,
+      "teacher_parallel": "fsdp",
+      "placement": "split_pipeline",
+      "score_cache": false,
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 512,
+      "batch": 16,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/gpu-scheduling-20261129/scout-02/t0-phased-8-whole-r1/trajectories.json",
+      "cuda_graph": true,
+      "offload_policy": "cpu_mirror",
+      "setup_started": 1795961725.3416767,
+      "setup_ended": 1795961754.8077722,
+      "setup_seconds": 29.466095447540283,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 29.00052237510681,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 28.927947282791138,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 28.929420471191406,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 28.981449127197266,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 28.924638271331787,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 28.930692195892334,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 28.97918701171875,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 60.688161849975586,
+          "activation_seconds": 11.548062086105347,
+          "teacher_experts_implementation": "grouped_mm"
+        }
+      ]
+    }
+  }
+]

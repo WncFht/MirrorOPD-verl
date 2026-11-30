@@ -1,0 +1,193 @@
+{
+  "reference": "runs/gpu-scheduling-20261129/cache-01/small-replay-single-r0",
+  "comparisons": [
+    {
+      "candidate": "runs/gpu-scheduling-20261129/cache-01/small-cached-single-r0",
+      "tokens": 8192,
+      "max_abs_error_by_field": [
+        0.742382287979126,
+        0.16574251651763916,
+        0.14202770590782166,
+        0.16794675588607788,
+        1.0694963932037354,
+        0.1112174317240715,
+        1.070103406906128,
+        12.130142211914062
+      ],
+      "mean_abs_error_by_field": [
+        0.007523583184794154,
+        0.002567401967020811,
+        0.0032041933823876868,
+        0.004561677842140293,
+        0.011136016799723251,
+        0.0015870015956662993,
+        0.011587765121261388,
+        0.04259074489395713
+      ],
+      "max_cumulative_R_error": 2.2459808337251843,
+      "stop_length_difference": {
+        "128.0": {
+          "changed_rows": 0,
+          "max_absolute_tokens": 0,
+          "per_row_tokens": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "512.0": {
+          "changed_rows": 0,
+          "max_absolute_tokens": 0,
+          "per_row_tokens": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "2048.0": {
+          "changed_rows": 0,
+          "max_absolute_tokens": 0,
+          "per_row_tokens": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "near_equal_is_not_bitwise_equal": true
+    },
+    {
+      "candidate": "runs/gpu-scheduling-20261129/cache-01/small-cached-cohort-r0",
+      "tokens": 8192,
+      "max_abs_error_by_field": [
+        0.8186123371124268,
+        0.25437355041503906,
+        0.26019442081451416,
+        0.2849443554878235,
+        1.0085843205451965,
+        0.12758660316467285,
+        1.0232846140861511,
+        6.206859588623047
+      ],
+      "mean_abs_error_by_field": [
+        0.011243458815796964,
+        0.0036954654508670574,
+        0.0040390095509393945,
+        0.005646010072037751,
+        0.01609902919915685,
+        0.0019970948062417947,
+        0.01666248570990239,
+        0.0674040802692502
+      ],
+      "max_cumulative_R_error": 3.5949991356173996,
+      "stop_length_difference": {
+        "128.0": {
+          "changed_rows": 4,
+          "max_absolute_tokens": 1,
+          "per_row_tokens": [
+            0,
+            0,
+            0,
+            0,
+            -1,
+            1,
+            0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "512.0": {
+          "changed_rows": 0,
+          "max_absolute_tokens": 0,
+          "per_row_tokens": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "2048.0": {
+          "changed_rows": 0,
+          "max_absolute_tokens": 0,
+          "per_row_tokens": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        }
+      },
+      "near_equal_is_not_bitwise_equal": true
+    }
+  ]
+}

@@ -1,0 +1,4154 @@
+[
+  {
+    "name": "cycle-decision-r0",
+    "mode": "decision",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "chunk": 512,
+      "budget": 512,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "cycle-decision-r0",
+      "native_session": true,
+      "rkl_impl": "fused",
+      "compute_rkl": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "actor_statistics": "alternate",
+      "setup_started": 1795977071.8272,
+      "setup_ended": 1795977076.8587475,
+      "setup_seconds": 5.031547546386719,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.522856712341309,
+          "activation_seconds": 4.044147729873657,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.523909568786621,
+          "activation_seconds": 4.0441834926605225,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.522551536560059,
+          "activation_seconds": 4.044187784194946,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.522551536560059,
+          "activation_seconds": 4.043965578079224,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.522063255310059,
+          "activation_seconds": 4.04403018951416,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.522490501403809,
+          "activation_seconds": 4.044020414352417,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.522551536560059,
+          "activation_seconds": 4.044060230255127,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.522490501403809,
+          "activation_seconds": 4.043983459472656,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "real_vllm_collection",
+      "started": 1795977076.8907957,
+      "ended": 1795977088.5577977,
+      "seconds": 11.667001962661743,
+      "activation_seconds": 4.044187784194946,
+      "activation_plus_collection_seconds": 15.71118974685669,
+      "retained_tokens": 66046,
+      "generated_tokens": 73216,
+      "forwarded_tokens": 135111,
+      "finish_counts": {
+        "signal": 28,
+        "eos": 0,
+        "cap": 20
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": 0.7041422128677368,
+      "sampled_logprob_abs_error_mean": 0.004044254928170238
+    },
+    "gpu": {
+      "coverage_seconds": 11.667001962661743,
+      "mean_all8_nvml_util": 60.369627735720925,
+      "low_util_gpu_seconds": 24.354534149169922,
+      "peak_device_gib": 33.19805908203125
+    },
+    "driver_phase_seconds": {
+      "generation": 5.907105922698975,
+      "score": 1.8167455196380615,
+      "handoff_rollout_sleep": 0.2709376811981201,
+      "handoff_scorer_offload": 3.4975123405456543
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 8.10198277282715,
+      "student_backbone": 2.1319177322387692,
+      "heads_statistics": 0.376084702014923,
+      "paired_score": 10.84567918395996,
+      "sleep": 1.790922882080078,
+      "unload": 21.136400390624996
+    },
+    "actor_complete": 18,
+    "all_steps_applied": true,
+    "actor_block_seconds": 19.336745738983154,
+    "actor_gpu": {
+      "coverage_seconds": 19.336745738983154,
+      "mean_all8_nvml_util": 73.24614363943466,
+      "low_util_gpu_seconds": 23.229888200759888,
+      "peak_device_gib": 13.82110595703125
+    },
+    "measured_cycle_seconds": 35.047935485839844,
+    "cycle_scope": "18 actual updates incl warmup, staging/offload; excludes cold construction and production sync"
+  },
+  {
+    "name": "cycle-decision-r1",
+    "mode": "decision",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "chunk": 512,
+      "budget": 512,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "cycle-decision-r1",
+      "native_session": true,
+      "rkl_impl": "fused",
+      "compute_rkl": false,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "actor_statistics": "alternate",
+      "setup_started": 1795977110.232027,
+      "setup_ended": 1795977112.842103,
+      "setup_seconds": 2.6100759506225586,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.522856712341309,
+          "activation_seconds": 1.7212846279144287,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.523909568786621,
+          "activation_seconds": 1.721318006515503,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.522551536560059,
+          "activation_seconds": 1.7213163375854492,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.522551536560059,
+          "activation_seconds": 1.721623420715332,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.522063255310059,
+          "activation_seconds": 1.7216107845306396,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.522490501403809,
+          "activation_seconds": 1.7213053703308105,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.522551536560059,
+          "activation_seconds": 1.7214772701263428,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.522490501403809,
+          "activation_seconds": 1.7215254306793213,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "real_vllm_collection",
+      "started": 1795977112.8718634,
+      "ended": 1795977124.5012906,
+      "seconds": 11.629427194595337,
+      "activation_seconds": 1.721623420715332,
+      "activation_plus_collection_seconds": 13.351050615310669,
+      "retained_tokens": 65984,
+      "generated_tokens": 73216,
+      "forwarded_tokens": 135111,
+      "finish_counts": {
+        "signal": 28,
+        "eos": 0,
+        "cap": 20
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": 0.7041422128677368,
+      "sampled_logprob_abs_error_mean": 0.004050850113011008
+    },
+    "gpu": {
+      "coverage_seconds": 11.629427194595337,
+      "mean_all8_nvml_util": 61.592052283976955,
+      "low_util_gpu_seconds": 22.909278631210327,
+      "peak_device_gib": 32.89727783203125
+    },
+    "driver_phase_seconds": {
+      "generation": 5.954904079437256,
+      "score": 1.8658678531646729,
+      "handoff_rollout_sleep": 0.23914027214050293,
+      "handoff_scorer_offload": 3.4042117595672607
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 8.557477264404296,
+      "student_backbone": 2.1078162670135496,
+      "heads_statistics": 0.36116358476877225,
+      "paired_score": 11.230062225341795,
+      "sleep": 1.57433984375,
+      "unload": 18.9900068359375
+    },
+    "actor_complete": 18,
+    "all_steps_applied": true,
+    "actor_block_seconds": 19.318670749664307,
+    "actor_gpu": {
+      "coverage_seconds": 19.318670749664307,
+      "mean_all8_nvml_util": 73.65767473773201,
+      "low_util_gpu_seconds": 21.585002183914185,
+      "peak_device_gib": 13.82110595703125
+    },
+    "measured_cycle_seconds": 32.669721364974976,
+    "cycle_scope": "18 actual updates incl warmup, staging/offload; excludes cold construction and production sync"
+  },
+  {
+    "name": "cycle-fused-r0",
+    "mode": "fused",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "chunk": 512,
+      "budget": 512,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "cycle-fused-r0",
+      "native_session": true,
+      "rkl_impl": "fused",
+      "compute_rkl": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "actor_statistics": "alternate",
+      "setup_started": 1795977034.737259,
+      "setup_ended": 1795977038.1335714,
+      "setup_seconds": 3.3963124752044678,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.522856712341309,
+          "activation_seconds": 2.4842803478240967,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.523909568786621,
+          "activation_seconds": 2.4841866493225098,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.522551536560059,
+          "activation_seconds": 2.484205484390259,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.522551536560059,
+          "activation_seconds": 2.4841196537017822,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.522063255310059,
+          "activation_seconds": 2.4841220378875732,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.522490501403809,
+          "activation_seconds": 2.4842026233673096,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.522551536560059,
+          "activation_seconds": 2.484093189239502,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.522490501403809,
+          "activation_seconds": 2.4841575622558594,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "real_vllm_collection",
+      "started": 1795977038.1595802,
+      "ended": 1795977049.898719,
+      "seconds": 11.739138841629028,
+      "activation_seconds": 2.4842803478240967,
+      "activation_plus_collection_seconds": 14.223419189453125,
+      "retained_tokens": 65956,
+      "generated_tokens": 73216,
+      "forwarded_tokens": 135111,
+      "finish_counts": {
+        "signal": 28,
+        "eos": 0,
+        "cap": 20
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": 0.6263768076896667,
+      "sampled_logprob_abs_error_mean": 0.004040044587444536
+    },
+    "gpu": {
+      "coverage_seconds": 11.739138841629028,
+      "mean_all8_nvml_util": 60.46920265597471,
+      "low_util_gpu_seconds": 24.849291801452637,
+      "peak_device_gib": 33.19805908203125
+    },
+    "driver_phase_seconds": {
+      "generation": 5.928562641143799,
+      "score": 1.8499276638031006,
+      "handoff_rollout_sleep": 0.25034427642822266,
+      "handoff_scorer_offload": 3.541240692138672
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 8.492912796020507,
+      "student_backbone": 2.0994534072875974,
+      "heads_statistics": 0.3600599336028099,
+      "paired_score": 11.238932220458985,
+      "sleep": 1.6784219970703125,
+      "unload": 23.40481005859375
+    },
+    "actor_complete": 18,
+    "all_steps_applied": true,
+    "actor_block_seconds": 19.289233684539795,
+    "actor_gpu": {
+      "coverage_seconds": 19.289233684539795,
+      "mean_all8_nvml_util": 72.22243507995992,
+      "low_util_gpu_seconds": 23.57712411880493,
+      "peak_device_gib": 13.81329345703125
+    },
+    "measured_cycle_seconds": 33.51265287399292,
+    "cycle_scope": "18 actual updates incl warmup, staging/offload; excludes cold construction and production sync"
+  },
+  {
+    "name": "cycle-fused-r1",
+    "mode": "fused",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "chunk": 512,
+      "budget": 512,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "cycle-fused-r1",
+      "native_session": true,
+      "rkl_impl": "fused",
+      "compute_rkl": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "actor_statistics": "alternate",
+      "setup_started": 1795977146.3664968,
+      "setup_ended": 1795977148.6859972,
+      "setup_seconds": 2.31950044631958,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.522856712341309,
+          "activation_seconds": 1.4789819717407227,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.523909568786621,
+          "activation_seconds": 1.4788553714752197,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.522551536560059,
+          "activation_seconds": 1.479010820388794,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.522551536560059,
+          "activation_seconds": 1.4787819385528564,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.522063255310059,
+          "activation_seconds": 1.4787402153015137,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.522490501403809,
+          "activation_seconds": 1.478788137435913,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.522551536560059,
+          "activation_seconds": 1.4787406921386719,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.522490501403809,
+          "activation_seconds": 1.478790283203125,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "real_vllm_collection",
+      "started": 1795977148.7157364,
+      "ended": 1795977160.4660878,
+      "seconds": 11.750351428985596,
+      "activation_seconds": 1.479010820388794,
+      "activation_plus_collection_seconds": 13.22936224937439,
+      "retained_tokens": 66054,
+      "generated_tokens": 75264,
+      "forwarded_tokens": 141678,
+      "finish_counts": {
+        "signal": 29,
+        "eos": 0,
+        "cap": 19
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": 1.6403834819793701,
+      "sampled_logprob_abs_error_mean": 0.004025627043383602
+    },
+    "gpu": {
+      "coverage_seconds": 11.750351428985596,
+      "mean_all8_nvml_util": 61.12650200987953,
+      "low_util_gpu_seconds": 25.72412109375,
+      "peak_device_gib": 33.19805908203125
+    },
+    "driver_phase_seconds": {
+      "generation": 5.936521291732788,
+      "score": 1.8897464275360107,
+      "handoff_rollout_sleep": 0.23378825187683105,
+      "handoff_scorer_offload": 3.514037609100342
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 8.696965667724609,
+      "student_backbone": 2.1883201065063473,
+      "heads_statistics": 0.37087647461891177,
+      "paired_score": 11.46966606140137,
+      "sleep": 1.5571638793945315,
+      "unload": 22.798185913085938
+    },
+    "actor_complete": 18,
+    "all_steps_applied": true,
+    "actor_block_seconds": 18.677114963531494,
+    "actor_gpu": {
+      "coverage_seconds": 18.677114963531494,
+      "mean_all8_nvml_util": 74.17067707153475,
+      "low_util_gpu_seconds": 20.606027126312256,
+      "peak_device_gib": 13.82110595703125
+    },
+    "measured_cycle_seconds": 31.906477212905884,
+    "cycle_scope": "18 actual updates incl warmup, staging/offload; excludes cold construction and production sync"
+  },
+  {
+    "name": "cycle-separate-r0",
+    "mode": "separate",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "chunk": 512,
+      "budget": 512,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "cycle-separate-r0",
+      "native_session": true,
+      "rkl_impl": "separate",
+      "compute_rkl": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "actor_statistics": "alternate",
+      "setup_started": 1795976988.045187,
+      "setup_ended": 1795976990.1824958,
+      "setup_seconds": 2.1373088359832764,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.6683874130249023,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.6684479713439941,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.668395757675171,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.668414831161499,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.6684176921844482,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.6683979034423828,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.6684162616729736,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.668419599533081,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "real_vllm_collection",
+      "started": 1795976990.2124004,
+      "ended": 1795977001.8649652,
+      "seconds": 11.652564764022827,
+      "activation_seconds": 1.6684479713439941,
+      "activation_plus_collection_seconds": 13.321012735366821,
+      "retained_tokens": 66141,
+      "generated_tokens": 73728,
+      "forwarded_tokens": 127214,
+      "finish_counts": {
+        "signal": 28,
+        "eos": 0,
+        "cap": 20
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": 0.5463941097259521,
+      "sampled_logprob_abs_error_mean": 0.003955385206558196
+    },
+    "gpu": {
+      "coverage_seconds": 11.652564764022827,
+      "mean_all8_nvml_util": 60.61782394756404,
+      "low_util_gpu_seconds": 26.22262191772461,
+      "peak_device_gib": 33.54962158203125
+    },
+    "driver_phase_seconds": {
+      "generation": 5.870394468307495,
+      "score": 2.0794873237609863,
+      "handoff_rollout_sleep": 0.24210762977600098,
+      "handoff_scorer_offload": 3.30704402923584
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 7.746356201171874,
+      "student_backbone": 2.059368036270142,
+      "heads_statistics": 0.5372934725284577,
+      "paired_score": 10.670948867797852,
+      "sleep": 1.58885466003418,
+      "unload": 21.274758300781247
+    },
+    "actor_complete": 18,
+    "all_steps_applied": true,
+    "actor_block_seconds": 20.09277081489563,
+    "actor_gpu": {
+      "coverage_seconds": 20.09277081489563,
+      "mean_all8_nvml_util": 64.59611845100697,
+      "low_util_gpu_seconds": 37.31744170188904,
+      "peak_device_gib": 12.07891845703125
+    },
+    "measured_cycle_seconds": 33.41378355026245,
+    "cycle_scope": "18 actual updates incl warmup, staging/offload; excludes cold construction and production sync"
+  },
+  {
+    "name": "cycle-separate-r1",
+    "mode": "separate",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 8,
+      "score_wait_ms": 10,
+      "cap": 2048,
+      "batch": 48,
+      "chunk": 512,
+      "budget": 512,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "cycle-separate-r1",
+      "native_session": true,
+      "rkl_impl": "separate",
+      "compute_rkl": true,
+      "export_labels": true,
+      "actor_steps": 18,
+      "actor_count": 8,
+      "actor_statistics": "alternate",
+      "setup_started": 1795977182.3743067,
+      "setup_ended": 1795977185.5227382,
+      "setup_seconds": 3.1484315395355225,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.522856712341309,
+          "activation_seconds": 2.275266170501709,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.523909568786621,
+          "activation_seconds": 2.275146007537842,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.522551536560059,
+          "activation_seconds": 2.2751433849334717,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.522551536560059,
+          "activation_seconds": 2.2750766277313232,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.522063255310059,
+          "activation_seconds": 2.2750420570373535,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.522490501403809,
+          "activation_seconds": 2.2750906944274902,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.522551536560059,
+          "activation_seconds": 2.275017738342285,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.522490501403809,
+          "activation_seconds": 2.2750418186187744,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "real_vllm_collection",
+      "started": 1795977185.554878,
+      "ended": 1795977199.5396934,
+      "seconds": 13.9848153591156,
+      "activation_seconds": 2.275266170501709,
+      "activation_plus_collection_seconds": 16.26008152961731,
+      "retained_tokens": 65933,
+      "generated_tokens": 73216,
+      "forwarded_tokens": 135111,
+      "finish_counts": {
+        "signal": 28,
+        "eos": 0,
+        "cap": 20
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": 0.6263768076896667,
+      "sampled_logprob_abs_error_mean": 0.004036113939931389
+    },
+    "gpu": {
+      "coverage_seconds": 13.9848153591156,
+      "mean_all8_nvml_util": 52.763066535670255,
+      "low_util_gpu_seconds": 39.204087018966675,
+      "peak_device_gib": 32.89727783203125
+    },
+    "driver_phase_seconds": {
+      "generation": 5.917173624038696,
+      "score": 1.9551098346710205,
+      "handoff_rollout_sleep": 2.3342902660369873,
+      "handoff_scorer_offload": 3.614185094833374
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 9.341839813232422,
+      "student_backbone": 2.1217184429168707,
+      "heads_statistics": 0.5302062414884569,
+      "paired_score": 12.189933074951172,
+      "sleep": 16.78234118652344,
+      "unload": 21.00160302734375
+    },
+    "actor_complete": 18,
+    "all_steps_applied": true,
+    "actor_block_seconds": 18.905424118041992,
+    "actor_gpu": {
+      "coverage_seconds": 18.905424118041992,
+      "mean_all8_nvml_util": 73.03552612194328,
+      "low_util_gpu_seconds": 22.135294675827026,
+      "peak_device_gib": 13.81329345703125
+    },
+    "measured_cycle_seconds": 35.1655056476593,
+    "cycle_scope": "18 actual updates incl warmup, staging/offload; excludes cold construction and production sync"
+  },
+  {
+    "name": "frozen-t2-c128-decision-r0",
+    "mode": "decision",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 128,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t2-c128-decision-r0",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "fused",
+      "compute_rkl": false,
+      "setup_started": 1795976870.436608,
+      "setup_ended": 1795976872.3425918,
+      "setup_seconds": 1.9059836864471436,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.4237220287322998,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.423905611038208,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.4238300323486328,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.4239988327026367,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.424004316329956,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.423978567123413,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.423891305923462,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.4238743782043457,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976872.3792841,
+      "ended": 1795976880.8883002,
+      "seconds": 8.509016036987305,
+      "activation_seconds": 1.424004316329956,
+      "activation_plus_collection_seconds": 9.93302035331726,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 8.509016036987305,
+      "mean_all8_nvml_util": 11.063047582055177,
+      "low_util_gpu_seconds": 49.55777192115784,
+      "peak_device_gib": 21.91680908203125
+    },
+    "driver_phase_seconds": {
+      "handoff_rollout_sleep": 0.187330961227417,
+      "handoff_scorer_offload": 2.098872184753418
+    },
+    "worker_stream_elapsed_sum": {
+      "sleep": 0.8454526138305665,
+      "teacher_backbone": 6.943328742980955,
+      "student_backbone": 3.026765743255616,
+      "heads_statistics": 0.08444787192344665,
+      "paired_score": 10.150499923706056,
+      "unload": 3.9241436767578124
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": false,
+      "max_absolute_error": 0.7560386657714844,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 128,
+      "changed_cohort_or_cache_chunks": 22
+    }
+  },
+  {
+    "name": "frozen-t2-c128-decision-r1",
+    "mode": "decision",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 128,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t2-c128-decision-r1",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "fused",
+      "compute_rkl": false,
+      "setup_started": 1795976936.3453588,
+      "setup_ended": 1795976938.756663,
+      "setup_seconds": 2.411304235458374,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.922257423400879,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.9223992824554443,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.9223344326019287,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.922421932220459,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.9224357604980469,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.9224071502685547,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.922323226928711,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.9224002361297607,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976938.7932887,
+      "ended": 1795976946.8577461,
+      "seconds": 8.064457416534424,
+      "activation_seconds": 1.9224357604980469,
+      "activation_plus_collection_seconds": 9.98689317703247,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 8.064457416534424,
+      "mean_all8_nvml_util": 12.65945211375469,
+      "low_util_gpu_seconds": 46.98495268821716,
+      "peak_device_gib": 21.91680908203125
+    },
+    "driver_phase_seconds": {
+      "handoff_rollout_sleep": 0.23293375968933105,
+      "handoff_scorer_offload": 1.857287883758545
+    },
+    "worker_stream_elapsed_sum": {
+      "sleep": 1.0190928115844726,
+      "teacher_backbone": 6.5788942489624,
+      "student_backbone": 2.9824663619995104,
+      "heads_statistics": 0.08422819209098817,
+      "paired_score": 9.740571533203122,
+      "unload": 3.33402978515625
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": false,
+      "max_absolute_error": 0.7560386657714844,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 128,
+      "changed_cohort_or_cache_chunks": 22
+    }
+  },
+  {
+    "name": "frozen-t2-c128-fused-r0",
+    "mode": "fused",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 128,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t2-c128-fused-r0",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "fused",
+      "compute_rkl": true,
+      "setup_started": 1795976856.6122243,
+      "setup_ended": 1795976858.6417553,
+      "setup_seconds": 2.0295310020446777,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5583398342132568,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5585412979125977,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5584406852722168,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5587024688720703,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5587158203125,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5585815906524658,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.5586202144622803,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.5586299896240234,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976858.6883202,
+      "ended": 1795976870.0159714,
+      "seconds": 11.327651262283325,
+      "activation_seconds": 1.5587158203125,
+      "activation_plus_collection_seconds": 12.886367082595825,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 11.327651262283325,
+      "mean_all8_nvml_util": 8.411029907046094,
+      "low_util_gpu_seconds": 74.37215685844421,
+      "peak_device_gib": 21.91680908203125
+    },
+    "driver_phase_seconds": {
+      "handoff_rollout_sleep": 0.20062756538391113,
+      "handoff_scorer_offload": 5.059385299682617
+    },
+    "worker_stream_elapsed_sum": {
+      "sleep": 0.8543414840698241,
+      "teacher_backbone": 6.673456619262696,
+      "student_backbone": 3.021961906433107,
+      "heads_statistics": 0.08468115162849425,
+      "paired_score": 9.881384384155274,
+      "unload": 10.043487792968751
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": false,
+      "max_absolute_error": 0.7560386657714844,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 128,
+      "changed_cohort_or_cache_chunks": 22
+    }
+  },
+  {
+    "name": "frozen-t2-c128-fused-r1",
+    "mode": "fused",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 128,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t2-c128-fused-r1",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "fused",
+      "compute_rkl": true,
+      "setup_started": 1795976947.2966158,
+      "setup_ended": 1795976949.2820961,
+      "setup_seconds": 1.9854803085327148,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5036277770996094,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.503816843032837,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5037333965301514,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5038797855377197,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5039079189300537,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.503866195678711,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.5038115978240967,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.5038130283355713,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976949.3315969,
+      "ended": 1795976957.7505395,
+      "seconds": 8.41894268989563,
+      "activation_seconds": 1.5039079189300537,
+      "activation_plus_collection_seconds": 9.922850608825684,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 8.41894268989563,
+      "mean_all8_nvml_util": 11.36073520659851,
+      "low_util_gpu_seconds": 49.343361616134644,
+      "peak_device_gib": 21.91680908203125
+    },
+    "driver_phase_seconds": {
+      "handoff_rollout_sleep": 0.5379667282104492,
+      "handoff_scorer_offload": 1.7243449687957764
+    },
+    "worker_stream_elapsed_sum": {
+      "sleep": 2.558839416503906,
+      "teacher_backbone": 6.71395640563965,
+      "student_backbone": 3.0881051521301273,
+      "heads_statistics": 0.08471417546272277,
+      "paired_score": 9.986039749145506,
+      "unload": 3.1836068115234375
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": false,
+      "max_absolute_error": 0.7560386657714844,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 128,
+      "changed_cohort_or_cache_chunks": 22
+    }
+  },
+  {
+    "name": "frozen-t2-c128-separate-r0",
+    "mode": "separate",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 128,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t2-c128-separate-r0",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "separate",
+      "compute_rkl": true,
+      "setup_started": 1795976836.6714387,
+      "setup_ended": 1795976844.2876542,
+      "setup_seconds": 7.616215467453003,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 2.143085479736328,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 2.1430630683898926,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 2.1430916786193848,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 2.143071413040161,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 2.1430857181549072,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 2.1430816650390625,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 2.143026828765869,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 2.1430163383483887,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976844.3239784,
+      "ended": 1795976856.1262019,
+      "seconds": 11.802223443984985,
+      "activation_seconds": 2.1430916786193848,
+      "activation_plus_collection_seconds": 13.94531512260437,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 20383,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 11.802223443984985,
+      "mean_all8_nvml_util": 8.526144154189943,
+      "low_util_gpu_seconds": 76.01594543457031,
+      "peak_device_gib": 21.91680908203125
+    },
+    "driver_phase_seconds": {
+      "handoff_rollout_sleep": 0.20090484619140625,
+      "handoff_scorer_offload": 5.020108222961426
+    },
+    "worker_stream_elapsed_sum": {
+      "sleep": 0.9050437393188475,
+      "teacher_backbone": 7.633074546813964,
+      "student_backbone": 3.0227278556823722,
+      "heads_statistics": 0.12238463997840877,
+      "paired_score": 10.901627182006836,
+      "unload": 6.99389306640625
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 128,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t2-c128-separate-r1",
+    "mode": "separate",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 128,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t2-c128-separate-r1",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "separate",
+      "compute_rkl": true,
+      "setup_started": 1795976958.201116,
+      "setup_ended": 1795976960.3226576,
+      "setup_seconds": 2.1215415000915527,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.6432709693908691,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.6434540748596191,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.643401861190796,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.6435091495513916,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.6435177326202393,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.6435096263885498,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.6434242725372314,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.6434321403503418,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976960.355802,
+      "ended": 1795976969.4624193,
+      "seconds": 9.106617212295532,
+      "activation_seconds": 1.6435177326202393,
+      "activation_plus_collection_seconds": 10.750134944915771,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 9.106617212295532,
+      "mean_all8_nvml_util": 10.506905213779241,
+      "low_util_gpu_seconds": 54.42026615142822,
+      "peak_device_gib": 21.91680908203125
+    },
+    "driver_phase_seconds": {
+      "handoff_rollout_sleep": 0.18538260459899902,
+      "handoff_scorer_offload": 2.9304099082946777
+    },
+    "worker_stream_elapsed_sum": {
+      "sleep": 0.8540022735595703,
+      "teacher_backbone": 6.593680038452149,
+      "student_backbone": 2.9731575012207028,
+      "heads_statistics": 0.12227990472316744,
+      "paired_score": 9.787030075073238,
+      "unload": 4.388631591796875
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": false,
+      "max_absolute_error": 0.7560386657714844,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 128,
+      "changed_cohort_or_cache_chunks": 22
+    }
+  },
+  {
+    "name": "frozen-t2-c512-decision-r0",
+    "mode": "decision",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 512,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t2-c512-decision-r0",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "fused",
+      "compute_rkl": false,
+      "setup_started": 1795976897.1414065,
+      "setup_ended": 1795976899.009364,
+      "setup_seconds": 1.867957353591919,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.3678431510925293,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.3680570125579834,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.3678765296936035,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.3680534362792969,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.3680431842803955,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.3680577278137207,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.3680260181427002,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.3679640293121338,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976899.0460896,
+      "ended": 1795976903.0346637,
+      "seconds": 3.9885740280151367,
+      "activation_seconds": 1.3680577278137207,
+      "activation_plus_collection_seconds": 5.356631755828857,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 3.9885740280151367,
+      "mean_all8_nvml_util": 14.100161172391516,
+      "low_util_gpu_seconds": 21.678189754486084,
+      "peak_device_gib": 21.91680908203125
+    },
+    "driver_phase_seconds": {
+      "handoff_rollout_sleep": 0.36011600494384766,
+      "handoff_scorer_offload": 2.0543620586395264
+    },
+    "worker_stream_elapsed_sum": {
+      "sleep": 1.9366724853515624,
+      "teacher_backbone": 1.7327904052734375,
+      "student_backbone": 0.695737693786621,
+      "heads_statistics": 0.08062348890304566,
+      "paired_score": 2.5477382812499996,
+      "unload": 3.6085860595703125
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 32,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t2-c512-decision-r1",
+    "mode": "decision",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 512,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t2-c512-decision-r1",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "fused",
+      "compute_rkl": false,
+      "setup_started": 1795976969.9129095,
+      "setup_ended": 1795976971.9563198,
+      "setup_seconds": 2.043410301208496,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5605018138885498,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5604441165924072,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.56046724319458,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5606310367584229,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5606610774993896,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.560502052307129,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.5605628490447998,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.560537576675415,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976971.9857833,
+      "ended": 1795976975.4743862,
+      "seconds": 3.488602876663208,
+      "activation_seconds": 1.5606610774993896,
+      "activation_plus_collection_seconds": 5.049263954162598,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 3.488602876663208,
+      "mean_all8_nvml_util": 15.801894560246021,
+      "low_util_gpu_seconds": 18.607282400131226,
+      "peak_device_gib": 21.91680908203125
+    },
+    "driver_phase_seconds": {
+      "handoff_rollout_sleep": 0.19803118705749512,
+      "handoff_scorer_offload": 1.748122215270996
+    },
+    "worker_stream_elapsed_sum": {
+      "sleep": 0.8416794357299805,
+      "teacher_backbone": 1.7104330673217774,
+      "student_backbone": 0.6993022117614746,
+      "heads_statistics": 0.08041340827941894,
+      "paired_score": 2.5276351165771485,
+      "unload": 3.255085205078125
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 32,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t2-c512-fused-r0",
+    "mode": "fused",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 512,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t2-c512-fused-r0",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "fused",
+      "compute_rkl": true,
+      "setup_started": 1795976887.7945545,
+      "setup_ended": 1795976889.7155535,
+      "setup_seconds": 1.9209990501403809,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.4346890449523926,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.434840440750122,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.4347803592681885,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.4349391460418701,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.4349329471588135,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.434889316558838,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.434828758239746,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.4348256587982178,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976889.7492714,
+      "ended": 1795976896.696034,
+      "seconds": 6.946762561798096,
+      "activation_seconds": 1.4349391460418701,
+      "activation_plus_collection_seconds": 8.381701707839966,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 6.946762561798096,
+      "mean_all8_nvml_util": 7.484995766012189,
+      "low_util_gpu_seconds": 47.395790100097656,
+      "peak_device_gib": 21.91680908203125
+    },
+    "driver_phase_seconds": {
+      "handoff_rollout_sleep": 0.19343042373657227,
+      "handoff_scorer_offload": 5.048705339431763
+    },
+    "worker_stream_elapsed_sum": {
+      "sleep": 0.8596272811889649,
+      "teacher_backbone": 1.9179135360717774,
+      "student_backbone": 0.6980031013488769,
+      "heads_statistics": 0.08085481739044188,
+      "paired_score": 2.7364352264404297,
+      "unload": 6.8514248046875
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 32,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t2-c512-fused-r1",
+    "mode": "fused",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 512,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t2-c512-fused-r1",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "fused",
+      "compute_rkl": true,
+      "setup_started": 1795976975.9408066,
+      "setup_ended": 1795976977.8703876,
+      "setup_seconds": 1.9295809268951416,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.440931797027588,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.4410645961761475,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.4410145282745361,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.4411814212799072,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.4411776065826416,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.4411358833312988,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.4410629272460938,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.4410700798034668,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976977.91091,
+      "ended": 1795976981.368414,
+      "seconds": 3.4575040340423584,
+      "activation_seconds": 1.4411814212799072,
+      "activation_plus_collection_seconds": 4.898685455322266,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 3.4575040340423584,
+      "mean_all8_nvml_util": 15.843038595906183,
+      "low_util_gpu_seconds": 18.21769070625305,
+      "peak_device_gib": 21.91680908203125
+    },
+    "driver_phase_seconds": {
+      "handoff_rollout_sleep": 0.2518796920776367,
+      "handoff_scorer_offload": 1.6142282485961914
+    },
+    "worker_stream_elapsed_sum": {
+      "sleep": 1.1602615356445314,
+      "teacher_backbone": 1.7345141372680664,
+      "student_backbone": 0.699715404510498,
+      "heads_statistics": 0.08070748805999756,
+      "paired_score": 2.5554932861328123,
+      "unload": 3.092097412109375
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 32,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t2-c512-separate-r0",
+    "mode": "separate",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 512,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t2-c512-separate-r0",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "separate",
+      "compute_rkl": true,
+      "setup_started": 1795976881.4290314,
+      "setup_ended": 1795976883.3810337,
+      "setup_seconds": 1.9520022869110107,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5066120624542236,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.506812572479248,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5067298412322998,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5068848133087158,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5068926811218262,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.5068676471710205,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.50677490234375,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.5067896842956543,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976883.4094455,
+      "ended": 1795976887.3314745,
+      "seconds": 3.9220290184020996,
+      "activation_seconds": 1.5068926811218262,
+      "activation_plus_collection_seconds": 5.428921699523926,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 3.9220290184020996,
+      "mean_all8_nvml_util": 15.975512846909536,
+      "low_util_gpu_seconds": 20.274664878845215,
+      "peak_device_gib": 21.91680908203125
+    },
+    "driver_phase_seconds": {
+      "handoff_rollout_sleep": 0.2262120246887207,
+      "handoff_scorer_offload": 1.9657983779907227
+    },
+    "worker_stream_elapsed_sum": {
+      "sleep": 1.1401997680664062,
+      "teacher_backbone": 2.014615966796875,
+      "student_backbone": 0.7132544975280762,
+      "heads_statistics": 0.11825865697860719,
+      "paired_score": 2.89720053100586,
+      "unload": 3.866140869140625
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 32,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t2-c512-separate-r1",
+    "mode": "separate",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 2,
+      "placement": "split_pipeline",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 512,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t2-c512-separate-r1",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "separate",
+      "compute_rkl": true,
+      "setup_started": 1795976981.8231673,
+      "setup_ended": 1795976983.9338462,
+      "setup_seconds": 2.1106789112091064,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.656693935394287,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.6568784713745117,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.6567821502685547,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.6569557189941406,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.6569509506225586,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 0.03125,
+          "activation_seconds": 1.6569230556488037,
+          "teacher_experts_implementation": null
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.656855821609497,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 8.313869953155518,
+          "activation_seconds": 1.6568515300750732,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976983.9626782,
+      "ended": 1795976987.5570505,
+      "seconds": 3.594372272491455,
+      "activation_seconds": 1.6569557189941406,
+      "activation_plus_collection_seconds": 5.251327991485596,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 3.594372272491455,
+      "mean_all8_nvml_util": 16.33316479159771,
+      "low_util_gpu_seconds": 19.13279914855957,
+      "peak_device_gib": 21.91680908203125
+    },
+    "driver_phase_seconds": {
+      "handoff_rollout_sleep": 0.19896721839904785,
+      "handoff_scorer_offload": 1.7242240905761719
+    },
+    "worker_stream_elapsed_sum": {
+      "sleep": 0.8598804092407226,
+      "teacher_backbone": 1.8541030426025393,
+      "student_backbone": 0.7011641006469725,
+      "heads_statistics": 0.11826355218887329,
+      "paired_score": 2.71437255859375,
+      "unload": 3.366730224609375
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 32,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t8-c128-decision-r0",
+    "mode": "decision",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 128,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t8-c128-decision-r0",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "fused",
+      "compute_rkl": false,
+      "setup_started": 1795976813.443533,
+      "setup_ended": 1795976815.743807,
+      "setup_seconds": 2.300274133682251,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.8416266441345215,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.8418829441070557,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.841707706451416,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.841907262802124,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.8419163227081299,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.8418896198272705,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.8418378829956055,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.841902494430542,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976815.7789536,
+      "ended": 1795976819.5837867,
+      "seconds": 3.804833173751831,
+      "activation_seconds": 1.8419163227081299,
+      "activation_plus_collection_seconds": 5.646749496459961,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 3.804833173751831,
+      "mean_all8_nvml_util": 33.972387529014874,
+      "low_util_gpu_seconds": 4.608306884765625,
+      "peak_device_gib": 30.01837158203125
+    },
+    "driver_phase_seconds": {
+      "generation": 0.006913423538208008,
+      "score": 2.1323766708374023,
+      "handoff_rollout_sleep": 0.2348635196685791,
+      "handoff_scorer_offload": 1.4000799655914307
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 8.275482582092287,
+      "student_backbone": 3.067509292602539,
+      "heads_statistics": 0.08466809558868407,
+      "paired_score": 11.532383850097656,
+      "sleep": 1.4707316284179688,
+      "unload": 10.480028930664062
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 128,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t8-c128-decision-r1",
+    "mode": "decision",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 128,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t8-c128-decision-r1",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "fused",
+      "compute_rkl": false,
+      "setup_started": 1795976903.5277853,
+      "setup_ended": 1795976905.9968822,
+      "setup_seconds": 2.4690968990325928,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.9796273708343506,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.979940414428711,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.979825496673584,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.979865550994873,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.979853868484497,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.9797766208648682,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.9798693656921387,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.9798545837402344,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976906.0401344,
+      "ended": 1795976910.0255022,
+      "seconds": 3.985367774963379,
+      "activation_seconds": 1.979940414428711,
+      "activation_plus_collection_seconds": 5.96530818939209,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 3.985367774963379,
+      "mean_all8_nvml_util": 33.92462213544228,
+      "low_util_gpu_seconds": 6.329588174819946,
+      "peak_device_gib": 30.29962158203125
+    },
+    "driver_phase_seconds": {
+      "generation": 0.0047495365142822266,
+      "score": 1.8563880920410156,
+      "handoff_rollout_sleep": 0.25334787368774414,
+      "handoff_scorer_offload": 1.840825080871582
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 8.982567680358885,
+      "student_backbone": 2.969770698547364,
+      "heads_statistics": 0.08439680016040801,
+      "paired_score": 12.135231369018555,
+      "sleep": 1.5887182922363283,
+      "unload": 11.338356323242188
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 128,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t8-c128-fused-r0",
+    "mode": "fused",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 128,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t8-c128-fused-r0",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "fused",
+      "compute_rkl": true,
+      "setup_started": 1795976807.4146528,
+      "setup_ended": 1795976809.204364,
+      "setup_seconds": 1.7897112369537354,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3478868007659912,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.347945213317871,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3479459285736084,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3479957580566406,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3480010032653809,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3479499816894531,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.34800124168396,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3480277061462402,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976809.2373161,
+      "ended": 1795976812.9636672,
+      "seconds": 3.726351022720337,
+      "activation_seconds": 1.3480277061462402,
+      "activation_plus_collection_seconds": 5.074378728866577,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 3.726351022720337,
+      "mean_all8_nvml_util": 35.189523195923286,
+      "low_util_gpu_seconds": 3.312419891357422,
+      "peak_device_gib": 29.99884033203125
+    },
+    "driver_phase_seconds": {
+      "generation": 0.008209228515625,
+      "score": 1.811584234237671,
+      "handoff_rollout_sleep": 0.33944010734558105,
+      "handoff_scorer_offload": 1.5334351062774658
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 8.50762766265869,
+      "student_backbone": 2.972635753631592,
+      "heads_statistics": 0.2067219860553741,
+      "paired_score": 11.78642475891113,
+      "sleep": 2.3541636047363284,
+      "unload": 10.80854736328125
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 128,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t8-c128-fused-r1",
+    "mode": "fused",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 128,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t8-c128-fused-r1",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "fused",
+      "compute_rkl": true,
+      "setup_started": 1795976910.485113,
+      "setup_ended": 1795976912.4438765,
+      "setup_seconds": 1.958763599395752,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4884583950042725,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4886624813079834,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4885878562927246,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4887080192565918,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4887628555297852,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4886858463287354,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4886908531188965,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4887123107910156,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976912.4754424,
+      "ended": 1795976916.134278,
+      "seconds": 3.6588356494903564,
+      "activation_seconds": 1.4887628555297852,
+      "activation_plus_collection_seconds": 5.147598505020142,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 3.6588356494903564,
+      "mean_all8_nvml_util": 36.344105625934226,
+      "low_util_gpu_seconds": 2.796283483505249,
+      "peak_device_gib": 30.31915283203125
+    },
+    "driver_phase_seconds": {
+      "generation": 0.0047359466552734375,
+      "score": 1.8592207431793213,
+      "handoff_rollout_sleep": 0.23835396766662598,
+      "handoff_scorer_offload": 1.5228140354156494
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 8.776860137939453,
+      "student_backbone": 2.9652535362243655,
+      "heads_statistics": 0.08455923211574552,
+      "paired_score": 11.92411233520508,
+      "sleep": 1.534192428588867,
+      "unload": 10.743397705078124
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 128,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t8-c128-separate-r0",
+    "mode": "separate",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 128,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t8-c128-separate-r0",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "separate",
+      "compute_rkl": true,
+      "setup_started": 1795976800.8921044,
+      "setup_ended": 1795976802.7990746,
+      "setup_seconds": 1.9069702625274658,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4379444122314453,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4379708766937256,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4380145072937012,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4379875659942627,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4379820823669434,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4379725456237793,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.437995195388794,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4379827976226807,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976802.835211,
+      "ended": 1795976806.8582551,
+      "seconds": 4.023044109344482,
+      "activation_seconds": 1.4380145072937012,
+      "activation_plus_collection_seconds": 5.461058616638184,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 4.023044109344482,
+      "mean_all8_nvml_util": 33.59194419389269,
+      "low_util_gpu_seconds": 4.817142724990845,
+      "peak_device_gib": 30.01837158203125
+    },
+    "driver_phase_seconds": {
+      "generation": 0.008922576904296875,
+      "score": 1.9394629001617432,
+      "handoff_rollout_sleep": 0.4722151756286621,
+      "handoff_scorer_offload": 1.5687265396118164
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 9.57192108154297,
+      "student_backbone": 3.1234803924560537,
+      "heads_statistics": 0.122246591925621,
+      "paired_score": 12.951684616088867,
+      "sleep": 3.3033446960449218,
+      "unload": 12.005086669921875
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 128,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t8-c128-separate-r1",
+    "mode": "separate",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 128,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t8-c128-separate-r1",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "separate",
+      "compute_rkl": true,
+      "setup_started": 1795976916.5867352,
+      "setup_ended": 1795976918.490741,
+      "setup_seconds": 1.904005765914917,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4253919124603271,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4253745079040527,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4253275394439697,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.425337314605713,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4253807067871094,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.425417184829712,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4253177642822266,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4253337383270264,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976918.5390096,
+      "ended": 1795976922.0155673,
+      "seconds": 3.476557731628418,
+      "activation_seconds": 1.425417184829712,
+      "activation_plus_collection_seconds": 4.90197491645813,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 3.476557731628418,
+      "mean_all8_nvml_util": 34.643318664302065,
+      "low_util_gpu_seconds": 2.8445143699645996,
+      "peak_device_gib": 30.29962158203125
+    },
+    "driver_phase_seconds": {
+      "generation": 0.005628347396850586,
+      "score": 1.7928755283355713,
+      "handoff_rollout_sleep": 0.258044958114624,
+      "handoff_scorer_offload": 1.3860547542572021
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 8.048344459533693,
+      "student_backbone": 2.973213222503662,
+      "heads_statistics": 0.1218071678876877,
+      "paired_score": 11.238137954711911,
+      "sleep": 1.6822832946777344,
+      "unload": 10.577243041992187
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 128,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t8-c512-decision-r0",
+    "mode": "decision",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 512,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t8-c512-decision-r0",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "fused",
+      "compute_rkl": false,
+      "setup_started": 1795976829.6174757,
+      "setup_ended": 1795976831.7078712,
+      "setup_seconds": 2.090395450592041,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.6335501670837402,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.63377046585083,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.6336560249328613,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.6337785720825195,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.6337878704071045,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.6338531970977783,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.6337831020355225,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.6338269710540771,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976831.7421691,
+      "ended": 1795976836.2189643,
+      "seconds": 4.476795196533203,
+      "activation_seconds": 1.6338531970977783,
+      "activation_plus_collection_seconds": 6.1106483936309814,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 4.476795196533203,
+      "mean_all8_nvml_util": 16.42588612209379,
+      "low_util_gpu_seconds": 20.21431255340576,
+      "peak_device_gib": 29.90118408203125
+    },
+    "driver_phase_seconds": {
+      "generation": 0.0011920928955078125,
+      "score": 0.5409085750579834,
+      "handoff_rollout_sleep": 1.2460005283355713,
+      "handoff_scorer_offload": 2.652400255203247
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 2.6874634399414066,
+      "student_backbone": 0.7009196510314942,
+      "heads_statistics": 0.08044521570205687,
+      "paired_score": 3.5133622283935546,
+      "sleep": 8.869352294921875,
+      "unload": 20.32987353515625
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 32,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t8-c512-decision-r1",
+    "mode": "decision",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 512,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t8-c512-decision-r1",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "fused",
+      "compute_rkl": false,
+      "setup_started": 1795976922.4952247,
+      "setup_ended": 1795976924.5093644,
+      "setup_seconds": 2.0141396522521973,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.5376341342926025,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.537618637084961,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.5376129150390625,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.537642240524292,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.5376882553100586,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.5376718044281006,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.5376853942871094,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.537611484527588,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976924.540555,
+      "ended": 1795976926.6323767,
+      "seconds": 2.0918216705322266,
+      "activation_seconds": 1.5376882553100586,
+      "activation_plus_collection_seconds": 3.629509925842285,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 2.0918216705322266,
+      "mean_all8_nvml_util": 32.7594350342887,
+      "low_util_gpu_seconds": 3.0033085346221924,
+      "peak_device_gib": 30.24298095703125
+    },
+    "driver_phase_seconds": {
+      "generation": 0.0010581016540527344,
+      "score": 0.4741995334625244,
+      "handoff_rollout_sleep": 0.25147008895874023,
+      "handoff_scorer_offload": 1.334209680557251
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 2.2358030548095704,
+      "student_backbone": 0.7324503059387208,
+      "heads_statistics": 0.08023059129714967,
+      "paired_score": 3.0885158843994143,
+      "sleep": 1.6291935882568358,
+      "unload": 10.031358642578125
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 32,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t8-c512-fused-r0",
+    "mode": "fused",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 512,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t8-c512-fused-r0",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "fused",
+      "compute_rkl": true,
+      "setup_started": 1795976825.0075686,
+      "setup_ended": 1795976826.9602678,
+      "setup_seconds": 1.9526991844177246,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4988291263580322,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4988298416137695,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.498823642730713,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4988341331481934,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4988291263580322,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.498823642730713,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.498826026916504,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.4988772869110107,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976826.993749,
+      "ended": 1795976829.1633632,
+      "seconds": 2.169614315032959,
+      "activation_seconds": 1.4988772869110107,
+      "activation_plus_collection_seconds": 3.6684916019439697,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 2.169614315032959,
+      "mean_all8_nvml_util": 32.237781087232534,
+      "low_util_gpu_seconds": 3.1318137645721436,
+      "peak_device_gib": 29.99884033203125
+    },
+    "driver_phase_seconds": {
+      "generation": 0.0011980533599853516,
+      "score": 0.5063943862915039,
+      "handoff_rollout_sleep": 0.22194552421569824,
+      "handoff_scorer_offload": 1.4085192680358887
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 2.464293258666992,
+      "student_backbone": 0.7085930252075195,
+      "heads_statistics": 0.08083548879623415,
+      "paired_score": 3.301491973876953,
+      "sleep": 1.4644038085937499,
+      "unload": 10.39298229980469
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 32,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t8-c512-fused-r1",
+    "mode": "fused",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 512,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t8-c512-fused-r1",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "fused",
+      "compute_rkl": true,
+      "setup_started": 1795976927.095992,
+      "setup_ended": 1795976928.8901105,
+      "setup_seconds": 1.7941184043884277,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3436386585235596,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3437321186065674,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3437347412109375,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3437612056732178,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.343754529953003,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3437485694885254,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3437445163726807,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.3437526226043701,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976928.9206595,
+      "ended": 1795976931.1376464,
+      "seconds": 2.216986894607544,
+      "activation_seconds": 1.3437612056732178,
+      "activation_plus_collection_seconds": 3.5607481002807617,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 2.216986894607544,
+      "mean_all8_nvml_util": 32.41605933377691,
+      "low_util_gpu_seconds": 3.5414278507232666,
+      "peak_device_gib": 30.24298095703125
+    },
+    "driver_phase_seconds": {
+      "generation": 0.0012390613555908203,
+      "score": 0.5192668437957764,
+      "handoff_rollout_sleep": 0.28536462783813477,
+      "handoff_scorer_offload": 1.3788864612579346
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 2.4209514312744145,
+      "student_backbone": 0.7694418258666991,
+      "heads_statistics": 0.08090748739242552,
+      "paired_score": 3.3136884918212886,
+      "sleep": 1.5642609558105467,
+      "unload": 10.139326049804689
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 32,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t8-c512-separate-r0",
+    "mode": "separate",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 512,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t8-c512-separate-r0",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "separate",
+      "compute_rkl": true,
+      "setup_started": 1795976820.0513763,
+      "setup_ended": 1795976822.0978892,
+      "setup_seconds": 2.0465128421783447,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.5864050388336182,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.5865986347198486,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.58650803565979,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.5866243839263916,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.586611270904541,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.586583137512207,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.5866470336914062,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.586627721786499,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976822.1301816,
+      "ended": 1795976824.510928,
+      "seconds": 2.380746364593506,
+      "activation_seconds": 1.5866470336914062,
+      "activation_plus_collection_seconds": 3.967393398284912,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 2.380746364593506,
+      "mean_all8_nvml_util": 29.5025427681974,
+      "low_util_gpu_seconds": 3.9807939529418945,
+      "peak_device_gib": 29.99884033203125
+    },
+    "driver_phase_seconds": {
+      "generation": 0.0013129711151123047,
+      "score": 0.5577614307403564,
+      "handoff_rollout_sleep": 0.3318915367126465,
+      "handoff_scorer_offload": 1.4557747840881348
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 2.7632045745849614,
+      "student_backbone": 0.7756961631774901,
+      "heads_statistics": 0.1175678720474243,
+      "paired_score": 3.697685531616211,
+      "sleep": 2.1857710571289064,
+      "unload": 10.63038330078125
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 32,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "frozen-t8-c512-separate-r1",
+    "mode": "separate",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 512,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": true,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "frozen-t8-c512-separate-r1",
+      "replay": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/matrix/g3/reference/trajectories.json",
+      "rkl_impl": "separate",
+      "compute_rkl": true,
+      "setup_started": 1795976931.5536065,
+      "setup_ended": 1795976933.5629928,
+      "setup_seconds": 2.0093863010406494,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.507152795791626,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.5071403980255127,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.507138967514038,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.5071592330932617,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.507244348526001,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.507138729095459,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.5071401596069336,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.492522239685059,
+          "activation_seconds": 1.5071516036987305,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "fixed_trace_gpu_scoring",
+      "started": 1795976933.603137,
+      "ended": 1795976935.896345,
+      "seconds": 2.293207883834839,
+      "activation_seconds": 1.507244348526001,
+      "activation_plus_collection_seconds": 3.80045223236084,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": null,
+      "sampled_logprob_abs_error_mean": null
+    },
+    "gpu": {
+      "coverage_seconds": 2.293207883834839,
+      "mean_all8_nvml_util": 30.669453613491875,
+      "low_util_gpu_seconds": 3.4623725414276123,
+      "peak_device_gib": 30.24298095703125
+    },
+    "driver_phase_seconds": {
+      "generation": 0.0018193721771240234,
+      "score": 0.642162561416626,
+      "handoff_rollout_sleep": 0.25371289253234863,
+      "handoff_scorer_offload": 1.344148874282837
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 3.3476030273437503,
+      "student_backbone": 0.7246737327575684,
+      "heads_statistics": 0.11786015987396242,
+      "paired_score": 4.231317596435547,
+      "sleep": 1.572330139160156,
+      "unload": 10.255656860351563
+    },
+    "equivalence": {
+      "tokens": 16384,
+      "bitwise": true,
+      "max_absolute_error": 0.0,
+      "changed_cuts": {
+        "128": 0,
+        "512": 0,
+        "2048": 0
+      }
+    },
+    "execution_receipts": {
+      "chunks": 32,
+      "changed_cohort_or_cache_chunks": 0
+    }
+  },
+  {
+    "name": "reference",
+    "mode": "separate",
+    "config": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "teacher_parallel": "fsdp",
+      "teacher_count": 8,
+      "placement": "resident_round",
+      "score_batch_size": 2,
+      "score_wait_ms": 10,
+      "cap": 1024,
+      "batch": 16,
+      "chunk": 0,
+      "budget": null,
+      "temperature": 0.0,
+      "ignore_eos": true,
+      "numa_local": true,
+      "cuda_graph": true,
+      "score_cache": false,
+      "stats_mode": "paired",
+      "statistics_impl": "collector",
+      "name": "reference",
+      "rkl_impl": "separate",
+      "compute_rkl": true,
+      "setup_started": 1795976706.3704367,
+      "setup_ended": 1795976791.1667464,
+      "setup_seconds": 84.79630970954895,
+      "residency": [
+        {
+          "rank": 0,
+          "allocated_gib": 5.461272239685059,
+          "activation_seconds": 2.048299551010132,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 1,
+          "allocated_gib": 5.461272239685059,
+          "activation_seconds": 2.0485551357269287,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 2,
+          "allocated_gib": 5.461272239685059,
+          "activation_seconds": 2.0485846996307373,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 3,
+          "allocated_gib": 5.461272239685059,
+          "activation_seconds": 2.0485968589782715,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 4,
+          "allocated_gib": 5.461272239685059,
+          "activation_seconds": 2.0485711097717285,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 5,
+          "allocated_gib": 5.461272239685059,
+          "activation_seconds": 2.048525810241699,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 6,
+          "allocated_gib": 5.461272239685059,
+          "activation_seconds": 2.0485758781433105,
+          "teacher_experts_implementation": "eager"
+        },
+        {
+          "rank": 7,
+          "allocated_gib": 5.461272239685059,
+          "activation_seconds": 2.0485217571258545,
+          "teacher_experts_implementation": "eager"
+        }
+      ]
+    },
+    "summary": {
+      "scope": "real_vllm_collection",
+      "started": 1795976791.197563,
+      "ended": 1795976800.3591006,
+      "seconds": 9.161537647247314,
+      "activation_seconds": 2.0485968589782715,
+      "activation_plus_collection_seconds": 11.210134506225586,
+      "retained_tokens": 16384,
+      "generated_tokens": 16384,
+      "forwarded_tokens": 17981,
+      "finish_counts": {
+        "signal": 0,
+        "eos": 0,
+        "cap": 16
+      },
+      "behavior_verified": false,
+      "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+      "sampled_logprob_abs_error_max": 1.0665276944637299,
+      "sampled_logprob_abs_error_mean": 0.005856124780328669
+    },
+    "gpu": {
+      "coverage_seconds": 9.161537647247314,
+      "mean_all8_nvml_util": 35.43403851749977,
+      "low_util_gpu_seconds": 41.761789321899414,
+      "peak_device_gib": 29.55157470703125
+    },
+    "driver_phase_seconds": {
+      "generation": 2.8798699378967285,
+      "score": 2.500819683074951,
+      "handoff_rollout_sleep": 0.24045968055725098,
+      "handoff_scorer_offload": 3.5084619522094727
+    },
+    "worker_stream_elapsed_sum": {
+      "teacher_backbone": 18.03066259765625,
+      "student_backbone": 0.24916044616699218,
+      "heads_statistics": 1.118080322265625,
+      "paired_score": 19.6035966796875,
+      "sleep": 1.627505859375,
+      "unload": 27.04203515625
+    }
+  }
+]

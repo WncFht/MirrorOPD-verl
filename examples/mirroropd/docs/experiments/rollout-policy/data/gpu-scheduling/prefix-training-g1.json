@@ -1,0 +1,251 @@
+{
+  "scope": "Compare completed nonzero-LR prefix pilots on their common full held-out batch.",
+  "comparisons": [
+    {
+      "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/prefix-training-sweep-short/g1-full-b128/summary.json",
+      "rule": "full",
+      "budget": 128.0,
+      "retained_fraction": 1.0,
+      "retained_tokens": 81920,
+      "full_tokens": 81920,
+      "applied_updates": 16,
+      "initial_rkl": 0.09947851300239563,
+      "final_rkl": 0.08541589975357056,
+      "relative_reduction": 0.14136332384146533,
+      "train_seconds": 16.863297700881958,
+      "measured_update_readout_seconds": 19.642504692077637,
+      "points": [
+        {
+          "step": 0,
+          "seconds": 2.299807548522949,
+          "loss": 0.09947851300239563
+        },
+        {
+          "step": 4,
+          "seconds": 9.47284460067749,
+          "loss": 0.09841836988925934
+        },
+        {
+          "step": 8,
+          "seconds": 12.730066299438477,
+          "loss": 0.09553797543048859
+        },
+        {
+          "step": 12,
+          "seconds": 16.02925181388855,
+          "loss": 0.09450273215770721
+        },
+        {
+          "step": 16,
+          "seconds": 19.642504692077637,
+          "loss": 0.08541589975357056
+        }
+      ]
+    },
+    {
+      "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/prefix-training-pilot-auth/budget128/summary.json",
+      "rule": "budget",
+      "budget": 128.0,
+      "retained_fraction": 0.50252685546875,
+      "retained_tokens": 41167,
+      "full_tokens": 81920,
+      "applied_updates": 16,
+      "initial_rkl": 0.09947851300239563,
+      "final_rkl": 0.08544096350669861,
+      "relative_reduction": 0.14111137241626215,
+      "train_seconds": 10.554601430892944,
+      "measured_update_readout_seconds": 13.238955974578857,
+      "points": [
+        {
+          "step": 0,
+          "seconds": 2.221250057220459,
+          "loss": 0.09947851300239563
+        },
+        {
+          "step": 4,
+          "seconds": 7.752786159515381,
+          "loss": 0.09852179884910583
+        },
+        {
+          "step": 8,
+          "seconds": 9.537877559661865,
+          "loss": 0.09564326703548431
+        },
+        {
+          "step": 12,
+          "seconds": 11.366246223449707,
+          "loss": 0.09465201944112778
+        },
+        {
+          "step": 16,
+          "seconds": 13.238955974578857,
+          "loss": 0.08544096350669861
+        }
+      ]
+    },
+    {
+      "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/prefix-training-sweep-short/g1-matched_fixed-b128/summary.json",
+      "rule": "matched_fixed",
+      "budget": 128.0,
+      "retained_fraction": 0.50244140625,
+      "retained_tokens": 41160,
+      "full_tokens": 81920,
+      "applied_updates": 16,
+      "initial_rkl": 0.09947851300239563,
+      "final_rkl": 0.08555904030799866,
+      "relative_reduction": 0.13992441457243898,
+      "train_seconds": 10.198500156402588,
+      "measured_update_readout_seconds": 12.982545137405396,
+      "points": [
+        {
+          "step": 0,
+          "seconds": 2.3259503841400146,
+          "loss": 0.09947851300239563
+        },
+        {
+          "step": 4,
+          "seconds": 7.564476251602173,
+          "loss": 0.09846685081720352
+        },
+        {
+          "step": 8,
+          "seconds": 9.488079309463501,
+          "loss": 0.09576325863599777
+        },
+        {
+          "step": 12,
+          "seconds": 11.246065855026245,
+          "loss": 0.09469679743051529
+        },
+        {
+          "step": 16,
+          "seconds": 12.982545137405396,
+          "loss": 0.08555904030799866
+        }
+      ]
+    },
+    {
+      "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/prefix-training-sweep-short/g1-budget-b512/summary.json",
+      "rule": "budget",
+      "budget": 512.0,
+      "retained_fraction": 0.991845703125,
+      "retained_tokens": 81252,
+      "full_tokens": 81920,
+      "applied_updates": 16,
+      "initial_rkl": 0.09947851300239563,
+      "final_rkl": 0.08511269837617874,
+      "relative_reduction": 0.14441123206044437,
+      "train_seconds": 16.753317832946777,
+      "measured_update_readout_seconds": 19.509864568710327,
+      "points": [
+        {
+          "step": 0,
+          "seconds": 2.2756199836730957,
+          "loss": 0.09947851300239563
+        },
+        {
+          "step": 4,
+          "seconds": 9.418115377426147,
+          "loss": 0.09855259209871292
+        },
+        {
+          "step": 8,
+          "seconds": 12.591922760009766,
+          "loss": 0.09561087191104889
+        },
+        {
+          "step": 12,
+          "seconds": 15.858194589614868,
+          "loss": 0.0944947898387909
+        },
+        {
+          "step": 16,
+          "seconds": 19.509864568710327,
+          "loss": 0.08511269837617874
+        }
+      ]
+    },
+    {
+      "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/prefix-training-sweep-short/g1-matched_fixed-b512/summary.json",
+      "rule": "matched_fixed",
+      "budget": 512.0,
+      "retained_fraction": 0.99169921875,
+      "retained_tokens": 81240,
+      "full_tokens": 81920,
+      "applied_updates": 16,
+      "initial_rkl": 0.09947851300239563,
+      "final_rkl": 0.08529791235923767,
+      "relative_reduction": 0.1425493829287181,
+      "train_seconds": 17.32256531715393,
+      "measured_update_readout_seconds": 20.04862952232361,
+      "points": [
+        {
+          "step": 0,
+          "seconds": 2.244922399520874,
+          "loss": 0.09947851300239563
+        },
+        {
+          "step": 4,
+          "seconds": 9.374590873718262,
+          "loss": 0.09848646819591522
+        },
+        {
+          "step": 8,
+          "seconds": 12.945125579833984,
+          "loss": 0.09566441923379898
+        },
+        {
+          "step": 12,
+          "seconds": 16.235374927520752,
+          "loss": 0.09446297585964203
+        },
+        {
+          "step": 16,
+          "seconds": 20.04862952232361,
+          "loss": 0.08529791235923767
+        }
+      ]
+    },
+    {
+      "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/prefix-training-sweep-short/g1-budget-b2048/summary.json",
+      "rule": "budget",
+      "budget": 2048.0,
+      "retained_fraction": 1.0,
+      "retained_tokens": 81920,
+      "full_tokens": 81920,
+      "applied_updates": 16,
+      "initial_rkl": 0.09947851300239563,
+      "final_rkl": 0.08542338013648987,
+      "relative_reduction": 0.14128812787508482,
+      "train_seconds": 17.3531653881073,
+      "measured_update_readout_seconds": 20.211963891983032,
+      "points": [
+        {
+          "step": 0,
+          "seconds": 2.3341641426086426,
+          "loss": 0.09947851300239563
+        },
+        {
+          "step": 4,
+          "seconds": 9.422040939331055,
+          "loss": 0.09848961234092712
+        },
+        {
+          "step": 8,
+          "seconds": 13.004974365234375,
+          "loss": 0.09556165337562561
+        },
+        {
+          "step": 12,
+          "seconds": 16.28951334953308,
+          "loss": 0.09458637982606888
+        },
+        {
+          "step": 16,
+          "seconds": 20.211963891983032,
+          "loss": 0.08542338013648987
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1077 @@
+{
+  "scope": "Completed and reclaimed runs only. Two 2k repeats; single 16k collection. LR=0, no weight sync.",
+  "forward_count_scope": "Nonpadding input tokens for real score rows, including replay; excludes dummy FSDP ranks.",
+  "pairs": [
+    {
+      "pair": "g1",
+      "no_stop_baselines": [
+        {
+          "teacher_count": 2,
+          "mode": "labels",
+          "repeats": 2,
+          "collection_median_seconds": 9.823180079460144,
+          "cycle_median_seconds": 26.871007800102234,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        {
+          "teacher_count": 2,
+          "mode": "HF",
+          "repeats": 2,
+          "collection_median_seconds": 16.098112106323242,
+          "cycle_median_seconds": 33.24069654941559,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        {
+          "teacher_count": 2,
+          "mode": "decoder",
+          "repeats": 2,
+          "collection_median_seconds": 13.67045545578003,
+          "cycle_median_seconds": 30.870805382728577,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        {
+          "teacher_count": 8,
+          "mode": "labels",
+          "repeats": 2,
+          "collection_median_seconds": 9.456726789474487,
+          "cycle_median_seconds": 26.53613567352295,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        {
+          "teacher_count": 8,
+          "mode": "HF",
+          "repeats": 2,
+          "collection_median_seconds": 13.747339725494385,
+          "cycle_median_seconds": 31.305670142173767,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        {
+          "teacher_count": 8,
+          "mode": "decoder",
+          "repeats": 2,
+          "collection_median_seconds": 12.488808035850525,
+          "cycle_median_seconds": 30.866143941879272,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        }
+      ],
+      "stopping_effects": [
+        {
+          "teacher_count": 8,
+          "capture": false,
+          "cap": 2048,
+          "modes": {
+            "None": {
+              "repeats": 2,
+              "collection_seconds": 13.747339725494385,
+              "cycle_seconds": 31.305670142173767,
+              "generated_tokens": 98304.0,
+              "retained_tokens": 98304.0,
+              "forwarded_tokens": 102843.0,
+              "low_util_gpu_seconds": 18.98367190361023
+            },
+            "512": {
+              "repeats": 2,
+              "collection_seconds": 13.874034881591797,
+              "cycle_seconds": 30.709451913833618,
+              "generated_tokens": 97792.0,
+              "retained_tokens": 97639.0,
+              "forwarded_tokens": 113732.0,
+              "low_util_gpu_seconds": 18.779184460639954
+            }
+          },
+          "ratios": {
+            "collection_seconds": 1.009215976227201,
+            "cycle_seconds": 0.9809549444036035,
+            "generated_tokens": 0.9947916666666666,
+            "retained_tokens": 0.9932352701822916,
+            "forwarded_tokens": 1.1058798362552629,
+            "low_util_gpu_seconds": 0.9892282460417267
+          }
+        },
+        {
+          "teacher_count": 8,
+          "capture": false,
+          "cap": 16384,
+          "modes": {
+            "None": {
+              "repeats": 1,
+              "collection_seconds": 74.11673188209534,
+              "cycle_seconds": null,
+              "generated_tokens": 262144.0,
+              "retained_tokens": 262144.0,
+              "forwarded_tokens": 263629.0,
+              "low_util_gpu_seconds": 20.84016251564026
+            },
+            "512": {
+              "repeats": 1,
+              "collection_seconds": 68.47904682159424,
+              "cycle_seconds": null,
+              "generated_tokens": 90112.0,
+              "retained_tokens": 86169.0,
+              "forwarded_tokens": 177274.0,
+              "low_util_gpu_seconds": 256.5541398525238
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.9239350559942455,
+            "generated_tokens": 0.34375,
+            "retained_tokens": 0.3287086486816406,
+            "forwarded_tokens": 0.6724374025619336,
+            "low_util_gpu_seconds": 12.310563301029127
+          }
+        },
+        {
+          "teacher_count": 8,
+          "capture": true,
+          "cap": 2048,
+          "modes": {
+            "None": {
+              "repeats": 2,
+              "collection_seconds": 12.488808035850525,
+              "cycle_seconds": 30.866143941879272,
+              "generated_tokens": 98304.0,
+              "retained_tokens": 98304.0,
+              "forwarded_tokens": 102843.0,
+              "low_util_gpu_seconds": 17.127881407737732
+            },
+            "512": {
+              "repeats": 2,
+              "collection_seconds": 12.7582688331604,
+              "cycle_seconds": 29.965409636497498,
+              "generated_tokens": 97792.0,
+              "retained_tokens": 97632.0,
+              "forwarded_tokens": 113732.0,
+              "low_util_gpu_seconds": 16.412643790245056
+            }
+          },
+          "ratios": {
+            "collection_seconds": 1.0215761821733793,
+            "cycle_seconds": 0.9708180488279374,
+            "generated_tokens": 0.9947916666666666,
+            "retained_tokens": 0.9931640625,
+            "forwarded_tokens": 1.1058798362552629,
+            "low_util_gpu_seconds": 0.9582413259138075
+          }
+        },
+        {
+          "teacher_count": 8,
+          "capture": true,
+          "cap": 16384,
+          "modes": {
+            "None": {
+              "repeats": 1,
+              "collection_seconds": 75.52898907661438,
+              "cycle_seconds": null,
+              "generated_tokens": 262144.0,
+              "retained_tokens": 262144.0,
+              "forwarded_tokens": 263629.0,
+              "low_util_gpu_seconds": 32.71077489852905
+            },
+            "512": {
+              "repeats": 1,
+              "collection_seconds": 67.49251055717468,
+              "cycle_seconds": null,
+              "generated_tokens": 90112.0,
+              "retained_tokens": 86020.0,
+              "forwarded_tokens": 177274.0,
+              "low_util_gpu_seconds": 252.90359234809875
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.8935974303682559,
+            "generated_tokens": 0.34375,
+            "retained_tokens": 0.3281402587890625,
+            "forwarded_tokens": 0.6724374025619336,
+            "low_util_gpu_seconds": 7.731507221477392
+          }
+        },
+        {
+          "teacher_count": 2,
+          "capture": false,
+          "cap": 2048,
+          "modes": {
+            "None": {
+              "repeats": 2,
+              "collection_seconds": 16.098112106323242,
+              "cycle_seconds": 33.24069654941559,
+              "generated_tokens": 98304.0,
+              "retained_tokens": 98304.0,
+              "forwarded_tokens": 102843.0,
+              "low_util_gpu_seconds": 55.5545220375061
+            },
+            "512": {
+              "repeats": 2,
+              "collection_seconds": 14.57904052734375,
+              "cycle_seconds": 31.523804664611816,
+              "generated_tokens": 97792.0,
+              "retained_tokens": 97658.0,
+              "forwarded_tokens": 113732.0,
+              "low_util_gpu_seconds": 41.99041247367859
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.9056366629237965,
+            "cycle_seconds": 0.9483497019308412,
+            "generated_tokens": 0.9947916666666666,
+            "retained_tokens": 0.9934285481770834,
+            "forwarded_tokens": 1.1058798362552629,
+            "low_util_gpu_seconds": 0.7558414856909383
+          }
+        },
+        {
+          "teacher_count": 2,
+          "capture": false,
+          "cap": 16384,
+          "modes": {
+            "None": {
+              "repeats": 1,
+              "collection_seconds": 74.3483235836029,
+              "cycle_seconds": null,
+              "generated_tokens": 262144.0,
+              "retained_tokens": 262144.0,
+              "forwarded_tokens": 263629.0,
+              "low_util_gpu_seconds": 171.0961663722992
+            },
+            "512": {
+              "repeats": 1,
+              "collection_seconds": 53.36787724494934,
+              "cycle_seconds": null,
+              "generated_tokens": 73728.0,
+              "retained_tokens": 69956.0,
+              "forwarded_tokens": 168255.0,
+              "low_util_gpu_seconds": 267.6988399028778
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.7178087503874709,
+            "generated_tokens": 0.28125,
+            "retained_tokens": 0.2668609619140625,
+            "forwarded_tokens": 0.6382264470145546,
+            "low_util_gpu_seconds": 1.564610391797877
+          }
+        },
+        {
+          "teacher_count": 2,
+          "capture": true,
+          "cap": 2048,
+          "modes": {
+            "None": {
+              "repeats": 2,
+              "collection_seconds": 13.67045545578003,
+              "cycle_seconds": 30.870805382728577,
+              "generated_tokens": 98304.0,
+              "retained_tokens": 98304.0,
+              "forwarded_tokens": 102843.0,
+              "low_util_gpu_seconds": 43.85066604614258
+            },
+            "512": {
+              "repeats": 2,
+              "collection_seconds": 13.332705855369568,
+              "cycle_seconds": 30.98844587802887,
+              "generated_tokens": 97792.0,
+              "retained_tokens": 97646.0,
+              "forwarded_tokens": 113732.0,
+              "low_util_gpu_seconds": 42.83034372329712
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.9752934639593404,
+            "cycle_seconds": 1.0038107361904498,
+            "generated_tokens": 0.9947916666666666,
+            "retained_tokens": 0.9933064778645834,
+            "forwarded_tokens": 1.1058798362552629,
+            "low_util_gpu_seconds": 0.9767318854000574
+          }
+        },
+        {
+          "teacher_count": 2,
+          "capture": true,
+          "cap": 16384,
+          "modes": {
+            "None": {
+              "repeats": 1,
+              "collection_seconds": 76.09414315223694,
+              "cycle_seconds": null,
+              "generated_tokens": 262144.0,
+              "retained_tokens": 262144.0,
+              "forwarded_tokens": 263629.0,
+              "low_util_gpu_seconds": 193.0843367576599
+            },
+            "512": {
+              "repeats": 1,
+              "collection_seconds": 66.96833562850952,
+              "cycle_seconds": null,
+              "generated_tokens": 78848.0,
+              "retained_tokens": 75028.0,
+              "forwarded_tokens": 225329.0,
+              "low_util_gpu_seconds": 362.49437260627747
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.8800721429312902,
+            "generated_tokens": 0.30078125,
+            "retained_tokens": 0.2862091064453125,
+            "forwarded_tokens": 0.8547200801125825,
+            "low_util_gpu_seconds": 1.8773888068468445
+          }
+        }
+      ]
+    },
+    {
+      "pair": "g2",
+      "no_stop_baselines": [
+        {
+          "teacher_count": 2,
+          "mode": "labels",
+          "repeats": 2,
+          "collection_median_seconds": 16.044546723365784,
+          "cycle_median_seconds": 35.9190434217453,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        {
+          "teacher_count": 2,
+          "mode": "HF",
+          "repeats": 2,
+          "collection_median_seconds": 21.67081129550934,
+          "cycle_median_seconds": 40.77665555477142,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        {
+          "teacher_count": 2,
+          "mode": "decoder",
+          "repeats": 2,
+          "collection_median_seconds": 20.40705943107605,
+          "cycle_median_seconds": 40.29981470108032,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        {
+          "teacher_count": 8,
+          "mode": "labels",
+          "repeats": 2,
+          "collection_median_seconds": 11.078211188316345,
+          "cycle_median_seconds": 30.571385979652405,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        {
+          "teacher_count": 8,
+          "mode": "HF",
+          "repeats": 2,
+          "collection_median_seconds": 15.55064868927002,
+          "cycle_median_seconds": 34.7046080827713,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        {
+          "teacher_count": 8,
+          "mode": "decoder",
+          "repeats": 2,
+          "collection_median_seconds": 14.183657050132751,
+          "cycle_median_seconds": 34.644118785858154,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        }
+      ],
+      "stopping_effects": [
+        {
+          "teacher_count": 8,
+          "capture": false,
+          "cap": 2048,
+          "modes": {
+            "None": {
+              "repeats": 2,
+              "collection_seconds": 15.55064868927002,
+              "cycle_seconds": 34.7046080827713,
+              "generated_tokens": 98304.0,
+              "retained_tokens": 98304.0,
+              "forwarded_tokens": 102843.0,
+              "low_util_gpu_seconds": 22.730805039405823
+            },
+            "512": {
+              "repeats": 2,
+              "collection_seconds": 16.387062311172485,
+              "cycle_seconds": 36.00168180465698,
+              "generated_tokens": 96256.0,
+              "retained_tokens": 95182.0,
+              "forwarded_tokens": 131358.0,
+              "low_util_gpu_seconds": 24.868483066558838
+            }
+          },
+          "ratios": {
+            "collection_seconds": 1.0537864135841222,
+            "cycle_seconds": 1.0373746828891464,
+            "generated_tokens": 0.9791666666666666,
+            "retained_tokens": 0.9682413736979166,
+            "forwarded_tokens": 1.277267290919168,
+            "low_util_gpu_seconds": 1.0940432168349148
+          }
+        },
+        {
+          "teacher_count": 8,
+          "capture": false,
+          "cap": 16384,
+          "modes": {
+            "None": {
+              "repeats": 1,
+              "collection_seconds": 80.27023220062256,
+              "cycle_seconds": null,
+              "generated_tokens": 262144.0,
+              "retained_tokens": 262144.0,
+              "forwarded_tokens": 263629.0,
+              "low_util_gpu_seconds": 32.409693479537964
+            },
+            "512": {
+              "repeats": 1,
+              "collection_seconds": 63.9550096988678,
+              "cycle_seconds": null,
+              "generated_tokens": 83456.0,
+              "retained_tokens": 79328.0,
+              "forwarded_tokens": 278889.0,
+              "low_util_gpu_seconds": 203.6831922531128
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.7967462899449763,
+            "generated_tokens": 0.318359375,
+            "retained_tokens": 0.3026123046875,
+            "forwarded_tokens": 1.0578843753911746,
+            "low_util_gpu_seconds": 6.284638032189638
+          }
+        },
+        {
+          "teacher_count": 8,
+          "capture": true,
+          "cap": 2048,
+          "modes": {
+            "None": {
+              "repeats": 2,
+              "collection_seconds": 14.183657050132751,
+              "cycle_seconds": 34.644118785858154,
+              "generated_tokens": 98304.0,
+              "retained_tokens": 98304.0,
+              "forwarded_tokens": 102843.0,
+              "low_util_gpu_seconds": 19.477105855941772
+            },
+            "512": {
+              "repeats": 2,
+              "collection_seconds": 14.377547860145569,
+              "cycle_seconds": 34.00749659538269,
+              "generated_tokens": 96256.0,
+              "retained_tokens": 95110.0,
+              "forwarded_tokens": 131358.0,
+              "low_util_gpu_seconds": 18.595848560333252
+            }
+          },
+          "ratios": {
+            "collection_seconds": 1.0136700153794964,
+            "cycle_seconds": 0.9816239462053994,
+            "generated_tokens": 0.9791666666666666,
+            "retained_tokens": 0.9675089518229166,
+            "forwarded_tokens": 1.277267290919168,
+            "low_util_gpu_seconds": 0.9547541969465818
+          }
+        },
+        {
+          "teacher_count": 8,
+          "capture": true,
+          "cap": 16384,
+          "modes": {
+            "None": {
+              "repeats": 1,
+              "collection_seconds": 81.32020664215088,
+              "cycle_seconds": null,
+              "generated_tokens": 262144.0,
+              "retained_tokens": 262144.0,
+              "forwarded_tokens": 263629.0,
+              "low_util_gpu_seconds": 29.607731103897095
+            },
+            "512": {
+              "repeats": 1,
+              "collection_seconds": 71.3479859828949,
+              "cycle_seconds": null,
+              "generated_tokens": 95744.0,
+              "retained_tokens": 91074.0,
+              "forwarded_tokens": 306549.0,
+              "low_util_gpu_seconds": 211.98405575752258
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.8773709380358724,
+            "generated_tokens": 0.365234375,
+            "retained_tokens": 0.34741973876953125,
+            "forwarded_tokens": 1.1628045472994246,
+            "low_util_gpu_seconds": 7.159753478361615
+          }
+        },
+        {
+          "teacher_count": 2,
+          "capture": false,
+          "cap": 2048,
+          "modes": {
+            "None": {
+              "repeats": 2,
+              "collection_seconds": 21.67081129550934,
+              "cycle_seconds": 40.77665555477142,
+              "generated_tokens": 98304.0,
+              "retained_tokens": 98304.0,
+              "forwarded_tokens": 102843.0,
+              "low_util_gpu_seconds": 86.17750287055969
+            },
+            "512": {
+              "repeats": 2,
+              "collection_seconds": 22.695669174194336,
+              "cycle_seconds": 41.64770436286926,
+              "generated_tokens": 97280.0,
+              "retained_tokens": 95441.0,
+              "forwarded_tokens": 150845.0,
+              "low_util_gpu_seconds": 91.93209505081177
+            }
+          },
+          "ratios": {
+            "collection_seconds": 1.0472920863326132,
+            "cycle_seconds": 1.0213614578303962,
+            "generated_tokens": 0.9895833333333334,
+            "retained_tokens": 0.9708760579427084,
+            "forwarded_tokens": 1.4667502892758866,
+            "low_util_gpu_seconds": 1.0667760376962372
+          }
+        },
+        {
+          "teacher_count": 2,
+          "capture": false,
+          "cap": 16384,
+          "modes": {
+            "None": {
+              "repeats": 1,
+              "collection_seconds": 82.81299781799316,
+              "cycle_seconds": null,
+              "generated_tokens": 262144.0,
+              "retained_tokens": 262144.0,
+              "forwarded_tokens": 263629.0,
+              "low_util_gpu_seconds": 218.55644369125366
+            },
+            "512": {
+              "repeats": 1,
+              "collection_seconds": 78.74489283561707,
+              "cycle_seconds": null,
+              "generated_tokens": 94208.0,
+              "retained_tokens": 90340.0,
+              "forwarded_tokens": 300657.0,
+              "low_util_gpu_seconds": 364.97752809524536
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.9508760087236909,
+            "generated_tokens": 0.359375,
+            "retained_tokens": 0.3446197509765625,
+            "forwarded_tokens": 1.140454957535021,
+            "low_util_gpu_seconds": 1.6699463165260648
+          }
+        },
+        {
+          "teacher_count": 2,
+          "capture": true,
+          "cap": 2048,
+          "modes": {
+            "None": {
+              "repeats": 2,
+              "collection_seconds": 20.40705943107605,
+              "cycle_seconds": 40.29981470108032,
+              "generated_tokens": 98304.0,
+              "retained_tokens": 98304.0,
+              "forwarded_tokens": 102843.0,
+              "low_util_gpu_seconds": 79.42863011360168
+            },
+            "512": {
+              "repeats": 2,
+              "collection_seconds": 21.128843784332275,
+              "cycle_seconds": 40.47540009021759,
+              "generated_tokens": 97280.0,
+              "retained_tokens": 95454.5,
+              "forwarded_tokens": 150845.0,
+              "low_util_gpu_seconds": 84.00443828105927
+            }
+          },
+          "ratios": {
+            "collection_seconds": 1.0353693463624203,
+            "cycle_seconds": 1.0043569775801615,
+            "generated_tokens": 0.9895833333333334,
+            "retained_tokens": 0.9710133870442709,
+            "forwarded_tokens": 1.4667502892758866,
+            "low_util_gpu_seconds": 1.057609053069568
+          }
+        },
+        {
+          "teacher_count": 2,
+          "capture": true,
+          "cap": 16384,
+          "modes": {
+            "None": {
+              "repeats": 1,
+              "collection_seconds": 84.60608148574829,
+              "cycle_seconds": null,
+              "generated_tokens": 262144.0,
+              "retained_tokens": 262144.0,
+              "forwarded_tokens": 263629.0,
+              "low_util_gpu_seconds": 248.2976851463318
+            },
+            "512": {
+              "repeats": 1,
+              "collection_seconds": 77.46120643615723,
+              "cycle_seconds": null,
+              "generated_tokens": 92672.0,
+              "retained_tokens": 88211.0,
+              "forwarded_tokens": 246642.0,
+              "low_util_gpu_seconds": 376.2057890892029
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.9155512827905332,
+            "generated_tokens": 0.353515625,
+            "retained_tokens": 0.3364982604980469,
+            "forwarded_tokens": 0.9355647519810036,
+            "low_util_gpu_seconds": 1.5151401386101917
+          }
+        }
+      ]
+    },
+    {
+      "pair": "g3",
+      "no_stop_baselines": [
+        {
+          "teacher_count": 2,
+          "mode": "labels",
+          "repeats": 2,
+          "collection_median_seconds": 12.901568412780762,
+          "cycle_median_seconds": 33.78958237171173,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        {
+          "teacher_count": 2,
+          "mode": "HF",
+          "repeats": 2,
+          "collection_median_seconds": 18.76486647129059,
+          "cycle_median_seconds": 40.02073383331299,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        {
+          "teacher_count": 2,
+          "mode": "decoder",
+          "repeats": 2,
+          "collection_median_seconds": 17.629771828651428,
+          "cycle_median_seconds": 37.665711641311646,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        {
+          "teacher_count": 8,
+          "mode": "labels",
+          "repeats": 2,
+          "collection_median_seconds": 11.348613262176514,
+          "cycle_median_seconds": 31.4309800863266,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        {
+          "teacher_count": 8,
+          "mode": "HF",
+          "repeats": 2,
+          "collection_median_seconds": 17.29831039905548,
+          "cycle_median_seconds": 37.82911682128906,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        },
+        {
+          "teacher_count": 8,
+          "mode": "decoder",
+          "repeats": 2,
+          "collection_median_seconds": 15.427093744277954,
+          "cycle_median_seconds": 36.1842098236084,
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ]
+        }
+      ],
+      "stopping_effects": [
+        {
+          "teacher_count": 8,
+          "capture": false,
+          "cap": 2048,
+          "modes": {
+            "None": {
+              "repeats": 2,
+              "collection_seconds": 17.29831039905548,
+              "cycle_seconds": 37.82911682128906,
+              "generated_tokens": 98304.0,
+              "retained_tokens": 98304.0,
+              "forwarded_tokens": 103179.0,
+              "low_util_gpu_seconds": 24.24534523487091
+            },
+            "512": {
+              "repeats": 2,
+              "collection_seconds": 15.304474115371704,
+              "cycle_seconds": 28.13571262359619,
+              "generated_tokens": 36352.0,
+              "retained_tokens": 26490.5,
+              "forwarded_tokens": 53442.0,
+              "low_util_gpu_seconds": 43.700974225997925
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.8847380907332635,
+            "cycle_seconds": 0.7437581151184126,
+            "generated_tokens": 0.3697916666666667,
+            "retained_tokens": 0.2694753011067708,
+            "forwarded_tokens": 0.5179542348733754,
+            "low_util_gpu_seconds": 1.8024480081704475
+          }
+        },
+        {
+          "teacher_count": 8,
+          "capture": false,
+          "cap": 16384,
+          "modes": {
+            "None": {
+              "repeats": 1,
+              "collection_seconds": 92.72125244140625,
+              "cycle_seconds": null,
+              "generated_tokens": 262144.0,
+              "retained_tokens": 262144.0,
+              "forwarded_tokens": 263741.0,
+              "low_util_gpu_seconds": 33.938862562179565
+            },
+            "512": {
+              "repeats": 1,
+              "collection_seconds": 44.055076360702515,
+              "cycle_seconds": null,
+              "generated_tokens": 22528.0,
+              "retained_tokens": 19018.0,
+              "forwarded_tokens": 35758.0,
+              "low_util_gpu_seconds": 225.5246865749359
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.4751346126233835,
+            "generated_tokens": 0.0859375,
+            "retained_tokens": 0.07254791259765625,
+            "forwarded_tokens": 0.1355799818761588,
+            "low_util_gpu_seconds": 6.645027839744215
+          }
+        },
+        {
+          "teacher_count": 8,
+          "capture": true,
+          "cap": 2048,
+          "modes": {
+            "None": {
+              "repeats": 2,
+              "collection_seconds": 15.427093744277954,
+              "cycle_seconds": 36.1842098236084,
+              "generated_tokens": 98304.0,
+              "retained_tokens": 98304.0,
+              "forwarded_tokens": 103179.0,
+              "low_util_gpu_seconds": 20.23739218711853
+            },
+            "512": {
+              "repeats": 2,
+              "collection_seconds": 12.072221755981445,
+              "cycle_seconds": 24.525827050209045,
+              "generated_tokens": 36352.0,
+              "retained_tokens": 26536.0,
+              "forwarded_tokens": 53458.0,
+              "low_util_gpu_seconds": 30.75667154788971
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.7825337653411966,
+            "cycle_seconds": 0.6778046880052957,
+            "generated_tokens": 0.3697916666666667,
+            "retained_tokens": 0.2699381510416667,
+            "forwarded_tokens": 0.5181093051880712,
+            "low_util_gpu_seconds": 1.519794213775572
+          }
+        },
+        {
+          "teacher_count": 8,
+          "capture": true,
+          "cap": 16384,
+          "modes": {
+            "None": {
+              "repeats": 1,
+              "collection_seconds": 93.42737936973572,
+              "cycle_seconds": null,
+              "generated_tokens": 262144.0,
+              "retained_tokens": 262144.0,
+              "forwarded_tokens": 263741.0,
+              "low_util_gpu_seconds": 32.877464294433594
+            },
+            "512": {
+              "repeats": 1,
+              "collection_seconds": 40.22207999229431,
+              "cycle_seconds": null,
+              "generated_tokens": 22528.0,
+              "retained_tokens": 18995.0,
+              "forwarded_tokens": 35758.0,
+              "low_util_gpu_seconds": 207.7040102481842
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.4305170525346406,
+            "generated_tokens": 0.0859375,
+            "retained_tokens": 0.07246017456054688,
+            "forwarded_tokens": 0.1355799818761588,
+            "low_util_gpu_seconds": 6.3175191489250615
+          }
+        },
+        {
+          "teacher_count": 2,
+          "capture": false,
+          "cap": 2048,
+          "modes": {
+            "None": {
+              "repeats": 2,
+              "collection_seconds": 18.76486647129059,
+              "cycle_seconds": 40.02073383331299,
+              "generated_tokens": 98304.0,
+              "retained_tokens": 98304.0,
+              "forwarded_tokens": 103179.0,
+              "low_util_gpu_seconds": 66.67895972728729
+            },
+            "512": {
+              "repeats": 2,
+              "collection_seconds": 15.03370463848114,
+              "cycle_seconds": 28.790335536003113,
+              "generated_tokens": 38400.0,
+              "retained_tokens": 28263.0,
+              "forwarded_tokens": 65894.0,
+              "low_util_gpu_seconds": 53.9684202671051
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.8011623563366166,
+            "cycle_seconds": 0.7193854979250338,
+            "generated_tokens": 0.390625,
+            "retained_tokens": 0.287506103515625,
+            "forwarded_tokens": 0.6386377072853973,
+            "low_util_gpu_seconds": 0.8093770581879578
+          }
+        },
+        {
+          "teacher_count": 2,
+          "capture": false,
+          "cap": 16384,
+          "modes": {
+            "None": {
+              "repeats": 1,
+              "collection_seconds": 99.85722279548645,
+              "cycle_seconds": null,
+              "generated_tokens": 262144.0,
+              "retained_tokens": 262144.0,
+              "forwarded_tokens": 263741.0,
+              "low_util_gpu_seconds": 277.72319889068604
+            },
+            "512": {
+              "repeats": 1,
+              "collection_seconds": 16.22665309906006,
+              "cycle_seconds": null,
+              "generated_tokens": 14336.0,
+              "retained_tokens": 10311.0,
+              "forwarded_tokens": 24893.0,
+              "low_util_gpu_seconds": 76.83614039421082
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.16249854186605223,
+            "generated_tokens": 0.0546875,
+            "retained_tokens": 0.039333343505859375,
+            "forwarded_tokens": 0.09438426334927069,
+            "low_util_gpu_seconds": 0.2766644655582197
+          }
+        },
+        {
+          "teacher_count": 2,
+          "capture": true,
+          "cap": 2048,
+          "modes": {
+            "None": {
+              "repeats": 2,
+              "collection_seconds": 17.629771828651428,
+              "cycle_seconds": 37.665711641311646,
+              "generated_tokens": 98304.0,
+              "retained_tokens": 98304.0,
+              "forwarded_tokens": 103179.0,
+              "low_util_gpu_seconds": 62.58079516887665
+            },
+            "512": {
+              "repeats": 2,
+              "collection_seconds": 14.191511034965515,
+              "cycle_seconds": 27.217077374458313,
+              "generated_tokens": 38400.0,
+              "retained_tokens": 28281.0,
+              "forwarded_tokens": 65894.0,
+              "low_util_gpu_seconds": 50.377923250198364
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.8049741750997512,
+            "cycle_seconds": 0.722595596590473,
+            "generated_tokens": 0.390625,
+            "retained_tokens": 0.287689208984375,
+            "forwarded_tokens": 0.6386377072853973,
+            "low_util_gpu_seconds": 0.8050061223135888
+          }
+        },
+        {
+          "teacher_count": 2,
+          "capture": true,
+          "cap": 16384,
+          "modes": {
+            "None": {
+              "repeats": 1,
+              "collection_seconds": 101.109787940979,
+              "cycle_seconds": null,
+              "generated_tokens": 262144.0,
+              "retained_tokens": 262144.0,
+              "forwarded_tokens": 263741.0,
+              "low_util_gpu_seconds": 297.87490344047546
+            },
+            "512": {
+              "repeats": 1,
+              "collection_seconds": 15.492809534072876,
+              "cycle_seconds": null,
+              "generated_tokens": 13824.0,
+              "retained_tokens": 10293.0,
+              "forwarded_tokens": 23770.0,
+              "low_util_gpu_seconds": 76.76938128471375
+            }
+          },
+          "ratios": {
+            "collection_seconds": 0.1532275939804811,
+            "generated_tokens": 0.052734375,
+            "retained_tokens": 0.039264678955078125,
+            "forwarded_tokens": 0.09012629814856242,
+            "low_util_gpu_seconds": 0.2577235624687483
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1533 @@
+{
+  "scope": "Matched sync TP1 FP32-head engines; real generation. Different outputs are not frozen causal trials.",
+  "cycle_scope": "Collection+activation+actual actor block; excludes cold construction, label files and weight sync.",
+  "records": [
+    {
+      "name": "t8-budgetNone-HF-r0",
+      "config": {
+        "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+        "teacher_parallel": "fsdp",
+        "teacher_count": 8,
+        "placement": "resident_round",
+        "score_batch_size": 8,
+        "score_wait_ms": 10,
+        "cap": 2048,
+        "batch": 48,
+        "chunk": 512,
+        "budget": null,
+        "temperature": 1.0,
+        "ignore_eos": true,
+        "numa_local": true,
+        "cuda_graph": true,
+        "score_cache": true,
+        "stats_mode": "paired",
+        "statistics_impl": "collector",
+        "rkl_impl": "fused",
+        "compute_rkl": true,
+        "native_session": true,
+        "export_labels": true,
+        "actor_steps": 18,
+        "actor_count": 8,
+        "actor_statistics": "alternate",
+        "name": "t8-budgetNone-HF-r0",
+        "reuse_decoder_hidden": false,
+        "setup_started": 1795979384.7709343,
+        "setup_ended": 1795979388.064119,
+        "setup_seconds": 3.293184757232666,
+        "residency": [
+          {
+            "rank": 0,
+            "allocated_gib": 5.522551536560059,
+            "activation_seconds": 2.484168529510498,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 1,
+            "allocated_gib": 5.522551536560059,
+            "activation_seconds": 2.484206199645996,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 2,
+            "allocated_gib": 5.522551536560059,
+            "activation_seconds": 2.48423433303833,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 3,
+            "allocated_gib": 5.522551536560059,
+            "activation_seconds": 2.4841971397399902,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 4,
+            "allocated_gib": 5.522551536560059,
+            "activation_seconds": 2.484261989593506,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 5,
+            "allocated_gib": 5.522551536560059,
+            "activation_seconds": 2.4841952323913574,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 6,
+            "allocated_gib": 5.522551536560059,
+            "activation_seconds": 2.4842352867126465,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 7,
+            "allocated_gib": 5.522551536560059,
+            "activation_seconds": 2.4841885566711426,
+            "teacher_experts_implementation": "eager"
+          }
+        ]
+      },
+      "summary": {
+        "scope": "real_vllm_collection",
+        "started": 1795979388.0911233,
+        "ended": 1795979402.6067255,
+        "seconds": 14.515602111816406,
+        "activation_seconds": 2.484261989593506,
+        "activation_plus_collection_seconds": 16.999864101409912,
+        "retained_tokens": 98304,
+        "generated_tokens": 98304,
+        "forwarded_tokens": 103179,
+        "finish_counts": {
+          "signal": 0,
+          "eos": 0,
+          "cap": 48
+        },
+        "behavior_verified": false,
+        "student_statistics_source": "HF_recomputed",
+        "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+        "sampled_logprob_abs_error_max": 1.4353842735290527,
+        "sampled_logprob_abs_error_mean": 0.014712943736363324
+      },
+      "driver_phase_seconds": {
+        "generation": 8.880872964859009,
+        "score": 1.449817180633545,
+        "handoff_rollout_sleep": 0.4916849136352539,
+        "handoff_scorer_offload": 3.518183708190918
+      },
+      "worker_stream_elapsed_sum": {
+        "teacher_backbone": 6.442131881713867,
+        "student_backbone": 1.8772344913482664,
+        "heads_statistics": 0.4812354839444159,
+        "paired_score": 9.088271224975585,
+        "sleep": 3.434260467529297,
+        "unload": 22.3815595703125
+      },
+      "worker_stream_note": "Sum over ranks; includes waits and nested ranges, not additive kernel compute time.",
+      "score_cache_hit_chunks": 144,
+      "score_chunks": 192,
+      "device_memory": [
+        {
+          "rank": 0,
+          "scorer_process_peak_allocated_gib": 10.849896907806396,
+          "scorer_process_peak_reserved_gib": 12.861328125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 1,
+          "scorer_process_peak_allocated_gib": 10.774360179901123,
+          "scorer_process_peak_reserved_gib": 12.89453125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 2,
+          "scorer_process_peak_allocated_gib": 10.790398597717285,
+          "scorer_process_peak_reserved_gib": 12.97265625,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 3,
+          "scorer_process_peak_allocated_gib": 11.298640251159668,
+          "scorer_process_peak_reserved_gib": 14.3046875,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 4,
+          "scorer_process_peak_allocated_gib": 10.765645980834961,
+          "scorer_process_peak_reserved_gib": 12.6796875,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 5,
+          "scorer_process_peak_allocated_gib": 10.843244075775146,
+          "scorer_process_peak_reserved_gib": 12.814453125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 6,
+          "scorer_process_peak_allocated_gib": 7.349267959594727,
+          "scorer_process_peak_reserved_gib": 7.40234375,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 7,
+          "scorer_process_peak_allocated_gib": 7.349267959594727,
+          "scorer_process_peak_reserved_gib": 7.40234375,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        }
+      ],
+      "collection_gpu": {
+        "coverage_seconds": 14.515602111816406,
+        "mean_all8_nvml_util": 53.715007987553406,
+        "low_util_gpu_seconds": 24.031344175338745,
+        "peak_device_gib": 36.32501220703125
+      },
+      "trajectories": {
+        "row-0": "4748955277646a276b4dffb31bd4b8dd2badbdebd366f63763aefd38b853addc",
+        "row-1": "39912311348f373085bc8ddf137982bd62e3107fabf5296ecc83a70c09bb2e1d",
+        "row-2": "8a00253fd74b719f00ae990812d8eb18429c83c90ad041f32345757ebfa2e693",
+        "row-3": "cc09d5719eed064262750a660ca562eb5fb1bc59a261399d98d0870ef69df0be",
+        "row-4": "10c633bcbae6b88c3fca6a12004714e9cd50af960909e8c797808cdb0ebe9699",
+        "row-5": "fdd2f5c3ffe3eb819c96adc33228db1a32c7a1ebf0e5ded53f7f2ffcd80f0bbe",
+        "row-6": "39ee5924b97d7b569274cf39d8fca732608917c051bed958b9b01b1f1f8100a5",
+        "row-7": "ac823b654457a97872dd7354dcd5efe3fb14cee7733ddee1ec7bd633421c2998",
+        "row-8": "929f1e14ff53822aac574395ae196c3f9ea3d37be33a22e2abe9165f2d164d96",
+        "row-9": "e3f204f15bac1bfbda57391ac7c066adaf268fadee03c52b240c2ba4146adfe7",
+        "row-10": "f7cd098533c955960a4e72ee4782b09eab5a3d1818b0436b2bafc068a5fd0986",
+        "row-11": "bde9635999d69a6df2761b64f1f8ee47d0e29e77cb885dd940e47e41b1c58b37",
+        "row-12": "d97ea69d7fedf01359ca97618274b845fd0b7abb0b94b2b8739410bbc44420af",
+        "row-13": "a62bdbedc745085b2e09b18a2b7e880c62fac38cd5a72d1e8031a3b3085e486b",
+        "row-14": "af74032433069edea60570f0af101dbedd134fedf317eb97471b37a3f7950f34",
+        "row-15": "7bc8ec6c262e4e12aee2f0f56828a8e05ea114c6295090c2f87f93df8a12801b",
+        "row-16": "1185598d42eee5a98961941ccea76ac4c5b944fb277aecb0dc719cee7a21608c",
+        "row-17": "07548ba64af7baa262a94c4c9a4a5a9461b08b99b75210c19d0501a0d8c784d5",
+        "row-18": "4a88f079808d1290a4dfa0c339a3b1cee790292bd848167d4b8f51cb9b4ad882",
+        "row-19": "5682584b4c4db021496778ceb670edd8f5d37198e8329c8e772f2fbdd51c1ab2",
+        "row-20": "c8bc2ef97daa62a6da0f01f6ffe11aab7a312fe3494b1fd37c86e54c5fd5a415",
+        "row-21": "6d3a3c89a2c6815c500b7514254c87272fe519b8ad950873bb8c47cedf59824d",
+        "row-22": "1ea739d546781d3e2404fcab1330801851335f2983928e12477ef9f73969bfc2",
+        "row-23": "67f7f9b4f45c9c345b68cff6e5b8bb075cd5350cc8af2a5427c70ffdbd732373",
+        "row-24": "478eca258b03fc0617430fcceacb1fea440df120bf63f4f5f22379fbdab432a3",
+        "row-25": "7883a80ff06aa473ce7aaef378239ede902d90946973d58ec83b358590bb7eef",
+        "row-26": "2d23462c3a487b4815e90a1e101c96b8431af305d987b95f5b45799b550b33e8",
+        "row-27": "8c1a6003a2a52f05a74b10a0c818e4538424cc0d5991c662cd7514302c4e94f1",
+        "row-28": "2558224aade63cbfee6f9783ffe5ba1b81956eb0adc88bbe0ede1ae2710e2d1a",
+        "row-29": "108ab0d46bb51f4bd9a70e4a5d7c529954301af44d710d718ce19b4fdcd00d70",
+        "row-30": "1e53efdc74db52dd8b3478e3258c2bb6ddda224addaa3886642845deb7a8b51e",
+        "row-31": "97fcaf5e0f8a1f73d977ed516b2f9acef1ded6e9061819675f1006667a3b6a77",
+        "row-32": "0cc9a862f25dce80eed581bcfd9087c54d6b5affff6c8d02b4f3d851fe23b41a",
+        "row-33": "8cfcbe33a3784be417cc2af239e565b5609af1173cc47d7541de3cdbbd884763",
+        "row-34": "a6299f75423cb4afae36d8e7ae791251651b55fdd6a15d1f7c588744b8b771f3",
+        "row-35": "08b24aaa7f7e7e99c64122da585cad9a5d91b8e44630e9ee2cce7bff727bd4f3",
+        "row-36": "54b74a9493822a2c683da6684f3a4513fcba51fa0d412e1c343638a6e13441f2",
+        "row-37": "9369bc5f95251b9bedfb98a886c57ef5e9721db27836c15c82c8a9797093dd56",
+        "row-38": "fde9300acce00e3a501a0ba3f745a2af6820e4611e1fd67deac53ca79b8a971b",
+        "row-39": "6e1c9d66fc8d97df77aec487e29bbb75ce8917323b8b405bdbfc996e28cdf95d",
+        "row-40": "8b2d9ea6af6465fbefd90c2a4c9b653df686855451424419c08ba3cfadfd8929",
+        "row-41": "1bae15ca928803ad965914675087aa8a1dd46aede1c37d46517fdced3053ced2",
+        "row-42": "4318679656d512d08a4dd9cf926481cb713d2aca79026ebcb1df8c3e830074f5",
+        "row-43": "e648e309bbc053fda4f77f41ba31cfc264bf1e1ba2972c66a13fbd00304bc571",
+        "row-44": "def5fd0631e1296d135e9d67cd368de192b19d8a7c3dc1b4f26971e3e4c4beaf",
+        "row-45": "0c2b0c5460ec4cedc382946841030c507942532de4c6f671222174f0d7cd747a",
+        "row-46": "69e2350974e57cdc036774e52f1c2034f7d1ab12203c28d4d9512e574a437624",
+        "row-47": "9e5bbfbdca1c67be95284e69bb9a5376140a19a07f64f4b5a8b6205a688c8e3b"
+      },
+      "applied_updates": 18,
+      "recorded_updates": 18,
+      "actor_block_seconds": 20.958072185516357,
+      "actor_gpu": {
+        "coverage_seconds": 20.958072185516357,
+        "mean_all8_nvml_util": 72.59017427185718,
+        "low_util_gpu_seconds": 23.58839178085327,
+        "peak_device_gib": 13.82501220703125
+      },
+      "measured_cycle_seconds": 37.95793628692627
+    },
+    {
+      "name": "t8-budgetNone-HF-r1",
+      "config": {
+        "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+        "teacher_parallel": "fsdp",
+        "teacher_count": 8,
+        "placement": "resident_round",
+        "score_batch_size": 8,
+        "score_wait_ms": 10,
+        "cap": 2048,
+        "batch": 48,
+        "chunk": 512,
+        "budget": null,
+        "temperature": 1.0,
+        "ignore_eos": true,
+        "numa_local": true,
+        "cuda_graph": true,
+        "score_cache": true,
+        "stats_mode": "paired",
+        "statistics_impl": "collector",
+        "rkl_impl": "fused",
+        "compute_rkl": true,
+        "native_session": true,
+        "export_labels": true,
+        "actor_steps": 18,
+        "actor_count": 8,
+        "actor_statistics": "alternate",
+        "name": "t8-budgetNone-HF-r1",
+        "reuse_decoder_hidden": false,
+        "setup_started": 1795979508.6089735,
+        "setup_ended": 1795979511.5984707,
+        "setup_seconds": 2.989497184753418,
+        "residency": [
+          {
+            "rank": 0,
+            "allocated_gib": 5.522551536560059,
+            "activation_seconds": 2.185312509536743,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 1,
+            "allocated_gib": 5.522551536560059,
+            "activation_seconds": 2.185347557067871,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 2,
+            "allocated_gib": 5.522551536560059,
+            "activation_seconds": 2.185377359390259,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 3,
+            "allocated_gib": 5.522551536560059,
+            "activation_seconds": 2.185373067855835,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 4,
+            "allocated_gib": 5.522551536560059,
+            "activation_seconds": 2.1855030059814453,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 5,
+            "allocated_gib": 5.522551536560059,
+            "activation_seconds": 2.1854333877563477,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 6,
+            "allocated_gib": 5.522551536560059,
+            "activation_seconds": 2.185389518737793,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 7,
+            "allocated_gib": 5.522551536560059,
+            "activation_seconds": 2.1853690147399902,
+            "teacher_experts_implementation": "eager"
+          }
+        ]
+      },
+      "summary": {
+        "scope": "real_vllm_collection",
+        "started": 1795979511.6457222,
+        "ended": 1795979525.9536314,
+        "seconds": 14.3079092502594,
+        "activation_seconds": 2.1855030059814453,
+        "activation_plus_collection_seconds": 16.493412256240845,
+        "retained_tokens": 98304,
+        "generated_tokens": 98304,
+        "forwarded_tokens": 103179,
+        "finish_counts": {
+          "signal": 0,
+          "eos": 0,
+          "cap": 48
+        },
+        "behavior_verified": false,
+        "student_statistics_source": "HF_recomputed",
+        "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+        "sampled_logprob_abs_error_max": 1.4353842735290527,
+        "sampled_logprob_abs_error_mean": 0.014605868008740613
+      },
+      "driver_phase_seconds": {
+        "generation": 8.36105728149414,
+        "score": 2.132397174835205,
+        "handoff_rollout_sleep": 0.3292381763458252,
+        "handoff_scorer_offload": 3.2972748279571533
+      },
+      "worker_stream_elapsed_sum": {
+        "teacher_backbone": 8.617213500976561,
+        "student_backbone": 1.8870249843597409,
+        "heads_statistics": 0.5221754584908487,
+        "paired_score": 11.29303337097168,
+        "sleep": 2.225323257446289,
+        "unload": 18.479042114257812
+      },
+      "worker_stream_note": "Sum over ranks; includes waits and nested ranges, not additive kernel compute time.",
+      "score_cache_hit_chunks": 144,
+      "score_chunks": 192,
+      "device_memory": [
+        {
+          "rank": 0,
+          "scorer_process_peak_allocated_gib": 10.849896907806396,
+          "scorer_process_peak_reserved_gib": 12.861328125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 1,
+          "scorer_process_peak_allocated_gib": 10.774360179901123,
+          "scorer_process_peak_reserved_gib": 12.89453125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 2,
+          "scorer_process_peak_allocated_gib": 10.790398597717285,
+          "scorer_process_peak_reserved_gib": 12.97265625,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 3,
+          "scorer_process_peak_allocated_gib": 11.298640251159668,
+          "scorer_process_peak_reserved_gib": 14.3046875,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 4,
+          "scorer_process_peak_allocated_gib": 10.765645980834961,
+          "scorer_process_peak_reserved_gib": 12.6796875,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 5,
+          "scorer_process_peak_allocated_gib": 10.843244075775146,
+          "scorer_process_peak_reserved_gib": 12.814453125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 6,
+          "scorer_process_peak_allocated_gib": 7.349267959594727,
+          "scorer_process_peak_reserved_gib": 7.40234375,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 7,
+          "scorer_process_peak_allocated_gib": 7.349267959594727,
+          "scorer_process_peak_reserved_gib": 7.40234375,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        }
+      ],
+      "collection_gpu": {
+        "coverage_seconds": 14.3079092502594,
+        "mean_all8_nvml_util": 54.07596338763556,
+        "low_util_gpu_seconds": 21.699222564697266,
+        "peak_device_gib": 36.32501220703125
+      },
+      "trajectories": {
+        "row-0": "b97cc2ee401c06ecf063418c40c33fe3e09fd6dd40ea53e7c6d9543efb460d9c",
+        "row-1": "8ef0a4eeea1af5d130fe3ed304fcd1f6816cdd63d873372cdb3fde73c4bbe75f",
+        "row-2": "7120ce56dd5c395e5b7a5ee9efe70d463ebb6c5dee3a93071bb45fe46161d1ee",
+        "row-3": "bdf59b06b5914e59d1a8b55cd4c773f2dab5f8b0a5725994e2782a46a1c717e6",
+        "row-4": "10c633bcbae6b88c3fca6a12004714e9cd50af960909e8c797808cdb0ebe9699",
+        "row-5": "fdd2f5c3ffe3eb819c96adc33228db1a32c7a1ebf0e5ded53f7f2ffcd80f0bbe",
+        "row-6": "06e0e288204536da0ef5d00a7f0bbe7c9cbdc3acf77ce52220e3fdb96c422291",
+        "row-7": "fe4b80b8160957cd2c4f981a1cdf8af3ee9aa3d606119fbd04b518454c5b87f3",
+        "row-8": "c641c542c149237b623f90bd7f1a67d35f445114e74093281b11868eb2a2c5eb",
+        "row-9": "820e4f3fc6a1787a7a33294a9ba928e4903edb9a86a98f3206bc6bddf8af6065",
+        "row-10": "f7cd098533c955960a4e72ee4782b09eab5a3d1818b0436b2bafc068a5fd0986",
+        "row-11": "35a1cca9dc594a29f9d31e338028026e3a48495896f5a26f602d77316cd01343",
+        "row-12": "5db1be7cc1716d03b7d831803fa1adafed072acba2b0b002634294b9e813992f",
+        "row-13": "a62bdbedc745085b2e09b18a2b7e880c62fac38cd5a72d1e8031a3b3085e486b",
+        "row-14": "af74032433069edea60570f0af101dbedd134fedf317eb97471b37a3f7950f34",
+        "row-15": "9d94c13af325fee3122c5807ba1faba101b0874c04d8d791a551a060e3b6f86b",
+        "row-16": "1185598d42eee5a98961941ccea76ac4c5b944fb277aecb0dc719cee7a21608c",
+        "row-17": "07548ba64af7baa262a94c4c9a4a5a9461b08b99b75210c19d0501a0d8c784d5",
+        "row-18": "7fb2534bbbb47dd6623c51070362ae6747166e51df093d93ff373c9f4da9e15c",
+        "row-19": "5682584b4c4db021496778ceb670edd8f5d37198e8329c8e772f2fbdd51c1ab2",
+        "row-20": "c8bc2ef97daa62a6da0f01f6ffe11aab7a312fe3494b1fd37c86e54c5fd5a415",
+        "row-21": "6d3a3c89a2c6815c500b7514254c87272fe519b8ad950873bb8c47cedf59824d",
+        "row-22": "1ea739d546781d3e2404fcab1330801851335f2983928e12477ef9f73969bfc2",
+        "row-23": "61f45a8f2cbdbccabd188ce331731b23c70c00440e6ba28076b68ef370d5076e",
+        "row-24": "478eca258b03fc0617430fcceacb1fea440df120bf63f4f5f22379fbdab432a3",
+        "row-25": "c982953bc7be0b8af8ea004aedbbb1c0523cf9240cfa49b60b63fdd20ba5cc0a",
+        "row-26": "0a03499f9254a0283cadf7406be809f6de9b4838115a6ce2fe45512e07b50d15",
+        "row-27": "5d90ff7e36163bde11520a92e973fb9ff613c586d80c946d1317d749c2942243",
+        "row-28": "2558224aade63cbfee6f9783ffe5ba1b81956eb0adc88bbe0ede1ae2710e2d1a",
+        "row-29": "108ab0d46bb51f4bd9a70e4a5d7c529954301af44d710d718ce19b4fdcd00d70",
+        "row-30": "1e53efdc74db52dd8b3478e3258c2bb6ddda224addaa3886642845deb7a8b51e",
+        "row-31": "97fcaf5e0f8a1f73d977ed516b2f9acef1ded6e9061819675f1006667a3b6a77",
+        "row-32": "0cc9a862f25dce80eed581bcfd9087c54d6b5affff6c8d02b4f3d851fe23b41a",
+        "row-33": "8cfcbe33a3784be417cc2af239e565b5609af1173cc47d7541de3cdbbd884763",
+        "row-34": "964beec3a1c0e95e9279288b7c3ec0be1ad43d871a47bebde2a08445a8df7aaa",
+        "row-35": "08b24aaa7f7e7e99c64122da585cad9a5d91b8e44630e9ee2cce7bff727bd4f3",
+        "row-36": "54b74a9493822a2c683da6684f3a4513fcba51fa0d412e1c343638a6e13441f2",
+        "row-37": "9369bc5f95251b9bedfb98a886c57ef5e9721db27836c15c82c8a9797093dd56",
+        "row-38": "fde9300acce00e3a501a0ba3f745a2af6820e4611e1fd67deac53ca79b8a971b",
+        "row-39": "6e1c9d66fc8d97df77aec487e29bbb75ce8917323b8b405bdbfc996e28cdf95d",
+        "row-40": "8b2d9ea6af6465fbefd90c2a4c9b653df686855451424419c08ba3cfadfd8929",
+        "row-41": "faceaf53fea7e76195e5bb798f7e92ce2e8c42940c9942fae4f747b38fce08fa",
+        "row-42": "4540d7f66b97e074ec5c3b57ec536eae2bf452de00ed05d24f14a8a6da13aff8",
+        "row-43": "e648e309bbc053fda4f77f41ba31cfc264bf1e1ba2972c66a13fbd00304bc571",
+        "row-44": "def5fd0631e1296d135e9d67cd368de192b19d8a7c3dc1b4f26971e3e4c4beaf",
+        "row-45": "0c2b0c5460ec4cedc382946841030c507942532de4c6f671222174f0d7cd747a",
+        "row-46": "69e2350974e57cdc036774e52f1c2034f7d1ab12203c28d4d9512e574a437624",
+        "row-47": "9e5bbfbdca1c67be95284e69bb9a5376140a19a07f64f4b5a8b6205a688c8e3b"
+      },
+      "applied_updates": 18,
+      "recorded_updates": 18,
+      "actor_block_seconds": 20.799458742141724,
+      "actor_gpu": {
+        "coverage_seconds": 20.799458742141724,
+        "mean_all8_nvml_util": 71.48548003099017,
+        "low_util_gpu_seconds": 24.25288414955139,
+        "peak_device_gib": 13.82501220703125
+      },
+      "measured_cycle_seconds": 37.29287099838257
+    },
+    {
+      "name": "t8-budgetNone-decoder-r0",
+      "config": {
+        "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+        "teacher_parallel": "fsdp",
+        "teacher_count": 8,
+        "placement": "resident_round",
+        "score_batch_size": 8,
+        "score_wait_ms": 10,
+        "cap": 2048,
+        "batch": 48,
+        "chunk": 512,
+        "budget": null,
+        "temperature": 1.0,
+        "ignore_eos": true,
+        "numa_local": true,
+        "cuda_graph": true,
+        "score_cache": true,
+        "stats_mode": "paired",
+        "statistics_impl": "collector",
+        "rkl_impl": "fused",
+        "compute_rkl": true,
+        "native_session": true,
+        "export_labels": true,
+        "actor_steps": 18,
+        "actor_count": 8,
+        "actor_statistics": "alternate",
+        "name": "t8-budgetNone-decoder-r0",
+        "reuse_decoder_hidden": true,
+        "setup_started": 1795979427.0394585,
+        "setup_ended": 1795979428.8033085,
+        "setup_seconds": 1.7638499736785889,
+        "residency": [
+          {
+            "rank": 0,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 0.8160843849182129,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 1,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 0.8162586688995361,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 2,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 0.8162550926208496,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 3,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 0.8162612915039062,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 4,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 0.8162591457366943,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 5,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 0.8163225650787354,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 6,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 0.8163268566131592,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 7,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 0.8161535263061523,
+            "teacher_experts_implementation": "eager"
+          }
+        ]
+      },
+      "summary": {
+        "scope": "real_vllm_collection",
+        "started": 1795979428.8394163,
+        "ended": 1795979443.7073257,
+        "seconds": 14.86790943145752,
+        "activation_seconds": 0.8163268566131592,
+        "activation_plus_collection_seconds": 15.684236288070679,
+        "retained_tokens": 98304,
+        "generated_tokens": 98304,
+        "forwarded_tokens": 103179,
+        "finish_counts": {
+          "signal": 0,
+          "eos": 0,
+          "cap": 48
+        },
+        "behavior_verified": false,
+        "student_statistics_source": "decoder_hidden_fp32_head",
+        "behavior_note": "Decoder hidden with FP32 head. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+        "sampled_logprob_abs_error_max": 3.6841811379417777e-06,
+        "sampled_logprob_abs_error_mean": 3.3904210713796024e-07
+      },
+      "driver_phase_seconds": {
+        "generation": 8.449967622756958,
+        "decoder_hidden_drain": 2.0168604850769043,
+        "score": 1.464848518371582,
+        "handoff_rollout_sleep": 0.2530086040496826,
+        "handoff_scorer_offload": 1.3045156002044678
+      },
+      "worker_stream_elapsed_sum": {
+        "decoder_hidden_drain": 3.24930574798584,
+        "teacher_backbone": 7.20584602355957,
+        "decoder_hidden_h2d": 0.0836119360923767,
+        "heads_statistics": 0.478145185470581,
+        "paired_score": 8.027384796142577,
+        "sleep": 1.5775274505615233,
+        "unload": 7.703913452148438
+      },
+      "worker_stream_note": "Sum over ranks; includes waits and nested ranges, not additive kernel compute time.",
+      "score_cache_hit_chunks": 144,
+      "score_chunks": 192,
+      "device_memory": [
+        {
+          "rank": 0,
+          "scorer_process_peak_allocated_gib": 6.17521333694458,
+          "scorer_process_peak_reserved_gib": 7.81640625,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 1,
+          "scorer_process_peak_allocated_gib": 6.132360935211182,
+          "scorer_process_peak_reserved_gib": 7.6328125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 2,
+          "scorer_process_peak_allocated_gib": 6.141151428222656,
+          "scorer_process_peak_reserved_gib": 7.677734375,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 3,
+          "scorer_process_peak_allocated_gib": 6.429224014282227,
+          "scorer_process_peak_reserved_gib": 9.0703125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 4,
+          "scorer_process_peak_allocated_gib": 6.127964973449707,
+          "scorer_process_peak_reserved_gib": 7.724609375,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 5,
+          "scorer_process_peak_allocated_gib": 6.17081880569458,
+          "scorer_process_peak_reserved_gib": 7.81640625,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 6,
+          "scorer_process_peak_allocated_gib": 4.14455509185791,
+          "scorer_process_peak_reserved_gib": 4.20703125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 7,
+          "scorer_process_peak_allocated_gib": 4.14455509185791,
+          "scorer_process_peak_reserved_gib": 4.20703125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        }
+      ],
+      "collection_gpu": {
+        "coverage_seconds": 14.86790943145752,
+        "mean_all8_nvml_util": 48.41631144399153,
+        "low_util_gpu_seconds": 30.374302864074707,
+        "peak_device_gib": 31.09063720703125
+      },
+      "trajectories": {
+        "row-0": "04cbe764637f7e34765ffeb5c00d0278371b68a5e2b431926568488498b01f26",
+        "row-1": "33daa63e3af31495c2fc5b7d4b8a1b15df4048ad454fb7c88e824905de195ce1",
+        "row-2": "c7d75723fc73b281ec493ae7fc5f8b8bfba91b4ea294e869c513e4bd09cb4cee",
+        "row-3": "5d08c58db41e201c3497c89a7047021062a5c514284645f7a029531f70f4881c",
+        "row-4": "10c633bcbae6b88c3fca6a12004714e9cd50af960909e8c797808cdb0ebe9699",
+        "row-5": "fdd2f5c3ffe3eb819c96adc33228db1a32c7a1ebf0e5ded53f7f2ffcd80f0bbe",
+        "row-6": "06e0e288204536da0ef5d00a7f0bbe7c9cbdc3acf77ce52220e3fdb96c422291",
+        "row-7": "fe4b80b8160957cd2c4f981a1cdf8af3ee9aa3d606119fbd04b518454c5b87f3",
+        "row-8": "c7408115b3a6da768f81c8368eb110fbc18495aef11f6594b0ae797d5a89da77",
+        "row-9": "921010a422b67fe2390de5dacfb5cc544f3eb7ce9d2c773044e7e50f57473d66",
+        "row-10": "f7cd098533c955960a4e72ee4782b09eab5a3d1818b0436b2bafc068a5fd0986",
+        "row-11": "030ae0e6eb3136fcb758a72a48004e4b7841ce36761aa5dec9f59df0cf1fc36b",
+        "row-12": "3ed007383aa6f6d14bac2f77c0f917af2634566f04f58393c81b3221b40ab8f3",
+        "row-13": "a62bdbedc745085b2e09b18a2b7e880c62fac38cd5a72d1e8031a3b3085e486b",
+        "row-14": "af74032433069edea60570f0af101dbedd134fedf317eb97471b37a3f7950f34",
+        "row-15": "9d94c13af325fee3122c5807ba1faba101b0874c04d8d791a551a060e3b6f86b",
+        "row-16": "b371084d08fd44605ee2043bac2cd1c4eab934d8235bffa78a171d72c72e8499",
+        "row-17": "07548ba64af7baa262a94c4c9a4a5a9461b08b99b75210c19d0501a0d8c784d5",
+        "row-18": "4a88f079808d1290a4dfa0c339a3b1cee790292bd848167d4b8f51cb9b4ad882",
+        "row-19": "87dd789bbd8fdae2050cdcf61d8da4223cb83dc51ef97109b4f28898ebd39a9d",
+        "row-20": "d93ee6fd73e14e0450538b8b9065fc2bb999612ee48d2715eefed629bf697ac1",
+        "row-21": "4e8d7d7c1db43e6ec4af148dbb374ae5c417302f05929891e7677c6c480446fe",
+        "row-22": "1ea739d546781d3e2404fcab1330801851335f2983928e12477ef9f73969bfc2",
+        "row-23": "61f45a8f2cbdbccabd188ce331731b23c70c00440e6ba28076b68ef370d5076e",
+        "row-24": "11adb9703d4f7a62be5920c03f68797180be5cc86cee3c9b24b95ee43fee97b3",
+        "row-25": "3d0b6970c81a55e92cf2c0da8fc0f8d4ef39764c446836b9cdee72d4044e906e",
+        "row-26": "2d23462c3a487b4815e90a1e101c96b8431af305d987b95f5b45799b550b33e8",
+        "row-27": "fa4cc8d6117c73da23a0b19067f9e769e48a3a942a433a98604ea6ba8a5e2535",
+        "row-28": "f8b3357e313473eebcfd4383741867a6f1701590700d6ac50218d95b4a157efe",
+        "row-29": "108ab0d46bb51f4bd9a70e4a5d7c529954301af44d710d718ce19b4fdcd00d70",
+        "row-30": "1e53efdc74db52dd8b3478e3258c2bb6ddda224addaa3886642845deb7a8b51e",
+        "row-31": "97fcaf5e0f8a1f73d977ed516b2f9acef1ded6e9061819675f1006667a3b6a77",
+        "row-32": "e6be5dab726f8fab8e2152ca5d26fd5d5ed3d258a5c0129ddb9221c431151ebe",
+        "row-33": "45cdd6ea9fd6e62a7ee60625484d176fbfc193618479dea7f4052ebf2b3f4194",
+        "row-34": "a019ebad20308a1eedcd470afd5559317b1a8c963f32b36b407cfe222b68a91b",
+        "row-35": "e042b02e02873cd2ae03b17b0786122b24b5cff933571b5004c7ee6d00cd7d9d",
+        "row-36": "d5b47d158dd2f5fdcbd5d22445fcbe9ed45c0416a9e6541f362327429f82095a",
+        "row-37": "27968159195202dab581b48e6c51f1a0e3ed6b0bca5f656f246d33a1a55eff99",
+        "row-38": "fde9300acce00e3a501a0ba3f745a2af6820e4611e1fd67deac53ca79b8a971b",
+        "row-39": "5c42b0949056645732d085303c51c51595b2af1ad30bf16e8949cab1277abeab",
+        "row-40": "afcecfa88649a0a73b93f8e01a475210d75b658a498143fc3b8308b9096e4363",
+        "row-41": "726ea9b03aa1755f5c19f68fc51fc1efcdb231ac627c8010631925cb106610d6",
+        "row-42": "7d959ed0f40d9512f7defeede9f64b64517ee0620b29e56527f6cef249b038fb",
+        "row-43": "e648e309bbc053fda4f77f41ba31cfc264bf1e1ba2972c66a13fbd00304bc571",
+        "row-44": "35106460fa87d4d405ee53b80381c14bb167e6d6cd7be206e1fcd58d85b695a8",
+        "row-45": "38151d4e45ad122b8bf8e0074057d9a1a124b5b1dbc57b1db98e2461bbcba4aa",
+        "row-46": "69e2350974e57cdc036774e52f1c2034f7d1ab12203c28d4d9512e574a437624",
+        "row-47": "9e5bbfbdca1c67be95284e69bb9a5376140a19a07f64f4b5a8b6205a688c8e3b"
+      },
+      "applied_updates": 18,
+      "recorded_updates": 18,
+      "actor_block_seconds": 20.836102724075317,
+      "actor_gpu": {
+        "coverage_seconds": 20.836102724075317,
+        "mean_all8_nvml_util": 72.22658616171655,
+        "low_util_gpu_seconds": 25.092538833618164,
+        "peak_device_gib": 13.82501220703125
+      },
+      "measured_cycle_seconds": 36.520339012145996
+    },
+    {
+      "name": "t8-budgetNone-decoder-r1",
+      "config": {
+        "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+        "teacher_parallel": "fsdp",
+        "teacher_count": 8,
+        "placement": "resident_round",
+        "score_batch_size": 8,
+        "score_wait_ms": 10,
+        "cap": 2048,
+        "batch": 48,
+        "chunk": 512,
+        "budget": null,
+        "temperature": 1.0,
+        "ignore_eos": true,
+        "numa_local": true,
+        "cuda_graph": true,
+        "score_cache": true,
+        "stats_mode": "paired",
+        "statistics_impl": "collector",
+        "rkl_impl": "fused",
+        "compute_rkl": true,
+        "native_session": true,
+        "export_labels": true,
+        "actor_steps": 18,
+        "actor_count": 8,
+        "actor_statistics": "alternate",
+        "name": "t8-budgetNone-decoder-r1",
+        "reuse_decoder_hidden": true,
+        "setup_started": 1795979467.4150846,
+        "setup_ended": 1795979469.1409914,
+        "setup_seconds": 1.7259068489074707,
+        "residency": [
+          {
+            "rank": 0,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 0.8273355960845947,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 1,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 0.827277660369873,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 2,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 0.8272802829742432,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 3,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 0.827296257019043,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 4,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 0.8273036479949951,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 5,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 0.827265739440918,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 6,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 0.8273215293884277,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 7,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 0.8272881507873535,
+            "teacher_experts_implementation": "eager"
+          }
+        ]
+      },
+      "summary": {
+        "scope": "real_vllm_collection",
+        "started": 1795979469.1677616,
+        "ended": 1795979485.1548996,
+        "seconds": 15.987138032913208,
+        "activation_seconds": 0.8273355960845947,
+        "activation_plus_collection_seconds": 16.814473628997803,
+        "retained_tokens": 98304,
+        "generated_tokens": 98304,
+        "forwarded_tokens": 103179,
+        "finish_counts": {
+          "signal": 0,
+          "eos": 0,
+          "cap": 48
+        },
+        "behavior_verified": false,
+        "student_statistics_source": "decoder_hidden_fp32_head",
+        "behavior_note": "Decoder hidden with FP32 head. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+        "sampled_logprob_abs_error_max": 3.6841811379417777e-06,
+        "sampled_logprob_abs_error_mean": 3.4049339731362897e-07
+      },
+      "driver_phase_seconds": {
+        "generation": 8.4138925075531,
+        "decoder_hidden_drain": 2.4034152030944824,
+        "score": 2.1362154483795166,
+        "handoff_rollout_sleep": 0.3335435390472412,
+        "handoff_scorer_offload": 1.1447980403900146
+      },
+      "worker_stream_elapsed_sum": {
+        "decoder_hidden_drain": 3.15446923828125,
+        "teacher_backbone": 12.497887924194337,
+        "decoder_hidden_h2d": 0.07913395214080811,
+        "heads_statistics": 0.47706083297729496,
+        "paired_score": 13.300631301879884,
+        "sleep": 2.1995845489501953,
+        "unload": 7.037604919433594
+      },
+      "worker_stream_note": "Sum over ranks; includes waits and nested ranges, not additive kernel compute time.",
+      "score_cache_hit_chunks": 144,
+      "score_chunks": 192,
+      "device_memory": [
+        {
+          "rank": 0,
+          "scorer_process_peak_allocated_gib": 6.17521333694458,
+          "scorer_process_peak_reserved_gib": 7.81640625,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 1,
+          "scorer_process_peak_allocated_gib": 6.132360935211182,
+          "scorer_process_peak_reserved_gib": 7.6328125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 2,
+          "scorer_process_peak_allocated_gib": 6.141151428222656,
+          "scorer_process_peak_reserved_gib": 7.677734375,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 3,
+          "scorer_process_peak_allocated_gib": 6.429224014282227,
+          "scorer_process_peak_reserved_gib": 9.0703125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 4,
+          "scorer_process_peak_allocated_gib": 6.127964973449707,
+          "scorer_process_peak_reserved_gib": 7.724609375,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 5,
+          "scorer_process_peak_allocated_gib": 6.17081880569458,
+          "scorer_process_peak_reserved_gib": 7.81640625,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 6,
+          "scorer_process_peak_allocated_gib": 4.14455509185791,
+          "scorer_process_peak_reserved_gib": 4.20703125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 7,
+          "scorer_process_peak_allocated_gib": 4.14455509185791,
+          "scorer_process_peak_reserved_gib": 4.20703125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        }
+      ],
+      "collection_gpu": {
+        "coverage_seconds": 15.987138032913208,
+        "mean_all8_nvml_util": 50.83312001191501,
+        "low_util_gpu_seconds": 29.146514892578125,
+        "peak_device_gib": 31.09063720703125
+      },
+      "trajectories": {
+        "row-0": "b97cc2ee401c06ecf063418c40c33fe3e09fd6dd40ea53e7c6d9543efb460d9c",
+        "row-1": "f9fb2fe21bdfae8db634bd6e3cc233be562135ff6b101334168d9f4eb64d8c33",
+        "row-2": "c7d75723fc73b281ec493ae7fc5f8b8bfba91b4ea294e869c513e4bd09cb4cee",
+        "row-3": "a81d32d344763784ff38e90b1ae9fbd08c5d12dff49a2766180ef104bbc48102",
+        "row-4": "10c633bcbae6b88c3fca6a12004714e9cd50af960909e8c797808cdb0ebe9699",
+        "row-5": "fdd2f5c3ffe3eb819c96adc33228db1a32c7a1ebf0e5ded53f7f2ffcd80f0bbe",
+        "row-6": "486307d6fed7784fb6a0a6b5a3245a7e1d6bf4c05e42a0d4328e2339ff97853c",
+        "row-7": "fe4b80b8160957cd2c4f981a1cdf8af3ee9aa3d606119fbd04b518454c5b87f3",
+        "row-8": "c641c542c149237b623f90bd7f1a67d35f445114e74093281b11868eb2a2c5eb",
+        "row-9": "a3594624d2d6316b18ca285d96d1f8b0e887c1bb0a9e50241b9ffa99e28e2fe5",
+        "row-10": "f7cd098533c955960a4e72ee4782b09eab5a3d1818b0436b2bafc068a5fd0986",
+        "row-11": "a1c1ad3c091671ba3397d3c7caf8797ede2294c3335c7964b3c9a02cc70c3c86",
+        "row-12": "5db1be7cc1716d03b7d831803fa1adafed072acba2b0b002634294b9e813992f",
+        "row-13": "a62bdbedc745085b2e09b18a2b7e880c62fac38cd5a72d1e8031a3b3085e486b",
+        "row-14": "af74032433069edea60570f0af101dbedd134fedf317eb97471b37a3f7950f34",
+        "row-15": "9d94c13af325fee3122c5807ba1faba101b0874c04d8d791a551a060e3b6f86b",
+        "row-16": "1185598d42eee5a98961941ccea76ac4c5b944fb277aecb0dc719cee7a21608c",
+        "row-17": "19c17afadb515ee2962fd98ef2eb78789a5660e055bbc58b644f323d36847515",
+        "row-18": "4a88f079808d1290a4dfa0c339a3b1cee790292bd848167d4b8f51cb9b4ad882",
+        "row-19": "76d3cd6cd01da879569ff3e94da00ae112ee7dbe1be1dfdbcf0e1bf56376c389",
+        "row-20": "c8bc2ef97daa62a6da0f01f6ffe11aab7a312fe3494b1fd37c86e54c5fd5a415",
+        "row-21": "6d3a3c89a2c6815c500b7514254c87272fe519b8ad950873bb8c47cedf59824d",
+        "row-22": "b4ed0921d0884da987319528d66cf0c2419033b3e986954767752454a37e13ad",
+        "row-23": "61f45a8f2cbdbccabd188ce331731b23c70c00440e6ba28076b68ef370d5076e",
+        "row-24": "478eca258b03fc0617430fcceacb1fea440df120bf63f4f5f22379fbdab432a3",
+        "row-25": "d6f62628b250c6c5dfa8bf6e353606b3ed6b69d927be7e47812d5914f5458799",
+        "row-26": "2d23462c3a487b4815e90a1e101c96b8431af305d987b95f5b45799b550b33e8",
+        "row-27": "15e66184dd82129c8cc8b9b598ecb20c694ea9f880621180de89ab34f060a66d",
+        "row-28": "2558224aade63cbfee6f9783ffe5ba1b81956eb0adc88bbe0ede1ae2710e2d1a",
+        "row-29": "108ab0d46bb51f4bd9a70e4a5d7c529954301af44d710d718ce19b4fdcd00d70",
+        "row-30": "1e53efdc74db52dd8b3478e3258c2bb6ddda224addaa3886642845deb7a8b51e",
+        "row-31": "97fcaf5e0f8a1f73d977ed516b2f9acef1ded6e9061819675f1006667a3b6a77",
+        "row-32": "0cc9a862f25dce80eed581bcfd9087c54d6b5affff6c8d02b4f3d851fe23b41a",
+        "row-33": "ac8126e994f59fce13beed2ca2194fb020ee480142774ec35c4f769f7275a3d2",
+        "row-34": "a6299f75423cb4afae36d8e7ae791251651b55fdd6a15d1f7c588744b8b771f3",
+        "row-35": "de462fe2701f4298873e30c533bd8872e0b1bb0df66a56d25172e9dbf892ce46",
+        "row-36": "54b74a9493822a2c683da6684f3a4513fcba51fa0d412e1c343638a6e13441f2",
+        "row-37": "9369bc5f95251b9bedfb98a886c57ef5e9721db27836c15c82c8a9797093dd56",
+        "row-38": "fde9300acce00e3a501a0ba3f745a2af6820e4611e1fd67deac53ca79b8a971b",
+        "row-39": "6e1c9d66fc8d97df77aec487e29bbb75ce8917323b8b405bdbfc996e28cdf95d",
+        "row-40": "8b2d9ea6af6465fbefd90c2a4c9b653df686855451424419c08ba3cfadfd8929",
+        "row-41": "3d0388e4ff575ce137d3cca0d21de18770fc75e7ffcac0a7777ad7e81435fdaf",
+        "row-42": "4318679656d512d08a4dd9cf926481cb713d2aca79026ebcb1df8c3e830074f5",
+        "row-43": "e648e309bbc053fda4f77f41ba31cfc264bf1e1ba2972c66a13fbd00304bc571",
+        "row-44": "def5fd0631e1296d135e9d67cd368de192b19d8a7c3dc1b4f26971e3e4c4beaf",
+        "row-45": "0c2b0c5460ec4cedc382946841030c507942532de4c6f671222174f0d7cd747a",
+        "row-46": "69e2350974e57cdc036774e52f1c2034f7d1ab12203c28d4d9512e574a437624",
+        "row-47": "9e5bbfbdca1c67be95284e69bb9a5376140a19a07f64f4b5a8b6205a688c8e3b"
+      },
+      "applied_updates": 18,
+      "recorded_updates": 18,
+      "actor_block_seconds": 20.480850219726562,
+      "actor_gpu": {
+        "coverage_seconds": 20.480850219726562,
+        "mean_all8_nvml_util": 73.45733683044412,
+        "low_util_gpu_seconds": 22.851073026657104,
+        "peak_device_gib": 13.82501220703125
+      },
+      "measured_cycle_seconds": 37.295323848724365
+    },
+    {
+      "name": "warmup-captureFalse",
+      "config": {
+        "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+        "teacher_parallel": "fsdp",
+        "teacher_count": 8,
+        "placement": "resident_round",
+        "score_batch_size": 8,
+        "score_wait_ms": 10,
+        "cap": 256,
+        "batch": 48,
+        "chunk": 256,
+        "budget": null,
+        "temperature": 1.0,
+        "ignore_eos": true,
+        "numa_local": true,
+        "cuda_graph": true,
+        "score_cache": true,
+        "stats_mode": "paired",
+        "statistics_impl": "collector",
+        "rkl_impl": "fused",
+        "compute_rkl": true,
+        "native_session": true,
+        "export_labels": true,
+        "actor_steps": 2,
+        "actor_count": 8,
+        "actor_statistics": "alternate",
+        "name": "warmup-captureFalse",
+        "reuse_decoder_hidden": false,
+        "setup_started": 1795979294.4105647,
+        "setup_ended": 1795979313.8942678,
+        "setup_seconds": 19.483703136444092,
+        "residency": [
+          {
+            "rank": 0,
+            "allocated_gib": 5.461272239685059,
+            "activation_seconds": 2.071091651916504,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 1,
+            "allocated_gib": 5.461272239685059,
+            "activation_seconds": 2.0713038444519043,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 2,
+            "allocated_gib": 5.461272239685059,
+            "activation_seconds": 2.0694925785064697,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 3,
+            "allocated_gib": 5.461272239685059,
+            "activation_seconds": 2.0711793899536133,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 4,
+            "allocated_gib": 5.461272239685059,
+            "activation_seconds": 2.0713071823120117,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 5,
+            "allocated_gib": 5.461272239685059,
+            "activation_seconds": 2.0718796253204346,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 6,
+            "allocated_gib": 5.461272239685059,
+            "activation_seconds": 2.0712995529174805,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 7,
+            "allocated_gib": 5.461272239685059,
+            "activation_seconds": 2.071242332458496,
+            "teacher_experts_implementation": "eager"
+          }
+        ]
+      },
+      "summary": {
+        "scope": "real_vllm_collection",
+        "started": 1795979313.9206302,
+        "ended": 1795979321.592448,
+        "seconds": 7.671817779541016,
+        "activation_seconds": 2.0718796253204346,
+        "activation_plus_collection_seconds": 9.74369740486145,
+        "retained_tokens": 12288,
+        "generated_tokens": 12288,
+        "forwarded_tokens": 17163,
+        "finish_counts": {
+          "signal": 0,
+          "eos": 0,
+          "cap": 48
+        },
+        "behavior_verified": false,
+        "student_statistics_source": "HF_recomputed",
+        "behavior_note": "HF raw-distribution recomputation; same weights. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+        "sampled_logprob_abs_error_max": 0.33025020360946655,
+        "sampled_logprob_abs_error_mean": 0.01733683520960632
+      },
+      "driver_phase_seconds": {
+        "generation": 1.2378921508789062,
+        "score": 2.6184346675872803,
+        "handoff_rollout_sleep": 0.25823497772216797,
+        "handoff_scorer_offload": 3.462430000305176
+      },
+      "worker_stream_elapsed_sum": {
+        "teacher_backbone": 18.967829345703123,
+        "student_backbone": 0.40483503723144526,
+        "heads_statistics": 0.6720040969848633,
+        "paired_score": 20.392635253906253,
+        "sleep": 1.7613578643798828,
+        "unload": 27.103567626953122
+      },
+      "worker_stream_note": "Sum over ranks; includes waits and nested ranges, not additive kernel compute time.",
+      "score_cache_hit_chunks": 0,
+      "score_chunks": 48,
+      "device_memory": [
+        {
+          "rank": 0,
+          "scorer_process_peak_allocated_gib": 7.344405651092529,
+          "scorer_process_peak_reserved_gib": 8.294921875,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 1,
+          "scorer_process_peak_allocated_gib": 7.3052077293396,
+          "scorer_process_peak_reserved_gib": 8.271484375,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 2,
+          "scorer_process_peak_allocated_gib": 7.305239677429199,
+          "scorer_process_peak_reserved_gib": 8.234375,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 3,
+          "scorer_process_peak_allocated_gib": 7.732831001281738,
+          "scorer_process_peak_reserved_gib": 8.85546875,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 4,
+          "scorer_process_peak_allocated_gib": 7.3051910400390625,
+          "scorer_process_peak_reserved_gib": 8.267578125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 5,
+          "scorer_process_peak_allocated_gib": 7.332763195037842,
+          "scorer_process_peak_reserved_gib": 8.294921875,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 6,
+          "scorer_process_peak_allocated_gib": 7.287988662719727,
+          "scorer_process_peak_reserved_gib": 7.38671875,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 7,
+          "scorer_process_peak_allocated_gib": 7.287988662719727,
+          "scorer_process_peak_reserved_gib": 7.38671875,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        }
+      ],
+      "collection_gpu": {
+        "coverage_seconds": 7.671817779541016,
+        "mean_all8_nvml_util": 19.136288126901615,
+        "low_util_gpu_seconds": 41.370705366134644,
+        "peak_device_gib": 30.77423095703125
+      },
+      "trajectories": {
+        "row-0": "b6dd9d8ba727708ea6b98ac01fde6705da8ac1e9fcb03f19034799d00e798adc",
+        "row-1": "d8b70ffa6771517ead2893d7fd33030062f65414dd9e4c8851975f64d576004c",
+        "row-2": "4c052bfbbabaab140dea322da4a70bc7f830617e1114395a60f1492db59bcc23",
+        "row-3": "467fe777fb36d525717a298fb9c92789167e33de843a2707cff7f464c1bbe41b",
+        "row-4": "46ef5c3080cc01a9f185e1133147b90c3104afa3a45d6193c82a6e866b081afb",
+        "row-5": "17ef2d387eadd593f9a2de686334acc7ff4bd1b08bb0fcfc7300068c73497aa5",
+        "row-6": "4ff4c80b4cd617afeab56ff9bd2ec5a704d6c837f3b69e93292ba08fafb52894",
+        "row-7": "9d511d97c375615ecfa93dc3eda64da2c5d29c901020db3d4653964de66bcd55",
+        "row-8": "4b55fec1f7cb98c84bdf8ed59b6fcb5fd9408e750cddf89499bd9c6f9b3f0adc",
+        "row-9": "f8407145f20a2a3d63259c25381ddc4039737924bc881a8b809e2bc8fc2430be",
+        "row-10": "bcfc14412ef9a2769d782e977f17b0204552441e486079b4068a7156f7a97431",
+        "row-11": "e2d32002abb64608a89b80f890a5cee1938d37dc27bd463dc5fdbc0fe3dee7bd",
+        "row-12": "04c04f750600169cf7add9fc34d9bec3e3a96d63aa1086f22bfbf99ba3ee04dc",
+        "row-13": "f3879400f51784d9487d9a14f7f8507e39fc29ddca18568fcb7eb28ea5a8aaef",
+        "row-14": "6cb118137e92b23c670b9dfc552b74b359815a9fb2137f88fc4d22ad9524f822",
+        "row-15": "fc4f318532cf6c9132a54587cce6659a9c4d1f3beeccd0cd9d2d8138743b326d",
+        "row-16": "030e98d61ba30a5362ffd60e408f30a03584e83c7c0c198f3ef378e250d06695",
+        "row-17": "91a78502c200fd5d3f3a6b0d0b81959184322b98b55bc882c042858a5b169ce4",
+        "row-18": "b99ab4d04d7150b67de6bfa08a5e5a6ef6d8a2a4e6840e37b58a60cd376cd981",
+        "row-19": "7d8de02fd8ac25d70ac276ebe0387ce447ecd29cf609443a1f0826c4b4ab65c6",
+        "row-20": "9422f72530da6e4114e4e8e3de3d55c7f697045d53da9a646fe1f7eee3585dd7",
+        "row-21": "afea75b75dad95c9cc7e26a74fb262910137ba1a8fbcee7fc693fdb89d943314",
+        "row-22": "ffff4e9960d556d989a1c525022724b41a7d0783b0a42ebe77cf4e1637d5f815",
+        "row-23": "508fa4e1921aa5096cc4d65fac7c20a1662eea855b59e7403e8908d1a4470d64",
+        "row-24": "4f3a5b2414e4b3b5f4a9afe3c74cdd6e7696bdc8aabaae06efe99c7cac83e26e",
+        "row-25": "2eaaa56c19b2a0546ede3c6d801d7a503a274e2e31deb7a0c44f64658630d708",
+        "row-26": "db05524fab33f44e3495055df49816f8625e026f2f2b661878481f54f4901c90",
+        "row-27": "de20142c07cc22514696b9dc6ab1e064a4d2314b8716ce7ecca107974d01874b",
+        "row-28": "c1704285c57607126d51f92237e0a78d7778ce850516b670122fc305da4510c5",
+        "row-29": "b621cf77fd9063c91545ea2b494c01d2bdc1acc137a72ad43f87864ec6eb7434",
+        "row-30": "a805f88b915e253b73292f2618bc0c7100b2348d0ee62255ecb821d1d63de63a",
+        "row-31": "bdfa9d93feedba21780c2b796d656e355efc9c76b7ac5a27d23b3d28b6a2a7d5",
+        "row-32": "de6918e17e6e04b6719afad06a11b4fe3c990127183af4d958efdb24d69ea9fd",
+        "row-33": "edd226bdaf178b2f993fb29d27d42d5cb68145be29612fdbd270a04b73dc4f0c",
+        "row-34": "fa2412cdf92b6c89827c861c9a823b6fccad8191084e7fbfdfbfca2d0fe636cf",
+        "row-35": "0efb64ce61eb614369c6e015ef5d87dae6658c0c2685e06cfd6a1988ef9cbc25",
+        "row-36": "86dd8f5d751255c61ccaa9fa5f425ef8a4268502c4d36cac26ca512467e3338f",
+        "row-37": "a3616adb5144140b683b0c5a6b648225ff8fb90afdb5f1a1e80544d1e1713caa",
+        "row-38": "769b361cbb223e04df59cbe71aca12b8fd3e9d672af4985d424308ea2cc908aa",
+        "row-39": "992edae8f23f370f6f2cd5b1f77a792e13e610ee09ff114755a59614c64a8186",
+        "row-40": "617917a37cfe494997468557e74deab602dd3e4e72076c44c78c5716880d17b8",
+        "row-41": "64b087fa77faac2b382bdd8b8a85de610da2dc28252a3e229357c1952f074d44",
+        "row-42": "72ded2a47ff82993923b9f3a542dfb8512c802c500534dc37b48aea7b213a4cc",
+        "row-43": "864517ed31e195ca861908ae2bc76711baebd46feadecfe475002c9431a61b59",
+        "row-44": "e6e216657160dd2f0d3694ffa2ee17f9ff37e77317dc2ef851de792b534f6873",
+        "row-45": "65db45dafd3315bc36d36188dcea125f335bebb578f2c652b46a7f7a690a2524",
+        "row-46": "b541af4fce3e75fd4a41db70128bb7be287eb49caa7f32e54a89858e14a07235",
+        "row-47": "381d6a146495936c061c49c984e1312bc3a4e5e45b40607997015e0830ba66f4"
+      },
+      "applied_updates": 2,
+      "recorded_updates": 2,
+      "actor_block_seconds": 6.893580436706543,
+      "actor_gpu": {
+        "coverage_seconds": 6.893580436706543,
+        "mean_all8_nvml_util": 16.15622809434895,
+        "low_util_gpu_seconds": 38.51027011871338,
+        "peak_device_gib": 10.69415283203125
+      },
+      "measured_cycle_seconds": 16.637277841567993
+    },
+    {
+      "name": "warmup-captureTrue",
+      "config": {
+        "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+        "teacher_parallel": "fsdp",
+        "teacher_count": 8,
+        "placement": "resident_round",
+        "score_batch_size": 8,
+        "score_wait_ms": 10,
+        "cap": 256,
+        "batch": 48,
+        "chunk": 256,
+        "budget": null,
+        "temperature": 1.0,
+        "ignore_eos": true,
+        "numa_local": true,
+        "cuda_graph": true,
+        "score_cache": true,
+        "stats_mode": "paired",
+        "statistics_impl": "collector",
+        "rkl_impl": "fused",
+        "compute_rkl": true,
+        "native_session": true,
+        "export_labels": true,
+        "actor_steps": 2,
+        "actor_count": 8,
+        "actor_statistics": "alternate",
+        "name": "warmup-captureTrue",
+        "reuse_decoder_hidden": true,
+        "setup_started": 1795979341.3139107,
+        "setup_ended": 1795979343.4030223,
+        "setup_seconds": 2.089111566543579,
+        "residency": [
+          {
+            "rank": 0,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 1.1410465240478516,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 1,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 1.1410343647003174,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 2,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 1.1410014629364014,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 3,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 1.141026258468628,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 4,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 1.141056776046753,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 5,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 1.141026258468628,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 6,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 1.1410307884216309,
+            "teacher_experts_implementation": "eager"
+          },
+          {
+            "rank": 7,
+            "allocated_gib": 2.317228317260742,
+            "activation_seconds": 1.1409821510314941,
+            "teacher_experts_implementation": "eager"
+          }
+        ]
+      },
+      "summary": {
+        "scope": "real_vllm_collection",
+        "started": 1795979343.4514663,
+        "ended": 1795979378.921863,
+        "seconds": 35.470396757125854,
+        "activation_seconds": 1.141056776046753,
+        "activation_plus_collection_seconds": 36.61145353317261,
+        "retained_tokens": 12288,
+        "generated_tokens": 12288,
+        "forwarded_tokens": 17163,
+        "finish_counts": {
+          "signal": 0,
+          "eos": 0,
+          "cap": 48
+        },
+        "behavior_verified": false,
+        "student_statistics_source": "decoder_hidden_fp32_head",
+        "behavior_note": "Decoder hidden with FP32 head. Action agreement is not full-distribution proof. Stopping is a raw-policy proxy if decoding transforms the distribution.",
+        "sampled_logprob_abs_error_max": 2.5993213057518005e-06,
+        "sampled_logprob_abs_error_mean": 3.096801784365638e-07
+      },
+      "driver_phase_seconds": {
+        "generation": 1.0501611232757568,
+        "decoder_hidden_drain": 0.2271580696105957,
+        "score": 0.3889615535736084,
+        "handoff_rollout_sleep": 0.23842358589172363,
+        "handoff_scorer_offload": 1.3957569599151611
+      },
+      "worker_stream_elapsed_sum": {
+        "decoder_hidden_drain": 0.576653736114502,
+        "teacher_backbone": 2.1765265197753907,
+        "decoder_hidden_h2d": 0.020544159889221193,
+        "heads_statistics": 0.060620350837707525,
+        "paired_score": 2.3243393249511715,
+        "sleep": 1.564073989868164,
+        "unload": 9.129222839355467
+      },
+      "worker_stream_note": "Sum over ranks; includes waits and nested ranges, not additive kernel compute time.",
+      "score_cache_hit_chunks": 0,
+      "score_chunks": 48,
+      "device_memory": [
+        {
+          "rank": 0,
+          "scorer_process_peak_allocated_gib": 4.167463779449463,
+          "scorer_process_peak_reserved_gib": 5.123046875,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 1,
+          "scorer_process_peak_allocated_gib": 4.161774158477783,
+          "scorer_process_peak_reserved_gib": 5.099609375,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 2,
+          "scorer_process_peak_allocated_gib": 4.161806106567383,
+          "scorer_process_peak_reserved_gib": 5.0625,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 3,
+          "scorer_process_peak_allocated_gib": 4.557186126708984,
+          "scorer_process_peak_reserved_gib": 5.685546875,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 4,
+          "scorer_process_peak_allocated_gib": 4.161757469177246,
+          "scorer_process_peak_reserved_gib": 5.095703125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 5,
+          "scorer_process_peak_allocated_gib": 4.1638665199279785,
+          "scorer_process_peak_reserved_gib": 5.123046875,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 6,
+          "scorer_process_peak_allocated_gib": 4.14455509185791,
+          "scorer_process_peak_reserved_gib": 4.20703125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        },
+        {
+          "rank": 7,
+          "scorer_process_peak_allocated_gib": 4.14455509185791,
+          "scorer_process_peak_reserved_gib": 4.20703125,
+          "note": "PyTorch allocator in scorer process only; separate vLLM contexts are measured by device NVML"
+        }
+      ],
+      "collection_gpu": {
+        "coverage_seconds": 35.470396757125854,
+        "mean_all8_nvml_util": 3.370410828089847,
+        "low_util_gpu_seconds": 266.74828910827637,
+        "peak_device_gib": 27.70587158203125
+      },
+      "trajectories": {
+        "row-0": "be4b647b19fa3ed300e9056d9a70e50a4dce0540d4cf486c13207544f333b998",
+        "row-1": "ea1fc05d87ddcac3d40dd07a7dc1588978d51224e6fdf02755baef6ec7e84489",
+        "row-2": "4c052bfbbabaab140dea322da4a70bc7f830617e1114395a60f1492db59bcc23",
+        "row-3": "467fe777fb36d525717a298fb9c92789167e33de843a2707cff7f464c1bbe41b",
+        "row-4": "46ef5c3080cc01a9f185e1133147b90c3104afa3a45d6193c82a6e866b081afb",
+        "row-5": "17ef2d387eadd593f9a2de686334acc7ff4bd1b08bb0fcfc7300068c73497aa5",
+        "row-6": "4ff4c80b4cd617afeab56ff9bd2ec5a704d6c837f3b69e93292ba08fafb52894",
+        "row-7": "9d511d97c375615ecfa93dc3eda64da2c5d29c901020db3d4653964de66bcd55",
+        "row-8": "e51d58b4d3c18aa5b5ff057c7116a3e36fb4468dccee79e040d4d867bdc893e5",
+        "row-9": "5de7a46fdf875aa844f106f17728442f2c00ae50bd8bf25771f66f96042d9bf2",
+        "row-10": "bcfc14412ef9a2769d782e977f17b0204552441e486079b4068a7156f7a97431",
+        "row-11": "e2d32002abb64608a89b80f890a5cee1938d37dc27bd463dc5fdbc0fe3dee7bd",
+        "row-12": "04c04f750600169cf7add9fc34d9bec3e3a96d63aa1086f22bfbf99ba3ee04dc",
+        "row-13": "f3879400f51784d9487d9a14f7f8507e39fc29ddca18568fcb7eb28ea5a8aaef",
+        "row-14": "6cb118137e92b23c670b9dfc552b74b359815a9fb2137f88fc4d22ad9524f822",
+        "row-15": "fc4f318532cf6c9132a54587cce6659a9c4d1f3beeccd0cd9d2d8138743b326d",
+        "row-16": "030e98d61ba30a5362ffd60e408f30a03584e83c7c0c198f3ef378e250d06695",
+        "row-17": "91a78502c200fd5d3f3a6b0d0b81959184322b98b55bc882c042858a5b169ce4",
+        "row-18": "b99ab4d04d7150b67de6bfa08a5e5a6ef6d8a2a4e6840e37b58a60cd376cd981",
+        "row-19": "7d8de02fd8ac25d70ac276ebe0387ce447ecd29cf609443a1f0826c4b4ab65c6",
+        "row-20": "9422f72530da6e4114e4e8e3de3d55c7f697045d53da9a646fe1f7eee3585dd7",
+        "row-21": "afea75b75dad95c9cc7e26a74fb262910137ba1a8fbcee7fc693fdb89d943314",
+        "row-22": "ffff4e9960d556d989a1c525022724b41a7d0783b0a42ebe77cf4e1637d5f815",
+        "row-23": "508fa4e1921aa5096cc4d65fac7c20a1662eea855b59e7403e8908d1a4470d64",
+        "row-24": "4f3a5b2414e4b3b5f4a9afe3c74cdd6e7696bdc8aabaae06efe99c7cac83e26e",
+        "row-25": "2eaaa56c19b2a0546ede3c6d801d7a503a274e2e31deb7a0c44f64658630d708",
+        "row-26": "db05524fab33f44e3495055df49816f8625e026f2f2b661878481f54f4901c90",
+        "row-27": "de20142c07cc22514696b9dc6ab1e064a4d2314b8716ce7ecca107974d01874b",
+        "row-28": "c1704285c57607126d51f92237e0a78d7778ce850516b670122fc305da4510c5",
+        "row-29": "b621cf77fd9063c91545ea2b494c01d2bdc1acc137a72ad43f87864ec6eb7434",
+        "row-30": "a805f88b915e253b73292f2618bc0c7100b2348d0ee62255ecb821d1d63de63a",
+        "row-31": "bdfa9d93feedba21780c2b796d656e355efc9c76b7ac5a27d23b3d28b6a2a7d5",
+        "row-32": "de6918e17e6e04b6719afad06a11b4fe3c990127183af4d958efdb24d69ea9fd",
+        "row-33": "edd226bdaf178b2f993fb29d27d42d5cb68145be29612fdbd270a04b73dc4f0c",
+        "row-34": "fa2412cdf92b6c89827c861c9a823b6fccad8191084e7fbfdfbfca2d0fe636cf",
+        "row-35": "0efb64ce61eb614369c6e015ef5d87dae6658c0c2685e06cfd6a1988ef9cbc25",
+        "row-36": "86dd8f5d751255c61ccaa9fa5f425ef8a4268502c4d36cac26ca512467e3338f",
+        "row-37": "a3616adb5144140b683b0c5a6b648225ff8fb90afdb5f1a1e80544d1e1713caa",
+        "row-38": "769b361cbb223e04df59cbe71aca12b8fd3e9d672af4985d424308ea2cc908aa",
+        "row-39": "992edae8f23f370f6f2cd5b1f77a792e13e610ee09ff114755a59614c64a8186",
+        "row-40": "617917a37cfe494997468557e74deab602dd3e4e72076c44c78c5716880d17b8",
+        "row-41": "64b087fa77faac2b382bdd8b8a85de610da2dc28252a3e229357c1952f074d44",
+        "row-42": "72ded2a47ff82993923b9f3a542dfb8512c802c500534dc37b48aea7b213a4cc",
+        "row-43": "864517ed31e195ca861908ae2bc76711baebd46feadecfe475002c9431a61b59",
+        "row-44": "e6e216657160dd2f0d3694ffa2ee17f9ff37e77317dc2ef851de792b534f6873",
+        "row-45": "65db45dafd3315bc36d36188dcea125f335bebb578f2c652b46a7f7a690a2524",
+        "row-46": "b541af4fce3e75fd4a41db70128bb7be287eb49caa7f32e54a89858e14a07235",
+        "row-47": "381d6a146495936c061c49c984e1312bc3a4e5e45b40607997015e0830ba66f4"
+      },
+      "applied_updates": 2,
+      "recorded_updates": 2,
+      "actor_block_seconds": 4.541016340255737,
+      "actor_gpu": {
+        "coverage_seconds": 4.541016340255737,
+        "mean_all8_nvml_util": 17.585399445239084,
+        "low_util_gpu_seconds": 23.59408211708069,
+        "peak_device_gib": 12.24884033203125
+      },
+      "measured_cycle_seconds": 41.152469873428345
+    }
+  ],
+  "comparisons": [
+    {
+      "teacher_count": 8,
+      "budget": null,
+      "cap": 2048,
+      "modes": {
+        "HF": {
+          "repeats": 2,
+          "collection_seconds": [
+            16.999864101409912,
+            16.493412256240845
+          ],
+          "cycle_seconds": [
+            37.95793628692627,
+            37.29287099838257
+          ],
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ],
+          "drain_seconds": [
+            0,
+            0
+          ],
+          "peak_device_gib": [
+            36.32501220703125,
+            36.32501220703125
+          ],
+          "low_util_gpu_seconds": [
+            24.031344175338745,
+            21.699222564697266
+          ],
+          "sampled_logprob_max_errors": [
+            1.4353842735290527,
+            1.4353842735290527
+          ]
+        },
+        "decoder": {
+          "repeats": 2,
+          "collection_seconds": [
+            15.684236288070679,
+            16.814473628997803
+          ],
+          "cycle_seconds": [
+            36.520339012145996,
+            37.295323848724365
+          ],
+          "generated_tokens": [
+            98304,
+            98304
+          ],
+          "retained_tokens": [
+            98304,
+            98304
+          ],
+          "drain_seconds": [
+            2.0168604850769043,
+            2.4034152030944824
+          ],
+          "peak_device_gib": [
+            31.09063720703125,
+            31.09063720703125
+          ],
+          "low_util_gpu_seconds": [
+            30.374302864074707,
+            29.146514892578125
+          ],
+          "sampled_logprob_max_errors": [
+            3.6841811379417777e-06,
+            3.6841811379417777e-06
+          ]
+        }
+      },
+      "collection_ratio_decoder_over_HF": 0.9703054896761365,
+      "cycle_ratio_decoder_over_HF": 0.9809285178961973,
+      "same_repeat_output_agreement": [
+        {
+          "repeat": 0,
+          "identical_trajectories": 16,
+          "trajectories": 48
+        },
+        {
+          "repeat": 1,
+          "identical_trajectories": 30,
+          "trajectories": 48
+        }
+      ]
+    }
+  ]
+}

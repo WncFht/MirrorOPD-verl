@@ -1,0 +1,203 @@
+{
+  "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/pooling-signal-probe-bf16-head/results/summary.json",
+  "source_sha256": "e59ab8523da617cb6c3cce05e51444401dc3e2fece3b9d0adefe5ce1453ade9c",
+  "trajectories_sha256": "a3779ef4ace4fc4031c63afa164c8c552f0bf8bb6725c3cc3970295d0ba937ce",
+  "suffix_comparisons": 28,
+  "all_required_suffixes_covered": true,
+  "statistics_max_absolute_error": {
+    "teacher_logprob": 0.3397331237792969,
+    "student_logprob": 0.0,
+    "entropy": 0.2208547592163086,
+    "varentropy": 0.8127498626708984,
+    "expected_student": 0.3296780586242676,
+    "expected_teacher": 0.06841683387756348,
+    "expected_delta": 0.3520472049713135,
+    "sampling_variance": 2.5745162963867188
+  },
+  "stopping_comparisons": [
+    {
+      "owner": 0,
+      "budget": 128,
+      "cached": 10,
+      "cold": 10
+    },
+    {
+      "owner": 0,
+      "budget": 512,
+      "cached": 234,
+      "cold": 234
+    },
+    {
+      "owner": 0,
+      "budget": 2048,
+      "cached": 1349,
+      "cold": 1350
+    },
+    {
+      "owner": 1,
+      "budget": 128,
+      "cached": 21,
+      "cold": 21
+    },
+    {
+      "owner": 1,
+      "budget": 512,
+      "cached": 930,
+      "cold": 930
+    },
+    {
+      "owner": 1,
+      "budget": 2048,
+      "cached": 2048,
+      "cold": 2048
+    },
+    {
+      "owner": 2,
+      "budget": 128,
+      "cached": 21,
+      "cold": 21
+    },
+    {
+      "owner": 2,
+      "budget": 512,
+      "cached": 208,
+      "cold": 208
+    },
+    {
+      "owner": 2,
+      "budget": 2048,
+      "cached": 2048,
+      "cold": 2048
+    },
+    {
+      "owner": 3,
+      "budget": 128,
+      "cached": 5,
+      "cold": 5
+    },
+    {
+      "owner": 3,
+      "budget": 512,
+      "cached": 376,
+      "cold": 376
+    },
+    {
+      "owner": 3,
+      "budget": 2048,
+      "cached": 2048,
+      "cold": 2048
+    },
+    {
+      "owner": 4,
+      "budget": 128,
+      "cached": 41,
+      "cold": 41
+    },
+    {
+      "owner": 4,
+      "budget": 512,
+      "cached": 1218,
+      "cold": 1218
+    },
+    {
+      "owner": 4,
+      "budget": 2048,
+      "cached": 2048,
+      "cold": 2048
+    },
+    {
+      "owner": 5,
+      "budget": 128,
+      "cached": 21,
+      "cold": 21
+    },
+    {
+      "owner": 5,
+      "budget": 512,
+      "cached": 268,
+      "cold": 268
+    },
+    {
+      "owner": 5,
+      "budget": 2048,
+      "cached": 1876,
+      "cold": 1875
+    },
+    {
+      "owner": 6,
+      "budget": 128,
+      "cached": 8,
+      "cold": 8
+    },
+    {
+      "owner": 6,
+      "budget": 512,
+      "cached": 481,
+      "cold": 481
+    },
+    {
+      "owner": 6,
+      "budget": 2048,
+      "cached": 2048,
+      "cold": 2048
+    },
+    {
+      "owner": 7,
+      "budget": 128,
+      "cached": 82,
+      "cold": 82
+    },
+    {
+      "owner": 7,
+      "budget": 512,
+      "cached": 1191,
+      "cold": 1191
+    },
+    {
+      "owner": 7,
+      "budget": 2048,
+      "cached": 2048,
+      "cold": 2048
+    }
+  ],
+  "scope": "Native vLLM causal ALL token pooling; same-backend cold suffix references after cohort churn. Optional paired GPU statistics use BF16 operands with FP32 projection outputs on both teacher paths. No HF equivalence, integrated online stopping, actor or end-to-end speedup claim.",
+  "guardian": {
+    "key": "ERbOYp:96:0",
+    "fingerprint": "1bdb85cbdf6af2de6ab9102294d04cc4ce0834c7a738332dc113f244c6d9d7f1",
+    "command": [
+      "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/.venv-vllm028/bin/python",
+      "-m",
+      "examples.mirroropd.benchmarks.full_vocab.probe_pooling_cache",
+      "--model",
+      "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B/1cfa9a7208912126459214e8b04321603b3df60c",
+      "--trajectories",
+      "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/decoder-pilot-g3-ipc/t8-budgetNone-decoder-r1/trajectories.json",
+      "--output",
+      "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-critical-path-20261130/pooling-signal-probe-bf16-head/results",
+      "--read-prefix-cache",
+      "--student",
+      "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1"
+    ],
+    "state": "complete",
+    "gpus": [
+      "GPU-db4863de-f070-db28-32b9-0c30c3776b75"
+    ],
+    "started": 1795992132.7707388,
+    "occupancy_restored": true,
+    "process": {
+      "pid": 1199129,
+      "created": 1795992133.05,
+      "scope": {
+        "host": "bsud-quicksilver-glrm-7",
+        "boot": "cfb18ea9-4bf9-4874-8ca2-c0cb6aafb5b3",
+        "namespace": "pid:[4026544601]",
+        "uid": 0
+      }
+    },
+    "returncode": 0,
+    "outcome": "complete",
+    "workload_ended": 1795992198.7970445,
+    "reclaim_seconds": 8.388099908828735,
+    "ended": 1795992207.1851451
+  }
+}

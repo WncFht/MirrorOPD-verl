@@ -1,0 +1,93 @@
+{
+  "scope": "Single native pooling probe per condition. Not full-vocab scoring or training throughput.",
+  "rows": [
+    {
+      "source": "runs/prefix-critical-path-20261130/pooling-cache-probe/results/summary.json",
+      "read_prefix_cache": false,
+      "end": 512,
+      "seconds": 1.364713728427887,
+      "owners": 8,
+      "input_tokens": 4869,
+      "returned_tokens": 4869,
+      "cached_tokens": 0,
+      "all_required_suffixes_covered": true
+    },
+    {
+      "source": "runs/prefix-critical-path-20261130/pooling-cache-probe/results/summary.json",
+      "read_prefix_cache": false,
+      "end": 1024,
+      "seconds": 0.4148072749376297,
+      "owners": 6,
+      "input_tokens": 6740,
+      "returned_tokens": 6740,
+      "cached_tokens": 0,
+      "all_required_suffixes_covered": true
+    },
+    {
+      "source": "runs/prefix-critical-path-20261130/pooling-cache-probe/results/summary.json",
+      "read_prefix_cache": false,
+      "end": 1536,
+      "seconds": 0.3499888777732849,
+      "owners": 6,
+      "input_tokens": 9758,
+      "returned_tokens": 9758,
+      "cached_tokens": 0,
+      "all_required_suffixes_covered": true
+    },
+    {
+      "source": "runs/prefix-critical-path-20261130/pooling-cache-probe/results/summary.json",
+      "read_prefix_cache": false,
+      "end": 2048,
+      "seconds": 0.5674160048365593,
+      "owners": 8,
+      "input_tokens": 17157,
+      "returned_tokens": 17157,
+      "cached_tokens": 0,
+      "all_required_suffixes_covered": true
+    },
+    {
+      "source": "runs/prefix-critical-path-20261130/pooling-cache-read-probe/results/summary.json",
+      "read_prefix_cache": true,
+      "end": 512,
+      "seconds": 0.3004017174243927,
+      "owners": 8,
+      "input_tokens": 4869,
+      "returned_tokens": 4869,
+      "cached_tokens": 0,
+      "all_required_suffixes_covered": true
+    },
+    {
+      "source": "runs/prefix-critical-path-20261130/pooling-cache-read-probe/results/summary.json",
+      "read_prefix_cache": true,
+      "end": 1024,
+      "seconds": 0.1264098435640335,
+      "owners": 6,
+      "input_tokens": 6740,
+      "returned_tokens": 3140,
+      "cached_tokens": 3600,
+      "all_required_suffixes_covered": true
+    },
+    {
+      "source": "runs/prefix-critical-path-20261130/pooling-cache-read-probe/results/summary.json",
+      "read_prefix_cache": true,
+      "end": 1536,
+      "seconds": 0.17361966520547867,
+      "owners": 6,
+      "input_tokens": 9758,
+      "returned_tokens": 4158,
+      "cached_tokens": 5600,
+      "all_required_suffixes_covered": true
+    },
+    {
+      "source": "runs/prefix-critical-path-20261130/pooling-cache-read-probe/results/summary.json",
+      "read_prefix_cache": true,
+      "end": 2048,
+      "seconds": 0.1887139081954956,
+      "owners": 8,
+      "input_tokens": 17157,
+      "returned_tokens": 5205,
+      "cached_tokens": 11952,
+      "all_required_suffixes_covered": true
+    }
+  ]
+}

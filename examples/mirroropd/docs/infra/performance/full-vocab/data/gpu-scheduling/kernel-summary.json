@@ -1,0 +1,282 @@
+[
+  {
+    "case": "large-shared-pipeline-trace",
+    "stage": "collection",
+    "gpu_seconds": 157.888664546,
+    "non_nccl": 0.055304473700554954,
+    "nccl_only": 0.15005237102437835,
+    "dma_only": 0.30843488181389983,
+    "no_device_activity": 0.4862082734611669,
+    "cross_context_overlap_gpu_seconds": 0.394858647
+  },
+  {
+    "case": "large-shared-pipeline-trace",
+    "stage": "teacher_backbone",
+    "gpu_seconds": 32.986223433,
+    "non_nccl": 0.13447076774367764,
+    "nccl_only": 0.7182261564777537,
+    "dma_only": 0.0008134680544591806,
+    "no_device_activity": 0.14648960772410957,
+    "cross_context_overlap_gpu_seconds": 0.394858647
+  },
+  {
+    "case": "large-shared-pipeline-trace",
+    "stage": "student_backbone",
+    "gpu_seconds": 3.03353643,
+    "non_nccl": 0.1141712997328336,
+    "nccl_only": 0.0,
+    "dma_only": 0.0016354288515994537,
+    "no_device_activity": 0.8841932714155669,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "large-shared-pipeline-trace",
+    "stage": "heads_statistics",
+    "gpu_seconds": 0.049398576,
+    "non_nccl": 0.8170780064591335,
+    "nccl_only": 0.0,
+    "dma_only": 0.004053861795530227,
+    "no_device_activity": 0.17886813174533622,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "small-phased-labels-2k-r1",
+    "stage": "collection",
+    "gpu_seconds": 309.203974363,
+    "non_nccl": 0.16315956057464215,
+    "nccl_only": 0.0003119649034224846,
+    "dma_only": 0.017405860597644447,
+    "no_device_activity": 0.8191226139242909,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "small-phased-labels-2k-r1",
+    "stage": "teacher_backbone",
+    "gpu_seconds": 3.284167828,
+    "non_nccl": 0.928066300087999,
+    "nccl_only": 0.029371455130154923,
+    "dma_only": 0.0007853968296043573,
+    "no_device_activity": 0.04177684795224179,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "large-split2-trace",
+    "stage": "collection",
+    "gpu_seconds": 246.558870046,
+    "non_nccl": 0.023388033299812535,
+    "nccl_only": 0.015065251456201917,
+    "dma_only": 0.1467887691497277,
+    "no_device_activity": 0.8147579460942579,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "large-split2-trace",
+    "stage": "teacher_backbone",
+    "gpu_seconds": 6.937324184,
+    "non_nccl": 0.25013387596937475,
+    "nccl_only": 0.5354328668345824,
+    "dma_only": 0.0016958922039616501,
+    "no_device_activity": 0.21273736499208118,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "large-split2-trace",
+    "stage": "student_backbone",
+    "gpu_seconds": 0.930415223,
+    "non_nccl": 0.14628642635611736,
+    "nccl_only": 0.0,
+    "dma_only": 0.002947767762393959,
+    "no_device_activity": 0.8507658058814886,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "large-split2-trace",
+    "stage": "heads_statistics",
+    "gpu_seconds": 0.023809928,
+    "non_nccl": 0.9362340364909965,
+    "nccl_only": 0.0,
+    "dma_only": 0.0028599414496339784,
+    "no_device_activity": 0.06090602205936957,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "large-shared-labels-2k-r1",
+    "stage": "collection",
+    "gpu_seconds": 341.541029206,
+    "non_nccl": 0.15478317437848635,
+    "nccl_only": 0.003109995992192602,
+    "dma_only": 0.10655439236569668,
+    "no_device_activity": 0.7355524372636244,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "large-shared-labels-2k-r1",
+    "stage": "teacher_backbone",
+    "gpu_seconds": 7.80002036,
+    "non_nccl": 0.7032833305322295,
+    "nccl_only": 0.13617800761740576,
+    "dma_only": 0.00027198903362865193,
+    "no_device_activity": 0.16026667281673612,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "large-phased-labels-2k-r1",
+    "stage": "collection",
+    "gpu_seconds": 356.526301288,
+    "non_nccl": 0.14833244880657556,
+    "nccl_only": 0.0007093530886399007,
+    "dma_only": 0.12314667783382902,
+    "no_device_activity": 0.7278115202709555,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "large-phased-labels-2k-r1",
+    "stage": "teacher_backbone",
+    "gpu_seconds": 5.795852259,
+    "non_nccl": 0.9452165980409611,
+    "nccl_only": 0.04363517593245814,
+    "dma_only": 0.0003889878311682164,
+    "no_device_activity": 0.010759238195412468,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "small-shared-pipeline-trace",
+    "stage": "collection",
+    "gpu_seconds": 52.133127668,
+    "non_nccl": 0.057959739443269806,
+    "nccl_only": 0.02152371216140862,
+    "dma_only": 0.35850933032495375,
+    "no_device_activity": 0.5620072180703678,
+    "cross_context_overlap_gpu_seconds": 0.007235199
+  },
+  {
+    "case": "small-shared-pipeline-trace",
+    "stage": "teacher_backbone",
+    "gpu_seconds": 2.706602012,
+    "non_nccl": 0.12392132257086345,
+    "nccl_only": 0.41457829005707547,
+    "dma_only": 0.0016640961545254683,
+    "no_device_activity": 0.45983629121753566,
+    "cross_context_overlap_gpu_seconds": 0.007235199
+  },
+  {
+    "case": "small-shared-pipeline-trace",
+    "stage": "student_backbone",
+    "gpu_seconds": 0.840958542,
+    "non_nccl": 0.13159846469577807,
+    "nccl_only": 0.0,
+    "dma_only": 0.002414681460004715,
+    "no_device_activity": 0.8659868538442173,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "small-shared-pipeline-trace",
+    "stage": "heads_statistics",
+    "gpu_seconds": 0.716409954,
+    "non_nccl": 0.025731920525492866,
+    "nccl_only": 0.0,
+    "dma_only": 8.482154618415557e-05,
+    "no_device_activity": 0.9741832579283229,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "small-shared-labels-2k-r1",
+    "stage": "collection",
+    "gpu_seconds": 335.816897191,
+    "non_nccl": 0.15016298333052272,
+    "nccl_only": 0.028847590624631703,
+    "dma_only": 0.013661222059921244,
+    "no_device_activity": 0.8073282039849243,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "small-shared-labels-2k-r1",
+    "stage": "teacher_backbone",
+    "gpu_seconds": 34.926257875,
+    "non_nccl": 0.08674051250616555,
+    "nccl_only": 0.2773703501151281,
+    "dma_only": 7.888846866622693e-05,
+    "no_device_activity": 0.6358102489100401,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "large-split2-labels-2k-r1",
+    "stage": "collection",
+    "gpu_seconds": 459.839470166,
+    "non_nccl": 0.09648067541915052,
+    "nccl_only": 0.0005358354077588241,
+    "dma_only": 0.07683660029715396,
+    "no_device_activity": 0.8261468888759367,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "large-split2-labels-2k-r1",
+    "stage": "teacher_backbone",
+    "gpu_seconds": 7.2175028480000005,
+    "non_nccl": 0.7939439276546856,
+    "nccl_only": 0.0341389917245794,
+    "dma_only": 0.00101774729497138,
+    "no_device_activity": 0.17089933332576368,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "small-split2-labels-2k-r1",
+    "stage": "collection",
+    "gpu_seconds": 359.86109386600003,
+    "non_nccl": 0.11589256572017646,
+    "nccl_only": 0.00307624623742243,
+    "dma_only": 0.014667770033971714,
+    "no_device_activity": 0.8663634180084294,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "small-split2-labels-2k-r1",
+    "stage": "teacher_backbone",
+    "gpu_seconds": 12.412138459,
+    "non_nccl": 0.2489779250536155,
+    "nccl_only": 0.08918860675432624,
+    "dma_only": 0.00031494709899608357,
+    "no_device_activity": 0.6615185210930622,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "small-split2-trace",
+    "stage": "collection",
+    "gpu_seconds": 65.269924381,
+    "non_nccl": 0.03430864255224822,
+    "nccl_only": 0.0053008132195831925,
+    "dma_only": 0.12170310855013582,
+    "no_device_activity": 0.8386874356780327,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "small-split2-trace",
+    "stage": "teacher_backbone",
+    "gpu_seconds": 1.128402446,
+    "non_nccl": 0.17613311607444002,
+    "nccl_only": 0.3066137256494391,
+    "dma_only": 0.002902506115269404,
+    "no_device_activity": 0.5143506521608514,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "small-split2-trace",
+    "stage": "student_backbone",
+    "gpu_seconds": 0.477372072,
+    "non_nccl": 0.15590232517833597,
+    "nccl_only": 0.0,
+    "dma_only": 0.0038041584468728592,
+    "no_device_activity": 0.8402935163747912,
+    "cross_context_overlap_gpu_seconds": 0.0
+  },
+  {
+    "case": "small-split2-trace",
+    "stage": "heads_statistics",
+    "gpu_seconds": 0.014678232,
+    "non_nccl": 0.9778394291628583,
+    "nccl_only": 0.0,
+    "dma_only": 0.0022258811551691617,
+    "no_device_activity": 0.01993468968197254,
+    "cross_context_overlap_gpu_seconds": 0.0
+  }
+]

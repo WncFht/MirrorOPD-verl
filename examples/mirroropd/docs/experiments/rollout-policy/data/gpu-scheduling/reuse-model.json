@@ -1,0 +1,310 @@
+[
+  {
+    "workload": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-30B-A3B-Instruct-2507/0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe",
+      "batch": 48,
+      "cap": 2048,
+      "actor_statistics": null,
+      "handoff": "retain"
+    },
+    "definition": "T(N) = collection + block staging + first-statistics premium + N * warm update",
+    "measured_reuse_sweep": false,
+    "excludes": "cold construction, transport, production weight sync; see head_activation_recorded",
+    "models": [
+      {
+        "case": "runs/gpu-scheduling-20261129/pilot-05/large-actor8-2k-batch48",
+        "actor_cards": 8,
+        "intercept_seconds": 13.22395396232605,
+        "seconds_per_update": 0.8329614400863647,
+        "projected_cycle_seconds": {
+          "1": 14.056915402412415,
+          "4": 16.55579972267151,
+          "16": 26.551337003707886,
+          "32": 39.87872004508972
+        },
+        "head_activation_recorded": false
+      },
+      {
+        "case": "runs/gpu-scheduling-20261129/pilot-05/large-actor6-2k-batch48",
+        "actor_cards": 6,
+        "intercept_seconds": 26.169052004814148,
+        "seconds_per_update": 1.187975287437439,
+        "projected_cycle_seconds": {
+          "1": 27.357027292251587,
+          "4": 30.920953154563904,
+          "16": 45.17665660381317,
+          "32": 64.1842612028122
+        },
+        "head_activation_recorded": false,
+        "crossing_with_actor8_reuse": null
+      },
+      {
+        "case": "runs/gpu-scheduling-20261129/pilot-05/large-actor4-2k-batch48",
+        "actor_cards": 4,
+        "intercept_seconds": 19.36093819141388,
+        "seconds_per_update": 1.5856531858444214,
+        "projected_cycle_seconds": {
+          "1": 20.9465913772583,
+          "4": 25.703550934791565,
+          "16": 44.73138916492462,
+          "32": 70.10184013843536
+        },
+        "head_activation_recorded": false,
+        "crossing_with_actor8_reuse": null
+      }
+    ]
+  },
+  {
+    "workload": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-30B-A3B-Instruct-2507/0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe",
+      "batch": 48,
+      "cap": 512,
+      "actor_statistics": null,
+      "handoff": "retain"
+    },
+    "definition": "T(N) = collection + block staging + first-statistics premium + N * warm update",
+    "measured_reuse_sweep": false,
+    "excludes": "cold construction, transport, production weight sync; see head_activation_recorded",
+    "models": [
+      {
+        "case": "runs/gpu-scheduling-20261129/pilot-05/large-actor8-batch48",
+        "actor_cards": 8,
+        "intercept_seconds": 8.25726568698883,
+        "seconds_per_update": 0.3945544958114624,
+        "projected_cycle_seconds": {
+          "1": 8.651820182800293,
+          "4": 9.83548367023468,
+          "16": 14.570137619972229,
+          "32": 20.883009552955627
+        },
+        "head_activation_recorded": false
+      },
+      {
+        "case": "runs/gpu-scheduling-20261129/pilot-05/large-actor6-batch48",
+        "actor_cards": 6,
+        "intercept_seconds": 21.46144139766693,
+        "seconds_per_update": 0.42355430126190186,
+        "projected_cycle_seconds": {
+          "1": 21.884995698928833,
+          "4": 23.15565860271454,
+          "16": 28.23831021785736,
+          "32": 35.01517903804779
+        },
+        "head_activation_recorded": false,
+        "crossing_with_actor8_reuse": null
+      },
+      {
+        "case": "runs/gpu-scheduling-20261129/pilot-05/large-actor4-batch48",
+        "actor_cards": 4,
+        "intercept_seconds": 12.052631258964539,
+        "seconds_per_update": 0.5190449953079224,
+        "projected_cycle_seconds": {
+          "1": 12.571676254272461,
+          "4": 14.128811240196228,
+          "16": 20.357351183891296,
+          "32": 28.662071108818054
+        },
+        "head_activation_recorded": false,
+        "crossing_with_actor8_reuse": null
+      }
+    ]
+  },
+  {
+    "workload": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-30B-A3B-Instruct-2507/0d7cf23991f47feeb3a57ecb4c9cee8ea4a17bfe",
+      "batch": 56,
+      "cap": 512,
+      "actor_statistics": null,
+      "handoff": "retain"
+    },
+    "definition": "T(N) = collection + block staging + first-statistics premium + N * warm update",
+    "measured_reuse_sweep": false,
+    "excludes": "cold construction, transport, production weight sync; see head_activation_recorded",
+    "models": [
+      {
+        "case": "runs/gpu-scheduling-20261129/pilot-05/large-actor8-shared",
+        "actor_cards": 8,
+        "intercept_seconds": 7.615514039993286,
+        "seconds_per_update": 0.4137836694717407,
+        "projected_cycle_seconds": {
+          "1": 8.029297709465027,
+          "4": 9.270648717880249,
+          "16": 14.236052751541138,
+          "32": 20.85659146308899
+        },
+        "head_activation_recorded": false
+      },
+      {
+        "case": "runs/gpu-scheduling-20261129/pilot-05/large-actor7-dedicated",
+        "actor_cards": 7,
+        "intercept_seconds": 17.791499376296997,
+        "seconds_per_update": 0.4292680025100708,
+        "projected_cycle_seconds": {
+          "1": 18.220767378807068,
+          "4": 19.50857138633728,
+          "16": 24.65978741645813,
+          "32": 31.528075456619263
+        },
+        "head_activation_recorded": false,
+        "crossing_with_actor8_reuse": null
+      }
+    ]
+  },
+  {
+    "workload": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B-Instruct-2507/cdbee75f17c01a7cc42f958dc650907174af0554",
+      "batch": 48,
+      "cap": 2048,
+      "actor_statistics": null,
+      "handoff": "retain"
+    },
+    "definition": "T(N) = collection + block staging + first-statistics premium + N * warm update",
+    "measured_reuse_sweep": false,
+    "excludes": "cold construction, transport, production weight sync; see head_activation_recorded",
+    "models": [
+      {
+        "case": "runs/gpu-scheduling-20261129/pilot-05/small-actor8-2k-batch48",
+        "actor_cards": 8,
+        "intercept_seconds": 9.794595003128052,
+        "seconds_per_update": 0.8391635417938232,
+        "projected_cycle_seconds": {
+          "1": 10.633758544921875,
+          "4": 13.151249170303345,
+          "16": 23.221211671829224,
+          "32": 36.647828340530396
+        },
+        "head_activation_recorded": false
+      },
+      {
+        "case": "runs/gpu-scheduling-20261129/pilot-05/small-actor6-2k-batch48",
+        "actor_cards": 6,
+        "intercept_seconds": 12.758333325386047,
+        "seconds_per_update": 1.2031818628311157,
+        "projected_cycle_seconds": {
+          "1": 13.961515188217163,
+          "4": 17.57106077671051,
+          "16": 32.0092431306839,
+          "32": 51.26015293598175
+        },
+        "head_activation_recorded": false,
+        "crossing_with_actor8_reuse": null
+      },
+      {
+        "case": "runs/gpu-scheduling-20261129/pilot-05/small-actor4-2k-batch48",
+        "actor_cards": 4,
+        "intercept_seconds": 12.45250689983368,
+        "seconds_per_update": 1.610281229019165,
+        "projected_cycle_seconds": {
+          "1": 14.062788128852844,
+          "4": 18.89363181591034,
+          "16": 38.21700656414032,
+          "32": 63.98150622844696
+        },
+        "head_activation_recorded": false,
+        "crossing_with_actor8_reuse": null
+      }
+    ]
+  },
+  {
+    "workload": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B-Instruct-2507/cdbee75f17c01a7cc42f958dc650907174af0554",
+      "batch": 48,
+      "cap": 512,
+      "actor_statistics": null,
+      "handoff": "retain"
+    },
+    "definition": "T(N) = collection + block staging + first-statistics premium + N * warm update",
+    "measured_reuse_sweep": false,
+    "excludes": "cold construction, transport, production weight sync; see head_activation_recorded",
+    "models": [
+      {
+        "case": "runs/gpu-scheduling-20261129/pilot-05/small-actor8-batch48",
+        "actor_cards": 8,
+        "intercept_seconds": 4.62388813495636,
+        "seconds_per_update": 0.40205109119415283,
+        "projected_cycle_seconds": {
+          "1": 5.025939226150513,
+          "4": 6.232092499732971,
+          "16": 11.056705594062805,
+          "32": 17.48952305316925
+        },
+        "head_activation_recorded": false
+      },
+      {
+        "case": "runs/gpu-scheduling-20261129/pilot-05/small-actor6-batch48",
+        "actor_cards": 6,
+        "intercept_seconds": 6.425851345062256,
+        "seconds_per_update": 0.4299311637878418,
+        "projected_cycle_seconds": {
+          "1": 6.855782508850098,
+          "4": 8.145576000213623,
+          "16": 13.304749965667725,
+          "32": 20.183648586273193
+        },
+        "head_activation_recorded": false,
+        "crossing_with_actor8_reuse": null
+      },
+      {
+        "case": "runs/gpu-scheduling-20261129/pilot-05/small-actor4-batch48",
+        "actor_cards": 4,
+        "intercept_seconds": 8.072555661201477,
+        "seconds_per_update": 0.5283184051513672,
+        "projected_cycle_seconds": {
+          "1": 8.600874066352844,
+          "4": 10.185829281806946,
+          "16": 16.525650143623352,
+          "32": 24.978744626045227
+        },
+        "head_activation_recorded": false,
+        "crossing_with_actor8_reuse": null
+      }
+    ]
+  },
+  {
+    "workload": {
+      "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1",
+      "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B-Instruct-2507/cdbee75f17c01a7cc42f958dc650907174af0554",
+      "batch": 56,
+      "cap": 512,
+      "actor_statistics": null,
+      "handoff": "retain"
+    },
+    "definition": "T(N) = collection + block staging + first-statistics premium + N * warm update",
+    "measured_reuse_sweep": false,
+    "excludes": "cold construction, transport, production weight sync; see head_activation_recorded",
+    "models": [
+      {
+        "case": "runs/gpu-scheduling-20261129/pilot-05/small-actor8-shared",
+        "actor_cards": 8,
+        "intercept_seconds": 4.541863560676575,
+        "seconds_per_update": 0.4195420742034912,
+        "projected_cycle_seconds": {
+          "1": 4.961405634880066,
+          "4": 6.2200318574905396,
+          "16": 11.254536747932434,
+          "32": 17.967209935188293
+        },
+        "head_activation_recorded": false
+      },
+      {
+        "case": "runs/gpu-scheduling-20261129/pilot-05/small-actor7-dedicated",
+        "actor_cards": 7,
+        "intercept_seconds": 7.663668870925903,
+        "seconds_per_update": 0.43021583557128906,
+        "projected_cycle_seconds": {
+          "1": 8.093884706497192,
+          "4": 9.38453221321106,
+          "16": 14.547122240066528,
+          "32": 21.430575609207153
+        },
+        "head_activation_recorded": false,
+        "crossing_with_actor8_reuse": null
+      }
+    ]
+  }
+]

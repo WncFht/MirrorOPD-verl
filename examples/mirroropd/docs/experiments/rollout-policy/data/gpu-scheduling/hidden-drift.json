@@ -1,0 +1,812 @@
+[
+  {
+    "source": "runs/prefix-critical-path-20261130/hidden-matrix-fixed/score-g1/results/summary.json",
+    "owner": "r0-captureTrue-4",
+    "selection": "Maximum absolute R drift among the eight captured owners; diagnostic extreme.",
+    "max_absolute_R_drift": 1.9598312377929688,
+    "all_owner_cuts": {
+      "r0-captureTrue-0": {
+        "32": {
+          "captured": 223,
+          "replayed": 222
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-1": {
+        "32": {
+          "captured": 279,
+          "replayed": 279
+        },
+        "128": {
+          "captured": 969,
+          "replayed": 965
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-2": {
+        "32": {
+          "captured": 292,
+          "replayed": 292
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-3": {
+        "32": {
+          "captured": 303,
+          "replayed": 303
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-4": {
+        "32": {
+          "captured": 266,
+          "replayed": 266
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-5": {
+        "32": {
+          "captured": 472,
+          "replayed": 469
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-6": {
+        "32": {
+          "captured": 480,
+          "replayed": 480
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-7": {
+        "32": {
+          "captured": 491,
+          "replayed": 491
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      }
+    },
+    "field_max_absolute_error": {
+      "teacher_logprob": 0.0,
+      "student_logprob": 0.22370529174804688,
+      "entropy": 0.0,
+      "varentropy": 0.0,
+      "expected_student": 0.17144083976745605,
+      "expected_teacher": 0.0,
+      "expected_delta": 0.1714409589767456,
+      "sampling_variance": 1.4605560302734375
+    }
+  },
+  {
+    "source": "runs/prefix-critical-path-20261130/hidden-matrix-fixed/score-g2/results/summary.json",
+    "owner": "r0-captureTrue-4",
+    "selection": "Maximum absolute R drift among the eight captured owners; diagnostic extreme.",
+    "max_absolute_R_drift": 4.205780029296875,
+    "all_owner_cuts": {
+      "r0-captureTrue-0": {
+        "32": {
+          "captured": 68,
+          "replayed": 68
+        },
+        "128": {
+          "captured": 241,
+          "replayed": 239
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-1": {
+        "32": {
+          "captured": 224,
+          "replayed": 224
+        },
+        "128": {
+          "captured": 433,
+          "replayed": 431
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-2": {
+        "32": {
+          "captured": 35,
+          "replayed": 34
+        },
+        "128": {
+          "captured": 986,
+          "replayed": 978
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-3": {
+        "32": {
+          "captured": 45,
+          "replayed": 44
+        },
+        "128": {
+          "captured": 997,
+          "replayed": 988
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-4": {
+        "32": {
+          "captured": 55,
+          "replayed": 55
+        },
+        "128": {
+          "captured": 478,
+          "replayed": 474
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-5": {
+        "32": {
+          "captured": 96,
+          "replayed": 96
+        },
+        "128": {
+          "captured": 657,
+          "replayed": 655
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-6": {
+        "32": {
+          "captured": 107,
+          "replayed": 107
+        },
+        "128": {
+          "captured": 685,
+          "replayed": 665
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-7": {
+        "32": {
+          "captured": 117,
+          "replayed": 117
+        },
+        "128": {
+          "captured": 681,
+          "replayed": 676
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      }
+    },
+    "field_max_absolute_error": {
+      "teacher_logprob": 0.0,
+      "student_logprob": 0.22370529174804688,
+      "entropy": 0.0,
+      "varentropy": 0.0,
+      "expected_student": 0.479464054107666,
+      "expected_teacher": 0.0,
+      "expected_delta": 0.479464054107666,
+      "sampling_variance": 3.6825027465820312
+    }
+  },
+  {
+    "source": "runs/prefix-critical-path-20261130/hidden-matrix-fixed/score-g3/results/summary.json",
+    "owner": "r0-captureTrue-3",
+    "selection": "Maximum absolute R drift among the eight captured owners; diagnostic extreme.",
+    "max_absolute_R_drift": 1.9466552734375,
+    "all_owner_cuts": {
+      "r0-captureTrue-0": {
+        "32": {
+          "captured": 65,
+          "replayed": 65
+        },
+        "128": {
+          "captured": 352,
+          "replayed": 352
+        },
+        "512": {
+          "captured": 927,
+          "replayed": 927
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-1": {
+        "32": {
+          "captured": 686,
+          "replayed": 686
+        },
+        "128": {
+          "captured": 814,
+          "replayed": 814
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-2": {
+        "32": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-3": {
+        "32": {
+          "captured": 708,
+          "replayed": 707
+        },
+        "128": {
+          "captured": 836,
+          "replayed": 836
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-4": {
+        "32": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-5": {
+        "32": {
+          "captured": 33,
+          "replayed": 33
+        },
+        "128": {
+          "captured": 153,
+          "replayed": 153
+        },
+        "512": {
+          "captured": 776,
+          "replayed": 777
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-6": {
+        "32": {
+          "captured": 43,
+          "replayed": 43
+        },
+        "128": {
+          "captured": 164,
+          "replayed": 164
+        },
+        "512": {
+          "captured": 837,
+          "replayed": 830
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-7": {
+        "32": {
+          "captured": 54,
+          "replayed": 54
+        },
+        "128": {
+          "captured": 175,
+          "replayed": 175
+        },
+        "512": {
+          "captured": 658,
+          "replayed": 658
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      }
+    },
+    "field_max_absolute_error": {
+      "teacher_logprob": 0.0,
+      "student_logprob": 0.44964122772216797,
+      "entropy": 0.0,
+      "varentropy": 0.0,
+      "expected_student": 0.4685020446777344,
+      "expected_teacher": 0.0,
+      "expected_delta": 0.4685025215148926,
+      "sampling_variance": 2.254673957824707
+    }
+  },
+  {
+    "source": "runs/prefix-critical-path-20261130/hidden-matrix-fixed/score-g4/results/summary.json",
+    "owner": "r0-captureTrue-0",
+    "selection": "Maximum absolute R drift among the eight captured owners; diagnostic extreme.",
+    "max_absolute_R_drift": 2.225311279296875,
+    "all_owner_cuts": {
+      "r0-captureTrue-0": {
+        "32": {
+          "captured": 31,
+          "replayed": 31
+        },
+        "128": {
+          "captured": 170,
+          "replayed": 168
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-1": {
+        "32": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-2": {
+        "32": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-3": {
+        "32": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-4": {
+        "32": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-5": {
+        "32": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-6": {
+        "32": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-7": {
+        "32": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      }
+    },
+    "field_max_absolute_error": {
+      "teacher_logprob": 0.0,
+      "student_logprob": 0.23843050003051758,
+      "entropy": 0.0,
+      "varentropy": 0.0,
+      "expected_student": 0.3612287938594818,
+      "expected_teacher": 0.0,
+      "expected_delta": 0.3612287640571594,
+      "sampling_variance": 3.5861244201660156
+    }
+  },
+  {
+    "source": "runs/prefix-critical-path-20261130/hidden-matrix-fixed/score-moe/results/summary.json",
+    "owner": "r0-captureTrue-3",
+    "selection": "Maximum absolute R drift among the eight captured owners; diagnostic extreme.",
+    "max_absolute_R_drift": 1.906585693359375,
+    "all_owner_cuts": {
+      "r0-captureTrue-0": {
+        "32": {
+          "captured": 73,
+          "replayed": 73
+        },
+        "128": {
+          "captured": 403,
+          "replayed": 403
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-1": {
+        "32": {
+          "captured": 738,
+          "replayed": 738
+        },
+        "128": {
+          "captured": 845,
+          "replayed": 845
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-2": {
+        "32": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-3": {
+        "32": {
+          "captured": 760,
+          "replayed": 760
+        },
+        "128": {
+          "captured": 942,
+          "replayed": 945
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-4": {
+        "32": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "128": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "512": {
+          "captured": 1024,
+          "replayed": 1024
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-5": {
+        "32": {
+          "captured": 65,
+          "replayed": 65
+        },
+        "128": {
+          "captured": 255,
+          "replayed": 254
+        },
+        "512": {
+          "captured": 933,
+          "replayed": 933
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-6": {
+        "32": {
+          "captured": 76,
+          "replayed": 76
+        },
+        "128": {
+          "captured": 222,
+          "replayed": 222
+        },
+        "512": {
+          "captured": 1019,
+          "replayed": 1015
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      },
+      "r0-captureTrue-7": {
+        "32": {
+          "captured": 87,
+          "replayed": 87
+        },
+        "128": {
+          "captured": 233,
+          "replayed": 233
+        },
+        "512": {
+          "captured": 828,
+          "replayed": 828
+        },
+        "2048": {
+          "captured": 1024,
+          "replayed": 1024
+        }
+      }
+    },
+    "field_max_absolute_error": {
+      "teacher_logprob": 0.0,
+      "student_logprob": 0.44964122772216797,
+      "entropy": 0.0,
+      "varentropy": 0.0,
+      "expected_student": 0.32061147689819336,
+      "expected_teacher": 0.0,
+      "expected_delta": 0.32061171531677246,
+      "sampling_variance": 3.786214828491211
+    }
+  }
+]
