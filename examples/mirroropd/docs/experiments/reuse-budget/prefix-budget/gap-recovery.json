@@ -1,0 +1,1558 @@
+{
+  "inputs": [
+    {
+      "path": "runs/checkpoint-accuracy-20261129-bases-longitudinal-bsud-quicksilver-glrm-7/checkpoints/base-r1-distill-qwen-1.5b/evaluation.json",
+      "sha256": "3753a4d270b14b0828eb5c859b79c73de49dea32758667925562b1bbe9bf8840"
+    },
+    {
+      "path": "runs/checkpoint-accuracy-20261129-bases-longitudinal-bsud-quicksilver-glrm-7/checkpoints/base-r1-distill-qwen-1.5b/questions.json",
+      "sha256": "9429d9aab6d8cc515d20ec06ac483501e122836dc2767ba77365140342165471"
+    },
+    {
+      "path": "runs/checkpoint-accuracy-20261129-bases-longitudinal-bsud-quicksilver-glrm-7/checkpoints/base-r1-distill-qwen-1.5b/results/metrics.json",
+      "sha256": "6cd5d568398cf835961058b3a8562c2a2b0319f529f5529bd206610ac61d39b3"
+    },
+    {
+      "path": "runs/checkpoint-accuracy-20261129-bases-longitudinal-bsud-quicksilver-glrm-7/checkpoints/base-r1-distill-qwen-1.5b/results/complete.json",
+      "sha256": "5d21f5aca7cdef7230e80580c955ac71f495bd3628b51c8a7150814ec709ac80"
+    },
+    {
+      "path": "runs/checkpoint-accuracy-20261129-bases-longitudinal-bsud-quicksilver-glrm-7/checkpoints/teacher-justrl-deepseek-1.5b/evaluation.json",
+      "sha256": "d2f21aa7462bec8f4307d27ffbfce3a4ca250b785076f8511309b2b7399de843"
+    },
+    {
+      "path": "runs/checkpoint-accuracy-20261129-bases-longitudinal-bsud-quicksilver-glrm-7/checkpoints/teacher-justrl-deepseek-1.5b/questions.json",
+      "sha256": "9429d9aab6d8cc515d20ec06ac483501e122836dc2767ba77365140342165471"
+    },
+    {
+      "path": "runs/checkpoint-accuracy-20261129-bases-longitudinal-bsud-quicksilver-glrm-7/checkpoints/teacher-justrl-deepseek-1.5b/results/metrics.json",
+      "sha256": "c87d24052d5aac66e5b49329455e7a2cb7b927fc4c010b141360efd25ea9e596"
+    },
+    {
+      "path": "runs/checkpoint-accuracy-20261129-bases-longitudinal-bsud-quicksilver-glrm-7/checkpoints/teacher-justrl-deepseek-1.5b/results/complete.json",
+      "sha256": "34386cfef74c2631a6475cff550e833b4ade646538b1b8e9dcbd14524846dd35"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/justrl50-evaluations/checkpoints/justrl-full-u016/evaluation.json",
+      "sha256": "6c1e3ba988f674ce19194bc45cad110b0c5dc95c3728cb05a246f12998479899"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/justrl50-evaluations/checkpoints/justrl-full-u016/questions.json",
+      "sha256": "685a30aeb1b109fcdf324ce873aed62daa2bac02aabea85222ae081029c23867"
+    },
+    {
+      "path": "examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/summary.json",
+      "sha256": "a081d9fef94eed6c15d1d5c6fef221ec6a367d780cc6a4d1fe8f2bbd8d7d819f"
+    }
+  ],
+  "baselines": {
+    "student": {
+      "MATH-500": 0.848,
+      "AMC23": 0.715625,
+      "AIME24": 0.2791666666666667,
+      "macro_accuracy": 0.6142638888888888
+    },
+    "teacher": {
+      "MATH-500": 0.9165,
+      "AMC23": 0.903125,
+      "AIME24": 0.5166666666666667,
+      "macro_accuracy": 0.7787638888888889
+    }
+  },
+  "score_gaps": {
+    "MATH-500": 0.0685,
+    "AMC23": 0.1875,
+    "AIME24": 0.23750000000000004,
+    "macro_accuracy": 0.1645000000000001
+  },
+  "question_content_and_prompt_ids_equal": true,
+  "baseline_question_ids_equal_to_checkpoints": {
+    "student": false,
+    "teacher": false
+  },
+  "sampling_caveat": "Historical question IDs and ID-derived seeds differ; no paired-sample claim.",
+  "definition": {
+    "rkl_reduction": "1 - RKL(update) / RKL(0), separately for each frozen bank and arm",
+    "gap_recovery": "(accuracy(update) - student_accuracy) / (teacher_accuracy - student_accuracy)",
+    "macro_accuracy": "Equal-weight mean of three accuracies, then normalize by the macro score gap",
+    "within_update_centered": "Subtract the five-arm mean at each update from x and y before correlating",
+    "inference": "Descriptive only: repeated checkpoints, one training seed per arm, no independent-n p values",
+    "spearman_ties": "Round fractions to 12 decimals before ranking to preserve exact-score ties"
+  },
+  "points": [
+    {
+      "arm": "full",
+      "update": 16,
+      "rkl_reduction": {
+        "public_initial": 0.13008306129954939,
+        "public_teacher": 0.12339547795843342
+      },
+      "gap_recovery": {
+        "MATH-500": 0.09489051094890599,
+        "AMC23": 0.16666666666666666,
+        "AIME24": 0.16666666666666652,
+        "macro_accuracy": 0.15670381627828503
+      }
+    },
+    {
+      "arm": "full",
+      "update": 32,
+      "rkl_reduction": {
+        "public_initial": 0.39001366809662885,
+        "public_teacher": 0.3810453337751293
+      },
+      "gap_recovery": {
+        "MATH-500": 0.2919708029197083,
+        "AMC23": 0.43333333333333357,
+        "AIME24": 0.3947368421052631,
+        "macro_accuracy": 0.39513677811550163
+      }
+    },
+    {
+      "arm": "full",
+      "update": 48,
+      "rkl_reduction": {
+        "public_initial": 0.49501379510103627,
+        "public_teacher": 0.4806599613970195
+      },
+      "gap_recovery": {
+        "MATH-500": 0.42335766423357696,
+        "AMC23": 0.5416666666666666,
+        "AIME24": 0.33333333333333326,
+        "macro_accuracy": 0.424983113812901
+      }
+    },
+    {
+      "arm": "full",
+      "update": 64,
+      "rkl_reduction": {
+        "public_initial": 0.6753453022132252,
+        "public_teacher": 0.6811269726632158
+      },
+      "gap_recovery": {
+        "MATH-500": 0.6496350364963501,
+        "AMC23": 0.5,
+        "AIME24": 0.5438596491228068,
+        "macro_accuracy": 0.5418777440054039
+      }
+    },
+    {
+      "arm": "full",
+      "update": 80,
+      "rkl_reduction": {
+        "public_initial": 0.8006393372356168,
+        "public_teacher": 0.7885403659466786
+      },
+      "gap_recovery": {
+        "MATH-500": 0.6861313868613145,
+        "AMC23": 0.7000000000000005,
+        "AIME24": 0.6403508771929824,
+        "macro_accuracy": 0.6693684566024998
+      }
+    },
+    {
+      "arm": "full",
+      "update": 96,
+      "rkl_reduction": {
+        "public_initial": 0.8399493445488677,
+        "public_teacher": 0.8320492522852633
+      },
+      "gap_recovery": {
+        "MATH-500": 0.7518248175182479,
+        "AMC23": 0.8250000000000005,
+        "AIME24": 0.6403508771929824,
+        "macro_accuracy": 0.7259793988517388
+      }
+    },
+    {
+      "arm": "full",
+      "update": 112,
+      "rkl_reduction": {
+        "public_initial": 0.8647729737806267,
+        "public_teacher": 0.8593881098166264
+      },
+      "gap_recovery": {
+        "MATH-500": 0.8175182481751831,
+        "AMC23": 0.7833333333333338,
+        "AIME24": 0.6403508771929824,
+        "macro_accuracy": 0.7192671394799056
+      }
+    },
+    {
+      "arm": "full",
+      "update": 128,
+      "rkl_reduction": {
+        "public_initial": 0.8870124805623617,
+        "public_teacher": 0.881910558792185
+      },
+      "gap_recovery": {
+        "MATH-500": 0.8102189781021897,
+        "AMC23": 0.7166666666666668,
+        "AIME24": 0.7017543859649122,
+        "macro_accuracy": 0.7224755150287061
+      }
+    },
+    {
+      "arm": "full",
+      "update": 144,
+      "rkl_reduction": {
+        "public_initial": 0.9045286575271808,
+        "public_teacher": 0.8998135606921799
+      },
+      "gap_recovery": {
+        "MATH-500": 0.9416058394160584,
+        "AMC23": 0.8916666666666669,
+        "AIME24": 0.7894736842105262,
+        "macro_accuracy": 0.8494174265450858
+      }
+    },
+    {
+      "arm": "full",
+      "update": 160,
+      "rkl_reduction": {
+        "public_initial": 0.9175478413795142,
+        "public_teacher": 0.9134590567178646
+      },
+      "gap_recovery": {
+        "MATH-500": 0.8029197080291978,
+        "AMC23": 0.8333333333333334,
+        "AIME24": 0.6578947368421051,
+        "macro_accuracy": 0.7446808510638298
+      }
+    },
+    {
+      "arm": "B128",
+      "update": 16,
+      "rkl_reduction": {
+        "public_initial": 0.12516610197473177,
+        "public_teacher": 0.1196695825863745
+      },
+      "gap_recovery": {
+        "MATH-500": 0.15328467153284764,
+        "AMC23": 0.06666666666666703,
+        "AIME24": 0.16666666666666652,
+        "macro_accuracy": 0.12681526511313804
+      }
+    },
+    {
+      "arm": "B128",
+      "update": 32,
+      "rkl_reduction": {
+        "public_initial": 0.33829272381346165,
+        "public_teacher": 0.3256951195171892
+      },
+      "gap_recovery": {
+        "MATH-500": 0.35766423357664345,
+        "AMC23": 0.25,
+        "AIME24": 0.20175438596491221,
+        "macro_accuracy": 0.24172576832151313
+      }
+    },
+    {
+      "arm": "B128",
+      "update": 48,
+      "rkl_reduction": {
+        "public_initial": 0.4479718364560815,
+        "public_teacher": 0.43362067621873823
+      },
+      "gap_recovery": {
+        "MATH-500": 0.4379562043795624,
+        "AMC23": 0.24166666666666714,
+        "AIME24": 0.38596491228070173,
+        "macro_accuracy": 0.3383569739952726
+      }
+    },
+    {
+      "arm": "B128",
+      "update": 64,
+      "rkl_reduction": {
+        "public_initial": 0.6277286784810833,
+        "public_teacher": 0.6302280863197175
+      },
+      "gap_recovery": {
+        "MATH-500": 0.5182481751824813,
+        "AMC23": 0.4583333333333333,
+        "AIME24": 0.5087719298245613,
+        "macro_accuracy": 0.4909236744343127
+      }
+    },
+    {
+      "arm": "B128",
+      "update": 80,
+      "rkl_reduction": {
+        "public_initial": 0.7367886213765218,
+        "public_teacher": 0.7282155113624973
+      },
+      "gap_recovery": {
+        "MATH-500": 0.5693430656934311,
+        "AMC23": 0.5250000000000004,
+        "AIME24": 0.5350877192982455,
+        "macro_accuracy": 0.5360097939885171
+      }
+    },
+    {
+      "arm": "B128",
+      "update": 96,
+      "rkl_reduction": {
+        "public_initial": 0.7832869179855493,
+        "public_teacher": 0.7787048364241539
+      },
+      "gap_recovery": {
+        "MATH-500": 0.7591240875912415,
+        "AMC23": 0.566666666666667,
+        "AIME24": 0.6666666666666665,
+        "macro_accuracy": 0.6415062478892263
+      }
+    },
+    {
+      "arm": "B128",
+      "update": 112,
+      "rkl_reduction": {
+        "public_initial": 0.8172141666881455,
+        "public_teacher": 0.8172913912068751
+      },
+      "gap_recovery": {
+        "MATH-500": 0.8248175182481751,
+        "AMC23": 0.6083333333333337,
+        "AIME24": 0.614035087719298,
+        "macro_accuracy": 0.6411263086795
+      }
+    },
+    {
+      "arm": "B128",
+      "update": 128,
+      "rkl_reduction": {
+        "public_initial": 0.8470555966438582,
+        "public_teacher": 0.848581922919284
+      },
+      "gap_recovery": {
+        "MATH-500": 0.7737226277372269,
+        "AMC23": 0.8583333333333337,
+        "AIME24": 0.6842105263157893,
+        "macro_accuracy": 0.7627912867274567
+      }
+    },
+    {
+      "arm": "B128",
+      "update": 144,
+      "rkl_reduction": {
+        "public_initial": 0.8702649914510225,
+        "public_teacher": 0.8713652671119818
+      },
+      "gap_recovery": {
+        "MATH-500": 0.7737226277372269,
+        "AMC23": 0.8083333333333336,
+        "AIME24": 0.7631578947368418,
+        "macro_accuracy": 0.7817882472137785
+      }
+    },
+    {
+      "arm": "B128",
+      "update": 160,
+      "rkl_reduction": {
+        "public_initial": 0.8871812350238741,
+        "public_teacher": 0.8885296617220955
+      },
+      "gap_recovery": {
+        "MATH-500": 0.8759124087591248,
+        "AMC23": 0.8416666666666668,
+        "AIME24": 0.8157894736842103,
+        "macro_accuracy": 0.8339665653495437
+      }
+    },
+    {
+      "arm": "B256",
+      "update": 16,
+      "rkl_reduction": {
+        "public_initial": 0.13802236832797465,
+        "public_teacher": 0.13408265237998596
+      },
+      "gap_recovery": {
+        "MATH-500": 0.16788321167883305,
+        "AMC23": 0.13333333333333344,
+        "AIME24": 0.16666666666666652,
+        "macro_accuracy": 0.15417088821344166
+      }
+    },
+    {
+      "arm": "B256",
+      "update": 32,
+      "rkl_reduction": {
+        "public_initial": 0.37949831615195895,
+        "public_teacher": 0.3747036665380359
+      },
+      "gap_recovery": {
+        "MATH-500": 0.2919708029197083,
+        "AMC23": 0.38333333333333347,
+        "AIME24": 0.2807017543859648,
+        "macro_accuracy": 0.321259709557582
+      }
+    },
+    {
+      "arm": "B256",
+      "update": 48,
+      "rkl_reduction": {
+        "public_initial": 0.4905531163873442,
+        "public_teacher": 0.48387349098222954
+      },
+      "gap_recovery": {
+        "MATH-500": 0.45255474452554784,
+        "AMC23": 0.4083333333333338,
+        "AIME24": 0.4210526315789472,
+        "macro_accuracy": 0.42059270516717345
+      }
+    },
+    {
+      "arm": "B256",
+      "update": 64,
+      "rkl_reduction": {
+        "public_initial": 0.6632015903276677,
+        "public_teacher": 0.6727514522195008
+      },
+      "gap_recovery": {
+        "MATH-500": 0.5474452554744522,
+        "AMC23": 0.5166666666666669,
+        "AIME24": 0.5789473684210525,
+        "macro_accuracy": 0.5509118541033429
+      }
+    },
+    {
+      "arm": "B256",
+      "update": 80,
+      "rkl_reduction": {
+        "public_initial": 0.7771533199931411,
+        "public_teacher": 0.7696805776974658
+      },
+      "gap_recovery": {
+        "MATH-500": 0.7664233576642334,
+        "AMC23": 0.6833333333333336,
+        "AIME24": 0.5263157894736841,
+        "macro_accuracy": 0.619300911854104
+      }
+    },
+    {
+      "arm": "B256",
+      "update": 96,
+      "rkl_reduction": {
+        "public_initial": 0.820842228211861,
+        "public_teacher": 0.8163940692974861
+      },
+      "gap_recovery": {
+        "MATH-500": 0.671532846715329,
+        "AMC23": 0.7666666666666669,
+        "AIME24": 0.6929824561403506,
+        "macro_accuracy": 0.7180006754474832
+      }
+    },
+    {
+      "arm": "B256",
+      "update": 112,
+      "rkl_reduction": {
+        "public_initial": 0.8508514328480774,
+        "public_teacher": 0.8492209222616965
+      },
+      "gap_recovery": {
+        "MATH-500": 0.7226277372262772,
+        "AMC23": 0.7750000000000004,
+        "AIME24": 0.587719298245614,
+        "macro_accuracy": 0.6776004728132387
+      }
+    },
+    {
+      "arm": "B256",
+      "update": 128,
+      "rkl_reduction": {
+        "public_initial": 0.8760741930999316,
+        "public_teacher": 0.8739326598768935
+      },
+      "gap_recovery": {
+        "MATH-500": 0.9416058394160584,
+        "AMC23": 0.7333333333333337,
+        "AIME24": 0.8070175438596489,
+        "macro_accuracy": 0.797703478554542
+      }
+    },
+    {
+      "arm": "B256",
+      "update": 144,
+      "rkl_reduction": {
+        "public_initial": 0.8951199927075768,
+        "public_teacher": 0.8920042675246738
+      },
+      "gap_recovery": {
+        "MATH-500": 0.8832116788321167,
+        "AMC23": 0.8500000000000002,
+        "AIME24": 0.8157894736842103,
+        "macro_accuracy": 0.8381458966565343
+      }
+    },
+    {
+      "arm": "B256",
+      "update": 160,
+      "rkl_reduction": {
+        "public_initial": 0.9088756462900824,
+        "public_teacher": 0.9061194750839164
+      },
+      "gap_recovery": {
+        "MATH-500": 0.9781021897810227,
+        "AMC23": 0.7416666666666671,
+        "AIME24": 0.8333333333333333,
+        "macro_accuracy": 0.818600135089497
+      }
+    },
+    {
+      "arm": "B512",
+      "update": 16,
+      "rkl_reduction": {
+        "public_initial": 0.14758896789018083,
+        "public_teacher": 0.14442439221810932
+      },
+      "gap_recovery": {
+        "MATH-500": 0.014598540145985413,
+        "AMC23": 0.17500000000000013,
+        "AIME24": 0.09649122807017531,
+        "macro_accuracy": 0.11495271867612343
+      }
+    },
+    {
+      "arm": "B512",
+      "update": 32,
+      "rkl_reduction": {
+        "public_initial": 0.40630221005690814,
+        "public_teacher": 0.4008909363391884
+      },
+      "gap_recovery": {
+        "MATH-500": 0.3649635036496353,
+        "AMC23": 0.3333333333333333,
+        "AIME24": 0.28947368421052616,
+        "macro_accuracy": 0.3166160081053699
+      }
+    },
+    {
+      "arm": "B512",
+      "update": 48,
+      "rkl_reduction": {
+        "public_initial": 0.5147911896049768,
+        "public_teacher": 0.5089788550853505
+      },
+      "gap_recovery": {
+        "MATH-500": 0.5109489051094894,
+        "AMC23": 0.5,
+        "AIME24": 0.4649122807017543,
+        "macro_accuracy": 0.48463356973995264
+      }
+    },
+    {
+      "arm": "B512",
+      "update": 64,
+      "rkl_reduction": {
+        "public_initial": 0.6847720487649913,
+        "public_teacher": 0.6936759721949259
+      },
+      "gap_recovery": {
+        "MATH-500": 0.4598540145985397,
+        "AMC23": 0.6000000000000002,
+        "AIME24": 0.6315789473684208,
+        "macro_accuracy": 0.5957446808510634
+      }
+    },
+    {
+      "arm": "B512",
+      "update": 80,
+      "rkl_reduction": {
+        "public_initial": 0.7999524950216386,
+        "public_teacher": 0.7875409518144374
+      },
+      "gap_recovery": {
+        "MATH-500": 0.7153284671532852,
+        "AMC23": 0.7750000000000004,
+        "AIME24": 0.587719298245614,
+        "macro_accuracy": 0.6765873015873015
+      }
+    },
+    {
+      "arm": "B512",
+      "update": 96,
+      "rkl_reduction": {
+        "public_initial": 0.8394518485687779,
+        "public_teacher": 0.832496800626747
+      },
+      "gap_recovery": {
+        "MATH-500": 0.7591240875912415,
+        "AMC23": 0.7333333333333337,
+        "AIME24": 0.6315789473684208,
+        "macro_accuracy": 0.687943262411347
+      }
+    },
+    {
+      "arm": "B512",
+      "update": 112,
+      "rkl_reduction": {
+        "public_initial": 0.8648992209742835,
+        "public_teacher": 0.8600549472521481
+      },
+      "gap_recovery": {
+        "MATH-500": 0.7372262773722625,
+        "AMC23": 0.7666666666666669,
+        "AIME24": 0.7719298245614035,
+        "macro_accuracy": 0.7651131374535625
+      }
+    },
+    {
+      "arm": "B512",
+      "update": 128,
+      "rkl_reduction": {
+        "public_initial": 0.887095497031532,
+        "public_teacher": 0.8820131352045001
+      },
+      "gap_recovery": {
+        "MATH-500": 0.8467153284671539,
+        "AMC23": 0.8500000000000002,
+        "AIME24": 0.6228070175438595,
+        "macro_accuracy": 0.7402060114826069
+      }
+    },
+    {
+      "arm": "B512",
+      "update": 144,
+      "rkl_reduction": {
+        "public_initial": 0.903890500411571,
+        "public_teacher": 0.8989655334278703
+      },
+      "gap_recovery": {
+        "MATH-500": 0.9197080291970811,
+        "AMC23": 0.9083333333333338,
+        "AIME24": 0.7982456140350875,
+        "macro_accuracy": 0.8569317798041205
+      }
+    },
+    {
+      "arm": "B512",
+      "update": 160,
+      "rkl_reduction": {
+        "public_initial": 0.916476127958329,
+        "public_teacher": 0.9130611900807508
+      },
+      "gap_recovery": {
+        "MATH-500": 0.8759124087591248,
+        "AMC23": 0.8083333333333336,
+        "AIME24": 0.8421052631578946,
+        "macro_accuracy": 0.8339665653495444
+      }
+    },
+    {
+      "arm": "B1024",
+      "update": 16,
+      "rkl_reduction": {
+        "public_initial": 0.14884362562261388,
+        "public_teacher": 0.1454929791496009
+      },
+      "gap_recovery": {
+        "MATH-500": -0.07299270072992707,
+        "AMC23": 0.191666666666667,
+        "AIME24": 0.1403508771929824,
+        "macro_accuracy": 0.1302347180006755
+      }
+    },
+    {
+      "arm": "B1024",
+      "update": 32,
+      "rkl_reduction": {
+        "public_initial": 0.4123606159192167,
+        "public_teacher": 0.40590504040286446
+      },
+      "gap_recovery": {
+        "MATH-500": 0.343065693430658,
+        "AMC23": 0.43333333333333357,
+        "AIME24": 0.36842105263157876,
+        "macro_accuracy": 0.38956433637284776
+      }
+    },
+    {
+      "arm": "B1024",
+      "update": 48,
+      "rkl_reduction": {
+        "public_initial": 0.5163697318255549,
+        "public_teacher": 0.5060725622712094
+      },
+      "gap_recovery": {
+        "MATH-500": 0.4306569343065689,
+        "AMC23": 0.6166666666666671,
+        "AIME24": 0.47368421052631565,
+        "macro_accuracy": 0.5220364741641343
+      }
+    },
+    {
+      "arm": "B1024",
+      "update": 64,
+      "rkl_reduction": {
+        "public_initial": 0.6824704772746006,
+        "public_teacher": 0.6869699746919111
+      },
+      "gap_recovery": {
+        "MATH-500": 0.5109489051094894,
+        "AMC23": 0.566666666666667,
+        "AIME24": 0.6666666666666665,
+        "macro_accuracy": 0.6070584262073625
+      }
+    },
+    {
+      "arm": "B1024",
+      "update": 80,
+      "rkl_reduction": {
+        "public_initial": 0.8057719565542928,
+        "public_teacher": 0.7922651650944265
+      },
+      "gap_recovery": {
+        "MATH-500": 0.6642335766423355,
+        "AMC23": 0.7666666666666669,
+        "AIME24": 0.6491228070175438,
+        "macro_accuracy": 0.695879770347855
+      }
+    },
+    {
+      "arm": "B1024",
+      "update": 96,
+      "rkl_reduction": {
+        "public_initial": 0.8432155165249208,
+        "public_teacher": 0.8354746616800636
+      },
+      "gap_recovery": {
+        "MATH-500": 0.7226277372262772,
+        "AMC23": 0.7166666666666668,
+        "AIME24": 0.6842105263157893,
+        "macro_accuracy": 0.7018743667679834
+      }
+    },
+    {
+      "arm": "B1024",
+      "update": 112,
+      "rkl_reduction": {
+        "public_initial": 0.8686585490804868,
+        "public_teacher": 0.8623848055448435
+      },
+      "gap_recovery": {
+        "MATH-500": 0.7737226277372269,
+        "AMC23": 0.7583333333333334,
+        "AIME24": 0.7894736842105262,
+        "macro_accuracy": 0.7754559270516714
+      }
+    },
+    {
+      "arm": "B1024",
+      "update": 128,
+      "rkl_reduction": {
+        "public_initial": 0.8893683676295931,
+        "public_teacher": 0.8846288373192691
+      },
+      "gap_recovery": {
+        "MATH-500": 0.8540145985401458,
+        "AMC23": 0.9000000000000004,
+        "AIME24": 0.7368421052631577,
+        "macro_accuracy": 0.8150962512664642
+      }
+    },
+    {
+      "arm": "B1024",
+      "update": 144,
+      "rkl_reduction": {
+        "public_initial": 0.9066283300274299,
+        "public_teacher": 0.9016024270409159
+      },
+      "gap_recovery": {
+        "MATH-500": 0.8686131386861313,
+        "AMC23": 0.8666666666666671,
+        "AIME24": 0.6578947368421051,
+        "macro_accuracy": 0.7664640324214794
+      }
+    },
+    {
+      "arm": "B1024",
+      "update": 160,
+      "rkl_reduction": {
+        "public_initial": 0.91907629815584,
+        "public_teacher": 0.9152352861815297
+      },
+      "gap_recovery": {
+        "MATH-500": 0.7956204379562042,
+        "AMC23": 0.8833333333333334,
+        "AIME24": 0.7280701754385963,
+        "macro_accuracy": 0.796437014522121
+      }
+    }
+  ],
+  "correlations": {
+    "public_initial": {
+      "MATH-500": {
+        "pooled": {
+          "n": 50,
+          "pearson": 0.9658781079819709,
+          "spearman": 0.9434678466111066
+        },
+        "within_update_centered": {
+          "n": 50,
+          "pearson": 0.08093112130834051,
+          "spearman": 0.01172090865066708
+        },
+        "final_update": {
+          "n": 5,
+          "pearson": -0.35927412635146333,
+          "spearman": -0.8207826816681233
+        },
+        "per_update": {
+          "16": {
+            "n": 5,
+            "pearson": -0.7938343548488085,
+            "spearman": -0.7
+          },
+          "32": {
+            "n": 5,
+            "pearson": -0.041070646703369594,
+            "spearman": 0.15389675281277312
+          },
+          "48": {
+            "n": 5,
+            "pearson": 0.3494275334339655,
+            "spearman": -0.09999999999999999
+          },
+          "64": {
+            "n": 5,
+            "pearson": -0.020862983261086522,
+            "spearman": -0.6
+          },
+          "80": {
+            "n": 5,
+            "pearson": 0.5934122518489721,
+            "spearman": 0.0
+          },
+          "96": {
+            "n": 5,
+            "pearson": -0.09680004248281614,
+            "spearman": -0.30779350562554625
+          },
+          "112": {
+            "n": 5,
+            "pearson": -0.41890322594975926,
+            "spearman": -0.3
+          },
+          "128": {
+            "n": 5,
+            "pearson": 0.4115375825581911,
+            "spearman": 0.39999999999999997
+          },
+          "144": {
+            "n": 5,
+            "pearson": 0.8828776388927302,
+            "spearman": 0.39999999999999997
+          },
+          "160": {
+            "n": 5,
+            "pearson": -0.35927412635146333,
+            "spearman": -0.8207826816681233
+          }
+        },
+        "per_arm": {
+          "full": {
+            "n": 10,
+            "pearson": 0.9847617866755444,
+            "spearman": 0.9151515151515152
+          },
+          "B128": {
+            "n": 10,
+            "pearson": 0.9706697012685416,
+            "spearman": 0.960490759014502
+          },
+          "B256": {
+            "n": 10,
+            "pearson": 0.9566962574582968,
+            "spearman": 0.9515151515151514
+          },
+          "B512": {
+            "n": 10,
+            "pearson": 0.9690732795204003,
+            "spearman": 0.9636363636363635
+          },
+          "B1024": {
+            "n": 10,
+            "pearson": 0.9853356373682253,
+            "spearman": 0.9636363636363635
+          }
+        }
+      },
+      "AMC23": {
+        "pooled": {
+          "n": 50,
+          "pearson": 0.9528000165261621,
+          "spearman": 0.9245881550215749
+        },
+        "within_update_centered": {
+          "n": 50,
+          "pearson": 0.735355186570584,
+          "spearman": 0.5971225247398837
+        },
+        "final_update": {
+          "n": 5,
+          "pearson": 0.07038038238580044,
+          "spearman": 0.39999999999999997
+        },
+        "per_update": {
+          "16": {
+            "n": 5,
+            "pearson": 0.7864168996014028,
+            "spearman": 0.8999999999999998
+          },
+          "32": {
+            "n": 5,
+            "pearson": 0.7508669858483773,
+            "spearman": 0.6155870112510925
+          },
+          "48": {
+            "n": 5,
+            "pearson": 0.9190478999632125,
+            "spearman": 0.8999999999999998
+          },
+          "64": {
+            "n": 5,
+            "pearson": 0.8490843360953015,
+            "spearman": 0.8999999999999998
+          },
+          "80": {
+            "n": 5,
+            "pearson": 0.9569050362549716,
+            "spearman": 0.7
+          },
+          "96": {
+            "n": 5,
+            "pearson": 0.8193123829787178,
+            "spearman": 0.3
+          },
+          "112": {
+            "n": 5,
+            "pearson": 0.9228352751300805,
+            "spearman": 0.09999999999999999
+          },
+          "128": {
+            "n": 5,
+            "pearson": -0.13798926015765445,
+            "spearman": 0.3
+          },
+          "144": {
+            "n": 5,
+            "pearson": 0.8784839000817988,
+            "spearman": 0.6
+          },
+          "160": {
+            "n": 5,
+            "pearson": 0.07038038238580044,
+            "spearman": 0.39999999999999997
+          }
+        },
+        "per_arm": {
+          "full": {
+            "n": 10,
+            "pearson": 0.9560748509524888,
+            "spearman": 0.9272727272727272
+          },
+          "B128": {
+            "n": 10,
+            "pearson": 0.9493970272360681,
+            "spearman": 0.9515151515151514
+          },
+          "B256": {
+            "n": 10,
+            "pearson": 0.9800966303821543,
+            "spearman": 0.8666666666666665
+          },
+          "B512": {
+            "n": 10,
+            "pearson": 0.9837939471892598,
+            "spearman": 0.9272727272727272
+          },
+          "B1024": {
+            "n": 10,
+            "pearson": 0.9630127933119513,
+            "spearman": 0.9151515151515152
+          }
+        }
+      },
+      "AIME24": {
+        "pooled": {
+          "n": 50,
+          "pearson": 0.9555919174672004,
+          "spearman": 0.905680375818349
+        },
+        "within_update_centered": {
+          "n": 50,
+          "pearson": 0.3671448625829553,
+          "spearman": 0.37731137529289627
+        },
+        "final_update": {
+          "n": 5,
+          "pearson": -0.44205748216541874,
+          "spearman": -0.49999999999999994
+        },
+        "per_update": {
+          "16": {
+            "n": 5,
+            "pearson": -0.7526101491763116,
+            "spearman": -0.7826237921249264
+          },
+          "32": {
+            "n": 5,
+            "pearson": 0.7565133847284871,
+            "spearman": 0.7
+          },
+          "48": {
+            "n": 5,
+            "pearson": 0.5586819529701005,
+            "spearman": 0.7
+          },
+          "64": {
+            "n": 5,
+            "pearson": 0.7974997400809998,
+            "spearman": 0.7999999999999999
+          },
+          "80": {
+            "n": 5,
+            "pearson": 0.7811877595853655,
+            "spearman": 0.8999999999999998
+          },
+          "96": {
+            "n": 5,
+            "pearson": -0.2547124650242852,
+            "spearman": -0.09999999999999999
+          },
+          "112": {
+            "n": 5,
+            "pearson": 0.6166203057125695,
+            "spearman": 0.8999999999999998
+          },
+          "128": {
+            "n": 5,
+            "pearson": 0.010556452126994924,
+            "spearman": 0.0
+          },
+          "144": {
+            "n": 5,
+            "pearson": -0.1753922601524799,
+            "spearman": -0.39999999999999997
+          },
+          "160": {
+            "n": 5,
+            "pearson": -0.44205748216541874,
+            "spearman": -0.49999999999999994
+          }
+        },
+        "per_arm": {
+          "full": {
+            "n": 10,
+            "pearson": 0.9669961550197312,
+            "spearman": 0.9387209722839688
+          },
+          "B128": {
+            "n": 10,
+            "pearson": 0.9670037795784707,
+            "spearman": 0.9878787878787878
+          },
+          "B256": {
+            "n": 10,
+            "pearson": 0.9448211804257517,
+            "spearman": 0.9757575757575757
+          },
+          "B512": {
+            "n": 10,
+            "pearson": 0.9558926995951433,
+            "spearman": 0.8936211492096949
+          },
+          "B1024": {
+            "n": 10,
+            "pearson": 0.9667458472813361,
+            "spearman": 0.7818181818181817
+          }
+        }
+      },
+      "macro_accuracy": {
+        "pooled": {
+          "n": 50,
+          "pearson": 0.9817390478957942,
+          "spearman": 0.9655934118848479
+        },
+        "within_update_centered": {
+          "n": 50,
+          "pearson": 0.7111521964999135,
+          "spearman": 0.6228240775883469
+        },
+        "final_update": {
+          "n": 5,
+          "pearson": -0.5158864326520659,
+          "spearman": -0.7181848464596079
+        },
+        "per_update": {
+          "16": {
+            "n": 5,
+            "pearson": -0.4082876002763054,
+            "spearman": -0.19999999999999998
+          },
+          "32": {
+            "n": 5,
+            "pearson": 0.7920723077122912,
+            "spearman": 0.49999999999999994
+          },
+          "48": {
+            "n": 5,
+            "pearson": 0.9655727409087835,
+            "spearman": 0.9999999999999999
+          },
+          "64": {
+            "n": 5,
+            "pearson": 0.9112310532001515,
+            "spearman": 0.7999999999999999
+          },
+          "80": {
+            "n": 5,
+            "pearson": 0.9956713966454085,
+            "spearman": 0.8999999999999998
+          },
+          "96": {
+            "n": 5,
+            "pearson": 0.7830929258399077,
+            "spearman": 0.49999999999999994
+          },
+          "112": {
+            "n": 5,
+            "pearson": 0.8884394461384286,
+            "spearman": 0.9999999999999999
+          },
+          "128": {
+            "n": 5,
+            "pearson": -0.009097098401522032,
+            "spearman": 0.19999999999999998
+          },
+          "144": {
+            "n": 5,
+            "pearson": 0.3761629931949381,
+            "spearman": -0.09999999999999999
+          },
+          "160": {
+            "n": 5,
+            "pearson": -0.5158864326520659,
+            "spearman": -0.7181848464596079
+          }
+        },
+        "per_arm": {
+          "full": {
+            "n": 10,
+            "pearson": 0.9841424468759772,
+            "spearman": 0.9515151515151514
+          },
+          "B128": {
+            "n": 10,
+            "pearson": 0.9755669548226205,
+            "spearman": 0.9878787878787878
+          },
+          "B256": {
+            "n": 10,
+            "pearson": 0.9844117543228511,
+            "spearman": 0.9757575757575757
+          },
+          "B512": {
+            "n": 10,
+            "pearson": 0.9884424900462753,
+            "spearman": 0.9757575757575757
+          },
+          "B1024": {
+            "n": 10,
+            "pearson": 0.9907580603904964,
+            "spearman": 0.9393939393939393
+          }
+        }
+      }
+    },
+    "public_teacher": {
+      "MATH-500": {
+        "pooled": {
+          "n": 50,
+          "pearson": 0.9648639647667745,
+          "spearman": 0.9462055988514382
+        },
+        "within_update_centered": {
+          "n": 50,
+          "pearson": 0.06882049108588706,
+          "spearman": 0.0037468478473443945
+        },
+        "final_update": {
+          "n": 5,
+          "pearson": -0.37142558490867195,
+          "spearman": -0.8207826816681233
+        },
+        "per_update": {
+          "16": {
+            "n": 5,
+            "pearson": -0.7705710436224816,
+            "spearman": -0.7
+          },
+          "32": {
+            "n": 5,
+            "pearson": -0.06021493485057856,
+            "spearman": 0.15389675281277312
+          },
+          "48": {
+            "n": 5,
+            "pearson": 0.423256873172035,
+            "spearman": 0.49999999999999994
+          },
+          "64": {
+            "n": 5,
+            "pearson": -0.03459033429444962,
+            "spearman": -0.6
+          },
+          "80": {
+            "n": 5,
+            "pearson": 0.6402231883291543,
+            "spearman": 0.0
+          },
+          "96": {
+            "n": 5,
+            "pearson": -0.13084660712991197,
+            "spearman": -0.15389675281277312
+          },
+          "112": {
+            "n": 5,
+            "pearson": -0.45843444708760245,
+            "spearman": -0.3
+          },
+          "128": {
+            "n": 5,
+            "pearson": 0.43955531140207416,
+            "spearman": 0.39999999999999997
+          },
+          "144": {
+            "n": 5,
+            "pearson": 0.8808846440234407,
+            "spearman": 0.39999999999999997
+          },
+          "160": {
+            "n": 5,
+            "pearson": -0.37142558490867195,
+            "spearman": -0.8207826816681233
+          }
+        },
+        "per_arm": {
+          "full": {
+            "n": 10,
+            "pearson": 0.9861017919764286,
+            "spearman": 0.9151515151515152
+          },
+          "B128": {
+            "n": 10,
+            "pearson": 0.9707744733957747,
+            "spearman": 0.960490759014502
+          },
+          "B256": {
+            "n": 10,
+            "pearson": 0.9551109108958132,
+            "spearman": 0.9515151515151514
+          },
+          "B512": {
+            "n": 10,
+            "pearson": 0.9657773741862786,
+            "spearman": 0.9636363636363635
+          },
+          "B1024": {
+            "n": 10,
+            "pearson": 0.9843366060184816,
+            "spearman": 0.9636363636363635
+          }
+        }
+      },
+      "AMC23": {
+        "pooled": {
+          "n": 50,
+          "pearson": 0.9513626562409806,
+          "spearman": 0.9201691145383296
+        },
+        "within_update_centered": {
+          "n": 50,
+          "pearson": 0.7363154504562891,
+          "spearman": 0.5761775994955886
+        },
+        "final_update": {
+          "n": 5,
+          "pearson": 0.08814905122612726,
+          "spearman": 0.39999999999999997
+        },
+        "per_update": {
+          "16": {
+            "n": 5,
+            "pearson": 0.7471058151849501,
+            "spearman": 0.8999999999999998
+          },
+          "32": {
+            "n": 5,
+            "pearson": 0.7462641115183993,
+            "spearman": 0.6155870112510925
+          },
+          "48": {
+            "n": 5,
+            "pearson": 0.8725226180545952,
+            "spearman": 0.49999999999999994
+          },
+          "64": {
+            "n": 5,
+            "pearson": 0.854586125610508,
+            "spearman": 0.8999999999999998
+          },
+          "80": {
+            "n": 5,
+            "pearson": 0.9587800847554442,
+            "spearman": 0.7
+          },
+          "96": {
+            "n": 5,
+            "pearson": 0.8281391844459941,
+            "spearman": 0.09999999999999999
+          },
+          "112": {
+            "n": 5,
+            "pearson": 0.9403190255160894,
+            "spearman": 0.09999999999999999
+          },
+          "128": {
+            "n": 5,
+            "pearson": -0.1413820757149563,
+            "spearman": 0.3
+          },
+          "144": {
+            "n": 5,
+            "pearson": 0.8736744856836132,
+            "spearman": 0.6
+          },
+          "160": {
+            "n": 5,
+            "pearson": 0.08814905122612726,
+            "spearman": 0.39999999999999997
+          }
+        },
+        "per_arm": {
+          "full": {
+            "n": 10,
+            "pearson": 0.9522343776267062,
+            "spearman": 0.9272727272727272
+          },
+          "B128": {
+            "n": 10,
+            "pearson": 0.9519963383085311,
+            "spearman": 0.9515151515151514
+          },
+          "B256": {
+            "n": 10,
+            "pearson": 0.9782630110332431,
+            "spearman": 0.8666666666666665
+          },
+          "B512": {
+            "n": 10,
+            "pearson": 0.9824024916243411,
+            "spearman": 0.9272727272727272
+          },
+          "B1024": {
+            "n": 10,
+            "pearson": 0.9606516129539651,
+            "spearman": 0.9151515151515152
+          }
+        }
+      },
+      "AIME24": {
+        "pooled": {
+          "n": 50,
+          "pearson": 0.9573898960942641,
+          "spearman": 0.9051039376879885
+        },
+        "within_update_centered": {
+          "n": 50,
+          "pearson": 0.37909556217750656,
+          "spearman": 0.362854816743614
+        },
+        "final_update": {
+          "n": 5,
+          "pearson": -0.437199228464781,
+          "spearman": -0.49999999999999994
+        },
+        "per_update": {
+          "16": {
+            "n": 5,
+            "pearson": -0.7542184443863343,
+            "spearman": -0.7826237921249264
+          },
+          "32": {
+            "n": 5,
+            "pearson": 0.7336678618102717,
+            "spearman": 0.7
+          },
+          "48": {
+            "n": 5,
+            "pearson": 0.6103646907116437,
+            "spearman": 0.7999999999999999
+          },
+          "64": {
+            "n": 5,
+            "pearson": 0.7836010741833386,
+            "spearman": 0.7999999999999999
+          },
+          "80": {
+            "n": 5,
+            "pearson": 0.7483759520386288,
+            "spearman": 0.8999999999999998
+          },
+          "96": {
+            "n": 5,
+            "pearson": -0.23466215148159625,
+            "spearman": -0.19999999999999998
+          },
+          "112": {
+            "n": 5,
+            "pearson": 0.5896784595204589,
+            "spearman": 0.8999999999999998
+          },
+          "128": {
+            "n": 5,
+            "pearson": 0.04198889557347989,
+            "spearman": 0.0
+          },
+          "144": {
+            "n": 5,
+            "pearson": -0.18074021027193743,
+            "spearman": -0.39999999999999997
+          },
+          "160": {
+            "n": 5,
+            "pearson": -0.437199228464781,
+            "spearman": -0.49999999999999994
+          }
+        },
+        "per_arm": {
+          "full": {
+            "n": 10,
+            "pearson": 0.9679199125605107,
+            "spearman": 0.9387209722839688
+          },
+          "B128": {
+            "n": 10,
+            "pearson": 0.9687273130005323,
+            "spearman": 0.9878787878787878
+          },
+          "B256": {
+            "n": 10,
+            "pearson": 0.9460351706144264,
+            "spearman": 0.9757575757575757
+          },
+          "B512": {
+            "n": 10,
+            "pearson": 0.9588952399468097,
+            "spearman": 0.8936211492096949
+          },
+          "B1024": {
+            "n": 10,
+            "pearson": 0.9682363818152099,
+            "spearman": 0.7818181818181817
+          }
+        }
+      },
+      "macro_accuracy": {
+        "pooled": {
+          "n": 50,
+          "pearson": 0.9818078637529081,
+          "spearman": 0.9642008214260923
+        },
+        "within_update_centered": {
+          "n": 50,
+          "pearson": 0.7171397947705791,
+          "spearman": 0.6014069967398964
+        },
+        "final_update": {
+          "n": 5,
+          "pearson": -0.5047662983235418,
+          "spearman": -0.7181848464596079
+        },
+        "per_update": {
+          "16": {
+            "n": 5,
+            "pearson": -0.43240408173323297,
+            "spearman": -0.19999999999999998
+          },
+          "32": {
+            "n": 5,
+            "pearson": 0.7749966163096579,
+            "spearman": 0.49999999999999994
+          },
+          "48": {
+            "n": 5,
+            "pearson": 0.9549516541688654,
+            "spearman": 0.7999999999999999
+          },
+          "64": {
+            "n": 5,
+            "pearson": 0.9016478564615314,
+            "spearman": 0.7999999999999999
+          },
+          "80": {
+            "n": 5,
+            "pearson": 0.99011138952479,
+            "spearman": 0.8999999999999998
+          },
+          "96": {
+            "n": 5,
+            "pearson": 0.7951874585665445,
+            "spearman": 0.19999999999999998
+          },
+          "112": {
+            "n": 5,
+            "pearson": 0.8713389562719616,
+            "spearman": 0.9999999999999999
+          },
+          "128": {
+            "n": 5,
+            "pearson": 0.021089916675680775,
+            "spearman": 0.19999999999999998
+          },
+          "144": {
+            "n": 5,
+            "pearson": 0.37012300412632865,
+            "spearman": -0.09999999999999999
+          },
+          "160": {
+            "n": 5,
+            "pearson": -0.5047662983235418,
+            "spearman": -0.7181848464596079
+          }
+        },
+        "per_arm": {
+          "full": {
+            "n": 10,
+            "pearson": 0.9832268513494545,
+            "spearman": 0.9515151515151514
+          },
+          "B128": {
+            "n": 10,
+            "pearson": 0.9774753721604184,
+            "spearman": 0.9878787878787878
+          },
+          "B256": {
+            "n": 10,
+            "pearson": 0.9840353037150016,
+            "spearman": 0.9757575757575757
+          },
+          "B512": {
+            "n": 10,
+            "pearson": 0.9887850791317002,
+            "spearman": 0.9757575757575757
+          },
+          "B1024": {
+            "n": 10,
+            "pearson": 0.9903125785312615,
+            "spearman": 0.9393939393939393
+          }
+        }
+      }
+    }
+  }
+}

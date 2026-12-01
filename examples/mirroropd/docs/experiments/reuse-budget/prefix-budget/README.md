@@ -90,6 +90,56 @@ B128 相对 full 的最终差值为 +0.50、+0.16、+3.75 个百分点；B512 �
 
 这里正变化表示比 full 的 RKL 更高。B128 的任务末点没有同步恶化，而 B1024 的最低 RKL 未带来最高 MATH500 或 AIME24；这支持分别看待“对固定 teacher 的拟合”和“解题表现”。它还不能证明截断去除了有害监督：相同长度随机截断或固定长度截断尚未对照，正则化、训练 token 分配和随机轨迹差异都可能影响结果。
 
+### RKL reduction 与分数 gap recovery 的相关性
+
+**全部 50 个 checkpoint 上，两库 RKL reduction 与三项等权平均分数的 gap recovery 高度相关，Pearson r 均约 0.982；但固定最终 160 步，仅比较五种预算时，r 变为约 −0.51。** 前者说明本批训练过程中两项指标大体一起改善，后者说明不能由此用最低 RKL 选择最终数学成绩最高的预算。
+
+分数两端采用已完成的原始 Distill-R1 student 与 JustRL teacher 评测，不用 full 训练结果代替 teacher。
+
+| 原始模型                      | MATH500 |    AMC23 |   AIME24 | 三项等权平均 |
+| ----------------------------- | ------: | -------: | -------: | -----------: |
+| DeepSeek-R1-Distill-Qwen-1.5B |  84.80% |   71.56% |   27.92% |      61.426% |
+| JustRL-DeepSeek-1.5B          |  91.65% |   90.31% |   51.67% |      77.876% |
+| Teacher − student gap         | 6.85 pp | 18.75 pp | 23.75 pp |    16.450 pp |
+
+两端各完成 3120 条回答及评分，协议均为 MATH500×4、AMC23×16、AIME24×16，生成参数与这 50 个 checkpoint 一致。已按多重集核对全部 570 题的 dataset、domain、prompt token IDs 与标准答案相同；AMC/AIME 的题目顺序和历史题目 ID 不同。采样 seed 由题目 ID 派生，因此虽然配置 seed 都是 42，也不能宣称基线与 checkpoint 使用逐样本配对的随机数。这里只使用已记录的汇总分数，未重跑基线。
+
+对实际 optimizer 更新数 u，定义两库各自的 RKL reduction 和每项分数 gap recovery：
+
+\[
+X_b(u)=1-\frac{\mathrm{RKL}_b(u)}{\mathrm{RKL}_b(0)},\qquad
+Y_d(u)=\frac{S_d(u)-S_d(\text{original student})}{S_d(\text{teacher})-S_d(\text{original student})}.
+\]
+
+RKL 分母是本组固定初始读数，不是本 outer inner0；每组仅在 16、32、…、160 更新处与分数对齐，不插值。Gap recovery 的 0% 表示原始 student 水平，100% 表示追平 teacher，不裁剪负值或超过 100% 的值。等权平均口径先对三个准确率取平均，再除以等权平均分数 gap；它不是三个数据集 recovery 比例的等权平均。固定且为正的 gap 只改变纵轴尺度，因此同一数据集上 recovery 与原准确率的 Pearson/Spearman 相关系数相同。
+
+![两库 RKL reduction 与三项分数及等权平均 gap recovery](figures/gap-recovery.png)
+
+图 2b：每列对应一个分数口径，每行对应一个固定 heldout bank，颜色表示预算，连线按更新数递增，虚线表示 teacher 分数。每幅图包含全部 50 个 checkpoint，不加入人为的原点或 teacher 端点；r 为 Pearson 线性相关，rho 为 Spearman 排序相关。Spearman 排序前将比例四舍五入至小数点后 12 位，避免数学上相等的分数因浮点误差被误判为不同名次。
+
+| 分数口径     | 全部 50 点 initial r / rho | 全部 50 点 teacher r / rho | 扣除同一步数均值后 initial / teacher r |
+| ------------ | -------------------------: | -------------------------: | -------------------------------------: |
+| MATH500      |              0.966 / 0.943 |              0.965 / 0.946 |                          0.081 / 0.069 |
+| AMC23        |              0.953 / 0.925 |              0.951 / 0.920 |                          0.735 / 0.736 |
+| AIME24       |              0.956 / 0.906 |              0.957 / 0.905 |                          0.367 / 0.379 |
+| 三项等权平均 |          **0.982 / 0.966** |          **0.982 / 0.964** |                      **0.711 / 0.717** |
+
+由于训练步数同时推动 RKL 和分数变化，另在每个更新点分别减去五种预算的 X、Y 均值，再汇总计算相关性。这样比较的是同一步数下预算之间的偏差，控制了各步共享的趋势；它不是对所有混杂因素的控制，也不等于各步相关系数的平均。MATH500 的相关性几乎消失，AMC23 较强，AIME24 较弱；等权平均仍为正相关，但不能将整体 0.982 解读为每项任务、每个训练阶段都具有同样强的关系。
+
+![等权平均 gap recovery 的整体、同一步数偏差和最终步相关性](figures/gap-recovery-controls.png)
+
+图 2c：左列为全部 50 点，中列为扣除同一步数五预算均值后的偏差，右列只保留最终 160 步的 5 点。中列单位为百分点偏差，右列放大了末点的较小 RKL 区间。等权平均的同一步数 Pearson r 在更新 128 时为 −0.009 / +0.021，更新 144 时为 +0.376 / +0.370，更新 160 时为 −0.516 / −0.505；末点 Spearman rho 两库均为 −0.718。相关性随训练阶段变化，完整逐步和逐预算数值见[相关性证据](gap-recovery.json)。
+
+| 方案  | 最终 initial / teacher RKL reduction | 最终等权平均 gap recovery |
+| ----- | -----------------------------------: | ------------------------: |
+| full  |                      91.75% / 91.35% |                    74.47% |
+| B128  |                      88.72% / 88.85% |                **83.40%** |
+| B256  |                      90.89% / 90.61% |                    81.86% |
+| B512  |                      91.65% / 91.31% |                **83.40%** |
+| B1024 |                  **91.91% / 91.52%** |                    79.64% |
+
+分布拟合的比例与任务差距恢复的比例不是同一个量：末点 RKL 已降低约 89%–92%，而等权分数只恢复约 74%–83% 的 teacher gap。它们相关不表示数值应当相等，也不证明一种指标对另一种有因果影响。只有一个训练 seed/预算，连续 checkpoint 互相依赖，末点更只有五种条件；不按 50 个独立重复给出显著性或置信区间，也不能据末点负相关认定“进一步模仿 teacher 有害”。当前证据支持用 RKL 跟踪整体学习进展，同时保留数学评测来选择预算与停止点。
+
 ## 前缀长度：固定 B 对应的 token 长度随训练变化
 
 ![生成与保留长度及保留比例](figures/prefix.png)
@@ -129,4 +179,5 @@ B128 少训练 68.28% 的生成 token，完整 outer 时间仅观察到约 4.19%
 - B1024：`runs/prefix-budget-followup-20261201/justrl-budget1024`。
 - 独立评测：`runs/prefix-budget-followup-20261201/justrl50-evaluations/checkpoints/`，50 份 `complete.json` 与 `metrics.json` 均已核对；各实际评测配置的 SHA 随证据保存。
 - [summary.json](summary.json)保存逐更新 RKL、逐 outer 长度和计时、全部 50 个 checkpoint 分数及原始输入 SHA256；不复制回答文本或权重。历史原始日志保持不动。
+- [gap-recovery.json](gap-recovery.json)保存两端基线、50 个对齐点及整体、同一步数、逐预算和最终步相关系数。两端基线来自 `runs/checkpoint-accuracy-20261129-bases-longitudinal-bsud-quicksilver-glrm-7/checkpoints/{base-r1-distill-qwen-1.5b,teacher-justrl-deepseek-1.5b}`；原始配置、题目文件、完成回执和分数文件的 SHA256 均已记录。
 - [分析与绘图源码](../../../../research/studies/rkl_optimizers/justrl_budget_report.py)从本地日志复算。仓库根执行 `.venv-vllm028/bin/python -m examples.mirroropd.research.studies.rkl_optimizers.justrl_budget_report`，无需 GPU。
