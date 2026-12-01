@@ -100,3 +100,25 @@ B=1 的保留长度 min/median/max 为 13/21/40，八条都在第一个 64-token
 job103–105 所有实际启动的 GPU 任务均有占用恢复收据；失败评测和失败 fusion 的回收分别为 7.10/8.18 秒，八卡训练最大 23.69 秒，最终 fusion 为 8.14 秒。数值、训练、恢复和回收的[紧凑核验结果](data/prefix-clean-source-acceptance.json)保留源码身份与实际观测，完整日志仍在原始运行根。
 
 当前代码结构验收已完成。正式 online trainer、全局空保留批次跳过更新、任意模型/词表/TP 组合仍按原提案独立门控；没有为通过实验而 clamp 长度、重采样或伪造 applied/behavior 事实。
+
+<a id="justrl-longrun-budget"></a>
+
+## JustRL long-run：训练前缀缩短后的实际时间
+
+五组 8×H800、160 optimizer updates、reuse16、batch64 的任务设置、RKL 和完整 50 checkpoint 评测归[JustRL 前缀预算报告](../../experiments/reuse-budget/prefix-budget/README.md)。此处讨论同批证据的执行成本。五组均完整生成再选择训练前缀，不属于在线生成停止实验。
+
+![完整 outer 时间和 update 中的评分开销](../../experiments/reuse-budget/prefix-budget/figures/timing.png)
+
+图：左侧比较十个已完成 outer 的 wall time；右侧把累计 update_actor 时间拆成 heldout readout 与其余部分。其余部分仍含 actor 调度与其他开销，不是纯 GPU kernel 时间。评分量来自每次更新后的 evaluation_seconds，已包含在 update 内，不能再次加到完整 outer 时间。曲线不包含启动初始化与独立 checkpoint accuracy 评测。
+
+| 方案  | 完整 outer 累计 / 分钟 | Update 累计 / 分钟 | 其中 heldout readout / 分钟 | Update 减 readout / 分钟 |
+| ----- | ---------------------: | -----------------: | --------------------------: | -----------------------: |
+| full  |                  94.59 |              47.53 |                       32.78 |                    14.76 |
+| B128  |                  90.62 |              41.95 |                       32.82 |                     9.13 |
+| B256  |                  92.96 |              44.29 |                       32.55 |                    11.74 |
+| B512  |                  94.70 |              46.06 |                       32.68 |                    13.38 |
+| B1024 |                  94.66 |              47.44 |                       32.47 |                    14.97 |
+
+B128 的 update 减 readout 部分比 full 低约 38.1%，但完整 outer 总时间只低约 4.2%。固定 readout 的约 33 分钟以及完整生成成本限制了总收益。这里比较的是不同训练轨迹、不同进程的观察值；Full/B128 与其余组的冻结源码也不同，不作为隔离后的算子加速比。没有完整连续 GPU activity 采样，不从计时差额或瞬时 nvidia-smi 推算 bubble 面积。
+
+Infra 的可验证方向是：同轨迹测量物理裁剪的 update 成本；把每 inner readout 的科研观测开销单列；再用独立实验评估 chunk 继续生成前打分的收益和等待。降低评分频率会改变研究观测协议，应作为新对照，不能回写这批结果。取数与复算统一使用研究报告的 summary 和生成器，不建立另一套时间 reader。

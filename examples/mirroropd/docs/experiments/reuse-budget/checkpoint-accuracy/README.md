@@ -267,3 +267,7 @@ python examples/mirroropd/docs/experiments/reuse-budget/checkpoint-accuracy/upda
 ```
 
 RKL 与训练成本的比较见[回答上限对照](../response-cap/README.md)、[每 outer 最低点位置](../inner-bank/within-outer/minimum-position/README.md)和[刷新协议](../inner-bank/rollout-refresh/README.md)。评测吞吐与实现分析见[工程报告](../../../infra/performance/checkpoint-evaluation/README.md)。
+
+## JustRL 前缀预算独立完整批次
+
+full 与 B128/256/512/1024 的 50 个 checkpoint 已全部完成 MATH500×4、AMC23×16、AIME24×16，共 156,000 条回答与评分。该批次有独立来源、训练预算和完整曲线，见[JustRL 前缀预算报告](../prefix-budget/README.md)，不计入本页历史快照的完成数。

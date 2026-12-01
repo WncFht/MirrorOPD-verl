@@ -21,3 +21,5 @@ RQ2 研究新增轨迹、批内更新与回答长度如何影响学习收益和�
 [训练回答上限 1024 与 7168](response-cap/README.md)比较完整 480 次更新的双 bank 末点、逐 outer 最低点位置、训练时间与生成量。
 
 [Checkpoint 数学准确率](checkpoint-accuracy/README.md)统一维护 reuse8 训练进程、权重方法、Polaris／JustRL 与 cap1024／fixed64 的生成评测，列出已有分数、样本覆盖和两种评分器的差异；未完成的子集明确标记。
+
+[JustRL 前缀异常预算](prefix-budget/README.md)比较 full 与 B128/256/512/1024 的 160-update、reuse16 完整训练，以及全部 50 个 checkpoint 数学准确率；同时分析两库 RKL、生成与保留 token、实际时间取舍。
