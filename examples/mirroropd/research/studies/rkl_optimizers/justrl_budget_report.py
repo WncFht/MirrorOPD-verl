@@ -119,12 +119,16 @@ def main():
                 }
             )
             m = read(out / "metrics.json")
-            accuracy.append({"update": update, **{ds: m[f"canonical/{ds}/avg_at_n"] for ds in DATASETS}})
+            point = {"update": update, **{ds: m[f"canonical/{ds}/avg_at_n"] for ds in DATASETS}}
+            point["macro_accuracy"] = sum(point[ds] for ds in DATASETS) / len(DATASETS)
+            accuracy.append(point)
         result[label] = {
             "run": str(run.relative_to(ROOT)),
             "readouts": list(readouts.values()),
             "outers": outers,
             "accuracy": accuracy,
+            # In a tie, max keeps the earliest checkpoint in update order.
+            "best_macro_checkpoint": max(accuracy, key=lambda point: point["macro_accuracy"]),
         }
     assert len(panel_hashes) == 1, "Heldout panels differ"
     assert all(p == protocols[0] for p in protocols), "Checkpoint evaluation protocols differ"
@@ -153,6 +157,39 @@ def main():
         ax.set(title=ds, xlabel="Applied optimizer updates", ylabel="Canonical mean accuracy (%)")
     axes[0].legend(ncol=2, fontsize=8)
     save(fig, "accuracy.png")
+
+    fig, axes = plt.subplots(1, 2, figsize=(12, 4.2), gridspec_kw={"width_ratios": [1.6, 1]})
+    for label, arm in result.items():
+        best = arm["best_macro_checkpoint"]
+        axes[0].plot(
+            [x["update"] for x in arm["accuracy"]],
+            [100 * x["macro_accuracy"] for x in arm["accuracy"]],
+            marker="o",
+            ms=3,
+            color=colors[label],
+            label=f"{label}: peak {100 * best['macro_accuracy']:.3f}% @ {best['update']}",
+        )
+        axes[0].scatter(best["update"], 100 * best["macro_accuracy"], marker="*", s=160, color=colors[label], zorder=5)
+    labels = list(result)
+    peaks = [100 * result[k]["best_macro_checkpoint"]["macro_accuracy"] for k in labels]
+    gains = [value - peaks[0] for value in peaks]
+    axes[1].bar(labels, gains, color=[colors[k] for k in labels])
+    for index, (label, gain) in enumerate(zip(labels, gains, strict=True)):
+        best = result[label]["best_macro_checkpoint"]
+        axes[1].annotate(
+            f"{peaks[index]:.3f}%\nu{best['update']}\n{gain:+.3f} pp",
+            (index, gain),
+            xytext=(0, 5),
+            textcoords="offset points",
+            ha="center",
+            fontsize=8,
+        )
+    axes[0].set(xlabel="Applied optimizer updates", ylabel="Equal-weight accuracy (%)", title="Three-dataset mean")
+    axes[0].legend(fontsize=8, loc="lower right")
+    axes[1].set(ylabel="Peak minus full peak (percentage points)", title="Best observed checkpoint per curve")
+    axes[1].set_ylim(min(gains) - 0.05, max(gains) + 0.22)
+    axes[1].axhline(0, color="black", lw=0.8)
+    save(fig, "macro-accuracy.png")
 
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.8))
     for ax, bank, title in zip(axes, BANKS, ("Fixed initial bank (256)", "Fixed teacher bank (64)"), strict=True):
