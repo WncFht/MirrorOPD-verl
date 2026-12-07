@@ -6,16 +6,16 @@
 
 - **默认执行**：原生 `FLASH_ATTN`（`forward_implementation=native`）+ `routing_policy=least_inflight` + `precompute_fused`（`robust_prox` 系列使用 Triton FP32、词表块 `B=4096`）+ `token_chunk_size=512` + `ppo_max_token_len_per_gpu=65536`。TII 仅作为明确要求逐位一致时的诊断选项。
 - **核心依据**：
-  - [算子性能](operators.md#2026-12-07h800-robust_prox-与-vllm_aligned-实测)：H800 上 `robust_prox` Triton FP32+B=4096 提速 **4.86×–6.55×**；`native FA2` vs `vllm_aligned` **1.95×**。
-  - [8×H800 训练外环](training.md#paired-outer-20261207)：`rprox_opt_native_fast` Outer 2 **326.06s**（较 legacy TII **2.33×**）；`fkl_opt_native` **401.27s**（token 归一化 **2.34×**）。
+    - [算子性能](operators.md#2026-12-07h800-robust_prox-与-vllm_aligned-实测)：H800 上 `robust_prox` Triton FP32+B=4096 提速 **4.86×–6.55×**；`native FA2` vs `vllm_aligned` **1.95×**。
+    - [8×H800 训练外环](training.md#paired-outer-20261207)：`rprox_opt_native_fast` Outer 2 **326.06s**（较 legacy TII **2.33×**）；`fkl_opt_native` **401.27s**（token 归一化 **2.34×**）。
 
 ## 文档分工
 
-| 文档 | 内容范围 |
-| :--- | :--- |
-| [算子性能](operators.md) | 2026-12-07 H800 head-loss / attention 微基准，以及早期 backend 与容量预算 |
-| [训练性能](training.md) | 2026-12-07 五组 8×H800 outer 配对基线，以及早期 bubble、调度与 IO/reuse 分析 |
-| [测量方法](methodology.md) | 固定前缀、自然生成与端到端计时、显存与可比性口径 |
+| 文档                       | 内容范围                                                                     |
+| :------------------------- | :--------------------------------------------------------------------------- |
+| [算子性能](operators.md)   | 2026-12-07 H800 head-loss / attention 微基准，以及早期 backend 与容量预算    |
+| [训练性能](training.md)    | 2026-12-07 五组 8×H800 outer 配对基线，以及早期 bubble、调度与 IO/reuse 分析 |
+| [测量方法](methodology.md) | 固定前缀、自然生成与端到端计时、显存与可比性口径                             |
 
 ## 历史结论边界（10/11 月旧栈）
 

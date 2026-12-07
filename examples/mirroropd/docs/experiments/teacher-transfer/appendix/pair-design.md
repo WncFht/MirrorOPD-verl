@@ -181,7 +181,7 @@ Qwen 的[teacher-copy 与参数距离分析](qwen-lineage-evidence.md)表明：�
 
 对同一次实际 AdamW 更新记录参数位移 $\Delta\theta$，在各验证组测 $g_H^\top\Delta\theta$ 及真实 $R_H(\theta+\Delta\theta)-R_H(\theta)$，再定期测无约束 fresh $J_H$。小步时二者应近似一致；若研究“训练 B 时 A 为何改善”，从同一参数与 optimizer 状态分叉 A/B/新批，并加入零新梯度但保留动量的控制；再用统一 fresh optimizer 重复，区分当前批信息与历史动量。若 raw cosine 低而实际投影良好，不能继续把 raw 噪声当主因；如果投影与有限步下降长期脱节，再检查曲率、数值或预条件。设置早/晚、旧已见/新未见、同题新轨迹/新题三组正交对照，避免把这些变化合在一起。
 
-已有独立的[优化器与精度对照](../../../infra/numerics/optimization/README.md)，P0 应复用其中对工作权重、算术和读出的检查，不重复冷启动步长搜索；那组实验未计入本总览 S/I/B/N 的统计。
+已有独立的[优化器与精度对照](../../../archive/engineering/numerics-optimization/README.md)，P0 应复用其中对工作权重、算术和读出的检查，不重复冷启动步长搜索；那组实验未计入本总览 S/I/B/N 的统计。
 
 L 已补上本机 20 批过程中的 40 个真实首步投影与有限变化，但本机实验仍不等于 E48，且首步不代表整个 16 步区间。先测方向和实际下降，再决定哪类训练改动值得放大。
 

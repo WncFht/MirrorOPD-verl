@@ -16,17 +16,17 @@
 
 ## 核心文档导航
 
-| 主题 | 唯一主入口 | 当前核心基线 |
-| :--- | :--- | :--- |
-| **训练启动与环境** | [training/README.md](training/README.md) / [运行指南](training/runtime.md) | 8×H800 `shared_sync` 参数、`RUN_DIR`/`CHECKPOINT_DIR` 与恢复合同 |
-| **Full-vocab 算子** | [operators.md](performance/full-vocab/operators.md#2026-12-07h800-robust_prox-与-vllm_aligned-实测) | `robust_prox` Triton FP32+B=4096 提速 **4.86×–6.55×**；`native FA2` vs `vllm_aligned` **1.95×** |
-| **8×H800 训练外环** | [training.md](performance/full-vocab/training.md#paired-outer-20261207) | `rprox_opt_native_fast` Outer 2 **326.06s**（较 legacy TII **2.33×**） |
-| **Sampled vs Full** | [sampled-full/README.md](performance/sampled-full/README.md) | 原生最优（`use_fused_kernels` / `anchor` / `behavior_logprob`）8×H800 实测对照 |
-| **离线评测与判分** | [checkpoint-evaluation/README.md](performance/checkpoint-evaluation/README.md#2026-12-07h800-离线评测与-387-cpu-判分优化) | 8 卡 FP8 KV **21.25 min**（**8.16×**）；CPU 判分 **30.3×–38.7×** |
-| **Rollout 与语义** | [rollout/README.md](rollout/README.md) | 来源语义、支持边界、重复检测 |
-| **评测与 LCB 隔离** | [evaluation/README.md](evaluation/README.md) | [评估包合同](../../../../verl/trainer/evaluation/README.md)、[LCB 隔离验收](evaluation/lcb/2026-10-22-隔离判分器使用与验收.md) |
-| **数值与一致性** | [numerics/README.md](numerics/README.md) | 算子数值边界、优化器精度、[TIM 与 TII 历史证据](numerics/train-inference/README.md) |
-| **架构与模型兼容** | [architecture/README.md](architecture/README.md)、[model-compatibility/README.md](model-compatibility/README.md) | 代码走读、接口迁移、动作空间与模型支持边界 |
-| **维护与历史归档** | [maintenance/README.md](maintenance/README.md)、[工程历史归档](../archive/engineering/README.md) | 工作区规范、已封存的 10/11 月诊断与旧栈实测 |
+| 主题                | 唯一主入口                                                                                                                | 当前核心基线                                                                                                                   |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------- |
+| **训练启动与环境**  | [training/README.md](training/README.md) / [运行指南](training/runtime.md)                                                | 8×H800 `shared_sync` 参数、`RUN_DIR`/`CHECKPOINT_DIR` 与恢复合同                                                               |
+| **Full-vocab 算子** | [operators.md](performance/full-vocab/operators.md#2026-12-07h800-robust_prox-与-vllm_aligned-实测)                       | `robust_prox` Triton FP32+B=4096 提速 **4.86×–6.55×**；`native FA2` vs `vllm_aligned` **1.95×**                                |
+| **8×H800 训练外环** | [training.md](performance/full-vocab/training.md#paired-outer-20261207)                                                   | `rprox_opt_native_fast` Outer 2 **326.06s**（较 legacy TII **2.33×**）                                                         |
+| **Sampled vs Full** | [sampled-full/README.md](performance/sampled-full/README.md)                                                              | 原生最优（`use_fused_kernels` / `anchor` / `behavior_logprob`）8×H800 实测对照                                                 |
+| **离线评测与判分**  | [checkpoint-evaluation/README.md](performance/checkpoint-evaluation/README.md#2026-12-07h800-离线评测与-387-cpu-判分优化) | 8 卡 FP8 KV **21.25 min**（**8.16×**）；CPU 判分 **30.3×–38.7×**                                                               |
+| **Rollout 与语义**  | [rollout/README.md](rollout/README.md)                                                                                    | 来源语义、支持边界、重复检测                                                                                                   |
+| **评测与 LCB 隔离** | [evaluation/README.md](evaluation/README.md)                                                                              | [评估包合同](../../../../verl/trainer/evaluation/README.md)、[LCB 隔离验收](evaluation/lcb/2026-10-22-隔离判分器使用与验收.md) |
+| **数值与一致性**    | [numerics/README.md](numerics/README.md)                                                                                  | 算子数值边界、优化器精度、[TIM 与 TII 历史证据](numerics/train-inference/README.md)                                            |
+| **架构与模型兼容**  | [architecture/README.md](architecture/README.md)、[model-compatibility/README.md](model-compatibility/README.md)          | 代码走读、动作空间与模型支持边界                                                                                               |
+| **维护与历史归档**  | [maintenance/README.md](maintenance/README.md)、[工程历史归档](../archive/engineering/README.md)                          | 工作区规范、已封存的 10/11 月诊断与旧栈实测                                                                                    |
 
 > 环境部署（vLLM 0.28 + CUDA 13 forward-compat）统一见[部署说明](../../../../meituan/README.md#python-与-vllm-028-环境)（本机验证环境 `.venv-vllm028`）。

@@ -36,7 +36,7 @@
 | 可学习内容与知识遗忘的解释是否成立         | [能力筛选干预](mechanisms/capability-filter.md)，保留随机映射、温度、IF 及截断续写反例                                                                                |
 | 共享更新方向与留出传播是否相关             | [谱诊断](mechanisms/spectral.md)，loss-gradient Gram 不等于完整 NTK                                                                                                   |
 | 剩余 teacher 差异为何难以跨 batch 传播     | [Teacher difference 的 PAC 与噪声底诊断](absorption/README.md)：真实训练、完整轨迹 PAC、请求方向与谱对照；已拆分 A 的局部响应与题内聚合，并完成分量传播与实际小步干预 |
-| 平台是否仅来自数值或 optimizer             | 引用[工程实验](../../infra/numerics/optimization/README.md)，不在本研究线重复维护精度与求解报告                                                                       |
+| 平台是否仅来自数值或 optimizer             | 引用[工程实验](../../archive/engineering/numerics-optimization/README.md)，不在本研究线重复维护精度与求解报告                                                         |
 
 当前批能拟合而未见批改善弱，不自动意味着旧批遗忘；换批 loss 锯齿也不能代替旧批复评。跨域改善弱首先描述迁移边界，表示与容量解释仍需对应证据。来源策略的最终效果由[Rollout 研究](../rollout-policy/README.md)维护；这里使用来源控制来解释迁移。
 

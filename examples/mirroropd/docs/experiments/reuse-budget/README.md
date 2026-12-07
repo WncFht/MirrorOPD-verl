@@ -14,7 +14,7 @@ RQ2 研究新增轨迹、批内更新与回答长度如何影响学习收益和�
 
 代码位置、运行资产与多机分工见[研究包](../../../research/studies/rkl_optimizers/README.md)；第二台机器优先执行[online480→640 续训](../../../research/studies/rkl_optimizers/remote-online.md)，该 arm 已从主机队列委派。
 
-[Power25 真实 prefix 分布](power25-prefix-distribution/README.md)记录从 0 与公共 checkpoint160 新采样、固定 64 条响应复用 32 次的实际权重、质量、深度分配与 ESS 诊断；16K/96K 执行测速归[工程性能专题](../../infra/performance/token-budget/README.md)。
+[Power25 真实 prefix 分布](power25-prefix-distribution/README.md)记录从 0 与公共 checkpoint160 新采样、固定 64 条响应复用 32 次的实际权重、质量、深度分配与 ESS 诊断；16K/96K 执行测速归[工程性能专题](../../infra/performance/token-budget.md)。
 
 [每 outer 最低点位置](inner-bank/within-outer/minimum-position/README.md)统一比较历史 reuse8/16、四种 Qwen 权重方法与 R1 的 Polaris／JustRL，纵轴为达到该 outer 最低 RKL 所需的 inner 更新数。
 

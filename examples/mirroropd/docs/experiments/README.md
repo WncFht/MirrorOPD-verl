@@ -18,4 +18,4 @@ Rollout policy 的状态访问分布与 coverage 是跨专题分析主题，长�
 
 [Reuse 与权重 checkpoint 准确率](reuse-budget/checkpoint-accuracy/README.md)维护后续独立生成评测的同协议结果与覆盖率，包含回答上限、fixed64 和 R1 来源对照。
 
-[公共设置](../settings/README.md)维护参数与指标定义，[理论](../theory/README.md)维护推导。[精度与 optimizer](../infra/numerics/optimization/README.md)、[模型兼容](../infra/model-compatibility/README.md)和[性能测量](../infra/performance/README.md)提供工程依据。复现差异、单 seed 和预算限制在对应比较中说明；新增结果与复算见[维护说明](维护说明.md)。
+[公共设置](../settings/README.md)维护参数与指标定义，[理论](../theory/README.md)维护推导。[精度与 optimizer](../archive/engineering/numerics-optimization/README.md)、[模型兼容](../infra/model-compatibility/README.md)和[性能测量](../infra/performance/README.md)提供工程依据。复现差异、单 seed 和预算限制在对应比较中说明；新增结果与复算见[维护说明](维护说明.md)。

@@ -600,7 +600,7 @@ python -m examples.mirroropd.research.studies.weighted_targets.plot_validation_c
 
 E55–E57 原始日志及实际配置的[完整绘图输入](../../../../../../wandb-logs/MirrorOPD-verl/analysis/document-evidence-20261103/experiments/learning-signal/data/e55-e57-20261103/data.json)、[来源与脚本](data/e55-e57-20261103/provenance.json)、[汇总](data/e55-e57-20261103/summary.json)由[分析脚本](../../../research/studies/termination/analyze_e55_e57.py)复算。三组日志分别完成于北京时间 11 月 3 日 07:29:22、11 月 2 日 03:11:30、11 月 1 日 15:40:42；[云端指标核验](data/e55-e57-20261102-1600/cloud-audit.json)和[历史阶段报告](../../archive/experiments/weighted-target/2026-10-31-E55至E57阶段快照.md)保留当时范围，未覆盖冻结输入。
 
-论文与官方源码 SHA 见[TOP-D 核对](data/e55-e57-20261101-2259/topd-comparison.json)，官方源码快照位于`examples/mirroropd/research-evidence/topd-comparison-20261101/source/`；[原始检索报告](../../progress/data/topd-20261101/paper-search.md)及[检索诊断](../../progress/data/topd-20261101/search-stderr.log)保持冻结。性能、精度与 optimizer 依据归[工程专题](../../infra/numerics/optimization/README.md)。
+论文与官方源码 SHA 见[TOP-D 核对](data/e55-e57-20261101-2259/topd-comparison.json)，官方源码快照位于`examples/mirroropd/research-evidence/topd-comparison-20261101/source/`；[原始检索报告](../../progress/data/topd-20261101/paper-search.md)及[检索诊断](../../progress/data/topd-20261101/search-stderr.log)保持冻结。性能、精度与 optimizer 依据归[工程专题](../../archive/engineering/numerics-optimization/README.md)。
 
 <a id="grid"></a>
 

@@ -156,7 +156,7 @@ Qwen3-1.7B-Base 在本次 Full-r16、终止动作对齐设置下完成 200 个 o
 
 ![验证耗时与资源](teacher-comparison/qwen-base-8b/figures/final/final-resources.png)
 
-图中耗时轴采用对数刻度。生成期间各卡经常满载，但整轮验证还包含等待长尾。训练后各轮 valid 的 GPU 平均利用率约为 73.7%–93.2%，整卡采样显存峰值最高约 67.0 GiB。当前运行未完整记录 KV block 使用率和抢占计数，不能据此声称没有 KV 竞争或算出重算损失。资源口径和逐卡收尾证据见[完整验证资源实测](../../infra/performance/inference/validation-resources.md#observed)。
+图中耗时轴采用对数刻度。生成期间各卡经常满载，但整轮验证还包含等待长尾。训练后各轮 valid 的 GPU 平均利用率约为 73.7%–93.2%，整卡采样显存峰值最高约 67.0 GiB。当前运行未完整记录 KV block 使用率和抢占计数，不能据此声称没有 KV 竞争或算出重算损失。资源口径和逐卡收尾证据见[完整验证资源实测](../../infra/performance/validation-resources.md#observed)。
 
 完整 teacher 基线仍待补齐，公开论文参考与同协议验证入口见[Qwen non-thinking 附录](appendix/qwen-nonthinking-reference.md)。现有 Qwen3-8B 历史子集每个数据集 8 题、每题 4 次；将最终 student 的相同题目、每题 16 次与其比较，得到下表。两边均为 non-thinking、温度 0.7、top-p 0.9、回答上限 31,744，但每题采样次数、模型及执行条件不同；该表不能替代 teacher 全集评测。
 
@@ -277,7 +277,7 @@ E41 最终 370/9120 条回答触顶，约 4.06%，各验证集生成失败数均
 
 ![E41：训练回答长度与触顶率](teacher-comparison/qwen-teachers/figures/separate-runs/e41/training-behavior.png)
 
-图 E41-2 单独展示训练 cap7168 下的长度与触顶率；最后 10 批平均回答 2.56k、触顶 4.22%、训练题目平均正确率 27.19%。验证允许 31744 token，两种触顶事件分别解释。完整运行日志没有统一 repeat 指标；原始 KL 与终止对齐的 20 步[受控重复实验](../../infra/model-compatibility/termination/README.md)使用自己的样本和预算。
+图 E41-2 单独展示训练 cap7168 下的长度与触顶率；最后 10 批平均回答 2.56k、触顶 4.22%、训练题目平均正确率 27.19%。验证允许 31744 token，两种触顶事件分别解释。完整运行日志没有统一 repeat 指标；原始 KL 与终止对齐的 20 步[受控重复实验](../../archive/engineering/model-compatibility/termination/README.md)使用自己的样本和预算。
 
 <a id="qwen4-5-学习信号优化与系统诊断"></a>
 <a id="qwen4-51-完整-kl-与实际优化目标"></a>

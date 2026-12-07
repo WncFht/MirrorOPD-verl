@@ -12,7 +12,7 @@ Status: proposed
 
 已有文档与本提案的关系：
 
-- [架构入口](../../../../docs/infra/architecture/README.md)、[执行迁移](../../../../docs/infra/architecture/runtime-migration.md)、[Prefix 执行](../../../../docs/infra/architecture/prefix-execution.md)描述当前实现，不把本提案提前写成现状。
+- [架构入口](../../../../docs/infra/architecture/README.md)、[执行迁移](../../../../docs/archive/engineering/architecture-snapshots/runtime-migration.md)、[Prefix 执行](../../../../docs/infra/architecture/prefix-execution.md)描述当前实现，不把本提案提前写成现状。
 - [KL 后端与 VJP 重构](../../implemented/architecture/2026-11-04-KL后端统一执行与VJP重构.md)已实施，继续采用；这里不重做其数值骨架和 engine 拆分。
 - [评估与训练执行重构计划](2026-11-04-评估与训练执行重构计划.md)已完成的 coverage、服务生命周期、公共 VJP 等保持有效。本提案细化其余配置、指标和编排清理，并替代其中保留历史 artifact 适配的实施选择。
 - [Signal 停止与 Chunk 资源边界](2026-11-29-Signal停止与Chunk资源边界.md)继续拥有在线停止、KV、请求和 GPU 生命周期。本提案拥有跨主线/benchmark 的结构整理，并替代其中“保持旧 CLI、schema 和历史 run 可读”的兼容条款；两者均仍为 proposed。

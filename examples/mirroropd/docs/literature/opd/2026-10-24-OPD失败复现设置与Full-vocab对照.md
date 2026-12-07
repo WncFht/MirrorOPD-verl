@@ -1,6 +1,6 @@
 # OPD 原论文设置与 Full-vocab 核对档案
 
-**当前执行方案已独立整理到[失败复现目录](../../infra/model-compatibility/probes/README.md)：使用本项目 DAPO 与三个 valid，先 sampled-token，再 full-vocab，首轮不做 top-k。** 本文保留此前的作者参数核对、候选比较和配置解析记录；以下 n=4、top-k 及 200 步示例不代表当前执行选择。
+**当前执行方案已独立整理到[失败复现目录](../../archive/engineering/model-compatibility/probes/README.md)：使用本项目 DAPO 与三个 valid，先 sampled-token，再 full-vocab，首轮不做 top-k。** 本文保留此前的作者参数核对、候选比较和配置解析记录；以下 n=4、top-k 及 200 步示例不代表当前执行选择。
 
 日期：2026-10-24。目标是先复现 sampled-token 或 top-k OPD 的停滞、负迁移或长程失稳，再检验完整词表 reverse KL 是否改善。本文核对论文正文、附录、公开脚本和本仓实现；不把未公开的参数补成“论文设置”。本仓源码核对基于 `376e8185e` 及当前工作区，尚未启动训练。
 

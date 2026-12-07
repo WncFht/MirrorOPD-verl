@@ -1,10 +1,8 @@
-# 训练／推理一致性：历史验证、TIM 与修正边界
+# 训练／推理一致性：TII 专项档案、TIM 与修正边界
 
-> 本页是严格 TII 与 TIM 诊断的规范证据页，性能默认选择已由[运行指南](../../training/runtime.md#标准训练执行配置)取代。旧 TII 的概率、梯度、失配和负对照在记录条件下仍有效；旧吞吐若用于当前 `native + precompute_fused + least_inflight` 选型必须重测。后续默认 heldout 在初始状态和每个 outer 后读取 RKL/FKL，inner 诊断仅按显式实验要求启用；以下历史协议保持原样。
+> **定位说明**：标准训练已默认采用原生 `FLASH_ATTN`（见[运行指南](../../training/runtime.md#标准训练执行配置)）。本页为 **TII（Train-Inference Invariance）专项档案**，仅在明确需要严格训练／推理逐位一致（`vllm_aligned` + `TRITON_ATTN` + `head_dtype=float32`）或排查历史 TIM 数据时使用。旧 TII 的概率、梯度与失配结论在记录条件下有效，但不代表当前原生栈吞吐。
 
-标准训练推荐原生 `FLASH_ATTN`（`forward_implementation=native`）、`routing_policy=least_inflight` 和 `precompute_fused`；`robust_prox` 使用 Triton FP32、词表块 `B=4096`。TII（`vllm_aligned` / `TRITON_ATTN` / `head_dtype=float32`）仅在明确要求严格逐位执行对齐时使用。最新成本见[算子测量](../../performance/full-vocab/operators.md)，完整 outer 参考见[五组八卡 profile](../../performance/full-vocab/training.md#paired-outer-20261207)，checkpoint 生成与判分见[评测性能](../../performance/checkpoint-evaluation/README.md)。
-
-本页保存 TII 的历史实测、失配诊断与数学解释；下文“生产”“当前”均指相应验收时点，不表示 TII 仍是标准训练推荐。运行配置统一见[运行指南](../../training/runtime.md#标准训练执行配置)。
+最新原生 vs `vllm_aligned` 算子成本见[算子性能](../../performance/full-vocab/operators.md#2026-12-07h800-robust_prox-与-vllm_aligned-实测)，完整 8×H800 outer 对比见[训练性能](../../performance/full-vocab/training.md#paired-outer-20261207)。下文“生产”“当前”均指相应 TII 验收时点。
 
 **CPU 初始化路径的 RoPE 缓存缺陷已修复，并通过两卡 FSDP2 长响应评分回放。** 普通分片和 CPUOffloadPolicy 两组各评分同一批 30,816 个动作，与真实 behavior logprob 逐位一致，实际 Power25 prefix 权重全部为 1；CPU-cache 负对照逐位重现历史错误评分，见[缓存生命周期排查](#cpu-初始化与-rope-缓存生命周期)。此前独立 GPU adapter 在 checkpoint 29–31 的三批真实 rollout 上也验证了 950,622 个动作零失配；16 次真实更新后的 4096-prefix ESS 为 2.44% / 5.07%，但单步 token 权重 ESS 仍约 94.5%。历史回放保持原条件解释，新修复尚未完成 optimizer/refit 长序列闭环。
 

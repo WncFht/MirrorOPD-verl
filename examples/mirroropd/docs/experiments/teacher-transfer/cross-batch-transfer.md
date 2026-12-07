@@ -2,7 +2,7 @@
 
 JustRL 和 Polaris 都能拟合已见状态，差距主要体现在更新向其他状态的传播。单批训练后，独立数学风险分别下降 73.31% 与 22.13%；20 批单遍训练后分别下降 93.60% 与 25.67%。Polaris 后 5 批的批内风险仍下降 31.25%，留出只下降 0.91%。B1 中两种教师各 18 次旧批复评都继续下降，平台主要体现在对未见状态的改善减弱。
 
-下面先交代测量对象与实验系列，再比较跨批传播、状态来源和共享更新方向。[跨域报告](cross-domain-transfer.md)展开另一条泛化轴；[精度与 optimizer 实验](../../infra/numerics/optimization/README.md)提供局部求解的工程证据。
+下面先交代测量对象与实验系列，再比较跨批传播、状态来源和共享更新方向。[跨域报告](cross-domain-transfer.md)展开另一条泛化轴；[精度与 optimizer 实验](../../archive/engineering/numerics-optimization/README.md)提供局部求解的工程证据。
 
 对 L 保存点重新计算的压力、参数响应、相干性与有限 source span 见 [PAC 与噪声底诊断](absorption/README.md)。该报告使用 H1024/B8 子面板，联合剩余 KL 与共享梯度解释平台，并包含 receiver 自内积校正、独立 source 对照和 MiMo 初始反例；其测量单位与本页历史 B16/N3 结果分别保留。
 

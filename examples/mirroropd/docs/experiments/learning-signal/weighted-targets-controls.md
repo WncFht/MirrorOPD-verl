@@ -365,11 +365,11 @@ python -m examples.mirroropd.research.studies.weighted_targets.plot_online_endpo
 
 第二行中，κ=1 与 κ=0.5 的目标质量比为 3.61；κ=0.5 低于两个端点，这些动作集合上的目标质量并不随 κ 单调变化。这为不同 κ 的学习方向提供了具体解释，但“教师相对偏好”不等于“数学上正确”，目标质量倍率也不等于训练后能力倍率。[真实前缀测量](../../../../../../wandb-logs/MirrorOPD-verl/analysis/document-evidence-20261103/experiments/learning-signal/data/topd-target-overlap-20261102/diagnostic.json)通过了 1024 个随机分布与全部真实状态上的分解／下界检查，并精确复现此前 CPU 的合并 teacher KL；共享参数模型能否把这些目标差异转化为任务收益，仍由在线实验判断。
 
-同一 64 条轨迹上的[实际 Adam 末点检查](../../infra/numerics/optimization/mechanisms.md#qwen-kappa-displacement)补上了参数空间的读出：κ=0.5/1 的位移范数分别为 0.42055/0.42416，只差 0.86%，方向余弦为 0.93344。较小的原始 loss 并不对应同比例变小的实际参数更新；两组仍有更新方向差异，任务影响需要独立生成检验。
+同一 64 条轨迹上的[实际 Adam 末点检查](../../archive/engineering/numerics-optimization/mechanisms.md#qwen-kappa-displacement)补上了参数空间的读出：κ=0.5/1 的位移范数分别为 0.42055/0.42416，只差 0.86%，方向余弦为 0.93344。较小的原始 loss 并不对应同比例变小的实际参数更新；两组仍有更新方向差异，任务影响需要独立生成检验。
 
 [同前缀机制测量](data/topd-audit-20261102-0055/initial-mechanism.json)使用 64 条真实回答、993 个等间隔状态。κ=0/0.5/1 的平均 action-logit 梯度范数为 0.37058/0.15793/0.15823，κ=1 与 κ=0 的平均方向余弦为 0.81536。在 teacher 对 EOS 的概率低于 student 十分之一、student EOS 概率大于 0.001 的 63 个探索性状态中，κ增大会减轻局部停止概率的压低；所有终止位置的平均结果并不支持“κ=1 总是更强地推高 EOS”。这些是动作 logits 上的导数，尚不能当作 Adam 参数步长或生成长度的因果分解。
 
-对这 64 条训练回答的终止位置固定初始 Base hidden state，只换成各组 16 步后的输出投影，平均停止概率变化为 κ0/0.5/1 的 −0.0353/−0.0334/−0.0272 个百分点。三组在这个局部干预中都略微压低停止概率，κ=1 的压低较轻；它不支持仅靠输出层直接提高 EOS 概率来解释长度改善。[完整读出](../../infra/numerics/optimization/data/qwen-kappa-displacement-20261102/parameter-geometry.json)使用 BF16 投影操作数与 CPU FP32 矩阵乘法。真实模型还会改变 hidden state，且输入 embedding 与输出投影共享权重，因此这不是整个模型的停止概率或轨迹长度效应。
+对这 64 条训练回答的终止位置固定初始 Base hidden state，只换成各组 16 步后的输出投影，平均停止概率变化为 κ0/0.5/1 的 −0.0353/−0.0334/−0.0272 个百分点。三组在这个局部干预中都略微压低停止概率，κ=1 的压低较轻；它不支持仅靠输出层直接提高 EOS 概率来解释长度改善。[完整读出](../../archive/engineering/numerics-optimization/data/qwen-kappa-displacement-20261102/parameter-geometry.json)使用 BF16 投影操作数与 CPU FP32 矩阵乘法。真实模型还会改变 hidden state，且输入 embedding 与输出投影共享权重，因此这不是整个模型的停止概率或轨迹长度效应。
 
 两个停止 token 的定义也会改变局部信号。对同一批 64 条回答的终止位置，从实际缓存重建原词表概率后，原词表 teacher KL 均值为 7.9608，合并停止动作后为 0.8009；差额 7.1600 来自停止类内部对 `[151643,151645]` 的不同偏好。这里满足精确链式分解
 

@@ -1,6 +1,6 @@
 # 训练循环与配置入口
 
-本文沿当前 V1 shared-sync 单教师路径，追踪一批 prompt 从数据集到参数更新的全过程。Legacy sampled、sampled MDPO 与 full-vocab KL/MDPO/BPO 共用 rollout、TQ、worker、optimizer 和 checkpoint；分流点是目标解析、教师 payload、可选 anchor 和 actor loss。相对上游的新增位置见[改动地图](upstream-changes.md)，张量字段见[数据与归一化](data-and-loss.md)。
+本文沿当前 V1 shared-sync 单教师路径，追踪一批 prompt 从数据集到参数更新的全过程。Legacy sampled、sampled MDPO 与 full-vocab KL/MDPO/BPO 共用 rollout、TQ、worker、optimizer 和 checkpoint；分流点是目标解析、教师 payload、可选 anchor 和 actor loss。相对上游的新增位置见[改动地图](../../archive/engineering/architecture-snapshots/upstream-changes.md)，张量字段见[数据与归一化](data-and-loss.md)。
 
 ## 配置入口
 

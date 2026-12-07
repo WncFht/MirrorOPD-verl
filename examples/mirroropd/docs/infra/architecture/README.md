@@ -2,7 +2,7 @@
 
 本文说明当前单教师 OPD（On-Policy Distillation）的模块职责及跨模块执行顺序。详细源码从[代码走读索引](代码走读.md)进入；数学定义见[理论目录](../../theory/README.md)，实验预算和启动默认值见[训练配方](../../settings/训练设置.md)。根目录 `docs/` 是 verl 上游文档，本目录维护 MirrorOPD 的实现说明。
 
-当前接口以本页及下方专题为准；旧配置和开发调用者按[迁移指南](runtime-migration.md)升级。[重构报告](../../archive/engineering/2026-11-01-运行合同审计与重构方案.md)保存代码来源、设计取舍和验收范围，不作为另一份当前配置手册。
+当前接口以本页及下方专题为准；旧配置和开发调用者按[迁移指南](../../archive/engineering/architecture-snapshots/runtime-migration.md)升级。[重构报告](../../archive/engineering/2026-11-01-运行合同审计与重构方案.md)保存代码来源、设计取舍和验收范围，不作为另一份当前配置手册。
 
 Prefix/八卡调度研究的实际接入范围、主线改动与实验代码边界见[Prefix 执行代码地图](prefix-execution.md)；已完成实验从[证据导航](../performance/prefix-execution.md)进入。在线停止仍是独立实验能力，不能由统计文件位于主线推断正式 trainer 已接入。
 
