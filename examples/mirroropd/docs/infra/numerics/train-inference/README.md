@@ -1,6 +1,8 @@
 # 训练／推理一致性：历史验证、TIM 与修正边界
 
-标准训练推荐原生 `FLASH_ATTN`（`forward_implementation=native`）、`routing_policy=least_inflight` 和 `precompute_fused`；`robust_prox` 使用 Triton FP32、词表块 `B=4096`。TII（`vllm_aligned` / `TRITON_ATTN` / `head_dtype=float32`）仅在明确要求严格逐位执行对齐时使用。最新成本见[算子测量](../../performance/full-vocab/operators.md)，完整 outer 参考见[Jobs 215–217](../../performance/full-vocab/training.md#paired-outer-20261207)，checkpoint 生成与判分见[评测性能](../../performance/checkpoint-evaluation/README.md)。
+> 本页是严格 TII 与 TIM 诊断的规范证据页，性能默认选择已由[运行指南](../../training/runtime.md#标准训练执行配置)取代。旧 TII 的概率、梯度、失配和负对照在记录条件下仍有效；旧吞吐若用于当前 `native + precompute_fused + least_inflight` 选型必须重测。后续默认 heldout 在初始状态和每个 outer 后读取 RKL/FKL，inner 诊断仅按显式实验要求启用；以下历史协议保持原样。
+
+标准训练推荐原生 `FLASH_ATTN`（`forward_implementation=native`）、`routing_policy=least_inflight` 和 `precompute_fused`；`robust_prox` 使用 Triton FP32、词表块 `B=4096`。TII（`vllm_aligned` / `TRITON_ATTN` / `head_dtype=float32`）仅在明确要求严格逐位执行对齐时使用。最新成本见[算子测量](../../performance/full-vocab/operators.md)，完整 outer 参考见[五组八卡 profile](../../performance/full-vocab/training.md#paired-outer-20261207)，checkpoint 生成与判分见[评测性能](../../performance/checkpoint-evaluation/README.md)。
 
 本页保存 TII 的历史实测、失配诊断与数学解释；下文“生产”“当前”均指相应验收时点，不表示 TII 仍是标准训练推荐。运行配置统一见[运行指南](../../training/runtime.md#标准训练执行配置)。
 
@@ -442,6 +444,8 @@ FSDP 探针也改用生产的 `apply_fsdp2`，覆盖 decoder、独立 embedding/
 真实 rollout→update→refit 和 800 次正式更新已完成，长历史动作回放也已通过。后续性能改动需继续验证概率和梯度，再做相同数据长度下的完整 outer 吞吐对照。此前 2 次 warmup＋5 次计时的独立 benchmark 保留在[可训练验证数据](data/trainable-validation.json)，逐项成本以上一节 7 次计时的消融为准。
 
 ## 5. 现在到底开不开“修正”
+
+以下建议描述原 TII 实验阶段；新运行的执行配置和读数频率以本页顶部及运行指南为准。
 
 | 机制                                                       | 当前建议                  | 理由                                                       |
 | ---------------------------------------------------------- | ------------------------- | ---------------------------------------------------------- |

@@ -1,12 +1,9 @@
 # 共享训练的运行环境与资源
 
-符号遵循[统一约定](../../theory/符号约定.md)；代码字段、论文原名与历史数据键保留原样。
+本页维护 MirrorOPD 共享训练（`shared_sync`）的当前推荐执行配置、资源分配与启动恢复合同。符号遵循[统一约定](../../theory/符号约定.md)。
 
-共享方案已在 `5188828d2` 实现。原共享链路于 2026-10-22 核对；本页环境与历史对齐说明保留各次验收范围，标准执行建议更新至 2026-12-07。公共领域配方默认 `shared_sync`，通用 verl 配置仍默认 `standalone`；两者都使用 `PPOTrainerSync`。代码实现、已报告的测试与目标八卡端到端验收分开记录，当前指标测试证据见[完整指标实现与验收](../../archive/metric-implementation/2026-10-22-完整指标实现与验收.md)。
-
-当前默认运行方式是：八个 student TP1 副本生成整批回答，释放推理状态，冻结 teacher 使用同一八卡池做 FSDP2 前向并卸载，再由 actor 更新 student，最后同步八个推理副本。验证直接复用这八个 student 副本。原 4+4 保留为对照和回退路径。
-
-当前 vLLM 0.28 环境的安装、CUDA 13 forward-compat 和解释器选择统一见[部署说明](../../../../../meituan/README.md#python-与-vllm-028-环境)。本机验证环境为 `.venv-vllm028`，运行时显式设置 `PYTHON_BIN` 与该环境的 `LD_LIBRARY_PATH`。
+- **默认执行模式**：公共领域配方默认 `shared_sync`（8 个 student TP1 副本生成整批回答 → 释放推理状态 → 冻结 teacher 复用同一 8 卡池做 FSDP2 前向并卸载 → actor 更新 student → 同步 8 个推理副本；验证复用同池），通用 verl 配置仍默认 `standalone`（4+4 回退路径）。
+- **Python 与 vLLM 0.28 环境**：见[部署说明](../../../../../meituan/README.md#python-与-vllm-028-环境)。本机默认验证环境为 `.venv-vllm028`，运行时显式设置 `PYTHON_BIN` 与对应 `LD_LIBRARY_PATH`。
 
 ## 标准训练执行配置
 
@@ -111,7 +108,7 @@ export ROLLOUT_GPU_MEMORY_UTILIZATION=0.5
 
 ### 通用运行合同
 
-默认使用本仓库 `.venv-native/bin/python` 的绝对路径，同时设置 driver 和 Ray worker 的解释器，无需依赖终端是否激活环境。已有其他独立环境可设置 `PYTHON_BIN=/absolute/path/to/python`；环境需具备当前 verl 的 V1/TransferQueue 和 verifier 依赖。上游锁文件环境只在显式设置 `VERL_USE_UV=1` 时启用。正式启动要求显式设置 `CUDA_VISIBLE_DEVICES`，并检查所选领域的数据文件；数学默认对应一个训练 parquet 和三个验证 parquet。
+默认使用本仓库 `.venv-vllm028/bin/python` 的绝对路径，同时设置 driver 和 Ray worker 的解释器，无需依赖终端是否激活环境。已有其他独立环境可设置 `PYTHON_BIN=/absolute/path/to/python`；环境需具备当前 verl 的 V1/TransferQueue 和 verifier 依赖。上游锁文件环境只在显式设置 `VERL_USE_UV=1` 时启用。正式启动要求显式设置 `CUDA_VISIBLE_DEVICES`，并检查所选领域的数据文件；数学默认对应一个训练 parquet 和三个验证 parquet。
 
 `RUN_DIR` 必须是新目录，默认在 `outputs/` 下，保存实际命令、Git commit、相对 HEAD 的工作区 patch、解析配置和验证输出。模型 checkpoint 由独立的 `CHECKPOINT_DIR` 管理：默认是 `$MODEL_ROOT/checkpoints/production/<RUN_DIR 相对 outputs 的路径>/checkpoints`；显式设置 `CHECKPOINT_DIR` 可覆盖。正式运行拒绝已有的非空 checkpoint 目录，`DRY_RUN=1`／`CONFIG_ONLY=1` 不创建这些目录。CLI 末尾参数仍是原生 Hydra overrides。改变训练步数时还要给足 `TOTAL_EPOCHS`，因为外层训练同时受 epoch 与 total step 限制。
 

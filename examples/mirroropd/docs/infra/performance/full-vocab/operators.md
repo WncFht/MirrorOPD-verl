@@ -1,5 +1,7 @@
 # Full-vocab 算子性能与容量
 
+当前选择先读 [2026-12-07 H800 实测](#2026-12-07h800-robust_prox-与-vllm_aligned-实测)；完整 outer 成本见[五组八卡 profile](training.md#paired-outer-20261207)。下方 10／11 月表保留原版本的形状、数值边界与失败，不代表当前栈吞吐；有效性规则见[性能入口](../README.md#哪些旧数据有效-vs-哪些需要重测)。
+
 本页只比较给定 hidden/head 后的投影、目标、归约与一阶 VJP。真实模型更新与完整训练见[训练性能](training.md)，统计与显存定义见[测量方法](methodology.md)。数值实现及推导由[算子走读](../../architecture/full-kl-kernel-walkthrough.md)维护。
 
 <a id="legal-vocab-layout"></a>
@@ -41,7 +43,7 @@ hidden 梯度为 $[128,V]\times[V,2048]$，词表宽度直接作为归约维度�
 
 [活动研究分支](../../../../research/studies/off_policy/branch_probe.py)已接入该入口，heldout 切换到 `score_rkl_rows`。同一测量协议下，包含转型、head 准备、KL、VJP 和 autograd 回传的紧凑合法正则为 **16.726 ms**，新入口为 **8.035 ms**，约快 2.08 倍；原生 anchor 为 9.620 ms。连续前缀视图也省去选行的拷贝及对应反传，故新入口不必与旧原生 anchor 的调用成本相同。Heldout head 从 **4.177 ms** 降至 **1.014 ms**。这些是 head 测量，不作为整步训练倍率。
 
-两种合法支持执行的 loss 为 0.524190664 / 0.524191856，hidden/head 梯度相对 L2 差仍为 0.0952% / 0.0350%，无效行梯度为零。24 项 CPU 回归及 67 项 GPU 检查通过，覆盖编译支持复用、无效输入、空 token、单合法 token、4096 分块边界、前缀与重排支持、支持外极大 logits、BF16/FP16/FP32、加权与 AMP 缩放，以及 value-only 不调用 VJP。更新后的[测量代码](../../../../research/studies/off_policy/kl_layout_probe.py)检查活动入口，新增的[修复证据](data/kl-layout-fix-20261124.json)与旧测量分开保存。
+两种合法支持执行的 loss 为 0.524190664 / 0.524191856，hidden/head 梯度相对 L2 差仍为 0.0952% / 0.0350%，无效行梯度为零。24 项 CPU 回归及 67 项 GPU 检查通过，覆盖编译支持复用、无效输入、空 token、单合法 token、4096 分块边界、前缀与重排支持、支持外极大 logits、BF16/FP16/FP32、加权与 AMP 缩放，以及 value-only 不调用 VJP。更新后的[测量代码](../../../../research/studies/off_policy/kl_layout_probe.py)检查活动入口，新增修复证据原记为 `data/kl-layout-fix-20261124.json`，当前仓库未收录，无法在此核验；不以旧测量替代该证据。
 
 ## 公共执行与连续分块复测（2026-11-04）
 
