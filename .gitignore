@@ -338,3 +338,7 @@ outputs
 /examples/mirroropd/docs/experiments/reuse-budget/inner-bank/interventions/data/weighted-teacher-branches.json
 /examples/mirroropd/docs/experiments/rollout-policy/prefix-stopping/data/teacher-surprisal/cumulative-stopping.csv
 /examples/mirroropd/docs/experiments/rollout-policy/prefix-stopping/data/teacher-surprisal/trajectory-stopping.csv
+
+# HyperQueue per-job stdio directories when submitted from repo root.
+/job-*/
+
