@@ -1,0 +1,327 @@
+{
+  "inputs": {
+    "runs/qwen-b256-plateau-cpu/plan.json": "0f31e28cbf470d8f9b110b204fe9697a9d09ce4b29b77e3f8e9aea8c45af696d",
+    "runs/qwen-b256-plateau-cpu/initial-u000.parquet": "a78a5766f0b7e55787b23bc7a8fd9a40ec57c32cafe82da3207ecb1acec885d7",
+    "runs/qwen-b256-plateau-cpu/initial-u000-complete.json": "dd7e463ebe943183347045fbb3503c5e18cf64fca46c776d2c5faf3e135725d5",
+    "runs/qwen-b256-plateau-cpu/initial-u000-head-gram.npz": "25ff2b38780a0c296d57541a2d6ad1859df8b2909d7cb70a5e6114fa156a710b",
+    "runs/qwen-b256-plateau-cpu/rkl-u160.parquet": "bf4410bbeb23086c4a9418775cd524110d59c920a4e0fcdd12df75b104dcc58e",
+    "runs/qwen-b256-plateau-cpu/rkl-u160-complete.json": "fc268d2159f936b2e75f319f9e1609b6e0f3c82bf68a2dfcc2227f856e6c35c0",
+    "runs/qwen-b256-plateau-cpu/rkl-u160-head-gram.npz": "ffcc457de9a325458cc921aea15b9f4e92d8f44f82cce67f7b0f47ba460c31f1",
+    "runs/qwen-b256-plateau-cpu/rkl-u960.parquet": "15adb84d2fff1785df6d08cf718dca089100422be4686ccdf7170dbecc233557",
+    "runs/qwen-b256-plateau-cpu/rkl-u960-complete.json": "55dee63caae703ac140df9d7a08f4b28268377b5736b06da9f7c6036f1231bd4",
+    "runs/qwen-b256-plateau-cpu/rkl-u960-head-gram.npz": "0713cab620aa5480c65f6ed47fe722eba6acefec072de608111e6cca0a471070",
+    "runs/qwen-b256-plateau-cpu/fkl-u160.parquet": "d3d1d906956843fe2384e8ac6d25ec1a28b93e78075f54d10aee7fa5c967d211",
+    "runs/qwen-b256-plateau-cpu/fkl-u160-complete.json": "8683153a68541e953f566a67e2e672dc9f15acbdbbdc994d5314be162ba10a96",
+    "runs/qwen-b256-plateau-cpu/fkl-u160-head-gram.npz": "7b494c09bec08a81d345c0bf2ebc5f2e423ebd2726937c34cca69390a020bb95",
+    "runs/qwen-b256-plateau-cpu/fkl-u960.parquet": "4879aea10b3fb14fd1f5be1ada64b66b68bc64e91171f67ef213d35a0f249073",
+    "runs/qwen-b256-plateau-cpu/fkl-u960-complete.json": "d414dfbbaa068ff1cd082b73866a0b9022da9f737dd00448c3caf179cb954946",
+    "runs/qwen-b256-plateau-cpu/fkl-u960-head-gram.npz": "9e719b2f1deb6f1a2bdbb959a412efbe5c2ae9f284ac0583fa1be639800bd909",
+    "runs/qwen-b256-plateau-cpu-span/plan.json": "d84914d35b4b8d0fe3a22eff54fff388cf91c32b9792ae8bf1b4af10184e8940",
+    "runs/qwen-b256-plateau-cpu-span/initial-u000.parquet": "89195c5223ea197197c30c8bbd9e7d3d157ebada9842de0c1ac2cce8092a1714",
+    "runs/qwen-b256-plateau-cpu-span/initial-u000-complete.json": "e479912a5a80763e5601bb11933d78799fd8788605c00f39d6bda1ad28c47072",
+    "runs/qwen-b256-plateau-cpu-span/initial-u000-head-gram.npz": "535e098cabee6973ff16e9ddfcbe2d797978520fc1119a6d9c548a6ac833aa15",
+    "runs/qwen-b256-plateau-cpu-span/rkl-u160.parquet": "367d40912851b050b1041c7b424af4876b8e89a43542abe31a782a5f27328e80",
+    "runs/qwen-b256-plateau-cpu-span/rkl-u160-complete.json": "d4991a449892c6fe4ce99f1e92cfe8021afa771a09357ce377061e60598f8f16",
+    "runs/qwen-b256-plateau-cpu-span/rkl-u160-head-gram.npz": "9a74ba4de735548bbf7c8f7378c82a360016bc60fa3cd09e8c73da0a4dcf94dd",
+    "runs/qwen-b256-plateau-cpu-span/rkl-u960.parquet": "a33c9d75a0166872765460f7ffcf9d3a3df23623fd8bf7ba73a0ef206847f36a",
+    "runs/qwen-b256-plateau-cpu-span/rkl-u960-complete.json": "bfdfa1f196db9c160e959ec986bad88f0bc07261884b86d81213c42077359e25",
+    "runs/qwen-b256-plateau-cpu-span/rkl-u960-head-gram.npz": "cdebd12549b3b80c618b1b0916b81df003342a84f090d3eaab1a71f1c9af7ea8",
+    "runs/qwen-b256-plateau-cpu-span/fkl-u160.parquet": "3c2b1e596700072e8d0c374d1267ac0ff7c1f1b2bef53487b3f9fa66bcbc3ce9",
+    "runs/qwen-b256-plateau-cpu-span/fkl-u160-complete.json": "6f44b26a2934e269d716302764b9afe22aac51a72051b15033e5b031b291e40c",
+    "runs/qwen-b256-plateau-cpu-span/fkl-u160-head-gram.npz": "890f0baf8760dfc5f94288ab650ccacd475e235913daf8703f9d9f1eb8400f91",
+    "runs/qwen-b256-plateau-cpu-span/fkl-u960.parquet": "5b12aa834ff98eb697a385f171525dc6c57d307ecddc23f02e16a3592c494c9b",
+    "runs/qwen-b256-plateau-cpu-span/fkl-u960-complete.json": "83525d673591f703ea83fa0939c819aa1864b5157d07061fa8f14b21102c95e3",
+    "runs/qwen-b256-plateau-cpu-span/fkl-u960-head-gram.npz": "b5e701a2142e7f30b480d054eea58f7830eb0aa1fa410c2b486d861379a5f9fb"
+  },
+  "code_sha256": "1da0c836ba2982a924551185c30c461f585dc6eae5acbd236e9f507847894991",
+  "dtype": "float64",
+  "device": "CPU",
+  "coverage": [
+    {
+      "scope": "first100",
+      "state": "initial-u000",
+      "bank": "public_initial",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "initial-u000",
+      "bank": "public_initial",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "initial-u000",
+      "bank": "public_teacher",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "initial-u000",
+      "bank": "public_teacher",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "rkl-u160",
+      "bank": "public_initial",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "rkl-u160",
+      "bank": "public_initial",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "rkl-u160",
+      "bank": "public_teacher",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "rkl-u160",
+      "bank": "public_teacher",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "rkl-u960",
+      "bank": "public_initial",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "rkl-u960",
+      "bank": "public_initial",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "rkl-u960",
+      "bank": "public_teacher",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "rkl-u960",
+      "bank": "public_teacher",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "fkl-u160",
+      "bank": "public_initial",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "fkl-u160",
+      "bank": "public_initial",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "fkl-u160",
+      "bank": "public_teacher",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "fkl-u160",
+      "bank": "public_teacher",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "fkl-u960",
+      "bank": "public_initial",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "fkl-u960",
+      "bank": "public_initial",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "fkl-u960",
+      "bank": "public_teacher",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "first100",
+      "state": "fkl-u960",
+      "bank": "public_teacher",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "initial-u000",
+      "bank": "public_initial",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "initial-u000",
+      "bank": "public_initial",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "initial-u000",
+      "bank": "public_teacher",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "initial-u000",
+      "bank": "public_teacher",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "rkl-u160",
+      "bank": "public_initial",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "rkl-u160",
+      "bank": "public_initial",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "rkl-u160",
+      "bank": "public_teacher",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "rkl-u160",
+      "bank": "public_teacher",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "rkl-u960",
+      "bank": "public_initial",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "rkl-u960",
+      "bank": "public_initial",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "rkl-u960",
+      "bank": "public_teacher",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "rkl-u960",
+      "bank": "public_teacher",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "fkl-u160",
+      "bank": "public_initial",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "fkl-u160",
+      "bank": "public_initial",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "fkl-u160",
+      "bank": "public_teacher",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "fkl-u160",
+      "bank": "public_teacher",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "fkl-u960",
+      "bank": "public_initial",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "fkl-u960",
+      "bank": "public_initial",
+      "metric": "fkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "fkl-u960",
+      "bank": "public_teacher",
+      "metric": "rkl",
+      "positions": 400
+    },
+    {
+      "scope": "span",
+      "state": "fkl-u960",
+      "bank": "public_teacher",
+      "metric": "fkl",
+      "positions": 400
+    }
+  ],
+  "definitions": "CPU FP64 norm control from saved Qwen direct LM-head gradient Grams.\n\nRun with OPENBLAS_NUM_THREADS=4 OMP_NUM_THREADS=4 .venv-vllm028/bin/python\nexamples/mirroropd/research/studies/rkl_optimizers/qwen_norm_control_bench.py.\n\nGroups, bank weights and cosine harm tolerance follow qwen_head_guardrail_bench.\nNet reductions retain original bank weights; aligned harm is conditional mass.\nNorms are exactly sqrt(diag(K)), without a proxy, floor or clipping. Epsilon\nis used only in the requested coefficient denominators. Clip quantiles are\nunweighted linear-interpolated quantiles over positive-weight, positive-norm\npositions, computed before deadzone masking (paired ablation).\n\nFor a_i=c_i*norm_i/sum(c*norm), p_i=w_i/sum(valid w), weight-corrected\nN_eff/N = 1/sum(a_i**2/p_i). Thus proportional-to-weight contributions have\nratio one even for unequal sampling weights. Raw Kish N_eff/N is also saved.\nTop10 share uses the ceil(0.1*N) largest a_i among valid positions.\nAll results are infinitesimal, fixed-hidden head derivatives, not GPU outcomes.\n",
+  "epsilon": 1e-12,
+  "groups": "Initial bank RKL: aligned <0.01; hard >= unweighted 80th percentile; medium remainder",
+  "weighting": "sample_weight / distinct history count; fallback 0.01 / history count",
+  "hard_gain_over_rest_harm": "Positive weighted hard gain / positive weighted rest harm; infinity at zero harm",
+  "plot_average": "Equal arithmetic mean of four span bank x metric conditions; no averaging across scopes"
+}

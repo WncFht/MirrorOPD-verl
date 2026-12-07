@@ -1,0 +1,506 @@
+{
+  "status": "partial_complete_P1_P2_P3a_P3b__P3c_blocked",
+  "entry": "summary.json",
+  "verdicts": "hypothesis_verdicts.csv",
+  "validation": "validation.json",
+  "definitions": {
+    "RKL": "KL(p||q)",
+    "FKL": "KL(q||p)",
+    "TV": "0.5 sum_v abs(p_v-q_v)",
+    "net_change": "mean(before-after), positive is improvement; gross_gain/gross_harm are mean positive/negative magnitudes; weighted_sum columns also supplied",
+    "cancellation": "1-abs(gain-harm)/(gain+harm)",
+    "sign_flip": "P(next reduction < -0.01 | current reduction > 0.01), paired same token; eligible counts/weights and next-stage base rate/enrichment supplied",
+    "token_weight": "Every fixed position equal; primary P1 and P3b use raw token census.",
+    "family_balanced_weight": "Each family mass 1/4; within family equal sources, 30 equal questions/source, then equal tokens within response. Gross quantities sum to balanced expectations.",
+    "historical_bank_mean": "Per-question KL=rkl_sum/tokens; per-dataset question average weighted by source counts 500/256/40/30/30/30 (total 886). This is the logged question_mean, not unweighted 256/64 sample mean.",
+    "early_reuse_recovery": "u0-159 full-bank saved scores subset by (bank,trajectory_id,tokens,measure_id) to u160 compact bank; u160 recomputation matches both logged banks within 1e-12.",
+    "initial_bank": "initial256 public_initial, teacher_bank=teacher64 public_teacher",
+    "qmax": "exp(initial q_top1_logq)",
+    "TIP": "Initial entropy_p >=0.3 is high entropy; initial RKL >=0.5 is high divergence.",
+    "winner": "RKL TV advantage >0.01, FKL TV advantage >0.01, otherwise tie. Boundary differences exactly 0.01 are ties.",
+    "vocab_regions": "ell=log(q/p); A:ell>epsilon (student underweight), C:ell<-epsilon (student overweight), B:otherwise; epsilon in {0.2,0.8,1.5}. q(A) and p(C) computed on full vocabulary.",
+    "vocab_transitions": "5280 preselected positions (8/history), not the 3486193-position census. Regions 0/1/2=A/B/C; before=previous checkpoint, after=specified checkpoint. Mass is q-weighted vocabulary mass, with equal families/sources/questions and equal 8 positions/history.",
+    "affinity": "teacher64_rkl-initial256_rkl, descriptive cross-bank gap only.",
+    "missing": "No absent endpoint is interpolated. Qwen R128 absent; common-six dispersion compares Full/R256/R512/R1024/Soft/Top16.",
+    "p3c": "Online initialization failed; no optimization was run and no online link exists."
+  },
+  "scripts": [
+    {
+      "path": "/tmp/plateau-essence-exp/controlled.py",
+      "sha256": "e005fde87cc8daf4b75c167779e5cc0c7f66a149b50e0349ea05e6be61a1b9e2"
+    },
+    {
+      "path": "/tmp/plateau-essence-exp/finalize.py",
+      "sha256": "118c030d11a339acbcd9f1e69ada80d09eaad6cc77a8613163976391ad90847f"
+    },
+    {
+      "path": "/tmp/plateau-essence-exp/logs.py",
+      "sha256": "3af979ae795903c1e879b0669915dc42e04216cd5eaefd453c0ca671c9471371"
+    },
+    {
+      "path": "/tmp/plateau-essence-exp/observational.py",
+      "sha256": "66f1b0f4e421de3ffad8491b0fcf9ea9a27ef1c6235bd833592ea95b333f2bc3"
+    },
+    {
+      "path": "/tmp/plateau-essence-exp/run_p3c_controlled.py",
+      "sha256": "6f4cedbfef9295b4762a067e8515ec34fb99afc239d693640a2b1b2b22830e91"
+    }
+  ],
+  "reproduce": [
+    "CUDA_VISIBLE_DEVICES=\"\" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv-vllm028/bin/python /tmp/plateau-essence-exp/observational.py",
+    "CUDA_VISIBLE_DEVICES=\"\" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv-vllm028/bin/python /tmp/plateau-essence-exp/logs.py",
+    "CUDA_VISIBLE_DEVICES=\"\" .venv-vllm028/bin/python /tmp/plateau-essence-exp/finalize.py"
+  ],
+  "files": [
+    {
+      "file": "hypothesis_verdicts.csv",
+      "bytes": 2408,
+      "rows": 15,
+      "columns": [
+        "test",
+        "verdict",
+        "boundary"
+      ],
+      "sha256": "3e959c5592c7a7611b63fd198364beee8ade0d12bcf219e6c31d4da3354d6537"
+    },
+    {
+      "file": "logs-provenance.json",
+      "bytes": 43632,
+      "rows": null,
+      "columns": null,
+      "sha256": "f36661e4de96899585175c4815e7b988e894fd749e1d252c565f3401afdfcbcb"
+    },
+    {
+      "file": "observation-provenance.json",
+      "bytes": 5590,
+      "rows": null,
+      "columns": null,
+      "sha256": "6de3e5725e2f13c145eb8f725f6f1e60f2dee39bf3c03b5d757e27a0ac767bde"
+    },
+    {
+      "file": "p1_adjacent_cancellation.csv",
+      "bytes": 27970,
+      "rows": 120,
+      "columns": [
+        "arm",
+        "from_update",
+        "to_update",
+        "metric",
+        "weighting",
+        "weight_mass",
+        "gross_gain",
+        "gross_harm",
+        "net_change",
+        "cancellation_ratio",
+        "improved_gt001",
+        "harmed_gt001",
+        "rms_change",
+        "gross_gain_weighted_sum",
+        "gross_harm_weighted_sum",
+        "net_change_weighted_sum"
+      ],
+      "sha256": "a6df9784ba9eda653626bcb41a3cf3f66c0423438fd9207f219a261c6847b91f"
+    },
+    {
+      "file": "p1_p2_reuse_curves.csv",
+      "bytes": 184694,
+      "rows": 1865,
+      "columns": [
+        "group",
+        "run",
+        "update",
+        "relative_update",
+        "initial256_rkl",
+        "teacher64_rkl",
+        "affinity_teacher_minus_initial",
+        "readout_origin"
+      ],
+      "sha256": "b96b39d468b6ff696d5547e1fe0221a9629e28122a1da196a8c5cac4c9d2f0d2"
+    },
+    {
+      "file": "p1_reuse_endpoint_contrasts.csv",
+      "bytes": 520,
+      "rows": 4,
+      "columns": [
+        "bank",
+        "from_run",
+        "to_run",
+        "update",
+        "fork8",
+        "alternative",
+        "additional_reduction",
+        "relative_reduction_percent"
+      ],
+      "sha256": "d2e55b21789a0dc65aae7d856ba997006bdf396c9e9f57fa16b8517d23b82038"
+    },
+    {
+      "file": "p1_reuse_minima.csv",
+      "bytes": 2573,
+      "rows": 22,
+      "columns": [
+        "run",
+        "bank",
+        "start_update",
+        "end_update",
+        "start",
+        "endpoint",
+        "minimum",
+        "best_update",
+        "best_relative_update",
+        "endpoint_rebound"
+      ],
+      "sha256": "7580189cb9178d7c748539c6d6bfc42617048d7e2dd61223ec3298ff342de7a8"
+    },
+    {
+      "file": "p1_sign_flips.csv",
+      "bytes": 16071,
+      "rows": 108,
+      "columns": [
+        "arm",
+        "metric",
+        "weighting",
+        "from_update",
+        "via_update",
+        "to_update",
+        "eligible_improvement_weight",
+        "improvement_then_harm_weight",
+        "sign_flip_rate",
+        "eligible_harm_weight",
+        "harm_then_improvement_rate",
+        "next_stage_unconditional_harm_fraction",
+        "flip_enrichment_vs_unconditional"
+      ],
+      "sha256": "f36c0ed3a2cb7392f510b67dbd11d08756b28f301c56611823cd2d83ff49bc41"
+    },
+    {
+      "file": "p2_aligned_endpoints.csv",
+      "bytes": 13970,
+      "rows": 264,
+      "columns": [
+        "run",
+        "axis",
+        "requested_update",
+        "available",
+        "update",
+        "initial256_rkl",
+        "teacher64_rkl",
+        "affinity_teacher_minus_initial"
+      ],
+      "sha256": "a06da816d7561875d49dfa9e1719fcea30ff63d510b9ba434941f8acfe363dfa"
+    },
+    {
+      "file": "p2_cap_curves.csv",
+      "bytes": 75704,
+      "rows": 962,
+      "columns": [
+        "group",
+        "run",
+        "update",
+        "relative_update",
+        "initial256_rkl",
+        "teacher64_rkl",
+        "affinity_teacher_minus_initial"
+      ],
+      "sha256": "32f97ca6b282b20cf179bc7227e9ffc083fb58cc817e5332896d0685dc5a810f"
+    },
+    {
+      "file": "p2_cap_endpoints.csv",
+      "bytes": 1172,
+      "rows": 14,
+      "columns": [
+        "group",
+        "run",
+        "update",
+        "relative_update",
+        "initial256_rkl",
+        "teacher64_rkl",
+        "affinity_teacher_minus_initial"
+      ],
+      "sha256": "f0ec2b0cc057b81415a3c37e1497eafa60b40925d703308942a52f8c55a12723"
+    },
+    {
+      "file": "p2_family_matrix.csv",
+      "bytes": 12184,
+      "rows": 12,
+      "columns": [
+        "scorer",
+        "arm",
+        "update",
+        "family",
+        "tv",
+        "rkl",
+        "fkl",
+        "r_l1",
+        "f_l1",
+        "action_ell",
+        "entropy_p",
+        "entropy_q",
+        "top1_same",
+        "q_top1_logp",
+        "q_top1_logq",
+        "p_top1_logp",
+        "p_top1_logq",
+        "q_abs_ell",
+        "p_abs_ell",
+        "q_ell2",
+        "p_ell2",
+        "p_A_0.2",
+        "p_B_0.2",
+        "p_C_0.2",
+        "q_A_0.2",
+        "q_B_0.2",
+        "q_C_0.2",
+        "tv_extreme_0.2",
+        "f_A_0.2",
+        "f_C_0.2",
+        "r_A_0.2",
+        "r_C_0.2",
+        "p_A_0.8",
+        "p_B_0.8",
+        "p_C_0.8",
+        "q_A_0.8",
+        "q_B_0.8",
+        "q_C_0.8",
+        "tv_extreme_0.8",
+        "f_A_0.8",
+        "f_C_0.8",
+        "r_A_0.8",
+        "r_C_0.8",
+        "p_A_1.5",
+        "p_B_1.5",
+        "p_C_1.5",
+        "q_A_1.5",
+        "q_B_1.5",
+        "q_C_1.5",
+        "tv_extreme_1.5",
+        "f_A_1.5",
+        "f_C_1.5",
+        "r_A_1.5",
+        "r_C_1.5"
+      ],
+      "sha256": "2684c0cf3c3e5252cff144e61ffc6bced0a6beed83a09e7b5d28050ce20f2558"
+    },
+    {
+      "file": "p2_missing_policy_cells.csv",
+      "bytes": 122,
+      "rows": 1,
+      "columns": [
+        "pair",
+        "method",
+        "source",
+        "reason"
+      ],
+      "sha256": "9bd9dec8a7578a640ed829ef9d77f6714c7cf28349bb0278781ee05700e5ce54"
+    },
+    {
+      "file": "p2_policy_common_updates.csv",
+      "bytes": 1818,
+      "rows": 12,
+      "columns": [
+        "group",
+        "run",
+        "update",
+        "relative_update",
+        "initial256_rkl",
+        "teacher64_rkl",
+        "affinity_teacher_minus_initial",
+        "readout_origin",
+        "initial256_change_from_own_start",
+        "teacher64_change_from_own_start"
+      ],
+      "sha256": "272bc1ee870885bdf695981e0e788659509ad54b5c11ecce6613957a1799dade"
+    },
+    {
+      "file": "p2_policy_lineage.csv",
+      "bytes": 430,
+      "rows": 12,
+      "columns": [
+        "policy",
+        "source_run",
+        "first_update",
+        "last_update"
+      ],
+      "sha256": "fb6e79bee1dda0634ded35238d5880b642af05b80d7b4090ce4aae40c8fdee9b"
+    },
+    {
+      "file": "p2_prefix_curves.csv",
+      "bytes": 169125,
+      "rows": 2093,
+      "columns": [
+        "group",
+        "run",
+        "update",
+        "relative_update",
+        "initial256_rkl",
+        "teacher64_rkl",
+        "affinity_teacher_minus_initial"
+      ],
+      "sha256": "08d6f4849d4bb4595e79e51cc5074ff083d2ab087210fc8045955c32fcb410ed"
+    },
+    {
+      "file": "p2_prefix_dispersion.csv",
+      "bytes": 1342,
+      "rows": 8,
+      "columns": [
+        "pair",
+        "methods",
+        "method_count",
+        "bank",
+        "minimum",
+        "maximum",
+        "range",
+        "mean",
+        "population_std",
+        "coefficient_variation"
+      ],
+      "sha256": "30fc7e5976532fe82b4af00df8a5f3591e397d409aa6ac3e199acabaaf7a2445"
+    },
+    {
+      "file": "p2_prefix_u160_endpoints.csv",
+      "bytes": 1171,
+      "rows": 13,
+      "columns": [
+        "group",
+        "run",
+        "update",
+        "relative_update",
+        "initial256_rkl",
+        "teacher64_rkl",
+        "affinity_teacher_minus_initial"
+      ],
+      "sha256": "681de3c6bc3fccc5f6777739d6b580f15e7ab1f2f47efefb229b2058451d9206"
+    },
+    {
+      "file": "p2_update_coverage.csv",
+      "bytes": 1095,
+      "rows": 11,
+      "columns": [
+        "group",
+        "run",
+        "source",
+        "first_update",
+        "last_update",
+        "distinct_updates",
+        "readouts",
+        "early_recovery"
+      ],
+      "sha256": "1bab1af9e04c077336fecfd83a017e3ebf65b590ca57f40875fb5fe4ff7d7722"
+    },
+    {
+      "file": "p3a_trajectory.csv",
+      "bytes": 21289,
+      "rows": 21,
+      "columns": [
+        "scorer",
+        "arm",
+        "update",
+        "tv",
+        "rkl",
+        "fkl",
+        "r_l1",
+        "f_l1",
+        "action_ell",
+        "entropy_p",
+        "entropy_q",
+        "top1_same",
+        "q_top1_logp",
+        "q_top1_logq",
+        "p_top1_logp",
+        "p_top1_logq",
+        "q_abs_ell",
+        "p_abs_ell",
+        "q_ell2",
+        "p_ell2",
+        "p_A_0.2",
+        "p_B_0.2",
+        "p_C_0.2",
+        "q_A_0.2",
+        "q_B_0.2",
+        "q_C_0.2",
+        "tv_extreme_0.2",
+        "f_A_0.2",
+        "f_C_0.2",
+        "r_A_0.2",
+        "r_C_0.2",
+        "p_A_0.8",
+        "p_B_0.8",
+        "p_C_0.8",
+        "q_A_0.8",
+        "q_B_0.8",
+        "q_C_0.8",
+        "tv_extreme_0.8",
+        "f_A_0.8",
+        "f_C_0.8",
+        "r_A_0.8",
+        "r_C_0.8",
+        "p_A_1.5",
+        "p_B_1.5",
+        "p_C_1.5",
+        "q_A_1.5",
+        "q_B_1.5",
+        "q_C_1.5",
+        "tv_extreme_1.5",
+        "f_A_1.5",
+        "f_C_1.5",
+        "r_A_1.5",
+        "r_C_1.5",
+        "entropy_gap"
+      ],
+      "sha256": "5647e52853801f15e0f6e86fc7c2a95ad7f38dbb99602740693ac08fee5492ea"
+    },
+    {
+      "file": "p3a_vocab_transitions.csv",
+      "bytes": 18883,
+      "rows": 540,
+      "columns": [
+        "arm",
+        "update",
+        "epsilon",
+        "before",
+        "after",
+        "mass"
+      ],
+      "sha256": "84dafc6fbf35c2405584db9984f3a232f9e2376c53fb7e87c1779955d1fa939e"
+    },
+    {
+      "file": "p3b_token_winners.csv",
+      "bytes": 2147,
+      "rows": 14,
+      "columns": [
+        "group",
+        "n",
+        "rkl_tv_win_gt001",
+        "fkl_tv_win_gt001",
+        "tie_within001",
+        "rkl_win_fraction",
+        "fkl_win_fraction",
+        "rkl_tv",
+        "fkl_tv",
+        "rkl_harm_vs_initial_gt001",
+        "fkl_harm_vs_initial_gt001"
+      ],
+      "sha256": "2af8f749f31179a6171c5aab519fc1d47272daf9c703599cebbe7c9d4593f9e7"
+    },
+    {
+      "file": "p3c_tracking.json",
+      "bytes": 99,
+      "rows": null,
+      "columns": null,
+      "sha256": "cc1f35672bea768dba0df403588a60ba2127acf69df63b8b7db0c770fa6bf4c0"
+    },
+    {
+      "file": "summary.json",
+      "bytes": 46471,
+      "rows": null,
+      "columns": null,
+      "sha256": "c67df7b4057897b45cffcba175a76d905c3da8fe50aecb7e823289ea31a890cd"
+    },
+    {
+      "file": "validation.json",
+      "bytes": 4179,
+      "rows": null,
+      "columns": null,
+      "sha256": "bb1f7a7e8145c004b6b842d9874002786d1d166ca15e9d99d4023212b98b5697"
+    }
+  ]
+}

@@ -1,8 +1,12 @@
-# 从 REINFORCE-Zero 到 Full-vocab OPD：TIM、修正与代码改造
+# 训练／推理一致性：历史验证、TIM 与修正边界
+
+标准训练推荐原生 `FLASH_ATTN`（`forward_implementation=native`）、`routing_policy=least_inflight` 和 `precompute_fused`；`robust_prox` 使用 Triton FP32、词表块 `B=4096`。TII（`vllm_aligned` / `TRITON_ATTN` / `head_dtype=float32`）仅在明确要求严格逐位执行对齐时使用。最新成本见[算子测量](../../performance/full-vocab/operators.md)，完整 outer 参考见[Jobs 215–217](../../performance/full-vocab/training.md#paired-outer-20261207)，checkpoint 生成与判分见[评测性能](../../performance/checkpoint-evaluation/README.md)。
+
+本页保存 TII 的历史实测、失配诊断与数学解释；下文“生产”“当前”均指相应验收时点，不表示 TII 仍是标准训练推荐。运行配置统一见[运行指南](../../training/runtime.md#标准训练执行配置)。
 
 **CPU 初始化路径的 RoPE 缓存缺陷已修复，并通过两卡 FSDP2 长响应评分回放。** 普通分片和 CPUOffloadPolicy 两组各评分同一批 30,816 个动作，与真实 behavior logprob 逐位一致，实际 Power25 prefix 权重全部为 1；CPU-cache 负对照逐位重现历史错误评分，见[缓存生命周期排查](#cpu-初始化与-rope-缓存生命周期)。此前独立 GPU adapter 在 checkpoint 29–31 的三批真实 rollout 上也验证了 950,622 个动作零失配；16 次真实更新后的 4096-prefix ESS 为 2.44% / 5.07%，但单步 token 权重 ESS 仍约 94.5%。历史回放保持原条件解释，新修复尚未完成 optimizer/refit 长序列闭环。
 
-当前结论先看[生产验证](#vllm-028-生产验证)与[lag 两层指标](#对齐以后weight-lag-可以准确计算但长-prefix-修正仍会退化)；概念见[REINFORCE-Zero](#1-reinforce-zero-在做什么)，代码和下一步见[当前接入](#当前生产接入与剩余工作)。后半保留 0.18 阶段的算子定位、成本和共置实验，按当时条件解释。[50 outer 训练与 heldout](training-heldout.md)解释训练收益；[研究代码](../../../../research/studies/execution_consistency/README.md)提供复算入口。
+历史对齐证据先看[生产验证](#vllm-028-生产验证)与[lag 两层指标](#对齐以后weight-lag-可以准确计算但长-prefix-修正仍会退化)；概念见[REINFORCE-Zero](#1-reinforce-zero-在做什么)，代码和下一步见[当前接入](#当前生产接入与剩余工作)。后半保留 0.18 阶段的算子定位、成本和共置实验，按当时条件解释。[50 outer 训练与 heldout](training-heldout.md)解释训练收益；[研究代码](../../../../research/studies/execution_consistency/README.md)提供复算入口。
 
 ## CPU 初始化与 RoPE 缓存生命周期
 
@@ -320,7 +324,7 @@ $$
 
 ## 4. 顺着实际代码看，改造应该放在哪里
 
-当前训练链条如下：
+历史接入时的训练链条如下；当前 prefix 执行与实现状态见[Prefix 统计](../../architecture/prefix-statistics.md)和[Prefix 执行](../../architecture/prefix-execution.md)：
 
 ```text
 FSDP 模型构建：packed HF + 所选 native/aligned 执行 + full-vocab adapter
@@ -331,7 +335,7 @@ FSDP 模型构建：packed HF + 所选 native/aligned 执行 + full-vocab adapte
     → distillation_loss：做全局 reduction 和 loss scaling
 ```
 
-| 代码入口                                                                                                                                               | 当前职责                                                                  | 后续需要的改变                                                                       |
+| 历史代码入口                                                                                                                                           | 接入时职责                                                                | 当时的后续设计                                                                       |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
 | [`execution.py`](../../../../../../verl/workers/config/execution.py) / [`vllm_aligned.py`](../../../../../../verl/models/transformers/vllm_aligned.py) | 已集中派生环境、安装学生实例 adapter 和 V2 动作 readout                   | 保持一份数值实现；优化后复验 TIM/VJP                                                 |
 | [`transformer_impl.py`](../../../../../../verl/workers/engine/fsdp/transformer_impl.py)                                                                | 已有 aligned 构建、包装 head、full-vocab 训练/读数与普通 no-grad 动作评分 | 若启用 prefix，补 teacher-free 全历史动作评分请求，不复用需要 teacher 的 RKL readout |
@@ -340,7 +344,7 @@ FSDP 模型构建：packed HF + 所选 native/aligned 执行 + full-vocab adapte
 | [`full_vocab.py`](../../../../../../verl/trainer/distillation/full_vocab.py) / [`vjp.py`](../../../../../../verl/trainer/distillation/vjp.py)          | 公共目标与逐行 VJP，future 另有后缀 credit                                | 沿用同一通路验证非均匀权；raw KL 与 weighted objective 分别观测                      |
 | [`losses.py`](../../../../../../verl/trainer/distillation/losses.py) / [`config.py`](../../../../../../verl/utils/config.py)                           | 汇总缩放；mirror 拒绝通用 IS/RS/bypass                                    | 保持目标语义与校验，不在 scalar loss 外乘平均 token ratio                            |
 
-`rollout.full_determinism`提供引擎 BI，不单独替换 learner。当前完整学生对齐由`forward_implementation=vllm_aligned`集中选择。Prefix 仍为[未实现提案](../../../../.agents/notes/proposed/architecture/2026-11-20-Prefix加权统一接入.md)，不是本次升级自动带来的功能。
+`rollout.full_determinism` 提供引擎 BI，不单独替换 learner；TII 诊断由 `forward_implementation=vllm_aligned` 集中选择。上表保留当时的改造边界；Prefix 后续已有实现，当前行为与能力范围以[Prefix 统计](../../architecture/prefix-statistics.md)和[Prefix 执行](../../architecture/prefix-execution.md)为准，不再把原接入提案当作未实现状态。
 
 ### 上游实际怎样接线
 

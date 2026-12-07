@@ -11,3 +11,5 @@
 按 signal 分段停止及请求/KV/GPU 所有权的选择，见 [Signal 停止与 Chunk 资源边界](proposed/architecture/2026-11-29-Signal停止与Chunk资源边界.md)：公共配对统计已实现，在线 continuation 和八卡吞吐仍待验收。
 
 主线与 benchmark 的职责收敛、无兼容迁移及分阶段验收，见 [主线与 Benchmark 无兼容重构](proposed/architecture/2026-11-30-主线与Benchmark无兼容重构.md)：复用已有计算、产物和生命周期，本提案待 review，尚未实施。
+
+将任意位置监督选择接入现有 full-vocab 栈，见[梯度效用 TokenMask 提案](proposed/architecture/2026-12-02-梯度效用TokenMask.md)：先校准 compact 输出头特征，再验收非连续 loss mask；当前尚未实现。

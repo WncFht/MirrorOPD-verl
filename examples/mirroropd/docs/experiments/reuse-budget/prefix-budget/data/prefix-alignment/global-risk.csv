@@ -1,0 +1,485 @@
+pair,method,update,bank,population_question_mean
+justrl,Full,0,public_initial,0.09702223158713409
+justrl,Full,0,public_teacher,0.08103596861960917
+justrl,Full,16,public_initial,0.08440128268816585
+justrl,Full,16,public_teacher,0.07103649653996788
+justrl,Full,32,public_initial,0.05918223515891532
+justrl,Full,32,public_teacher,0.05015759090915929
+justrl,Full,48,public_initial,0.04899488852001521
+justrl,Full,48,public_teacher,0.04208522307113774
+justrl,Full,64,public_initial,0.0314987232745195
+justrl,Full,64,public_teacher,0.025840184636903425
+justrl,Full,80,public_initial,0.019342416392090528
+justrl,Full,80,public_teacher,0.017135836269458988
+justrl,Full,96,public_initial,0.015528471758852368
+justrl,Full,96,public_teacher,0.013610051521451302
+justrl,Full,112,public_initial,0.013120027854695494
+justrl,Full,112,public_teacher,0.011394620720443794
+justrl,Full,128,public_initial,0.010962301277334358
+justrl,Full,128,public_teacher,0.009569492252023677
+justrl,Full,144,public_initial,0.009262842699332453
+justrl,Full,144,public_teacher,0.008118705151858892
+justrl,Full,160,public_initial,0.007999692428535887
+justrl,Full,160,public_teacher,0.007012929164122494
+justrl,R128,0,public_initial,0.09702223158713409
+justrl,R128,0,public_teacher,0.08103596861960917
+justrl,R128,16,public_initial,0.08487833705448282
+justrl,R128,16,public_teacher,0.071338428080418
+justrl,R128,32,public_initial,0.06420031659306202
+justrl,R128,32,public_teacher,0.05464294913485437
+justrl,R128,48,public_initial,0.0535590043259784
+justrl,R128,48,public_teacher,0.04589709710873379
+justrl,R128,64,public_initial,0.036118594369656795
+justrl,R128,64,public_teacher,0.029964825193408203
+justrl,R128,80,public_initial,0.025537355333175946
+justrl,R128,80,public_teacher,0.0220243192925252
+justrl,R128,96,public_initial,0.02102598683116762
+justrl,R128,96,public_teacher,0.017932867931203543
+justrl,R128,112,public_initial,0.017734289450430037
+justrl,R128,112,public_teacher,0.014805969088692113
+justrl,R128,128,public_initial,0.014839007322375641
+justrl,R128,128,public_teacher,0.01227031054275446
+justrl,R128,144,public_initial,0.012587180044397713
+justrl,R128,144,public_teacher,0.010424040177705254
+justrl,R128,160,public_initial,0.010945928342888142
+justrl,R128,160,public_teacher,0.009033106834705486
+justrl,R256,0,public_initial,0.09702223158713409
+justrl,R256,0,public_teacher,0.08103596861960917
+justrl,R256,16,public_initial,0.08363099340301261
+justrl,R256,16,public_teacher,0.07017045100891064
+justrl,R256,32,public_initial,0.060202458070511305
+justrl,R256,32,public_teacher,0.0506714940563804
+justrl,R256,48,public_initial,0.04942767352321084
+justrl,R256,48,public_teacher,0.04182481158851248
+justrl,R256,64,public_initial,0.03267693330140749
+justrl,R256,64,public_teacher,0.026518903048753196
+justrl,R256,80,public_initial,0.021621082196049437
+justrl,R256,80,public_teacher,0.018664157478194672
+justrl,R256,96,public_initial,0.01738228682506374
+justrl,R256,96,public_teacher,0.014878684438783048
+justrl,R256,112,public_initial,0.014470726823103052
+justrl,R256,112,public_teacher,0.012218528612094768
+justrl,R256,128,public_initial,0.012023558336680895
+justrl,R256,128,public_teacher,0.010215989018173652
+justrl,R256,144,public_initial,0.0101756923563858
+justrl,R256,144,public_teacher,0.008751538787922243
+justrl,R256,160,public_initial,0.00884108814887154
+justrl,R256,160,public_teacher,0.007607699271092184
+justrl,R512,0,public_initial,0.09702223158713409
+justrl,R512,0,public_teacher,0.08103596861960917
+justrl,R512,16,public_initial,0.08270282056478687
+justrl,R512,16,public_teacher,0.06933239810391634
+justrl,R512,32,public_initial,0.057601884468628343
+justrl,R512,32,public_teacher,0.048549383282540964
+justrl,R512,48,public_initial,0.047076041570263766
+justrl,R512,48,public_teacher,0.03979037409086811
+justrl,R512,64,public_initial,0.03058411928746083
+justrl,R512,64,public_teacher,0.024823264304644266
+justrl,R512,80,public_initial,0.01940905535643895
+justrl,R512,80,public_teacher,0.01721682476171728
+justrl,R512,96,public_initial,0.015576739929046303
+justrl,R512,96,public_teacher,0.013573784008095072
+justrl,R512,112,public_initial,0.013107779070235293
+justrl,R512,112,public_teacher,0.01134058290294447
+justrl,R512,128,public_initial,0.010954246834236969
+justrl,R512,128,public_teacher,0.009561179873094199
+justrl,R512,144,public_initial,0.009324758126792128
+justrl,R512,144,public_teacher,0.008187425862638053
+justrl,R512,160,public_initial,0.008103672456281156
+justrl,R512,160,public_teacher,0.007045170672442445
+justrl,Top16,0,public_initial,0.09702223158713409
+justrl,Top16,0,public_teacher,0.08103596861960917
+justrl,Top16,16,public_initial,0.08293380547075209
+justrl,Top16,16,public_teacher,0.06962183246845728
+justrl,Top16,32,public_initial,0.05793202148345272
+justrl,Top16,32,public_teacher,0.048888683868368296
+justrl,Top16,48,public_initial,0.04703699473143604
+justrl,Top16,48,public_teacher,0.04015383433977882
+justrl,Top16,64,public_initial,0.029410310906519632
+justrl,Top16,64,public_teacher,0.02449788020480346
+justrl,Top16,80,public_initial,0.019260219371859105
+justrl,Top16,80,public_teacher,0.01708916743129041
+justrl,Top16,96,public_initial,0.01552863371154294
+justrl,Top16,96,public_teacher,0.013493260452624913
+justrl,Top16,112,public_initial,0.01302061340459032
+justrl,Top16,112,public_teacher,0.01132108305992095
+justrl,Top16,128,public_initial,0.010956759625384145
+justrl,Top16,128,public_teacher,0.00959665478668993
+justrl,Top16,144,public_initial,0.009322601102766769
+justrl,Top16,144,public_teacher,0.008146649109596806
+justrl,Top16,160,public_initial,0.008087841602817355
+justrl,Top16,160,public_teacher,0.007057344427605234
+justrl,R1024,0,public_initial,0.09702223158713409
+justrl,R1024,0,public_teacher,0.08103596861960917
+justrl,R1024,16,public_initial,0.08258109087170816
+justrl,R1024,16,public_teacher,0.06924580412686865
+justrl,R1024,32,public_initial,0.0570140844120066
+justrl,R1024,32,public_teacher,0.04814306050298145
+justrl,R1024,48,public_initial,0.04692288788136877
+justrl,R1024,48,public_teacher,0.040025888344154235
+justrl,R1024,64,public_initial,0.03080742288961585
+justrl,R1024,64,public_teacher,0.025366691307861754
+justrl,R1024,80,public_initial,0.01884443821190535
+justrl,R1024,80,public_teacher,0.016833993562607747
+justrl,R1024,96,public_initial,0.015211580464988337
+justrl,R1024,96,public_teacher,0.013332470153224953
+justrl,R1024,112,public_initial,0.012743040668103223
+justrl,R1024,112,public_teacher,0.011151780579449475
+justrl,R1024,128,public_initial,0.010733727856704296
+justrl,R1024,128,public_teacher,0.009349213918603532
+justrl,R1024,144,public_initial,0.009059127787756145
+justrl,R1024,144,public_teacher,0.007973742634558042
+justrl,R1024,160,public_initial,0.007851398141212275
+justrl,R1024,160,public_teacher,0.006868990689043706
+justrl,Soft raw,0,public_initial,0.09702223158713409
+justrl,Soft raw,0,public_teacher,0.08103596861960917
+justrl,Soft raw,16,public_initial,0.08255570133025311
+justrl,Soft raw,16,public_teacher,0.06926787779506759
+justrl,Soft raw,32,public_initial,0.05587921684286187
+justrl,Soft raw,32,public_teacher,0.04702247144717814
+justrl,Soft raw,48,public_initial,0.04541539365326424
+justrl,Soft raw,48,public_teacher,0.03865853440544585
+justrl,Soft raw,64,public_initial,0.024369948879916725
+justrl,Soft raw,64,public_teacher,0.020552984094104564
+justrl,Soft raw,80,public_initial,0.016526920507193812
+justrl,Soft raw,80,public_teacher,0.014654897904455497
+justrl,Soft raw,96,public_initial,0.012951320727649268
+justrl,Soft raw,96,public_teacher,0.011263025371384131
+justrl,Soft raw,112,public_initial,0.010279886309981844
+justrl,Soft raw,112,public_teacher,0.00900051246041038
+justrl,Soft raw,128,public_initial,0.008290180519609985
+justrl,Soft raw,128,public_teacher,0.007292000616420301
+justrl,Soft raw,144,public_initial,0.006834978203838139
+justrl,Soft raw,144,public_teacher,0.005915748319590151
+justrl,Soft raw,160,public_initial,0.00587808588187036
+justrl,Soft raw,160,public_teacher,0.005004462491581788
+justrl,Soft normalized,0,public_initial,0.09702223158713409
+justrl,Soft normalized,0,public_teacher,0.08103596861960917
+justrl,Soft normalized,16,public_initial,0.0825176021178273
+justrl,Soft normalized,16,public_teacher,0.06927035141178685
+justrl,Soft normalized,32,public_initial,0.056729808769597635
+justrl,Soft normalized,32,public_teacher,0.04771445797800902
+justrl,Soft normalized,48,public_initial,0.04636755220212991
+justrl,Soft normalized,48,public_teacher,0.039400534925297
+justrl,Soft normalized,64,public_initial,0.030243311740101066
+justrl,Soft normalized,64,public_teacher,0.024718572135051273
+justrl,Soft normalized,80,public_initial,0.018579985134682658
+justrl,Soft normalized,80,public_teacher,0.016485077798498705
+justrl,Soft normalized,96,public_initial,0.014894077146475039
+justrl,Soft normalized,96,public_teacher,0.012979022495467582
+justrl,Soft normalized,112,public_initial,0.012486531987785104
+justrl,Soft normalized,112,public_teacher,0.010827624114074067
+justrl,Soft normalized,128,public_initial,0.010502349598226863
+justrl,Soft normalized,128,public_teacher,0.009128879594393076
+justrl,Soft normalized,144,public_initial,0.008930765130072564
+justrl,Soft normalized,144,public_teacher,0.007845310302408846
+justrl,Soft normalized,160,public_initial,0.007770807386180611
+justrl,Soft normalized,160,public_teacher,0.006752922190260854
+qwen4bi,Full,0,public_initial,0.38801088912516235
+qwen4bi,Full,0,public_teacher,0.4053151402770905
+qwen4bi,Full,16,public_initial,0.33019094051378284
+qwen4bi,Full,16,public_teacher,0.3600819907338875
+qwen4bi,Full,32,public_initial,0.3186803816080106
+qwen4bi,Full,32,public_teacher,0.3413030422770331
+qwen4bi,Full,48,public_initial,0.314987497678088
+qwen4bi,Full,48,public_teacher,0.34691928442754205
+qwen4bi,Full,64,public_initial,0.30713926700861754
+qwen4bi,Full,64,public_teacher,0.3557371197732073
+qwen4bi,Full,80,public_initial,0.2974374568210313
+qwen4bi,Full,80,public_teacher,0.34251954453203237
+qwen4bi,Full,96,public_initial,0.2992181534955111
+qwen4bi,Full,96,public_teacher,0.3530946014395607
+qwen4bi,Full,112,public_initial,0.29121411571137934
+qwen4bi,Full,112,public_teacher,0.3452756736333105
+qwen4bi,Full,128,public_initial,0.2893198955468585
+qwen4bi,Full,128,public_teacher,0.3431959547697071
+qwen4bi,Full,144,public_initial,0.28805498215290287
+qwen4bi,Full,144,public_teacher,0.34045900889639247
+qwen4bi,Full,160,public_initial,0.2833640231945984
+qwen4bi,Full,160,public_teacher,0.3285826703592187
+qwen4bi,R256,0,public_initial,0.38801088912516235
+qwen4bi,R256,0,public_teacher,0.4053151402770905
+qwen4bi,R256,16,public_initial,0.33680650891791586
+qwen4bi,R256,16,public_teacher,0.3497412595172741
+qwen4bi,R256,32,public_initial,0.32009923847655464
+qwen4bi,R256,32,public_teacher,0.34831633314981125
+qwen4bi,R256,48,public_initial,0.30662601385633703
+qwen4bi,R256,48,public_teacher,0.34020980975352705
+qwen4bi,R256,64,public_initial,0.2954152708177299
+qwen4bi,R256,64,public_teacher,0.3307651760809428
+qwen4bi,R256,80,public_initial,0.2929967165078492
+qwen4bi,R256,80,public_teacher,0.3317110168654645
+qwen4bi,R256,96,public_initial,0.29090302057815304
+qwen4bi,R256,96,public_teacher,0.3367689257692605
+qwen4bi,R256,112,public_initial,0.28582917306493455
+qwen4bi,R256,112,public_teacher,0.33030110543492497
+qwen4bi,R256,128,public_initial,0.28455897614935954
+qwen4bi,R256,128,public_teacher,0.3280307858590167
+qwen4bi,R256,144,public_initial,0.28253729244382514
+qwen4bi,R256,144,public_teacher,0.320038858844006
+qwen4bi,R256,160,public_initial,0.28200577672867577
+qwen4bi,R256,160,public_teacher,0.3226534575546729
+qwen4bi,R512,0,public_initial,0.38801088912516235
+qwen4bi,R512,0,public_teacher,0.4053151402770905
+qwen4bi,R512,16,public_initial,0.3297652466757889
+qwen4bi,R512,16,public_teacher,0.3483089887309838
+qwen4bi,R512,32,public_initial,0.3118894533691381
+qwen4bi,R512,32,public_teacher,0.3449644333366615
+qwen4bi,R512,48,public_initial,0.3017645267640397
+qwen4bi,R512,48,public_teacher,0.3412949227210497
+qwen4bi,R512,64,public_initial,0.2911704193556737
+qwen4bi,R512,64,public_teacher,0.3267583689436822
+qwen4bi,R512,80,public_initial,0.28812910632636474
+qwen4bi,R512,80,public_teacher,0.32692680036749705
+qwen4bi,R512,96,public_initial,0.2843811965789389
+qwen4bi,R512,96,public_teacher,0.32528562453815174
+qwen4bi,R512,112,public_initial,0.2817040827182697
+qwen4bi,R512,112,public_teacher,0.32102180190365054
+qwen4bi,R512,128,public_initial,0.2793981183179793
+qwen4bi,R512,128,public_teacher,0.3136929332296131
+qwen4bi,R512,144,public_initial,0.27673228004070827
+qwen4bi,R512,144,public_teacher,0.30491945882400234
+qwen4bi,R512,160,public_initial,0.2758005027022347
+qwen4bi,R512,160,public_teacher,0.31097557533482517
+qwen4bi,Top16,0,public_initial,0.38801088912516235
+qwen4bi,Top16,0,public_teacher,0.4053151402770905
+qwen4bi,Top16,16,public_initial,0.3313576515380129
+qwen4bi,Top16,16,public_teacher,0.35954966127414334
+qwen4bi,Top16,32,public_initial,0.3146460170429893
+qwen4bi,Top16,32,public_teacher,0.35450509291648213
+qwen4bi,Top16,48,public_initial,0.3026978142113096
+qwen4bi,Top16,48,public_teacher,0.34817570078001087
+qwen4bi,Top16,64,public_initial,0.2906353953845269
+qwen4bi,Top16,64,public_teacher,0.3298386346678583
+qwen4bi,Top16,80,public_initial,0.28966183870146356
+qwen4bi,Top16,80,public_teacher,0.3344670605493925
+qwen4bi,Top16,96,public_initial,0.2878714404456929
+qwen4bi,Top16,96,public_teacher,0.3353341875537838
+qwen4bi,Top16,112,public_initial,0.28417183499946086
+qwen4bi,Top16,112,public_teacher,0.3287964298820922
+qwen4bi,Top16,128,public_initial,0.2829589880458246
+qwen4bi,Top16,128,public_teacher,0.32297727590965486
+qwen4bi,Top16,144,public_initial,0.2804543767597798
+qwen4bi,Top16,144,public_teacher,0.31755849825560695
+qwen4bi,Top16,160,public_initial,0.27678677721122236
+qwen4bi,Top16,160,public_teacher,0.31172698256546777
+qwen4bi,Fixed-cap,0,public_initial,0.38801088912516235
+qwen4bi,Fixed-cap,0,public_teacher,0.4053151402770905
+qwen4bi,Fixed-cap,16,public_initial,0.3321507734024716
+qwen4bi,Fixed-cap,16,public_teacher,0.3557147141875549
+qwen4bi,Fixed-cap,32,public_initial,0.31521899793293595
+qwen4bi,Fixed-cap,32,public_teacher,0.35729580684834183
+qwen4bi,Fixed-cap,48,public_initial,0.30488073303420155
+qwen4bi,Fixed-cap,48,public_teacher,0.35435255365076784
+qwen4bi,Fixed-cap,64,public_initial,0.2918706976450917
+qwen4bi,Fixed-cap,64,public_teacher,0.3401108461157854
+qwen4bi,Fixed-cap,80,public_initial,0.28865870564580925
+qwen4bi,Fixed-cap,80,public_teacher,0.330465672810609
+qwen4bi,Fixed-cap,96,public_initial,0.28842876672629747
+qwen4bi,Fixed-cap,96,public_teacher,0.3337760120649653
+qwen4bi,Fixed-cap,112,public_initial,0.2837271428674856
+qwen4bi,Fixed-cap,112,public_teacher,0.332103742565081
+qwen4bi,Fixed-cap,128,public_initial,0.2840783430081161
+qwen4bi,Fixed-cap,128,public_teacher,0.3366939107910297
+qwen4bi,Fixed-cap,144,public_initial,0.2799210428512213
+qwen4bi,Fixed-cap,144,public_teacher,0.3206054280782612
+qwen4bi,Fixed-cap,160,public_initial,0.276482746303992
+qwen4bi,Fixed-cap,160,public_teacher,0.3177410501193843
+qwen4bi,R1024,0,public_initial,0.38801088912516235
+qwen4bi,R1024,0,public_teacher,0.4053151402770905
+qwen4bi,R1024,16,public_initial,0.3317542046117073
+qwen4bi,R1024,16,public_teacher,0.3651736270661373
+qwen4bi,R1024,32,public_initial,0.31526777830737174
+qwen4bi,R1024,32,public_teacher,0.35473703075366125
+qwen4bi,R1024,48,public_initial,0.30486365785546393
+qwen4bi,R1024,48,public_teacher,0.34766456408241775
+qwen4bi,R1024,64,public_initial,0.29478940702868844
+qwen4bi,R1024,64,public_teacher,0.33810229246170537
+qwen4bi,R1024,80,public_initial,0.28870510980894737
+qwen4bi,R1024,80,public_teacher,0.32812735242691027
+qwen4bi,R1024,96,public_initial,0.2850188673206047
+qwen4bi,R1024,96,public_teacher,0.3291993628542278
+qwen4bi,R1024,112,public_initial,0.28332742318236903
+qwen4bi,R1024,112,public_teacher,0.32763704806892013
+qwen4bi,R1024,128,public_initial,0.28212058085285896
+qwen4bi,R1024,128,public_teacher,0.32754658577145224
+qwen4bi,R1024,144,public_initial,0.2783832316674104
+qwen4bi,R1024,144,public_teacher,0.3175044023311246
+qwen4bi,R1024,160,public_initial,0.27376583308656993
+qwen4bi,R1024,160,public_teacher,0.30894845091109663
+qwen4bi,Soft raw,0,public_initial,0.38801088912516235
+qwen4bi,Soft raw,0,public_teacher,0.4053151402770905
+qwen4bi,Soft raw,16,public_initial,0.33040435198501666
+qwen4bi,Soft raw,16,public_teacher,0.3536571596703877
+qwen4bi,Soft raw,32,public_initial,0.3146262676231448
+qwen4bi,Soft raw,32,public_teacher,0.35298109252091253
+qwen4bi,Soft raw,48,public_initial,0.3065129683350026
+qwen4bi,Soft raw,48,public_teacher,0.3465694396754158
+qwen4bi,Soft raw,64,public_initial,0.2950775890166788
+qwen4bi,Soft raw,64,public_teacher,0.3343220124169139
+qwen4bi,Soft raw,80,public_initial,0.2897644352443332
+qwen4bi,Soft raw,80,public_teacher,0.330453400508851
+qwen4bi,Soft raw,96,public_initial,0.28825448140562154
+qwen4bi,Soft raw,96,public_teacher,0.33411541001328016
+qwen4bi,Soft raw,112,public_initial,0.28411481227279667
+qwen4bi,Soft raw,112,public_teacher,0.3267240982925791
+qwen4bi,Soft raw,128,public_initial,0.28249303402150244
+qwen4bi,Soft raw,128,public_teacher,0.32423857447145116
+qwen4bi,Soft raw,144,public_initial,0.28160095370494215
+qwen4bi,Soft raw,144,public_teacher,0.3233527445771233
+qwen4bi,Soft raw,160,public_initial,0.2777464501391388
+qwen4bi,Soft raw,160,public_teacher,0.31346885111995565
+qwen4bi,Soft normalized,0,public_initial,0.38801088912516235
+qwen4bi,Soft normalized,0,public_teacher,0.4053151402770905
+qwen4bi,Soft normalized,16,public_initial,0.32973646091116027
+qwen4bi,Soft normalized,16,public_teacher,0.3530899640706225
+qwen4bi,Soft normalized,32,public_initial,0.3121676712830895
+qwen4bi,Soft normalized,32,public_teacher,0.34761199387594316
+qwen4bi,Soft normalized,48,public_initial,0.30202929932552836
+qwen4bi,Soft normalized,48,public_teacher,0.3436313293304356
+qwen4bi,Soft normalized,64,public_initial,0.29337583306902837
+qwen4bi,Soft normalized,64,public_teacher,0.3376288609480018
+qwen4bi,Soft normalized,80,public_initial,0.2889258845128037
+qwen4bi,Soft normalized,80,public_teacher,0.32654682641215166
+qwen4bi,Soft normalized,96,public_initial,0.28630502386488205
+qwen4bi,Soft normalized,96,public_teacher,0.3274718919843582
+qwen4bi,Soft normalized,112,public_initial,0.28296380805585997
+qwen4bi,Soft normalized,112,public_teacher,0.32080608429598395
+qwen4bi,Soft normalized,128,public_initial,0.28245041316206576
+qwen4bi,Soft normalized,128,public_teacher,0.3243841995862509
+qwen4bi,Soft normalized,144,public_initial,0.279337403898954
+qwen4bi,Soft normalized,144,public_teacher,0.3190814786361122
+qwen4bi,Soft normalized,160,public_initial,0.2746806521562713
+qwen4bi,Soft normalized,160,public_teacher,0.313161062038908
+justrl-480u,Full,0,public_initial,0.09702223158713409
+justrl-480u,Full,0,public_teacher,0.08103596861960917
+justrl-480u,Full,16,public_initial,0.08270228439774464
+justrl-480u,Full,16,public_teacher,0.06934638287056277
+justrl-480u,Full,32,public_initial,0.05647284546326918
+justrl-480u,Full,32,public_teacher,0.04742606095419581
+justrl-480u,Full,48,public_initial,0.04656389435492646
+justrl-480u,Full,48,public_teacher,0.0393651780588107
+justrl-480u,Full,64,public_initial,0.029996603668213693
+justrl-480u,Full,64,public_teacher,0.024396972630587564
+justrl-480u,Full,80,public_initial,0.01878391329589171
+justrl-480u,Full,80,public_teacher,0.01648905620167683
+justrl-480u,Full,96,public_initial,0.01514453796522117
+justrl-480u,Full,96,public_teacher,0.012980070118391017
+justrl-480u,Full,112,public_initial,0.012849950594064814
+justrl-480u,Full,112,public_teacher,0.010882333415167823
+justrl-480u,Full,128,public_initial,0.010776889847488954
+justrl-480u,Full,128,public_teacher,0.009146643495826064
+justrl-480u,Full,144,public_initial,0.009187391095647309
+justrl-480u,Full,144,public_teacher,0.007854249781766824
+justrl-480u,Full,160,public_initial,0.008037936198195863
+justrl-480u,Full,160,public_teacher,0.006819573951729383
+justrl-480u,Full,176,public_initial,0.007101470069853441
+justrl-480u,Full,176,public_teacher,0.005970138249389034
+justrl-480u,Full,192,public_initial,0.0063728721156578755
+justrl-480u,Full,192,public_teacher,0.005293627747276316
+justrl-480u,Full,208,public_initial,0.005802656180883909
+justrl-480u,Full,208,public_teacher,0.004777225103083462
+justrl-480u,Full,224,public_initial,0.005332928488607705
+justrl-480u,Full,224,public_teacher,0.004387814175601137
+justrl-480u,Full,240,public_initial,0.004931971056032208
+justrl-480u,Full,240,public_teacher,0.0040326827659098825
+justrl-480u,Full,256,public_initial,0.004581917119501595
+justrl-480u,Full,256,public_teacher,0.0037300074990245856
+justrl-480u,Full,272,public_initial,0.004268847353338168
+justrl-480u,Full,272,public_teacher,0.003470503826453629
+justrl-480u,Full,288,public_initial,0.004030432142840563
+justrl-480u,Full,288,public_teacher,0.0032548414660120233
+justrl-480u,Full,304,public_initial,0.003774146386407152
+justrl-480u,Full,304,public_teacher,0.0030463776685896904
+justrl-480u,Full,320,public_initial,0.003572815602177353
+justrl-480u,Full,320,public_teacher,0.002876872095783583
+justrl-480u,Full,336,public_initial,0.003409000363355534
+justrl-480u,Full,336,public_teacher,0.0027215618914742962
+justrl-480u,Full,352,public_initial,0.003180688745526933
+justrl-480u,Full,352,public_teacher,0.002588925109364228
+justrl-480u,Full,368,public_initial,0.0030290294796570315
+justrl-480u,Full,368,public_teacher,0.0024585737387865284
+justrl-480u,Full,384,public_initial,0.002925439225865391
+justrl-480u,Full,384,public_teacher,0.0023390374241845325
+justrl-480u,Full,400,public_initial,0.002805296965633149
+justrl-480u,Full,400,public_teacher,0.0022464176440562225
+justrl-480u,Full,416,public_initial,0.002687400132051213
+justrl-480u,Full,416,public_teacher,0.002172051976124384
+justrl-480u,Full,432,public_initial,0.0025888848958275893
+justrl-480u,Full,432,public_teacher,0.0020716281553478243
+justrl-480u,Full,448,public_initial,0.0024901386383669936
+justrl-480u,Full,448,public_teacher,0.0019853857195689904
+justrl-480u,Full,464,public_initial,0.0023926854747900778
+justrl-480u,Full,464,public_teacher,0.0019253244278380982
+justrl-480u,Full,480,public_initial,0.002339949261968145
+justrl-480u,Full,480,public_teacher,0.0018623981064172556
+qwen-32k-seed42,Full,0,public_initial,0.38801088912516235
+qwen-32k-seed42,Full,0,public_teacher,0.4053151402770905
+qwen-32k-seed42,Full,16,public_initial,0.3323474670051113
+qwen-32k-seed42,Full,16,public_teacher,0.3649466789142933
+qwen-32k-seed42,Full,32,public_initial,0.31864475373886597
+qwen-32k-seed42,Full,32,public_teacher,0.3424115472658325
+qwen-32k-seed42,Full,48,public_initial,0.3142773266397503
+qwen-32k-seed42,Full,48,public_teacher,0.34637687327314726
+qwen-32k-seed42,Full,64,public_initial,0.3072701389076074
+qwen-32k-seed42,Full,64,public_teacher,0.35402321425557676
+qwen-32k-seed42,Full,80,public_initial,0.29566003349919
+qwen-32k-seed42,Full,80,public_teacher,0.3418777068728841
+qwen-32k-seed42,Full,96,public_initial,0.29512080573335575
+qwen-32k-seed42,Full,96,public_teacher,0.34880896537161227
+qwen-32k-seed42,Full,112,public_initial,0.2900834225871502
+qwen-32k-seed42,Full,112,public_teacher,0.3442449117604573
+qwen-32k-seed42,Full,128,public_initial,0.2870886861415056
+qwen-32k-seed42,Full,128,public_teacher,0.340186615724764
+qwen-32k-seed42,Full,144,public_initial,0.28738824440716837
+qwen-32k-seed42,Full,144,public_teacher,0.34383885668167175
+qwen-32k-seed42,Full,160,public_initial,0.2858367313352579
+qwen-32k-seed42,Full,160,public_teacher,0.33862299316116184
+qwen-32k-seed42,Full,176,public_initial,0.2833018839233684
+qwen-32k-seed42,Full,176,public_teacher,0.3297460030769122
+qwen-32k-seed42,Full,192,public_initial,0.27793532245729086
+qwen-32k-seed42,Full,192,public_teacher,0.31864370797394265
+qwen-32k-seed42,Full,208,public_initial,0.27590834933689
+qwen-32k-seed42,Full,208,public_teacher,0.31676884307908904
+qwen-32k-seed42,Full,224,public_initial,0.2757958928844764
+qwen-32k-seed42,Full,224,public_teacher,0.3209212628229199
+qwen-32k-seed42,Full,240,public_initial,0.27364783921289054
+qwen-32k-seed42,Full,240,public_teacher,0.31613856325299483
+qwen-32k-seed42,Full,256,public_initial,0.2724175881291569
+qwen-32k-seed42,Full,256,public_teacher,0.3141767172110728
+qwen-32k-seed42,Full,272,public_initial,0.2689766974064845
+qwen-32k-seed42,Full,272,public_teacher,0.3073804474233912
+qwen-32k-seed42,Full,288,public_initial,0.2700504479270468
+qwen-32k-seed42,Full,288,public_teacher,0.31093748262065146
+qwen-32k-seed42,Full,304,public_initial,0.2675788816506648
+qwen-32k-seed42,Full,304,public_teacher,0.3050125241979861
+qwen-32k-seed42,Full,320,public_initial,0.26627868480948363
+qwen-32k-seed42,Full,320,public_teacher,0.30508042781510225
+qwen-32k-seed43,Full,0,public_initial,0.38801088912516235
+qwen-32k-seed43,Full,0,public_teacher,0.4053151402770905
+qwen-32k-seed43,Full,16,public_initial,0.33330631383719755
+qwen-32k-seed43,Full,16,public_teacher,0.36849417668344225
+qwen-32k-seed43,Full,32,public_initial,0.3240050229461519
+qwen-32k-seed43,Full,32,public_teacher,0.3508633546879535
+qwen-32k-seed43,Full,48,public_initial,0.31913524992838427
+qwen-32k-seed43,Full,48,public_teacher,0.3602081487352123
+qwen-32k-seed43,Full,64,public_initial,0.31117538203394696
+qwen-32k-seed43,Full,64,public_teacher,0.3607148021964021
+qwen-32k-seed43,Full,80,public_initial,0.30701562118526393
+qwen-32k-seed43,Full,80,public_teacher,0.3603541106487593
+qwen-32k-seed43,Full,96,public_initial,0.2994064055703741
+qwen-32k-seed43,Full,96,public_teacher,0.35360966345594563
+qwen-32k-seed43,Full,112,public_initial,0.2897709207028675
+qwen-32k-seed43,Full,112,public_teacher,0.34378319435930504
+qwen-32k-seed43,Full,128,public_initial,0.28429661445845555
+qwen-32k-seed43,Full,128,public_teacher,0.33407028696117186
+qwen-32k-seed43,Full,144,public_initial,0.28706482376407166
+qwen-32k-seed43,Full,144,public_teacher,0.3361048794824951
+qwen-32k-seed43,Full,160,public_initial,0.2814783313799718
+qwen-32k-seed43,Full,160,public_teacher,0.32789830059331837
+qwen-32k-seed43,Full,176,public_initial,0.2787339158895674
+qwen-32k-seed43,Full,176,public_teacher,0.32557815268116913
+qwen-32k-seed43,Full,192,public_initial,0.27571425931202675
+qwen-32k-seed43,Full,192,public_teacher,0.32427693562352494
+qwen-32k-seed43,Full,208,public_initial,0.27566500009163886
+qwen-32k-seed43,Full,208,public_teacher,0.3242086644225718

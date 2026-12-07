@@ -1,0 +1,12 @@
+group,run,source,first_update,last_update,distinct_updates,readouts,early_recovery
+reuse,reuse8,runs/reuse-compare-20261124/reuse8/metrics.jsonl,0,480,481,481,Exact trajectory identity subset of u160; source-weighted.
+reuse,fork8,runs/reuse-compare-20261124/fork8/metrics.jsonl,480,640,161,161,
+reuse,reuse2,runs/reuse-compare-20261124/reuse2/metrics.jsonl,480,640,161,161,
+reuse,long0,runs/reuse-compare-20261124/long0/metrics.jsonl,0,128,129,129,
+reuse,long160,runs/reuse-compare-20261124/long160/metrics.jsonl,160,288,129,129,
+reuse,long480,runs/reuse-compare-20261124/long480/metrics.jsonl,480,608,129,129,
+reuse,online,runs/online480-bsud-quicksilver-glrm-7-online480/online/metrics.jsonl,480,640,161,161,
+reuse,initial_rollout,runs/reuse-compare-20261124/initial_rollout/metrics.jsonl,480,640,161,161,
+reuse,teacher_rollout,runs/reuse-compare-20261124/teacher_rollout/metrics.jsonl,480,560,81,81,
+reuse,teacher_to_current,runs/reuse-compare-20261124/teacher_to_current/metrics.jsonl,560,640,81,81,
+reuse,reuse16_lr5x,runs/reuse-compare-20261124/reuse16_lr5x/metrics.jsonl,640,830,191,191,

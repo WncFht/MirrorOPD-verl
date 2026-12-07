@@ -1,0 +1,3242 @@
+{
+  "budget": 512,
+  "formula": "w_t=exp(-sum_{i<t}max(-logq(y_i)-H(q_i),0)/B)",
+  "groups": {
+    "JustRL initial": {
+      "summary": {
+        "responses": 48,
+        "tokens": 424364,
+        "terminal_weight": {
+          "min": 2.7511338219003797e-11,
+          "p10": 6.712989255988077e-07,
+          "p50": 0.002149302461161664,
+          "p90": 0.1556800286720318,
+          "max": 0.35252476883519496
+        },
+        "terminal_log10_weight": {
+          "min": -10.560488283947151,
+          "p10": -6.190141541897785,
+          "p50": -2.691094349987737,
+          "p90": -0.808010253855406,
+          "max": -0.45281036352211324
+        },
+        "weighted_token_mass_fraction": 0.17322280680898716,
+        "terminal_below": {
+          "0.1": 41,
+          "0.01": 30,
+          "0.001": 22
+        }
+      },
+      "rows": [
+        {
+          "id": "row-0",
+          "length": 6605,
+          "terminal_weight": 0.005362310565267066,
+          "terminal_log10_weight": -2.2706480368887787,
+          "weight_mass": 1588.6927365873769,
+          "cost_sum": 2676.920484442264
+        },
+        {
+          "id": "row-1",
+          "length": 6031,
+          "terminal_weight": 0.008569649434940102,
+          "terminal_log10_weight": -2.06703694372267,
+          "weight_mass": 1568.971585471129,
+          "cost_sum": 2436.8785680813016
+        },
+        {
+          "id": "row-2",
+          "length": 2886,
+          "terminal_weight": 0.2264830276938858,
+          "terminal_log10_weight": -0.6449643378236386,
+          "weight_mass": 1500.0633016021343,
+          "cost_sum": 760.3636581301689
+        },
+        {
+          "id": "row-3",
+          "length": 16384,
+          "terminal_weight": 8.238455107838961e-07,
+          "terminal_log10_weight": -6.08415422046849,
+          "weight_mass": 1719.3310514063778,
+          "cost_sum": 7172.752799502108
+        },
+        {
+          "id": "row-4",
+          "length": 8993,
+          "terminal_weight": 0.0007387339201304296,
+          "terminal_log10_weight": -3.1315119592066294,
+          "weight_mass": 1466.938158151159,
+          "cost_sum": 3691.813250970503
+        },
+        {
+          "id": "row-5",
+          "length": 6913,
+          "terminal_weight": 0.0182572510539251,
+          "terminal_log10_weight": -1.7385646124525658,
+          "weight_mass": 2044.1138778249588,
+          "cost_sum": 2049.634795438207
+        },
+        {
+          "id": "row-6",
+          "length": 5631,
+          "terminal_weight": 0.09000661775526389,
+          "terminal_log10_weight": -1.0457255577947486,
+          "weight_mass": 2167.011950606749,
+          "cost_sum": 1232.8305053394288
+        },
+        {
+          "id": "row-7",
+          "length": 2568,
+          "terminal_weight": 0.30921612642739044,
+          "terminal_log10_weight": -0.5097378645732572,
+          "weight_mass": 1491.5433448564725,
+          "cost_sum": 600.9419818501119
+        },
+        {
+          "id": "row-8",
+          "length": 15123,
+          "terminal_weight": 2.7511338219003797e-11,
+          "terminal_log10_weight": -10.560488283947151,
+          "weight_mass": 917.8795412992625,
+          "cost_sum": 12450.008523445751
+        },
+        {
+          "id": "row-9",
+          "length": 16205,
+          "terminal_weight": 5.037362468910943e-06,
+          "terminal_log10_weight": -5.297796797884764,
+          "weight_mass": 1600.125350573529,
+          "cost_sum": 6245.697501450777
+        },
+        {
+          "id": "row-10",
+          "length": 7512,
+          "terminal_weight": 0.0028361526759519895,
+          "terminal_log10_weight": -2.547270393891392,
+          "weight_mass": 1503.213436324797,
+          "cost_sum": 3003.037100441288
+        },
+        {
+          "id": "row-11",
+          "length": 7054,
+          "terminal_weight": 0.02754320454569719,
+          "terminal_log10_weight": -1.559985532650274,
+          "weight_mass": 1911.6906799101816,
+          "cost_sum": 1839.1037095766515
+        },
+        {
+          "id": "row-12",
+          "length": 16384,
+          "terminal_weight": 7.824882732927222e-07,
+          "terminal_log10_weight": -6.106522162257454,
+          "weight_mass": 1607.3884029208289,
+          "cost_sum": 7199.154015920591
+        },
+        {
+          "id": "row-13",
+          "length": 3247,
+          "terminal_weight": 0.08218457199881163,
+          "terminal_log10_weight": -1.0852097022245004,
+          "weight_mass": 1323.1783674909689,
+          "cost_sum": 1279.3792937546968
+        },
+        {
+          "id": "row-14",
+          "length": 8608,
+          "terminal_weight": 1.073086552547688e-05,
+          "terminal_log10_weight": -4.96936524748616,
+          "weight_mass": 1089.2098813833043,
+          "cost_sum": 5858.501806338201
+        },
+        {
+          "id": "row-15",
+          "length": 11729,
+          "terminal_weight": 1.370377048796794e-05,
+          "terminal_log10_weight": -4.863159923586309,
+          "weight_mass": 1487.1069466665022,
+          "cost_sum": 5733.2938469867
+        },
+        {
+          "id": "row-16",
+          "length": 9305,
+          "terminal_weight": 0.0012630935347895601,
+          "terminal_log10_weight": -2.8985644878145225,
+          "weight_mass": 1717.0012767738972,
+          "cost_sum": 3417.1859869305044
+        },
+        {
+          "id": "row-17",
+          "length": 11473,
+          "terminal_weight": 2.1801682893917046e-07,
+          "terminal_log10_weight": -6.661509981471875,
+          "weight_mass": 944.8196238267301,
+          "cost_sum": 7853.41111304611
+        },
+        {
+          "id": "row-18",
+          "length": 6414,
+          "terminal_weight": 0.01954918784552083,
+          "terminal_log10_weight": -1.7088712802903783,
+          "weight_mass": 1583.664561944662,
+          "cost_sum": 2014.6286263512447
+        },
+        {
+          "id": "row-19",
+          "length": 4815,
+          "terminal_weight": 0.08659565576005596,
+          "terminal_log10_weight": -1.0625038946657879,
+          "weight_mass": 1482.2779724884329,
+          "cost_sum": 1252.6108821020462
+        },
+        {
+          "id": "row-20",
+          "length": 5690,
+          "terminal_weight": 0.008994573006491294,
+          "terminal_log10_weight": -2.046019448808283,
+          "weight_mass": 1264.8939468012375,
+          "cost_sum": 2412.100547994545
+        },
+        {
+          "id": "row-21",
+          "length": 4440,
+          "terminal_weight": 0.07004274908313328,
+          "terminal_log10_weight": -1.154636816783265,
+          "weight_mass": 1619.8137828582055,
+          "cost_sum": 1361.2285553393885
+        },
+        {
+          "id": "row-22",
+          "length": 3782,
+          "terminal_weight": 0.15223726775296803,
+          "terminal_log10_weight": -0.8174790190619269,
+          "weight_mass": 1981.3304373656556,
+          "cost_sum": 963.7452816012228
+        },
+        {
+          "id": "row-23",
+          "length": 4703,
+          "terminal_weight": 0.023488785903194684,
+          "terminal_log10_weight": -1.629139430611488,
+          "weight_mass": 1338.5109374783372,
+          "cost_sum": 1920.6308696754277
+        },
+        {
+          "id": "row-24",
+          "length": 11332,
+          "terminal_weight": 0.00017852520828336561,
+          "terminal_log10_weight": -3.7483004515663785,
+          "weight_mass": 1614.6537818357676,
+          "cost_sum": 4418.959740845872
+        },
+        {
+          "id": "row-25",
+          "length": 16018,
+          "terminal_weight": 0.00018132775523242096,
+          "terminal_log10_weight": -3.7415357148139843,
+          "weight_mass": 1847.6715661319138,
+          "cost_sum": 4410.984633259777
+        },
+        {
+          "id": "row-26",
+          "length": 8612,
+          "terminal_weight": 0.00027792908716892025,
+          "terminal_log10_weight": -3.5560659989732573,
+          "weight_mass": 1114.5235221564806,
+          "cost_sum": 4192.330014176667
+        },
+        {
+          "id": "row-27",
+          "length": 11278,
+          "terminal_weight": 5.190153308589967e-06,
+          "terminal_log10_weight": -5.284819813617574,
+          "weight_mass": 1296.2723485559857,
+          "cost_sum": 6230.398628861643
+        },
+        {
+          "id": "row-28",
+          "length": 4516,
+          "terminal_weight": 0.04239308630821906,
+          "terminal_log10_weight": -1.372704964704791,
+          "weight_mass": 1479.7815080783173,
+          "cost_sum": 1618.314234269783
+        },
+        {
+          "id": "row-29",
+          "length": 9206,
+          "terminal_weight": 0.004274102231252779,
+          "terminal_log10_weight": -2.3691550942594604,
+          "weight_mass": 2115.809801498577,
+          "cost_sum": 2793.0527759527613
+        },
+        {
+          "id": "row-30",
+          "length": 3253,
+          "terminal_weight": 0.35252476883519496,
+          "terminal_log10_weight": -0.45281036352211324,
+          "weight_mass": 1974.9507539326794,
+          "cost_sum": 533.8288092156072
+        },
+        {
+          "id": "row-31",
+          "length": 16289,
+          "terminal_weight": 4.9488939690059264e-08,
+          "terminal_log10_weight": -7.305491850931,
+          "weight_mass": 1792.2657591654831,
+          "cost_sum": 8612.616516066919
+        },
+        {
+          "id": "row-32",
+          "length": 11444,
+          "terminal_weight": 2.2009063385565773e-05,
+          "terminal_log10_weight": -4.65739843882491,
+          "weight_mass": 1478.2094696579902,
+          "cost_sum": 5490.716783294454
+        },
+        {
+          "id": "row-33",
+          "length": 16384,
+          "terminal_weight": 5.757939998691776e-05,
+          "terminal_log10_weight": -4.239732865052386,
+          "weight_mass": 1673.340000336101,
+          "cost_sum": 4998.320994993439
+        },
+        {
+          "id": "row-34",
+          "length": 3183,
+          "terminal_weight": 0.0095952050873363,
+          "terminal_log10_weight": -2.0179457382451758,
+          "weight_mass": 781.3923399914516,
+          "cost_sum": 2379.003788981354
+        },
+        {
+          "id": "row-35",
+          "length": 8666,
+          "terminal_weight": 0.0014624522463713388,
+          "terminal_log10_weight": -2.8349183060840817,
+          "weight_mass": 1926.265765997234,
+          "cost_sum": 3342.1520032999106
+        },
+        {
+          "id": "row-36",
+          "length": 15496,
+          "terminal_weight": 5.004631735126614e-10,
+          "terminal_log10_weight": -9.300627874485691,
+          "weight_mass": 1128.0590436223063,
+          "cost_sum": 10964.729394829134
+        },
+        {
+          "id": "row-37",
+          "length": 10041,
+          "terminal_weight": 0.00010969245170953453,
+          "terminal_log10_weight": -3.959823256597444,
+          "weight_mass": 1382.4253219550267,
+          "cost_sum": 4668.3289607845945
+        },
+        {
+          "id": "row-38",
+          "length": 2295,
+          "terminal_weight": 0.3059163564354357,
+          "terminal_log10_weight": -0.5143973019635129,
+          "weight_mass": 1335.5027671523803,
+          "cost_sum": 606.4351024013013
+        },
+        {
+          "id": "row-39",
+          "length": 2476,
+          "terminal_weight": 0.12878022339512965,
+          "terminal_log10_weight": -0.8901508258723466,
+          "weight_mass": 975.3280311637556,
+          "cost_sum": 1049.419787351042
+        },
+        {
+          "id": "row-40",
+          "length": 6721,
+          "terminal_weight": 0.046102310089098736,
+          "terminal_log10_weight": -1.3362773124886105,
+          "weight_mass": 1849.786482029965,
+          "cost_sum": 1575.3688165593194
+        },
+        {
+          "id": "row-41",
+          "length": 14231,
+          "terminal_weight": 3.905170869519537e-05,
+          "terminal_log10_weight": -4.408359958952885,
+          "weight_mass": 1772.9847954735208,
+          "cost_sum": 5197.11945013082
+        },
+        {
+          "id": "row-42",
+          "length": 14782,
+          "terminal_weight": 1.4955579785066177e-05,
+          "terminal_log10_weight": -4.825196745951009,
+          "weight_mass": 1726.5642012613173,
+          "cost_sum": 5688.538162170968
+        },
+        {
+          "id": "row-43",
+          "length": 11038,
+          "terminal_weight": 9.423531772585415e-05,
+          "terminal_log10_weight": -4.025786300828858,
+          "weight_mass": 1183.4290236439554,
+          "cost_sum": 4746.094348220504
+        },
+        {
+          "id": "row-44",
+          "length": 10789,
+          "terminal_weight": 0.0001355235971039148,
+          "terminal_log10_weight": -3.8679850796989594,
+          "weight_mass": 1617.8161176954952,
+          "cost_sum": 4560.058769632364
+        },
+        {
+          "id": "row-45",
+          "length": 4681,
+          "terminal_weight": 0.09238368432086462,
+          "terminal_log10_weight": -1.0344047218002912,
+          "weight_mass": 1763.4062060365322,
+          "cost_sum": 1219.4841049804818
+        },
+        {
+          "id": "row-46",
+          "length": 16384,
+          "terminal_weight": 4.1185711431300673e-07,
+          "terminal_log10_weight": -6.3852534277252255,
+          "weight_mass": 1385.5157252716838,
+          "cost_sum": 7532.453436578158
+        },
+        {
+          "id": "row-47",
+          "length": 2754,
+          "terminal_weight": 0.1637131374831804,
+          "terminal_log10_weight": -0.7859164683735245,
+          "weight_mass": 1374.797703432212,
+          "cost_sum": 926.5354467406869
+        }
+      ]
+    },
+    "Qwen outer1": {
+      "summary": {
+        "responses": 64,
+        "tokens": 105698,
+        "terminal_weight": {
+          "min": 0.0031100183298680088,
+          "p10": 0.061441570010298034,
+          "p50": 0.26324681935448735,
+          "p90": 0.6380976242479882,
+          "max": 0.7897589222817147
+        },
+        "terminal_log10_weight": {
+          "min": -2.5072370513149402,
+          "p10": -1.212973577633478,
+          "p50": -0.5796522834931208,
+          "p90": -0.1951764364745738,
+          "max": -0.10250545896402732
+        },
+        "weighted_token_mass_fraction": 0.47049410925203583,
+        "terminal_below": {
+          "0.1": 10,
+          "0.01": 1,
+          "0.001": 0
+        }
+      },
+      "rows": [
+        {
+          "id": "ec516020-533c-44a9-ba13-e9ac8443e761_0_0",
+          "length": 675,
+          "terminal_weight": 0.49223089444030405,
+          "terminal_log10_weight": -0.30783113166557163,
+          "weight_mass": 487.7834647015168,
+          "cost_sum": 379.6979978694617
+        },
+        {
+          "id": "7d7b3315-dce4-4cb5-b1ea-23a7a9556b5e_0_0",
+          "length": 186,
+          "terminal_weight": 0.7897589222817147,
+          "terminal_log10_weight": -0.10250545896402732,
+          "weight_mass": 165.85875920494124,
+          "cost_sum": 132.52372610454404
+        },
+        {
+          "id": "0ec2f8fd-dba8-4e16-81ca-b4629969d85d_0_0",
+          "length": 811,
+          "terminal_weight": 0.47988252817679106,
+          "terminal_log10_weight": -0.3188650618086481,
+          "weight_mass": 622.5763217805106,
+          "cost_sum": 386.4857189200229
+        },
+        {
+          "id": "a1de5b3d-b5cc-4560-9218-b456711f843e_0_0",
+          "length": 1384,
+          "terminal_weight": 0.4435336280314029,
+          "terminal_log10_weight": -0.3530734470502537,
+          "weight_mass": 879.8181037563196,
+          "cost_sum": 434.26214749862174
+        },
+        {
+          "id": "430f8ed5-b92f-4610-96d1-2776e8043080_0_0",
+          "length": 1556,
+          "terminal_weight": 0.26102880075674106,
+          "terminal_log10_weight": -0.5833115718967273,
+          "weight_mass": 808.962608147742,
+          "cost_sum": 687.6797593704084
+        },
+        {
+          "id": "78bdfa36-d81b-4e7b-ad90-e3330f942167_0_0",
+          "length": 1721,
+          "terminal_weight": 0.11374986777310561,
+          "terminal_log10_weight": -0.9440490995099178,
+          "weight_mass": 707.7903538190685,
+          "cost_sum": 1124.1477167095145
+        },
+        {
+          "id": "2e4350b0-e632-4696-aa53-90a4a33cc750_0_0",
+          "length": 2214,
+          "terminal_weight": 0.17777941248969223,
+          "terminal_log10_weight": -0.7501185333534631,
+          "weight_mass": 958.9058814402771,
+          "cost_sum": 902.0301565309023
+        },
+        {
+          "id": "386a0b8a-2602-493a-8eb4-fad4927bdac5_0_0",
+          "length": 5921,
+          "terminal_weight": 0.0031100183298680088,
+          "terminal_log10_weight": -2.5072370513149402,
+          "weight_mass": 1194.625740365618,
+          "cost_sum": 2966.313752971949
+        },
+        {
+          "id": "f5c88dcb-d1ac-461d-b954-b7f660d9cb7b_0_0",
+          "length": 748,
+          "terminal_weight": 0.45988134429834426,
+          "terminal_log10_weight": -0.3373542078049981,
+          "weight_mass": 515.3748752872494,
+          "cost_sum": 414.086959971326
+        },
+        {
+          "id": "01bb4e67-41f7-4718-abd5-4b21d72dd939_0_0",
+          "length": 552,
+          "terminal_weight": 0.6215052669908138,
+          "terminal_log10_weight": -0.20655518654710844,
+          "weight_mass": 444.6396924437136,
+          "cost_sum": 252.67687063924677
+        },
+        {
+          "id": "fa6362b1-8cd6-459e-b6c7-d1daec67f9f3_0_0",
+          "length": 1038,
+          "terminal_weight": 0.2753938872279024,
+          "terminal_log10_weight": -0.5600457037764585,
+          "weight_mass": 551.6949045624536,
+          "cost_sum": 662.9924373877293
+        },
+        {
+          "id": "8431f9fa-19c1-4b58-8041-1ad274849f5b_0_0",
+          "length": 1579,
+          "terminal_weight": 0.25462533427752626,
+          "terminal_log10_weight": -0.5940983878404205,
+          "weight_mass": 887.9661426385509,
+          "cost_sum": 705.2650879125265
+        },
+        {
+          "id": "f64dd55e-1c02-48ec-9601-fe1f7f6cfc8f_0_0",
+          "length": 1581,
+          "terminal_weight": 0.21230484210521308,
+          "terminal_log10_weight": -0.673040100626305,
+          "weight_mass": 726.4105338111119,
+          "cost_sum": 811.1250572114634
+        },
+        {
+          "id": "8a9c68a6-981d-4f59-9815-8fca888574b1_0_0",
+          "length": 2064,
+          "terminal_weight": 0.30826190196084274,
+          "terminal_log10_weight": -0.5110801463425142,
+          "weight_mass": 1070.1899642551623,
+          "cost_sum": 613.6693396516184
+        },
+        {
+          "id": "4024fc31-ea2b-4f57-8537-c5c73748951d_0_0",
+          "length": 2354,
+          "terminal_weight": 0.14818832709815127,
+          "terminal_log10_weight": -0.8291860047002712,
+          "weight_mass": 1089.0543328924364,
+          "cost_sum": 994.9933054581609
+        },
+        {
+          "id": "4fc27482-54a3-444e-a022-e39d6eb43d32_0_0",
+          "length": 3127,
+          "terminal_weight": 0.11729175085413573,
+          "terminal_log10_weight": -0.930732530804396,
+          "weight_mass": 936.9814233985663,
+          "cost_sum": 1105.1737522306723
+        },
+        {
+          "id": "c8dc9feb-f88a-4cdc-9e36-ec3497f217bf_0_0",
+          "length": 1664,
+          "terminal_weight": 0.30296201527727207,
+          "terminal_log10_weight": -0.5186118189880757,
+          "weight_mass": 895.102523028266,
+          "cost_sum": 629.9993222112389
+        },
+        {
+          "id": "a6e01d2c-cba6-4777-97aa-18346c8a90a3_0_0",
+          "length": 827,
+          "terminal_weight": 0.43480114546765447,
+          "terminal_log10_weight": -0.36170932045136805,
+          "weight_mass": 558.5381700004725,
+          "cost_sum": 427.47897134325467
+        },
+        {
+          "id": "9f535a20-ccd7-4e4b-a1a2-424feeb55d08_0_0",
+          "length": 924,
+          "terminal_weight": 0.41747195119251695,
+          "terminal_log10_weight": -0.379372698267861,
+          "weight_mass": 615.181229077996,
+          "cost_sum": 461.2851842208547
+        },
+        {
+          "id": "dab0a53f-7a82-49a1-b75a-79d15bd472f9_0_0",
+          "length": 518,
+          "terminal_weight": 0.5682529147474474,
+          "terminal_log10_weight": -0.24545832796465267,
+          "weight_mass": 369.25792631829484,
+          "cost_sum": 301.6194285221426
+        },
+        {
+          "id": "d0bf6bd9-8c2e-4dbc-a896-2092315b51b6_0_0",
+          "length": 1461,
+          "terminal_weight": 0.3553786111195695,
+          "terminal_log10_weight": -0.44930871426925506,
+          "weight_mass": 875.631912914217,
+          "cost_sum": 546.2254223963425
+        },
+        {
+          "id": "841ff5b1-16b2-4ebc-b046-86645221276a_0_0",
+          "length": 1949,
+          "terminal_weight": 0.23245588577734674,
+          "terminal_log10_weight": -0.6336594530160106,
+          "weight_mass": 988.0818208328258,
+          "cost_sum": 752.164570675047
+        },
+        {
+          "id": "abfc9127-616e-4cb1-acfc-4e8849625159_0_0",
+          "length": 2358,
+          "terminal_weight": 0.05394054294652826,
+          "terminal_log10_weight": -1.2680846864056625,
+          "weight_mass": 754.3480386627148,
+          "cost_sum": 1507.0107814022672
+        },
+        {
+          "id": "1306b047-5f4b-4776-85e7-bd085a940987_0_0",
+          "length": 3320,
+          "terminal_weight": 0.028626678450896073,
+          "terminal_log10_weight": -1.5432290401772228,
+          "weight_mass": 1007.38900332278,
+          "cost_sum": 1823.6064432497406
+        },
+        {
+          "id": "de0bf21d-e271-494c-a670-bed7ba22c600_0_0",
+          "length": 1294,
+          "terminal_weight": 0.5068104486299122,
+          "terminal_log10_weight": -0.2951544400878513,
+          "weight_mass": 931.946440796842,
+          "cost_sum": 349.7696745835419
+        },
+        {
+          "id": "649ea5e4-af96-44e3-bde8-80e2176192c0_0_0",
+          "length": 1433,
+          "terminal_weight": 0.3418666211871619,
+          "terminal_log10_weight": -0.4661433003203666,
+          "weight_mass": 904.0261634637121,
+          "cost_sum": 567.7596174315904
+        },
+        {
+          "id": "07475f43-05a7-49ce-aa60-89f9af8a8215_0_0",
+          "length": 709,
+          "terminal_weight": 0.6637677718281377,
+          "terminal_log10_weight": -0.17798383788249958,
+          "weight_mass": 550.2287394549985,
+          "cost_sum": 217.88065318932036
+        },
+        {
+          "id": "0618d06c-51b4-4251-9388-89d6e3527d5b_0_0",
+          "length": 732,
+          "terminal_weight": 0.6452086345010629,
+          "terminal_log10_weight": -0.19029982930063047,
+          "weight_mass": 585.0009978196964,
+          "cost_sum": 234.14874292513196
+        },
+        {
+          "id": "6235be3f-7b57-4538-a09b-dfd9918135c2_0_0",
+          "length": 1807,
+          "terminal_weight": 0.22842253013280633,
+          "terminal_log10_weight": -0.6412610622922672,
+          "weight_mass": 921.5986310342257,
+          "cost_sum": 755.9977793288708
+        },
+        {
+          "id": "3212f5f8-0d6d-43ee-a6d1-afae5313bc9a_0_0",
+          "length": 2121,
+          "terminal_weight": 0.1129871427675343,
+          "terminal_log10_weight": -0.9469709737095234,
+          "weight_mass": 781.7014532609813,
+          "cost_sum": 1130.1208662425652
+        },
+        {
+          "id": "9d531b47-997d-4bd7-9835-81b20b3610d3_0_0",
+          "length": 2499,
+          "terminal_weight": 0.24014131401702007,
+          "terminal_log10_weight": -0.6195331173019267,
+          "weight_mass": 1154.3824337665678,
+          "cost_sum": 740.759253287519
+        },
+        {
+          "id": "398a7f18-1ac1-4281-b1ba-467a7da9ad68_0_0",
+          "length": 2492,
+          "terminal_weight": 0.10147184415499602,
+          "terminal_log10_weight": -0.9936544466614138,
+          "weight_mass": 1020.0427902027443,
+          "cost_sum": 1180.7008095191607
+        },
+        {
+          "id": "95bfde47-01d2-44a1-aa64-ff7322e4baba_0_0",
+          "length": 665,
+          "terminal_weight": 0.7372786013462655,
+          "terminal_log10_weight": -0.13236837080611022,
+          "weight_mass": 544.3226511780373,
+          "cost_sum": 156.05219194985352
+        },
+        {
+          "id": "b7a411e4-3ed1-4183-8c51-1ec066610d68_0_0",
+          "length": 779,
+          "terminal_weight": 0.7194205171322134,
+          "terminal_log10_weight": -0.14301718070955,
+          "weight_mass": 642.9148353856156,
+          "cost_sum": 170.88233581278473
+        },
+        {
+          "id": "d8ac3354-b808-4378-9981-93dec9bfc7bd_0_0",
+          "length": 1500,
+          "terminal_weight": 0.6125855372921747,
+          "terminal_log10_weight": -0.21283326079152112,
+          "weight_mass": 1156.0622541497344,
+          "cost_sum": 271.1574281899084
+        },
+        {
+          "id": "d4f6724f-9358-4ae6-9b57-dea3da29427a_0_0",
+          "length": 1210,
+          "terminal_weight": 0.41360061661252107,
+          "terminal_log10_weight": -0.38341882244985914,
+          "weight_mass": 718.2938828964307,
+          "cost_sum": 469.879081555875
+        },
+        {
+          "id": "675d08d6-2e54-43e5-be44-3838c86eeb7e_0_0",
+          "length": 1649,
+          "terminal_weight": 0.26546483795223363,
+          "terminal_log10_weight": -0.5759929950895143,
+          "weight_mass": 765.9441912941805,
+          "cost_sum": 679.0517166909995
+        },
+        {
+          "id": "763337ce-f977-431f-81bb-8dba9cb6a136_0_0",
+          "length": 2377,
+          "terminal_weight": 0.17619136237647803,
+          "terminal_log10_weight": -0.7540153862995793,
+          "weight_mass": 1316.5789688005625,
+          "cost_sum": 896.6861146590727
+        },
+        {
+          "id": "d4e00df1-8743-4627-b790-d883216ef441_0_0",
+          "length": 2094,
+          "terminal_weight": 0.23843593702491783,
+          "terminal_log10_weight": -0.6226282872061403,
+          "weight_mass": 1167.5343338829125,
+          "cost_sum": 749.498754733268
+        },
+        {
+          "id": "bb680f5c-584d-4cfd-af44-e997a48d3b43_0_0",
+          "length": 2845,
+          "terminal_weight": 0.040988626974601754,
+          "terminal_log10_weight": -1.3873366293131921,
+          "weight_mass": 841.4944551238657,
+          "cost_sum": 1643.146678582416
+        },
+        {
+          "id": "c156ef59-fd56-4674-a220-4c69cb5d911a_0_0",
+          "length": 1754,
+          "terminal_weight": 0.06924214458045705,
+          "terminal_log10_weight": -1.1596294895396402,
+          "weight_mass": 633.0669596558869,
+          "cost_sum": 1378.2858246275864
+        },
+        {
+          "id": "84db66ab-a80e-4855-925b-d955c4cb445a_0_0",
+          "length": 577,
+          "terminal_weight": 0.4092364679789704,
+          "terminal_log10_weight": -0.3880256722806515,
+          "weight_mass": 347.5283184031479,
+          "cost_sum": 471.3065141482082
+        },
+        {
+          "id": "a423e6b4-5909-4caf-ac55-881d8cccd0c8_0_0",
+          "length": 797,
+          "terminal_weight": 0.5012115011342525,
+          "terminal_log10_weight": -0.29997897195196355,
+          "weight_mass": 506.53280589651285,
+          "cost_sum": 361.79086771732386
+        },
+        {
+          "id": "dabad239-993d-4dce-9f45-a51f524a36fc_0_0",
+          "length": 1417,
+          "terminal_weight": 0.23786372688979485,
+          "terminal_log10_weight": -0.6236717807987496,
+          "weight_mass": 745.1930682010144,
+          "cost_sum": 748.6452980597614
+        },
+        {
+          "id": "1762631f-3429-4af3-8ff3-09c21475c33d_0_0",
+          "length": 1065,
+          "terminal_weight": 0.4198404037648504,
+          "terminal_log10_weight": -0.37691576897476514,
+          "weight_mass": 703.4080917958676,
+          "cost_sum": 449.66130179601896
+        },
+        {
+          "id": "90a233a9-cca1-4db3-b499-25e7498d4f7b_0_0",
+          "length": 1973,
+          "terminal_weight": 0.058098466623087014,
+          "terminal_log10_weight": -1.2358353296736944,
+          "weight_mass": 686.8634379495404,
+          "cost_sum": 1465.9212831077166
+        },
+        {
+          "id": "c145af77-eb24-4805-821b-13deef175adc_0_0",
+          "length": 2300,
+          "terminal_weight": 0.2434414936846239,
+          "terminal_log10_weight": -0.6136053959399002,
+          "weight_mass": 1105.0880724995884,
+          "cost_sum": 727.4023910111719
+        },
+        {
+          "id": "1ff930e5-83b8-462b-9dbd-2c81b35f1883_0_0",
+          "length": 3181,
+          "terminal_weight": 0.07928634641487607,
+          "terminal_log10_weight": -1.1008015943622345,
+          "weight_mass": 1103.0543146107366,
+          "cost_sum": 1308.0961337323288
+        },
+        {
+          "id": "be1899ad-59e8-470d-a26f-7d9cfb7e957c_0_0",
+          "length": 1808,
+          "terminal_weight": 0.27074067461203244,
+          "terminal_log10_weight": -0.5674464932780199,
+          "weight_mass": 916.1115929638233,
+          "cost_sum": 690.728211330852
+        },
+        {
+          "id": "9aa85d15-503d-47c1-bb62-47ff391e639b_0_0",
+          "length": 292,
+          "terminal_weight": 0.7611643841901159,
+          "terminal_log10_weight": -0.11852154107809777,
+          "weight_mass": 249.37614307762513,
+          "cost_sum": 144.86851601667877
+        },
+        {
+          "id": "b50d1548-20ee-40d1-b27e-f134d8a41ef9_0_0",
+          "length": 808,
+          "terminal_weight": 0.24523451925961828,
+          "terminal_log10_weight": -0.6104183984732915,
+          "weight_mass": 424.71539851228215,
+          "cost_sum": 731.8585254746522
+        },
+        {
+          "id": "a9b8a924-5627-40ee-be31-b7ec382ce0f5_0_0",
+          "length": 913,
+          "terminal_weight": 0.5023392071890644,
+          "terminal_log10_weight": -0.29900292416704033,
+          "weight_mass": 609.7961681903955,
+          "cost_sum": 352.501594085712
+        },
+        {
+          "id": "c5c46729-38c1-4c57-ae0a-b37a08a71912_0_0",
+          "length": 1350,
+          "terminal_weight": 0.3329488521791812,
+          "terminal_log10_weight": -0.4776224779725391,
+          "weight_mass": 783.1423516131487,
+          "cost_sum": 572.3547209409007
+        },
+        {
+          "id": "c31aed3b-0233-4314-aaaf-c3ed934e800d_0_0",
+          "length": 1913,
+          "terminal_weight": 0.04954563810603581,
+          "terminal_log10_weight": -1.3049945738702091,
+          "weight_mass": 585.4291146592481,
+          "cost_sum": 1540.1284898947633
+        },
+        {
+          "id": "1d1225a1-8627-43c6-b721-79cb5c0b878c_0_0",
+          "length": 2231,
+          "terminal_weight": 0.1393910154870894,
+          "terminal_log10_weight": -0.8557652179892801,
+          "weight_mass": 1006.3829736062137,
+          "cost_sum": 1018.1275457814975
+        },
+        {
+          "id": "8b7a5e56-c17e-465f-8ed8-884f3bc0d7c1_0_0",
+          "length": 3505,
+          "terminal_weight": 0.03015243742994668,
+          "terminal_log10_weight": -1.5206775750797417,
+          "weight_mass": 1024.8632401825853,
+          "cost_sum": 1804.376310736072
+        },
+        {
+          "id": "b928e8b0-ec40-40ab-8294-4689ea5176db_0_0",
+          "length": 408,
+          "terminal_weight": 0.6630052807182378,
+          "terminal_log10_weight": -0.17848301250373674,
+          "weight_mass": 322.2973795426051,
+          "cost_sum": 210.41782985921236
+        },
+        {
+          "id": "4151cb19-0bab-4131-8467-af1968d284aa_0_0",
+          "length": 772,
+          "terminal_weight": 0.514876149901445,
+          "terminal_log10_weight": -0.28829722510050365,
+          "weight_mass": 488.5692116657894,
+          "cost_sum": 339.8803931483999
+        },
+        {
+          "id": "363cc24f-ba08-45df-97fe-3f05c9ae409f_0_0",
+          "length": 883,
+          "terminal_weight": 0.4910729158527289,
+          "terminal_log10_weight": -0.3088540178538765,
+          "weight_mass": 603.5794880034068,
+          "cost_sum": 364.20467016249313
+        },
+        {
+          "id": "fc907e93-5c05-4707-82e0-eeccbfda3dfc_0_0",
+          "length": 1399,
+          "terminal_weight": 0.16810739044531692,
+          "terminal_log10_weight": -0.7744131934072451,
+          "weight_mass": 649.1372185424943,
+          "cost_sum": 920.0496535789825
+        },
+        {
+          "id": "a8482105-be76-41e3-a058-c24869f496fd_0_0",
+          "length": 1791,
+          "terminal_weight": 0.11893051508362029,
+          "terminal_log10_weight": -0.9247067001994386,
+          "weight_mass": 822.4396702601299,
+          "cost_sum": 1098.9203061731598
+        },
+        {
+          "id": "22f233f1-2e9d-431b-89a6-fcdfbab9675e_0_0",
+          "length": 2380,
+          "terminal_weight": 0.20029999860091333,
+          "terminal_log10_weight": -0.6983190537399515,
+          "weight_mass": 1195.8121763809754,
+          "cost_sum": 847.3946046297075
+        },
+        {
+          "id": "b903d62e-a397-443b-9250-6c0c8d7aa4e0_0_0",
+          "length": 1936,
+          "terminal_weight": 0.11464986344062664,
+          "terminal_log10_weight": -0.9406264582215924,
+          "weight_mass": 775.7608249141869,
+          "cost_sum": 1118.6084692426668
+        },
+        {
+          "id": "422df5f8-bf33-4e14-b20b-eeb524d1199a_0_0",
+          "length": 3507,
+          "terminal_weight": 0.08717438364010309,
+          "terminal_log10_weight": -1.0596111145874707,
+          "weight_mass": 1327.9013894205664,
+          "cost_sum": 1255.8289213645294
+        }
+      ]
+    },
+    "Qwen outer2": {
+      "summary": {
+        "responses": 64,
+        "tokens": 360059,
+        "terminal_weight": {
+          "min": 1.0008188937439891e-09,
+          "p10": 1.0743065108734378e-07,
+          "p50": 0.0882444366241548,
+          "p90": 0.5564143533886592,
+          "max": 0.847694657727317
+        },
+        "terminal_log10_weight": {
+          "min": -8.999644504502381,
+          "p10": -6.9990777320638875,
+          "p50": -1.0544429230688905,
+          "p90": -0.25622926841892363,
+          "max": -0.07176055380961063
+        },
+        "weighted_token_mass_fraction": 0.20208771453961294,
+        "terminal_below": {
+          "0.1": 33,
+          "0.01": 21,
+          "0.001": 14
+        }
+      },
+      "rows": [
+        {
+          "id": "d9d2d697-3dd2-4119-84c8-701aaae68855_0_0",
+          "length": 357,
+          "terminal_weight": 0.646101007387513,
+          "terminal_log10_weight": -0.18969958181620478,
+          "weight_mass": 276.57514114734045,
+          "cost_sum": 223.64130776944512
+        },
+        {
+          "id": "62cac284-6e35-426f-bd9b-a34124b437d2_0_0",
+          "length": 1920,
+          "terminal_weight": 0.23826584513234242,
+          "terminal_log10_weight": -0.6229382083193468,
+          "weight_mass": 1076.4710570962231,
+          "cost_sum": 734.3965349542643
+        },
+        {
+          "id": "ab0f7529-f5c5-4aa1-801c-a80054e11cb1_0_0",
+          "length": 2826,
+          "terminal_weight": 0.1421880161386554,
+          "terminal_log10_weight": -0.8471370051827014,
+          "weight_mass": 1180.3565090108846,
+          "cost_sum": 1003.0275595009225
+        },
+        {
+          "id": "0d08c254-837f-4afb-adf3-89bd8f4b55b7_0_0",
+          "length": 3505,
+          "terminal_weight": 0.13616885562479114,
+          "terminal_log10_weight": -0.8659222123717164,
+          "weight_mass": 1386.964307267648,
+          "cost_sum": 1020.8561038845637
+        },
+        {
+          "id": "24de39f0-2f07-46b3-bcbd-359d9cd1d0b3_0_0",
+          "length": 14888,
+          "terminal_weight": 1.3416455204453089e-09,
+          "terminal_log10_weight": -8.872362215054002,
+          "weight_mass": 823.6600180923474,
+          "cost_sum": 10459.836915725813
+        },
+        {
+          "id": "f91b0350-b181-4756-904b-a264bfe20c5b_0_0",
+          "length": 1153,
+          "terminal_weight": 0.632166457598291,
+          "terminal_log10_weight": -0.19916855130952202,
+          "weight_mass": 910.7206315233757,
+          "cost_sum": 234.8044990661249
+        },
+        {
+          "id": "05ff2f42-6cc2-4f26-a41f-8f7cb773b852_0_0",
+          "length": 5459,
+          "terminal_weight": 0.023296948961691148,
+          "terminal_log10_weight": -1.6327009517578446,
+          "weight_mass": 1150.5421733266703,
+          "cost_sum": 1930.5407635947686
+        },
+        {
+          "id": "73226b9c-c9c6-4da1-a809-f06f6a4ac369_0_0",
+          "length": 15850,
+          "terminal_weight": 4.039173308685929e-07,
+          "terminal_log10_weight": -6.3937075121701445,
+          "weight_mass": 1436.3490090717148,
+          "cost_sum": 7546.588882184276
+        },
+        {
+          "id": "b49aded0-290b-4a91-b45f-ffc9d415f388_0_0",
+          "length": 1337,
+          "terminal_weight": 0.3239297172635626,
+          "terminal_log10_weight": -0.48954920805167806,
+          "weight_mass": 813.244315739198,
+          "cost_sum": 577.1410988783794
+        },
+        {
+          "id": "4c2a4a56-0ddb-492f-bc3c-fa0589964b7e_0_0",
+          "length": 2012,
+          "terminal_weight": 0.16147268758256605,
+          "terminal_log10_weight": -0.7919009261830003,
+          "weight_mass": 978.0995594939129,
+          "cost_sum": 935.2089437738953
+        },
+        {
+          "id": "e7029a7e-9c6e-4e31-9f61-ff26675e192e_0_0",
+          "length": 2891,
+          "terminal_weight": 0.03986625789995857,
+          "terminal_log10_weight": -1.3993945280614801,
+          "weight_mass": 791.8706220087793,
+          "cost_sum": 1661.2646121687721
+        },
+        {
+          "id": "7951467c-ff1d-4e64-a77f-6e795aa1ff1b_0_0",
+          "length": 5567,
+          "terminal_weight": 0.005685838751363596,
+          "terminal_log10_weight": -2.2452054609287284,
+          "weight_mass": 1016.7382787702988,
+          "cost_sum": 2646.9256320221775
+        },
+        {
+          "id": "5649a452-f367-4d39-972a-f07795e29044_0_0",
+          "length": 12243,
+          "terminal_weight": 0.0023785165761077776,
+          "terminal_log10_weight": -2.623693817594067,
+          "weight_mass": 2497.924301287213,
+          "cost_sum": 3093.868001515063
+        },
+        {
+          "id": "213f52d9-8df4-423f-9114-b727dd156e30_0_0",
+          "length": 633,
+          "terminal_weight": 0.7566719419418626,
+          "terminal_log10_weight": -0.12109236975351509,
+          "weight_mass": 510.5549335817814,
+          "cost_sum": 142.75864856052067
+        },
+        {
+          "id": "e4ca5eb2-cfe3-4f7e-81d4-b12720e668d2_0_0",
+          "length": 3535,
+          "terminal_weight": 0.1233895351600212,
+          "terminal_log10_weight": -0.908721671866616,
+          "weight_mass": 1697.0691880733025,
+          "cost_sum": 1076.0441884267943
+        },
+        {
+          "id": "c9aed667-1207-4e94-8a56-9f931e80d07a_0_0",
+          "length": 16384,
+          "terminal_weight": 5.044944405601605e-07,
+          "terminal_log10_weight": -6.297143615249365,
+          "weight_mass": 1415.0422314902437,
+          "cost_sum": 7423.8510166609
+        },
+        {
+          "id": "3eaa1ef9-496a-45f4-85cf-a61938406af6_0_0",
+          "length": 1397,
+          "terminal_weight": 0.3840646686716562,
+          "terminal_log10_weight": -0.4155956431256264,
+          "weight_mass": 848.6595215626771,
+          "cost_sum": 489.95549827806246
+        },
+        {
+          "id": "a58f70a0-4106-4a59-97e4-7b95874fe31b_0_0",
+          "length": 2655,
+          "terminal_weight": 0.06189901160728707,
+          "terminal_log10_weight": -1.208316285663699,
+          "weight_mass": 815.750128363535,
+          "cost_sum": 1427.68323597171
+        },
+        {
+          "id": "18c424ac-d810-4c53-91ca-122bb7df32b4_0_0",
+          "length": 16384,
+          "terminal_weight": 4.562294403980607e-07,
+          "terminal_log10_weight": -6.340816693215702,
+          "weight_mass": 1255.7150001580944,
+          "cost_sum": 7476.487459204321
+        },
+        {
+          "id": "ec5cf505-c181-45fe-8dd2-11e830f1703d_0_0",
+          "length": 1074,
+          "terminal_weight": 0.48480580121687883,
+          "terminal_log10_weight": -0.31443219201544,
+          "weight_mass": 697.7386595926585,
+          "cost_sum": 370.6915215832031
+        },
+        {
+          "id": "6e8a782c-713f-4a1b-9444-10c47daefcab_0_0",
+          "length": 2559,
+          "terminal_weight": 0.09040539816292036,
+          "terminal_log10_weight": -1.0438056367550044,
+          "weight_mass": 908.5579158604074,
+          "cost_sum": 1230.5670651777182
+        },
+        {
+          "id": "398c7813-41d7-453c-ba94-560a64fff20c_0_0",
+          "length": 4238,
+          "terminal_weight": 0.02333948606293355,
+          "terminal_log10_weight": -1.631908711379313,
+          "weight_mass": 1001.887649178782,
+          "cost_sum": 1923.8956400379539
+        },
+        {
+          "id": "0ddcea6d-3660-4029-8a89-ce61f2893504_0_0",
+          "length": 8272,
+          "terminal_weight": 0.00028210871861652695,
+          "terminal_log10_weight": -3.5495834916945572,
+          "weight_mass": 981.2094822077888,
+          "cost_sum": 4184.687633568585
+        },
+        {
+          "id": "c809c562-8838-43ec-8bac-6e8371007ccc_0_0",
+          "length": 8246,
+          "terminal_weight": 0.10244790973445887,
+          "terminal_log10_weight": -0.9894968981710446,
+          "weight_mass": 3282.527726296341,
+          "cost_sum": 1166.915420532377
+        },
+        {
+          "id": "b4825df3-a658-4e7b-9a35-6845c7f0bacc_0_0",
+          "length": 1603,
+          "terminal_weight": 0.3998163820123261,
+          "terminal_log10_weight": -0.39813941514087053,
+          "weight_mass": 975.3970840125837,
+          "cost_sum": 469.375939705209
+        },
+        {
+          "id": "23677d43-404b-463b-ac25-08b018285e6a_0_0",
+          "length": 1990,
+          "terminal_weight": 0.22896583292161926,
+          "terminal_log10_weight": -0.6402293197591523,
+          "weight_mass": 984.1157510124153,
+          "cost_sum": 754.7814337408729
+        },
+        {
+          "id": "9256fd5d-2f21-4119-bebd-277169829c7d_0_0",
+          "length": 4651,
+          "terminal_weight": 0.034386064833959444,
+          "terminal_log10_weight": -1.4636175223077872,
+          "weight_mass": 1353.7800587069728,
+          "cost_sum": 1725.493191019925
+        },
+        {
+          "id": "0fb9e09d-063c-4a38-a0b6-fa178adee423_0_0",
+          "length": 7744,
+          "terminal_weight": 0.0025436335129101727,
+          "terminal_log10_weight": -2.5945454617289645,
+          "weight_mass": 1641.0683803469733,
+          "cost_sum": 3063.192394563067
+        },
+        {
+          "id": "488e8945-d121-4f73-9870-80c55f6adb52_0_0",
+          "length": 8469,
+          "terminal_weight": 0.0011021735073266827,
+          "terminal_log10_weight": -2.957750032214658,
+          "weight_mass": 950.0780787436482,
+          "cost_sum": 3487.9523202778964
+        },
+        {
+          "id": "b115fd20-9b82-41c2-bfb9-45820ba3b58a_0_0",
+          "length": 801,
+          "terminal_weight": 0.6685647456510142,
+          "terminal_log10_weight": -0.17485652809178945,
+          "weight_mass": 634.4056623665158,
+          "cost_sum": 206.1424819183867
+        },
+        {
+          "id": "36c7d0ce-1d3a-4491-aa6a-088acf7ec1e1_0_0",
+          "length": 3148,
+          "terminal_weight": 0.14049878438430582,
+          "terminal_log10_weight": -0.8523274333209794,
+          "weight_mass": 1418.8445221165784,
+          "cost_sum": 1004.828898465159
+        },
+        {
+          "id": "f90313c3-a9c3-4b34-97d2-75fb71fd0cc8_0_0",
+          "length": 16384,
+          "terminal_weight": 1.0008188937439891e-09,
+          "terminal_log10_weight": -8.999644504502381,
+          "weight_mass": 1020.4529231016621,
+          "cost_sum": 10609.89300649624
+        },
+        {
+          "id": "e33ce6bc-5fbc-4f45-b97d-3815a42ad398_0_0",
+          "length": 1633,
+          "terminal_weight": 0.314580253149112,
+          "terminal_log10_weight": -0.5022685424169118,
+          "weight_mass": 970.3733154821713,
+          "cost_sum": 592.1362219259026
+        },
+        {
+          "id": "6866b021-550e-46a3-888d-e5f85b807211_0_0",
+          "length": 2498,
+          "terminal_weight": 0.29148564044232605,
+          "terminal_log10_weight": -0.5353828351768977,
+          "weight_mass": 1264.8640153389383,
+          "cost_sum": 631.175442085485
+        },
+        {
+          "id": "f878b938-3276-4852-a8f0-d932fa103940_0_0",
+          "length": 4531,
+          "terminal_weight": 0.008141016521013768,
+          "terminal_log10_weight": -2.0893213639186587,
+          "weight_mass": 915.1712915583812,
+          "cost_sum": 2463.150196240943
+        },
+        {
+          "id": "e18676e0-bfd4-4c21-b1c6-faf2384554e8_0_0",
+          "length": 7575,
+          "terminal_weight": 0.00585293549385639,
+          "terminal_log10_weight": -2.2326262622887914,
+          "weight_mass": 1522.0347121866964,
+          "cost_sum": 2632.0957182838715
+        },
+        {
+          "id": "6bee54ea-32e0-4c6b-bfc7-871d4629a158_0_0",
+          "length": 8769,
+          "terminal_weight": 0.0008324752971572947,
+          "terminal_log10_weight": -3.0796286448696284,
+          "weight_mass": 978.8503414819511,
+          "cost_sum": 3630.6467889327414
+        },
+        {
+          "id": "5810c350-18ba-4837-a37f-0d7f8110acbc_0_0",
+          "length": 748,
+          "terminal_weight": 0.5871037328908504,
+          "terminal_log10_weight": -0.23128515830613125,
+          "weight_mass": 569.8191077065385,
+          "cost_sum": 277.4993890756938
+        },
+        {
+          "id": "186432cf-4fe1-44b5-91be-390cf30921f4_0_0",
+          "length": 3205,
+          "terminal_weight": 0.13972296701600403,
+          "terminal_log10_weight": -0.8547322006968807,
+          "weight_mass": 1438.9498070579775,
+          "cost_sum": 1010.4424891235249
+        },
+        {
+          "id": "12671724-5015-4ad1-8698-c8053e694b45_0_0",
+          "length": 16384,
+          "terminal_weight": 4.005893710229532e-08,
+          "terminal_log10_weight": -7.39730057817604,
+          "weight_mass": 1132.5744669369792,
+          "cost_sum": 8720.851988328646
+        },
+        {
+          "id": "e0a3671b-a2b7-4c92-a899-43c231c41ffd_0_0",
+          "length": 1106,
+          "terminal_weight": 0.4721105809911505,
+          "terminal_log10_weight": -0.32595626600684174,
+          "weight_mass": 785.6966078087316,
+          "cost_sum": 385.35253943226417
+        },
+        {
+          "id": "661029f5-fa01-4e67-b18d-137e185a619c_0_0",
+          "length": 2944,
+          "terminal_weight": 0.08608347508538926,
+          "terminal_log10_weight": -1.0650802093827767,
+          "weight_mass": 1074.6997858139287,
+          "cost_sum": 1258.291871031557
+        },
+        {
+          "id": "ec456ea4-cbc4-43b5-8cd0-deb41ef4a3d9_0_0",
+          "length": 3867,
+          "terminal_weight": 0.012038791657808719,
+          "terminal_log10_weight": -1.9194171013407466,
+          "weight_mass": 778.1862969838446,
+          "cost_sum": 2264.477676362978
+        },
+        {
+          "id": "2852f316-bb7a-44d1-a7c7-d5f71051482c_0_0",
+          "length": 7079,
+          "terminal_weight": 0.0027026546071483993,
+          "terminal_log10_weight": -2.5682094525602808,
+          "weight_mass": 1350.3187985869195,
+          "cost_sum": 3029.4584807350966
+        },
+        {
+          "id": "b68891bf-3f12-425a-bf97-e93054e24b05_0_0",
+          "length": 9539,
+          "terminal_weight": 8.148398333480743e-09,
+          "terminal_log10_weight": -8.088927748718978,
+          "weight_mass": 933.6870078558954,
+          "cost_sum": 9545.259172437047
+        },
+        {
+          "id": "86204b47-6630-471d-af76-2f61f83de6ba_0_0",
+          "length": 1514,
+          "terminal_weight": 0.2069385380599399,
+          "terminal_log10_weight": -0.6841586233592568,
+          "weight_mass": 723.9969083826516,
+          "cost_sum": 806.5707250638607
+        },
+        {
+          "id": "2998c489-5bbe-40ff-9def-a2dab1ff5a25_0_0",
+          "length": 2552,
+          "terminal_weight": 0.12736804812939323,
+          "terminal_log10_weight": -0.8949395065492952,
+          "weight_mass": 995.6233780431537,
+          "cost_sum": 1058.038609575262
+        },
+        {
+          "id": "82ff6ba9-2bab-43d2-9f9d-41ad90c39cc4_0_0",
+          "length": 16384,
+          "terminal_weight": 1.2537593527452805e-08,
+          "terminal_log10_weight": -7.901785814226348,
+          "weight_mass": 970.0396561889282,
+          "cost_sum": 9323.383715805034
+        },
+        {
+          "id": "6aafc58c-7a25-46fe-9a53-b0bd11e71163_0_0",
+          "length": 734,
+          "terminal_weight": 0.625645881856196,
+          "terminal_log10_weight": -0.20367140971435227,
+          "weight_mass": 585.7290923831156,
+          "cost_sum": 240.11302496120334
+        },
+        {
+          "id": "82e4db90-b6fd-4ae3-aeb6-86f1e42e388c_0_0",
+          "length": 2835,
+          "terminal_weight": 0.24290184332718445,
+          "terminal_log10_weight": -0.614569189419707,
+          "weight_mass": 1527.4163614019658,
+          "cost_sum": 724.5301013356807
+        },
+        {
+          "id": "18180201-3a6f-4ee6-967f-19eab0f281a8_0_0",
+          "length": 4910,
+          "terminal_weight": 0.03614821287492325,
+          "terminal_log10_weight": -1.4419131688464812,
+          "weight_mass": 1113.1731375274144,
+          "cost_sum": 1699.9054172045899
+        },
+        {
+          "id": "f98ede61-08ea-4c1f-8583-d429db6aa0cd_0_0",
+          "length": 5843,
+          "terminal_weight": 0.04059127343092187,
+          "terminal_log10_weight": -1.3915673237665453,
+          "weight_mass": 1565.59640213762,
+          "cost_sum": 1640.5515139084628
+        },
+        {
+          "id": "f46f7825-afc4-4180-be32-68bd4101d2eb_0_0",
+          "length": 9938,
+          "terminal_weight": 1.7310772369921288e-07,
+          "terminal_log10_weight": -6.761683554394307,
+          "weight_mass": 690.0860528724447,
+          "cost_sum": 7976.852809396198
+        },
+        {
+          "id": "e5e02596-d657-4a43-86b1-501eae26771a_0_0",
+          "length": 1920,
+          "terminal_weight": 0.31510136189790994,
+          "terminal_log10_weight": -0.5015497197600878,
+          "weight_mass": 1184.855070777267,
+          "cost_sum": 591.2887849548388
+        },
+        {
+          "id": "fb0d7bca-f54d-4375-9a50-71d287407a52_0_0",
+          "length": 2238,
+          "terminal_weight": 0.20657149265050334,
+          "terminal_log10_weight": -0.6849296123363189,
+          "weight_mass": 993.0538487327432,
+          "cost_sum": 814.4007517335413
+        },
+        {
+          "id": "9e1f00f4-ec2e-482b-aad4-b78a4efd9f32_0_0",
+          "length": 16384,
+          "terminal_weight": 0.00011512213690339452,
+          "terminal_log10_weight": -3.9388411575987328,
+          "weight_mass": 2643.0629797890883,
+          "cost_sum": 4643.5926697770265
+        },
+        {
+          "id": "ec55642d-4291-4494-8fce-459990768a85_0_0",
+          "length": 1592,
+          "terminal_weight": 0.4281281659832349,
+          "terminal_log10_weight": -0.3684261995688369,
+          "weight_mass": 1083.4711069000791,
+          "cost_sum": 434.34632959777446
+        },
+        {
+          "id": "496afa79-e94d-4feb-a7a0-37fce60e0217_0_0",
+          "length": 2644,
+          "terminal_weight": 0.23319869764171144,
+          "terminal_log10_weight": -0.632273879335826,
+          "weight_mass": 1202.3357876669775,
+          "cost_sum": 751.135144048194
+        },
+        {
+          "id": "c3e54551-09e3-4aaa-a4d7-684718696f88_0_0",
+          "length": 3958,
+          "terminal_weight": 0.06736566177814896,
+          "terminal_log10_weight": -1.1715614194942123,
+          "weight_mass": 1323.396544026508,
+          "cost_sum": 1393.9996887065645
+        },
+        {
+          "id": "b886f8a0-1314-4019-be64-61e4164677a4_0_0",
+          "length": 5944,
+          "terminal_weight": 0.012154391394297057,
+          "terminal_log10_weight": -1.9152667826631644,
+          "weight_mass": 1209.1991998680032,
+          "cost_sum": 2257.953148347837
+        },
+        {
+          "id": "e0b91055-8aa7-4e04-a9a6-ef4aee372352_0_0",
+          "length": 10323,
+          "terminal_weight": 4.9970503341043815e-08,
+          "terminal_log10_weight": -7.301286275989934,
+          "weight_mass": 893.4505222343769,
+          "cost_sum": 8607.658464653534
+        },
+        {
+          "id": "744e580d-e45f-47cf-9902-f49a15f09836_0_0",
+          "length": 745,
+          "terminal_weight": 0.847694657727317,
+          "terminal_log10_weight": -0.07176055380961063,
+          "weight_mass": 673.3934446398778,
+          "cost_sum": 84.60020811110735
+        },
+        {
+          "id": "de31976b-d036-4b1d-85af-b2ec5ab9c81f_0_0",
+          "length": 3164,
+          "terminal_weight": 0.1783159570826889,
+          "terminal_log10_weight": -0.7488097910766267,
+          "weight_mass": 1465.403330660301,
+          "cost_sum": 882.7895103595656
+        },
+        {
+          "id": "34de22e5-f778-45b6-8ed4-444132de9be8_0_0",
+          "length": 16384,
+          "terminal_weight": 7.928333425368551e-08,
+          "terminal_log10_weight": -7.10081809392228,
+          "weight_mass": 1472.621209778467,
+          "cost_sum": 8371.321800257452
+        }
+      ]
+    },
+    "Qwen outer3": {
+      "summary": {
+        "responses": 64,
+        "tokens": 350510,
+        "terminal_weight": {
+          "min": 5.052818971453309e-08,
+          "p10": 1.1211643000496345e-05,
+          "p50": 0.12136434145814845,
+          "p90": 0.5236164556647521,
+          "max": 0.6713557292270154
+        },
+        "terminal_log10_weight": {
+          "min": -7.296466261054712,
+          "p10": -4.978994860498884,
+          "p50": -0.917136341066985,
+          "p90": -0.28122502870788496,
+          "max": -0.1730473005415733
+        },
+        "weighted_token_mass_fraction": 0.23070517932476386,
+        "terminal_below": {
+          "0.1": 30,
+          "0.01": 21,
+          "0.001": 17
+        }
+      },
+      "rows": [
+        {
+          "id": "947a3a8c-5116-4140-8e01-90a7046926c1_0_0",
+          "length": 880,
+          "terminal_weight": 0.4384717142983279,
+          "terminal_log10_weight": -0.35805841762376456,
+          "weight_mass": 583.893472364595,
+          "cost_sum": 422.12350711885665
+        },
+        {
+          "id": "5afaa9db-d2a0-493b-b3d6-79a80c4c039b_0_0",
+          "length": 2984,
+          "terminal_weight": 0.11225259788187894,
+          "terminal_log10_weight": -0.9498035992537353,
+          "weight_mass": 1125.6619789718975,
+          "cost_sum": 1122.3742851935021
+        },
+        {
+          "id": "9baa7494-72ea-4ef9-b080-3b8256824f6c_0_0",
+          "length": 15722,
+          "terminal_weight": 2.937104216794787e-07,
+          "terminal_log10_weight": -6.5320806432028045,
+          "weight_mass": 1226.8354999390638,
+          "cost_sum": 7700.823815820153
+        },
+        {
+          "id": "ff7b134c-a51b-4c96-81b8-66efdeb15923_0_0",
+          "length": 1328,
+          "terminal_weight": 0.4973811934572574,
+          "terminal_log10_weight": -0.30331063991881196,
+          "weight_mass": 1022.1525545632048,
+          "cost_sum": 357.5800617080531
+        },
+        {
+          "id": "308faf8d-4952-4ce0-87a4-a9152c682182_0_0",
+          "length": 1559,
+          "terminal_weight": 0.41671011211722175,
+          "terminal_log10_weight": -0.3801659605856199,
+          "weight_mass": 991.6962779193693,
+          "cost_sum": 448.18661053860376
+        },
+        {
+          "id": "0a866132-5f74-4f3a-a3f1-58e244dca29e_0_0",
+          "length": 4396,
+          "terminal_weight": 0.10290364390792095,
+          "terminal_log10_weight": -0.9875692462182964,
+          "weight_mass": 1767.9566606658093,
+          "cost_sum": 1164.9760925978596
+        },
+        {
+          "id": "32d2a671-f9f1-4212-b4fd-6a37d2fd53c7_0_0",
+          "length": 6571,
+          "terminal_weight": 0.17916300274365968,
+          "terminal_log10_weight": -0.7467516674593554,
+          "weight_mass": 2791.7023276136842,
+          "cost_sum": 880.3631399221038
+        },
+        {
+          "id": "222abfef-b72c-4eca-88af-65a59e72c302_0_0",
+          "length": 10060,
+          "terminal_weight": 0.0012237070675324173,
+          "terminal_log10_weight": -2.912322531683872,
+          "weight_mass": 1538.6564078921133,
+          "cost_sum": 3433.4056690923335
+        },
+        {
+          "id": "fe43ecc7-4888-4e43-a210-48c789f7afcf_0_0",
+          "length": 642,
+          "terminal_weight": 0.6713557292270154,
+          "terminal_log10_weight": -0.1730473005415733,
+          "weight_mass": 493.7146015913025,
+          "cost_sum": 204.00954092026222
+        },
+        {
+          "id": "6bc02983-9ad1-46ed-993d-f7825ce605a4_0_0",
+          "length": 2268,
+          "terminal_weight": 0.3755877113001847,
+          "terminal_log10_weight": -0.4252886256759659,
+          "weight_mass": 1336.074608764115,
+          "cost_sum": 501.38278384711884
+        },
+        {
+          "id": "8efa79a7-51af-4448-aece-903455ccae05_0_0",
+          "length": 4895,
+          "terminal_weight": 0.08768736547338254,
+          "terminal_log10_weight": -1.0570629779051122,
+          "weight_mass": 1671.4304301474579,
+          "cost_sum": 1246.1964571034655
+        },
+        {
+          "id": "216057cf-94f2-4205-8f85-f75feb0b96c5_0_0",
+          "length": 6445,
+          "terminal_weight": 0.01517709742460437,
+          "terminal_log10_weight": -1.8188112780459627,
+          "weight_mass": 1398.496405655597,
+          "cost_sum": 2144.239480728618
+        },
+        {
+          "id": "c527e52d-79d0-4f77-8f66-efe03fa81655_0_0",
+          "length": 9461,
+          "terminal_weight": 0.0003399626637893911,
+          "terminal_log10_weight": -3.468568776488941,
+          "weight_mass": 1440.3210296707161,
+          "cost_sum": 4094.7023726639018
+        },
+        {
+          "id": "4efff159-9cd8-4fbd-b60a-0568b14e4eb3_0_0",
+          "length": 1234,
+          "terminal_weight": 0.6011823344554839,
+          "terminal_log10_weight": -0.220993789497675,
+          "weight_mass": 919.8843224081924,
+          "cost_sum": 260.5347867349046
+        },
+        {
+          "id": "5d359534-164e-4af3-8ade-9ed76af63307_0_0",
+          "length": 2213,
+          "terminal_weight": 0.23628754790042775,
+          "terminal_log10_weight": -0.6265591646165709,
+          "weight_mass": 1084.23340396835,
+          "cost_sum": 738.6653656703584
+        },
+        {
+          "id": "88067ca8-f644-4bdd-857c-e3c3f5da9ccd_0_0",
+          "length": 16384,
+          "terminal_weight": 1.1490050109026793e-06,
+          "terminal_log10_weight": -5.939678077314641,
+          "weight_mass": 2189.081698225283,
+          "cost_sum": 7002.426469380212
+        },
+        {
+          "id": "8c135db0-e47b-46c0-b9ee-93b066a0674a_0_0",
+          "length": 1188,
+          "terminal_weight": 0.3463073930583349,
+          "terminal_log10_weight": -0.46053823692247997,
+          "weight_mass": 681.697596052858,
+          "cost_sum": 550.6913191982926
+        },
+        {
+          "id": "89a5e87d-8747-48ea-989f-dbe5e02b14c0_0_0",
+          "length": 2460,
+          "terminal_weight": 0.23317985934707405,
+          "terminal_log10_weight": -0.632308963999524,
+          "weight_mass": 1301.46791564881,
+          "cost_sum": 745.4439396719681
+        },
+        {
+          "id": "eb569b85-31b1-4edb-ae9c-30fe39b26476_0_0",
+          "length": 4996,
+          "terminal_weight": 0.013596656963531368,
+          "terminal_log10_weight": -1.866567859332915,
+          "weight_mass": 1149.3497707006607,
+          "cost_sum": 2205.4873808532575
+        },
+        {
+          "id": "d07393ab-852b-448b-8199-a80ec89ac273_0_0",
+          "length": 7050,
+          "terminal_weight": 0.0029277721934373724,
+          "terminal_log10_weight": -2.533462718249576,
+          "weight_mass": 1326.5062299537183,
+          "cost_sum": 2988.825010863693
+        },
+        {
+          "id": "4e007cb9-aa05-40a8-8b66-05f7e6ba8b30_0_0",
+          "length": 8444,
+          "terminal_weight": 0.0008503699867581996,
+          "terminal_log10_weight": -3.0703920763484924,
+          "weight_mass": 1381.8286347046999,
+          "cost_sum": 3619.7575806193026
+        },
+        {
+          "id": "16bd33c0-d733-4971-a8ea-9fbfdfbad84b_0_0",
+          "length": 742,
+          "terminal_weight": 0.6625426710751633,
+          "terminal_log10_weight": -0.17878614574482005,
+          "weight_mass": 600.9697544212405,
+          "cost_sum": 210.77520078125235
+        },
+        {
+          "id": "9f747ad9-7528-431b-a40c-39d440b3b993_0_0",
+          "length": 2065,
+          "terminal_weight": 0.39516146466004737,
+          "terminal_log10_weight": -0.40322541353149477,
+          "weight_mass": 1328.4362966128467,
+          "cost_sum": 475.3719430727575
+        },
+        {
+          "id": "055f1099-9ea8-41ce-a35a-7589c6ba2dc4_0_0",
+          "length": 16384,
+          "terminal_weight": 1.788277728118438e-05,
+          "terminal_log10_weight": -4.747565032283548,
+          "weight_mass": 2426.902376667115,
+          "cost_sum": 5597.016305334218
+        },
+        {
+          "id": "87d0068f-8a2d-47c9-8838-00b945776d2a_0_0",
+          "length": 587,
+          "terminal_weight": 0.6365637277918426,
+          "terminal_log10_weight": -0.19615811166011232,
+          "weight_mass": 466.00236320507474,
+          "cost_sum": 231.25542081455933
+        },
+        {
+          "id": "1cbc6b58-781a-4bc4-86d8-ce2cd8dace32_0_0",
+          "length": 1033,
+          "terminal_weight": 0.5949978721267424,
+          "terminal_log10_weight": -0.22548458742315866,
+          "weight_mass": 791.6112848945334,
+          "cost_sum": 270.20114989640206
+        },
+        {
+          "id": "f8cfb5d1-2456-446a-9734-d0cebdc73c63_0_0",
+          "length": 1480,
+          "terminal_weight": 0.3406697782653932,
+          "terminal_log10_weight": -0.4676663921578021,
+          "weight_mass": 936.3722486919197,
+          "cost_sum": 551.3429314953537
+        },
+        {
+          "id": "dc9774d3-0a03-42ce-8505-a96152ca58d8_0_0",
+          "length": 4061,
+          "terminal_weight": 0.187077111980581,
+          "terminal_log10_weight": -0.7279793431711589,
+          "weight_mass": 1710.2169192244037,
+          "cost_sum": 860.1298370021382
+        },
+        {
+          "id": "4f90a5c3-60e0-4bb0-bcf7-6b2e8c345172_0_0",
+          "length": 5130,
+          "terminal_weight": 0.028397709279217708,
+          "terminal_log10_weight": -1.546716691203641,
+          "weight_mass": 1581.0316228603838,
+          "cost_sum": 1823.4607596802962
+        },
+        {
+          "id": "2b628ea8-35ce-4c73-9162-613230609d0c_0_0",
+          "length": 11034,
+          "terminal_weight": 0.0009049057976377042,
+          "terminal_log10_weight": -3.0433966292981536,
+          "weight_mass": 1841.8529270592328,
+          "cost_sum": 3587.9320118734104
+        },
+        {
+          "id": "67596777-b4be-4c6f-bbba-0277e1af310c_0_0",
+          "length": 7218,
+          "terminal_weight": 0.0006612288208088575,
+          "terminal_log10_weight": -3.1796482252072664,
+          "weight_mass": 1388.433892172552,
+          "cost_sum": 3754.928804000978
+        },
+        {
+          "id": "c522d250-a25c-45db-aa55-802c5c8158f5_0_0",
+          "length": 13727,
+          "terminal_weight": 1.6401731579093726e-06,
+          "terminal_log10_weight": -5.785110299784756,
+          "weight_mass": 1618.210992411587,
+          "cost_sum": 6826.500994542763
+        },
+        {
+          "id": "885d57d0-8de7-495a-864b-81dc177aaa95_0_0",
+          "length": 1155,
+          "terminal_weight": 0.4900606462711198,
+          "terminal_log10_weight": -0.30975017158146745,
+          "weight_mass": 820.2511850415574,
+          "cost_sum": 365.1717773495475
+        },
+        {
+          "id": "067da73c-43f6-4eec-a124-dcde7b691cb1_0_0",
+          "length": 2448,
+          "terminal_weight": 0.2634213859617138,
+          "terminal_log10_weight": -0.5793489695863254,
+          "weight_mass": 1156.4096224955576,
+          "cost_sum": 685.4734226699014
+        },
+        {
+          "id": "2b15d5a1-3d1c-4638-8036-83a128d98c7d_0_0",
+          "length": 4901,
+          "terminal_weight": 0.010275823199387938,
+          "terminal_log10_weight": -1.9881833765924137,
+          "weight_mass": 976.7635083183599,
+          "cost_sum": 2345.8311905467417
+        },
+        {
+          "id": "8b752e1e-4a82-4a01-b3f6-8e4128145312_0_0",
+          "length": 6961,
+          "terminal_weight": 0.018998429761444897,
+          "terminal_log10_weight": -1.7212822924219457,
+          "weight_mass": 1821.7798583371027,
+          "cost_sum": 2029.2602610510799
+        },
+        {
+          "id": "13f0ec5b-8934-4d09-8901-cd1e5018748c_0_0",
+          "length": 8780,
+          "terminal_weight": 0.00019252719306437802,
+          "terminal_log10_weight": -3.715507920889287,
+          "weight_mass": 1617.0893049657311,
+          "cost_sum": 4382.00265445892
+        },
+        {
+          "id": "243b64a9-7246-4210-b014-7c6da38d5bfd_0_0",
+          "length": 795,
+          "terminal_weight": 0.6316773433389236,
+          "terminal_log10_weight": -0.1995046998657137,
+          "weight_mass": 593.3244687270231,
+          "cost_sum": 235.20079252123833
+        },
+        {
+          "id": "f28c8dfb-ebca-418c-a34f-adabe039f5d8_0_0",
+          "length": 1971,
+          "terminal_weight": 0.13047608503441796,
+          "terminal_log10_weight": -0.8844690828802348,
+          "weight_mass": 824.5754731599799,
+          "cost_sum": 1042.7214466325217
+        },
+        {
+          "id": "a3b2b4d2-af73-4ae0-9d52-9a3d38c764e3_0_0",
+          "length": 16384,
+          "terminal_weight": 4.065460203938668e-07,
+          "terminal_log10_weight": -6.390890285809511,
+          "weight_mass": 1622.942191728925,
+          "cost_sum": 7534.371175969503
+        },
+        {
+          "id": "5f81bfb1-025a-4cdd-b548-bbbe20b1d0f5_0_0",
+          "length": 868,
+          "terminal_weight": 0.45608200529017107,
+          "terminal_log10_weight": -0.3409570625044038,
+          "weight_mass": 569.9930763985137,
+          "cost_sum": 401.9623165305238
+        },
+        {
+          "id": "1b79844a-c5bc-4488-a7ad-80d7dbdd04cb_0_0",
+          "length": 3368,
+          "terminal_weight": 0.16226346995012458,
+          "terminal_log10_weight": -0.789779241016379,
+          "weight_mass": 1307.883192571977,
+          "cost_sum": 931.0893604456786
+        },
+        {
+          "id": "2ed24d26-c19f-4928-a3f2-277767631c08_0_0",
+          "length": 6268,
+          "terminal_weight": 0.03340624443417367,
+          "terminal_log10_weight": -1.4761723454690807,
+          "weight_mass": 1992.6326510146155,
+          "cost_sum": 1740.2963253485213
+        },
+        {
+          "id": "94fc4b66-c30c-4e31-bcc9-66efacc8cd23_0_0",
+          "length": 12086,
+          "terminal_weight": 2.9452739514055128e-05,
+          "terminal_log10_weight": -4.5308743035762475,
+          "weight_mass": 1442.727107584478,
+          "cost_sum": 5346.238751832165
+        },
+        {
+          "id": "9ae830d9-9d22-4fee-aaba-96f3fbeedec0_0_0",
+          "length": 1028,
+          "terminal_weight": 0.46795986406737644,
+          "terminal_log10_weight": -0.3297913938522546,
+          "weight_mass": 716.4258982791841,
+          "cost_sum": 388.79884660834796
+        },
+        {
+          "id": "74d8c8f2-842b-4bf9-8844-0d803df29f24_0_0",
+          "length": 1538,
+          "terminal_weight": 0.4289628017426302,
+          "terminal_log10_weight": -0.36758036678577993,
+          "weight_mass": 967.5243236099964,
+          "cost_sum": 433.3491573955689
+        },
+        {
+          "id": "8d5f6828-9616-4740-b3ff-fad450f7dc5c_0_0",
+          "length": 7214,
+          "terminal_weight": 0.0037451077288935077,
+          "terminal_log10_weight": -2.4265356852032114,
+          "weight_mass": 1300.8461970636258,
+          "cost_sum": 2860.700106939908
+        },
+        {
+          "id": "1654b5aa-1417-484c-b5b4-e8072537e03d_0_0",
+          "length": 12198,
+          "terminal_weight": 9.15380549213644e-05,
+          "terminal_log10_weight": -4.038398320070103,
+          "weight_mass": 1539.1706982682185,
+          "cost_sum": 4768.656975240299
+        },
+        {
+          "id": "482c617b-d0b2-4f46-8877-4d0653bad13c_0_0",
+          "length": 1039,
+          "terminal_weight": 0.4568148473053786,
+          "terminal_log10_weight": -0.34025978917987815,
+          "weight_mass": 716.3594481672683,
+          "cost_sum": 401.1402845751727
+        },
+        {
+          "id": "21cc108a-ae59-46ee-ae5c-b4e7f3398f5f_0_0",
+          "length": 3548,
+          "terminal_weight": 0.17730600378629838,
+          "terminal_log10_weight": -0.7512765584367898,
+          "weight_mass": 1762.0869183877694,
+          "cost_sum": 886.5804674606043
+        },
+        {
+          "id": "7f907452-7ce3-43b5-85c5-d05b2332fcea_0_0",
+          "length": 5381,
+          "terminal_weight": 0.0310646776645978,
+          "terminal_log10_weight": -1.507733148383162,
+          "weight_mass": 1116.375561576272,
+          "cost_sum": 1777.502142300185
+        },
+        {
+          "id": "e1767e2b-945a-4c08-9d42-a7f10da891e7_0_0",
+          "length": 12582,
+          "terminal_weight": 8.352585451630035e-06,
+          "terminal_log10_weight": -5.078179072591171,
+          "weight_mass": 1412.7322927209827,
+          "cost_sum": 5986.784989236612
+        },
+        {
+          "id": "a318cacb-331b-40d9-beee-8927f37e5247_0_0",
+          "length": 1011,
+          "terminal_weight": 0.4038700643661024,
+          "terminal_log10_weight": -0.3937583363878908,
+          "weight_mass": 564.8480002469198,
+          "cost_sum": 469.6300523111131
+        },
+        {
+          "id": "a622a01d-85b2-454f-b000-6829b33c9f56_0_0",
+          "length": 1558,
+          "terminal_weight": 0.3622903239990179,
+          "terminal_log10_weight": -0.44094326488886715,
+          "weight_mass": 966.9858918200898,
+          "cost_sum": 519.838406957686
+        },
+        {
+          "id": "ee0b650f-4775-4980-9431-bee5ef663178_0_0",
+          "length": 8048,
+          "terminal_weight": 0.002678098189199912,
+          "terminal_log10_weight": -2.572173504155239,
+          "weight_mass": 1514.677129764431,
+          "cost_sum": 3032.3959640382013
+        },
+        {
+          "id": "95a234dc-4699-4a9c-9772-637b3e6b2521_0_0",
+          "length": 11444,
+          "terminal_weight": 5.052818971453309e-08,
+          "terminal_log10_weight": -7.296466261054712,
+          "weight_mass": 1298.0223118401364,
+          "cost_sum": 8601.976035450154
+        },
+        {
+          "id": "2c8e8d4c-7fdf-48de-a2e6-913b8a5c5dae_0_0",
+          "length": 695,
+          "terminal_weight": 0.4870383179348043,
+          "terminal_log10_weight": -0.31243686914882135,
+          "weight_mass": 482.5259272118654,
+          "cost_sum": 368.33918843074935
+        },
+        {
+          "id": "3370ab78-9a1e-43b8-a3ef-5a611b66b5a5_0_0",
+          "length": 2835,
+          "terminal_weight": 0.23656139840332202,
+          "terminal_log10_weight": -0.626056121196467,
+          "weight_mass": 1300.6579882652197,
+          "cost_sum": 738.0723159268653
+        },
+        {
+          "id": "40cfd227-efc3-4116-9a19-b4541b38b715_0_0",
+          "length": 4624,
+          "terminal_weight": 0.07942904504266411,
+          "terminal_log10_weight": -1.100020658842961,
+          "weight_mass": 1662.3898816281157,
+          "cost_sum": 1296.840279571093
+        },
+        {
+          "id": "60595d57-c3b8-42b2-80c5-b85c06fca051_0_0",
+          "length": 6703,
+          "terminal_weight": 0.00041932680837706286,
+          "terminal_log10_weight": -3.3774473714193554,
+          "weight_mass": 1218.7852031088767,
+          "cost_sum": 3989.76830108797
+        },
+        {
+          "id": "26fdc256-7b43-40d0-851e-2feda913f02c_0_0",
+          "length": 9145,
+          "terminal_weight": 0.0006047694225104986,
+          "terminal_log10_weight": -3.218410175130309,
+          "weight_mass": 1284.3471186699026,
+          "cost_sum": 3794.259605706448
+        },
+        {
+          "id": "458825a5-36ae-4b8b-a7c9-cc9c2c35300b_0_0",
+          "length": 985,
+          "terminal_weight": 0.3990956140460444,
+          "terminal_log10_weight": -0.3989230449698413,
+          "weight_mass": 640.3669750786554,
+          "cost_sum": 470.29977937886724
+        },
+        {
+          "id": "8bcd98d3-fd29-4e19-b952-a16b91e3d02a_0_0",
+          "length": 1924,
+          "terminal_weight": 0.5348601394679641,
+          "terminal_log10_weight": -0.27175976676034497,
+          "weight_mass": 1444.4786656311471,
+          "cost_sum": 320.57314534787156
+        },
+        {
+          "id": "8f352891-4131-455c-be0b-35c4bd99ceaf_0_0",
+          "length": 16384,
+          "terminal_weight": 6.173539638578601e-06,
+          "terminal_log10_weight": -5.209465759026145,
+          "weight_mass": 2095.8118277980966,
+          "cost_sum": 6141.561957988615
+        }
+      ]
+    },
+    "Qwen outer4": {
+      "summary": {
+        "responses": 64,
+        "tokens": 316056,
+        "terminal_weight": {
+          "min": 5.7511695292374166e-06,
+          "p10": 0.0004498026536741564,
+          "p50": 0.08963031326842216,
+          "p90": 0.6143643230772595,
+          "max": 0.7938906649132392
+        },
+        "terminal_log10_weight": {
+          "min": -5.24024383036312,
+          "p10": -3.3754324941348046,
+          "p50": -1.0475956831255744,
+          "p90": -0.21169758013083556,
+          "max": -0.1002393047447486
+        },
+        "weighted_token_mass_fraction": 0.24779306559221206,
+        "terminal_below": {
+          "0.1": 33,
+          "0.01": 16,
+          "0.001": 10
+        }
+      },
+      "rows": [
+        {
+          "id": "89f28cab-4170-46ff-a510-f8bdb96991b2_0_0",
+          "length": 378,
+          "terminal_weight": 0.697543842971266,
+          "terminal_log10_weight": -0.15642849033093728,
+          "weight_mass": 312.58695096338414,
+          "cost_sum": 184.41723389725666
+        },
+        {
+          "id": "2d8a43fc-f75c-4404-914a-7a0bdf85ec12_0_0",
+          "length": 4839,
+          "terminal_weight": 0.06545902236368532,
+          "terminal_log10_weight": -1.1840304852062506,
+          "weight_mass": 1452.7307883973572,
+          "cost_sum": 1395.8814437818469
+        },
+        {
+          "id": "553ebdbb-1aea-42d4-a9a2-b7149afe1527_0_0",
+          "length": 13103,
+          "terminal_weight": 0.030944805076313038,
+          "terminal_log10_weight": -1.509412248616611,
+          "weight_mass": 1397.433512459758,
+          "cost_sum": 1783.0086016818268
+        },
+        {
+          "id": "ee01bf8e-7ee1-45fc-8551-6669083bace8_0_0",
+          "length": 1547,
+          "terminal_weight": 0.32729784577322396,
+          "terminal_log10_weight": -0.48505685314564817,
+          "weight_mass": 830.8737557580316,
+          "cost_sum": 571.844955805579
+        },
+        {
+          "id": "4fc7dc1b-f6a7-41d6-9b47-732d4b12ffaa_0_0",
+          "length": 1734,
+          "terminal_weight": 0.39313620018602846,
+          "terminal_log10_weight": -0.4054569642766038,
+          "weight_mass": 1040.4164317523812,
+          "cost_sum": 479.39098363851673
+        },
+        {
+          "id": "5c61a51a-8b7e-4809-8519-f7efe6711617_0_0",
+          "length": 3274,
+          "terminal_weight": 0.347670749542996,
+          "terminal_log10_weight": -0.45883184611983785,
+          "weight_mass": 1833.245738840954,
+          "cost_sum": 540.927676962036
+        },
+        {
+          "id": "323b37a5-92e4-4cfd-9a57-02d999bca4e7_0_0",
+          "length": 6889,
+          "terminal_weight": 0.04752250896094316,
+          "terminal_log10_weight": -1.3231006387522657,
+          "weight_mass": 1829.9380876144705,
+          "cost_sum": 1559.834525348796
+        },
+        {
+          "id": "1d911c6a-0500-44af-9308-55f1f24b7b04_0_0",
+          "length": 7751,
+          "terminal_weight": 0.0012396228457430768,
+          "terminal_log10_weight": -2.9067104284889616,
+          "weight_mass": 1059.8487310259864,
+          "cost_sum": 3427.850362081122
+        },
+        {
+          "id": "93ab2a88-5bb0-49a1-a7f6-bcd8f74b79f3_0_0",
+          "length": 692,
+          "terminal_weight": 0.70522190991256,
+          "terminal_log10_weight": -0.15167420345395466,
+          "weight_mass": 565.062839713439,
+          "cost_sum": 178.81229305078887
+        },
+        {
+          "id": "79cd36ef-2dee-4d7f-b219-a8d3fdbdf60e_0_0",
+          "length": 885,
+          "terminal_weight": 0.5685306615634882,
+          "terminal_log10_weight": -0.24524610830475155,
+          "weight_mass": 628.3042945218328,
+          "cost_sum": 293.0753793735057
+        },
+        {
+          "id": "a6402ae3-ae2d-4b4b-ae55-f1fc99e78fa1_0_0",
+          "length": 2312,
+          "terminal_weight": 0.1675241781046485,
+          "terminal_log10_weight": -0.7759225040918921,
+          "weight_mass": 990.0515136111713,
+          "cost_sum": 914.7533267151885
+        },
+        {
+          "id": "cc086059-13d5-42b5-a8b0-5d88502ede7d_0_0",
+          "length": 14169,
+          "terminal_weight": 5.162286851808193e-05,
+          "terminal_log10_weight": -4.287157866763061,
+          "weight_mass": 1660.2849483593518,
+          "cost_sum": 5054.231447204239
+        },
+        {
+          "id": "e0e7d991-a4af-4163-9348-1f77df909d3e_0_0",
+          "length": 3118,
+          "terminal_weight": 0.1574065119140085,
+          "terminal_log10_weight": -0.8029773048243453,
+          "weight_mass": 1387.2753671846895,
+          "cost_sum": 946.6488689157495
+        },
+        {
+          "id": "adcc4351-b1b9-4d73-8107-f2139cbe7116_0_0",
+          "length": 4316,
+          "terminal_weight": 0.025916502594234798,
+          "terminal_log10_weight": -1.5864236064475659,
+          "weight_mass": 1032.5201740767216,
+          "cost_sum": 1870.2721778585692
+        },
+        {
+          "id": "99d04010-478f-40d0-8785-b6835e24d29c_0_0",
+          "length": 5845,
+          "terminal_weight": 0.02292430320990416,
+          "terminal_log10_weight": -1.639703855949876,
+          "weight_mass": 1097.2811550724643,
+          "cost_sum": 1933.085519685141
+        },
+        {
+          "id": "80db6e39-20d4-47e6-a6dc-9989205929b8_0_0",
+          "length": 7677,
+          "terminal_weight": 0.02525449264854466,
+          "terminal_log10_weight": -1.5976613518457787,
+          "weight_mass": 1466.167297155002,
+          "cost_sum": 1883.5206207553565
+        },
+        {
+          "id": "37ef413e-4a30-4bb3-937d-eeeb4237b02b_0_0",
+          "length": 4255,
+          "terminal_weight": 0.12532386914409624,
+          "terminal_log10_weight": -0.9019662055395217,
+          "weight_mass": 1888.2436392532695,
+          "cost_sum": 1063.3492169009696
+        },
+        {
+          "id": "916105c0-fdb9-4e74-89f3-48316433d642_0_0",
+          "length": 4913,
+          "terminal_weight": 0.018559330512809176,
+          "terminal_log10_weight": -1.7314376940566385,
+          "weight_mass": 1133.0291600438272,
+          "cost_sum": 2041.2327033767942
+        },
+        {
+          "id": "7dc629d1-525a-4c22-a777-c6c39b968947_0_0",
+          "length": 10705,
+          "terminal_weight": 4.483795302738517e-05,
+          "terminal_log10_weight": -4.3483542223304825,
+          "weight_mass": 955.7129246973527,
+          "cost_sum": 5127.84921599591
+        },
+        {
+          "id": "196cb4ad-e84e-430b-9952-c4255be715e2_0_0",
+          "length": 748,
+          "terminal_weight": 0.5621133564326892,
+          "terminal_log10_weight": -0.25017609526906237,
+          "weight_mass": 575.6016322136852,
+          "cost_sum": 294.9384947660807
+        },
+        {
+          "id": "a74a6149-4cd7-4666-83e5-2de379f6e39a_0_0",
+          "length": 1166,
+          "terminal_weight": 0.5148769337925297,
+          "terminal_log10_weight": -0.28829656389428265,
+          "weight_mass": 845.8685398155701,
+          "cost_sum": 339.87961363680296
+        },
+        {
+          "id": "cd73a077-3d66-4474-b73e-9dc069df65ab_0_0",
+          "length": 1995,
+          "terminal_weight": 0.3122491662033165,
+          "terminal_log10_weight": -0.5054987126456831,
+          "weight_mass": 1031.6538301512362,
+          "cost_sum": 599.9382407973171
+        },
+        {
+          "id": "67f1d702-eab9-407b-9540-8bafdde653fb_0_0",
+          "length": 6520,
+          "terminal_weight": 0.01195051529108903,
+          "terminal_log10_weight": -1.9226133680838984,
+          "weight_mass": 1169.0452750730726,
+          "cost_sum": 2266.6142110418223
+        },
+        {
+          "id": "7670a745-93ec-4dce-8c5c-402e2670d954_0_0",
+          "length": 9962,
+          "terminal_weight": 0.0015072803649388952,
+          "terminal_log10_weight": -2.8218059582885693,
+          "weight_mass": 1737.616405371114,
+          "cost_sum": 3334.825398295705
+        },
+        {
+          "id": "8daeb0c1-f576-47e5-90b0-01407fd4d3e0_0_0",
+          "length": 1913,
+          "terminal_weight": 0.5894960563396323,
+          "terminal_log10_weight": -0.22951909593897696,
+          "weight_mass": 1502.1737134610453,
+          "cost_sum": 270.585471419678
+        },
+        {
+          "id": "3b5c1507-57b3-47eb-9ad0-c923f0496fd2_0_0",
+          "length": 3280,
+          "terminal_weight": 0.08826221648606618,
+          "terminal_log10_weight": -1.0542251705260242,
+          "weight_mass": 1193.1243986383959,
+          "cost_sum": 1242.8508991039125
+        },
+        {
+          "id": "df424e17-dabe-4082-94fc-8f29a663e222_0_0",
+          "length": 4581,
+          "terminal_weight": 0.010903496322156201,
+          "terminal_log10_weight": -1.9624342185784176,
+          "weight_mass": 910.8599793116924,
+          "cost_sum": 2319.1776503615547
+        },
+        {
+          "id": "ddb1ebf2-0df3-4e55-8f4b-6b0d804415aa_0_0",
+          "length": 10490,
+          "terminal_weight": 0.0007552918447837222,
+          "terminal_log10_weight": -3.1218852045449204,
+          "weight_mass": 1851.097169719867,
+          "cost_sum": 3680.464043020186
+        },
+        {
+          "id": "7fc031f0-a51c-4ded-909a-6b41c1dd50fc_0_0",
+          "length": 870,
+          "terminal_weight": 0.7828720070466888,
+          "terminal_log10_weight": -0.10630923561392144,
+          "weight_mass": 765.8980941822751,
+          "cost_sum": 125.33046332017011
+        },
+        {
+          "id": "9dbf37a6-51c9-4990-8f92-595dc2e3dac0_0_0",
+          "length": 992,
+          "terminal_weight": 0.6238907917305926,
+          "terminal_log10_weight": -0.2048914242592081,
+          "weight_mass": 738.0523148104171,
+          "cost_sum": 241.55132886096445
+        },
+        {
+          "id": "28dd94bb-94e8-47f6-ba5b-0958bc64db6f_0_0",
+          "length": 7007,
+          "terminal_weight": 0.002689627235454538,
+          "terminal_log10_weight": -2.5703079061697247,
+          "weight_mass": 1755.6017485939294,
+          "cost_sum": 3031.500499987422
+        },
+        {
+          "id": "af661987-2a1b-44a6-8c5e-56ac9f66bd82_0_0",
+          "length": 10563,
+          "terminal_weight": 0.008306164318867515,
+          "terminal_log10_weight": -2.0805994815970106,
+          "weight_mass": 1229.680719504894,
+          "cost_sum": 2452.867763618005
+        },
+        {
+          "id": "a1d8e8f9-6e46-45aa-bf65-10e1e8373cff_0_0",
+          "length": 1698,
+          "terminal_weight": 0.2040144951676478,
+          "terminal_log10_weight": -0.6903389749874178,
+          "weight_mass": 837.7542069260271,
+          "cost_sum": 813.8568872544347
+        },
+        {
+          "id": "ba7dfd8a-e0ed-40a3-9773-971869d4bbf6_0_0",
+          "length": 2668,
+          "terminal_weight": 0.24545978523842277,
+          "terminal_log10_weight": -0.6100196500976481,
+          "weight_mass": 1354.677306894293,
+          "cost_sum": 719.1665422071237
+        },
+        {
+          "id": "8f56fe36-ca8d-426e-967b-7d04b402dd0d_0_0",
+          "length": 4259,
+          "terminal_weight": 0.10792944218692402,
+          "terminal_log10_weight": -0.9668600675031375,
+          "weight_mass": 1712.9731291832613,
+          "cost_sum": 1140.5568930190566
+        },
+        {
+          "id": "a4d7d990-e455-4d15-904e-d23cb2b65734_0_0",
+          "length": 5790,
+          "terminal_weight": 0.028527539404167614,
+          "terminal_log10_weight": -1.5447356860813406,
+          "weight_mass": 1701.8713435768532,
+          "cost_sum": 1821.1253060540544
+        },
+        {
+          "id": "dfe8d60b-3135-41ec-b511-037e4dc8c934_0_0",
+          "length": 7113,
+          "terminal_weight": 0.004541562208524245,
+          "terminal_log10_weight": -2.3427947326406824,
+          "weight_mass": 1361.2826699988168,
+          "cost_sum": 2761.9759243895846
+        },
+        {
+          "id": "92cb1755-a2a5-4368-9bf2-d55f32a43705_0_0",
+          "length": 406,
+          "terminal_weight": 0.7728378346597102,
+          "terminal_log10_weight": -0.1119116249702455,
+          "weight_mass": 347.5534449018933,
+          "cost_sum": 132.01860139518976
+        },
+        {
+          "id": "eb09e79b-3748-4af9-9e42-e41623fc0961_0_0",
+          "length": 857,
+          "terminal_weight": 0.5539736180442033,
+          "terminal_log10_weight": -0.2565109172402379,
+          "weight_mass": 643.4289463339759,
+          "cost_sum": 302.4067656845318
+        },
+        {
+          "id": "bbd4a507-90a6-4ca1-ac4a-9bf511b895e0_0_0",
+          "length": 15401,
+          "terminal_weight": 5.7511695292374166e-06,
+          "terminal_log10_weight": -5.24024383036312,
+          "weight_mass": 1682.131065903623,
+          "cost_sum": 6179.582886030164
+        },
+        {
+          "id": "52389311-0362-484b-96b1-d54084a39fa4_0_0",
+          "length": 886,
+          "terminal_weight": 0.7938906649132392,
+          "terminal_log10_weight": -0.1002393047447486,
+          "weight_mass": 770.0443453108062,
+          "cost_sum": 118.17447876472087
+        },
+        {
+          "id": "89c63d17-4c7b-43bc-9a16-82748ff76b31_0_0",
+          "length": 2683,
+          "terminal_weight": 0.3906271407108269,
+          "terminal_log10_weight": -0.4082375852891884,
+          "weight_mass": 1570.1015364075045,
+          "cost_sum": 481.2809104828266
+        },
+        {
+          "id": "7c6722b8-9336-4756-9a49-71b8faa58109_0_0",
+          "length": 3741,
+          "terminal_weight": 0.09099841005077816,
+          "terminal_log10_weight": -1.0409661957251246,
+          "weight_mass": 1399.478043109229,
+          "cost_sum": 1227.219581228746
+        },
+        {
+          "id": "6a4aae5e-883c-48d7-9b28-54c9e54e7252_0_0",
+          "length": 5233,
+          "terminal_weight": 0.018822666771332222,
+          "terminal_log10_weight": -1.7253188462633522,
+          "weight_mass": 1741.7545424444704,
+          "cost_sum": 2039.543051760662
+        },
+        {
+          "id": "6ce65483-9068-4088-ba39-d46a0ecc9b47_0_0",
+          "length": 8641,
+          "terminal_weight": 0.0007850291499082779,
+          "terminal_log10_weight": -3.105114216618735,
+          "weight_mass": 1177.1443767140852,
+          "cost_sum": 3660.692330101854
+        },
+        {
+          "id": "7edfdc20-21fc-4a88-8e4a-c31ffc8c48f1_0_0",
+          "length": 447,
+          "terminal_weight": 0.7060428370213232,
+          "terminal_log10_weight": -0.1511689486399764,
+          "weight_mass": 366.137669070323,
+          "cost_sum": 178.21663624294
+        },
+        {
+          "id": "7d4506c5-d711-4022-9c31-522356661564_0_0",
+          "length": 6008,
+          "terminal_weight": 0.07814677393386914,
+          "terminal_log10_weight": -1.107088945880724,
+          "weight_mass": 2178.527713552071,
+          "cost_sum": 1306.6726848693465
+        },
+        {
+          "id": "b24672c1-b183-4510-9fdd-f609ad4277db_0_0",
+          "length": 12192,
+          "terminal_weight": 0.0001141664522739661,
+          "terminal_log10_weight": -3.942461494450233,
+          "weight_mass": 1703.188662753166,
+          "cost_sum": 4654.387381065245
+        },
+        {
+          "id": "af9f61d9-bc80-418b-b665-19c7f75f2074_0_0",
+          "length": 735,
+          "terminal_weight": 0.592135896219482,
+          "terminal_log10_weight": -0.22757861049796657,
+          "weight_mass": 535.421657839888,
+          "cost_sum": 268.29778740066104
+        },
+        {
+          "id": "5cd04647-af05-40ea-9a72-be5db986c110_0_0",
+          "length": 1931,
+          "terminal_weight": 0.40207758639075947,
+          "terminal_log10_weight": -0.3956901357459301,
+          "weight_mass": 1322.7930231239184,
+          "cost_sum": 466.48842650284496
+        },
+        {
+          "id": "6c164079-c9a9-4396-9a36-98f54451e8ca_0_0",
+          "length": 4057,
+          "terminal_weight": 0.11066949029231166,
+          "terminal_log10_weight": -0.9559720902681016,
+          "weight_mass": 1525.6695110140754,
+          "cost_sum": 1127.0180271972808
+        },
+        {
+          "id": "3b137432-5166-448d-b3fd-e5e52be45c23_0_0",
+          "length": 4772,
+          "terminal_weight": 0.07272757353321485,
+          "terminal_log10_weight": -1.1383009018925354,
+          "weight_mass": 1749.7815616353664,
+          "cost_sum": 1341.981188751568
+        },
+        {
+          "id": "6dd1e12a-7a9b-4428-8738-12912b2a4ff8_0_0",
+          "length": 9187,
+          "terminal_weight": 0.00015401703422308373,
+          "terminal_log10_weight": -3.8124312437091663,
+          "weight_mass": 1521.9219322412787,
+          "cost_sum": 4494.565043112692
+        },
+        {
+          "id": "073b34dc-46bf-410e-af2f-de5d9769e0a6_0_0",
+          "length": 1071,
+          "terminal_weight": 0.5187380291763032,
+          "terminal_log10_weight": -0.2850519122994393,
+          "weight_mass": 786.6161607689047,
+          "cost_sum": 345.47253254195675
+        },
+        {
+          "id": "f9096730-9f45-4e82-9e25-03ecbeccb7e5_0_0",
+          "length": 6748,
+          "terminal_weight": 0.02256036855451861,
+          "terminal_log10_weight": -1.6466538098355792,
+          "weight_mass": 1620.3775390386618,
+          "cost_sum": 1943.7693152877628
+        },
+        {
+          "id": "eae421a5-0c7a-4e82-bc4d-4aed1d83fd34_0_0",
+          "length": 11377,
+          "terminal_weight": 0.00016198372774388613,
+          "terminal_log10_weight": -3.7905286108029594,
+          "weight_mass": 1991.3942341111601,
+          "cost_sum": 4472.766318915974
+        },
+        {
+          "id": "0cd361ad-03c8-4c68-b6e2-11d3b7c23296_0_0",
+          "length": 883,
+          "terminal_weight": 0.551089360743198,
+          "terminal_log10_weight": -0.2587779733242342,
+          "weight_mass": 640.0148185428025,
+          "cost_sum": 305.1449891029624
+        },
+        {
+          "id": "6c1a6f95-ad71-4423-a007-f29fde2e1df4_0_0",
+          "length": 2340,
+          "terminal_weight": 0.28554585174582064,
+          "terminal_log10_weight": -0.5443241446464189,
+          "weight_mass": 1389.11092596913,
+          "cost_sum": 641.7165625444244
+        },
+        {
+          "id": "030c6776-7007-49d0-91e0-6e8d0e29f3d0_0_0",
+          "length": 3508,
+          "terminal_weight": 0.10131272163692932,
+          "terminal_log10_weight": -0.9943360177213877,
+          "weight_mass": 1354.4351556995953,
+          "cost_sum": 1172.2461654181534
+        },
+        {
+          "id": "ba238246-cbea-49d5-a281-abf995f2a010_0_0",
+          "length": 12345,
+          "terminal_weight": 0.0003355337749709912,
+          "terminal_log10_weight": -3.47426375702928,
+          "weight_mass": 1165.3234787143895,
+          "cost_sum": 4095.891423265335
+        },
+        {
+          "id": "516bd30f-b86f-4a01-8d1f-7f21fe7fd952_0_0",
+          "length": 548,
+          "terminal_weight": 0.551908995078905,
+          "terminal_log10_weight": -0.25813252769357287,
+          "weight_mass": 436.9479684939851,
+          "cost_sum": 304.31852046545595
+        },
+        {
+          "id": "e871cd50-087d-4ab8-867a-b8f74626c86c_0_0",
+          "length": 4861,
+          "terminal_weight": 0.012894275142014881,
+          "terminal_log10_weight": -1.8896030669166062,
+          "weight_mass": 1053.9108273090983,
+          "cost_sum": 2228.3275903878384
+        },
+        {
+          "id": "3c199580-2fbc-4a56-bd12-f6ad11215591_0_0",
+          "length": 6634,
+          "terminal_weight": 0.0007164300373148743,
+          "terminal_log10_weight": -3.1448262140476966,
+          "weight_mass": 959.5202646137345,
+          "cost_sum": 3715.274910823966
+        },
+        {
+          "id": "3f192c2a-813d-4e70-b6ca-bbc002777f87_0_0",
+          "length": 8547,
+          "terminal_weight": 0.0026496596113489207,
+          "terminal_log10_weight": -2.5768099141416387,
+          "weight_mass": 1847.9159452671515,
+          "cost_sum": 3048.8650506677177
+        }
+      ]
+    },
+    "Qwen outer5": {
+      "summary": {
+        "responses": 64,
+        "tokens": 332936,
+        "terminal_weight": {
+          "min": 2.551466098248382e-05,
+          "p10": 0.0002853452107052048,
+          "p50": 0.11585136266508445,
+          "p90": 0.4533795843122116,
+          "max": 0.6323166125222
+        },
+        "terminal_log10_weight": {
+          "min": -4.59321019783595,
+          "p10": -3.545579583206242,
+          "p50": -0.938644847552861,
+          "p90": -0.3435383272510755,
+          "max": -0.19906540804610995
+        },
+        "weighted_token_mass_fraction": 0.25768815476306667,
+        "terminal_below": {
+          "0.1": 31,
+          "0.01": 21,
+          "0.001": 12
+        }
+      },
+      "rows": [
+        {
+          "id": "47bd8a9d-59b7-4be0-bd67-c2ebc1d584e2_0_0",
+          "length": 822,
+          "terminal_weight": 0.6323166125222,
+          "terminal_log10_weight": -0.19906540804610995,
+          "weight_mass": 605.1588466587659,
+          "cost_sum": 234.6829010420479
+        },
+        {
+          "id": "5342273a-5cf0-420b-a77c-7c55d2860f26_0_0",
+          "length": 2378,
+          "terminal_weight": 0.21047195176410896,
+          "terminal_log10_weight": -0.6768057715893249,
+          "weight_mass": 1136.4101244622811,
+          "cost_sum": 798.3418022751152
+        },
+        {
+          "id": "b420dd12-c1e2-4627-93d9-ee5f96f91e55_0_0",
+          "length": 3377,
+          "terminal_weight": 0.2071072291335511,
+          "terminal_log10_weight": -0.6838047416762445,
+          "weight_mass": 1636.0954749985024,
+          "cost_sum": 806.1535256076108
+        },
+        {
+          "id": "10dd30a7-ea9c-4291-ac15-a011397f1925_0_0",
+          "length": 4296,
+          "terminal_weight": 0.15186872028673112,
+          "terminal_log10_weight": -0.8185316665964115,
+          "weight_mass": 1672.0401363975443,
+          "cost_sum": 964.9862725880164
+        },
+        {
+          "id": "7e5a8f3f-4f25-43e5-bc73-f5aa20d11197_0_0",
+          "length": 10597,
+          "terminal_weight": 0.000413416430703413,
+          "terminal_log10_weight": -3.3836122668910638,
+          "weight_mass": 1679.1447867992717,
+          "cost_sum": 3996.192276325933
+        },
+        {
+          "id": "13b6181b-08ed-45ea-9b83-d50c6b539b9b_0_0",
+          "length": 1918,
+          "terminal_weight": 0.3940290237422492,
+          "terminal_log10_weight": -0.40447178734482714,
+          "weight_mass": 1205.5476904026864,
+          "cost_sum": 476.8413225353506
+        },
+        {
+          "id": "4b941fff-ec5b-45c6-b236-fc870598e8c6_0_0",
+          "length": 8032,
+          "terminal_weight": 0.01739695550960154,
+          "terminal_log10_weight": -1.7595267471810416,
+          "weight_mass": 1747.8245079877602,
+          "cost_sum": 2074.3475500970853
+        },
+        {
+          "id": "c7801321-15da-44e8-afc3-f2eb71b523cd_0_0",
+          "length": 10384,
+          "terminal_weight": 0.001998934890705119,
+          "terminal_log10_weight": -2.699201351488684,
+          "weight_mass": 1549.9710495989161,
+          "cost_sum": 3182.1520870027393
+        },
+        {
+          "id": "5a9f5951-e69b-4a27-90ac-05a31b26a1dd_0_0",
+          "length": 1658,
+          "terminal_weight": 0.26206336560029947,
+          "terminal_log10_weight": -0.5815936857670229,
+          "weight_mass": 875.8731540416602,
+          "cost_sum": 686.8935735199352
+        },
+        {
+          "id": "0192acca-d97b-4cbb-9fba-059e88d0254f_0_0",
+          "length": 3704,
+          "terminal_weight": 0.01621989847981595,
+          "terminal_log10_weight": -1.7899518683612197,
+          "weight_mass": 838.176339523269,
+          "cost_sum": 2110.2164425038773
+        },
+        {
+          "id": "d37196e7-5d69-4faa-815d-7f5b8b6b1eae_0_0",
+          "length": 6139,
+          "terminal_weight": 0.029744844417468528,
+          "terminal_log10_weight": -1.5265882983413561,
+          "weight_mass": 1748.5450878979714,
+          "cost_sum": 1799.7309229567763
+        },
+        {
+          "id": "0eeee058-0f10-4a93-80d7-61c37cee3860_0_0",
+          "length": 9761,
+          "terminal_weight": 0.009621731345414213,
+          "terminal_log10_weight": -2.016746773481367,
+          "weight_mass": 1910.814613712305,
+          "cost_sum": 2377.590301164562
+        },
+        {
+          "id": "e559707b-46ab-4d4a-a922-c61c05b9fc7b_0_0",
+          "length": 1212,
+          "terminal_weight": 0.5141006954944184,
+          "terminal_log10_weight": -0.28895180860294506,
+          "weight_mass": 842.8523594379194,
+          "cost_sum": 340.6520970663987
+        },
+        {
+          "id": "93fb9bbe-3f1a-4e1c-a5f6-967f31ca6bac_0_0",
+          "length": 2303,
+          "terminal_weight": 0.45104075702552493,
+          "terminal_log10_weight": -0.3457842125532368,
+          "weight_mass": 1570.905783292058,
+          "cost_sum": 407.6531574874971
+        },
+        {
+          "id": "eeb8d754-1190-4c45-bc63-d02e73e683ea_0_0",
+          "length": 5916,
+          "terminal_weight": 0.07869084229885973,
+          "terminal_log10_weight": -1.10407580602066,
+          "weight_mass": 1651.9968828095348,
+          "cost_sum": 1301.6209881490213
+        },
+        {
+          "id": "7aa67720-bf8d-4995-9a69-98b338a789aa_0_0",
+          "length": 11245,
+          "terminal_weight": 0.00027276327089388114,
+          "terminal_log10_weight": -3.564214110269323,
+          "weight_mass": 1584.9373992896167,
+          "cost_sum": 4208.416525982453
+        },
+        {
+          "id": "504665fe-8607-43dc-b980-b2e330c00190_0_0",
+          "length": 1630,
+          "terminal_weight": 0.39582893450865464,
+          "terminal_log10_weight": -0.402492462686084,
+          "weight_mass": 1104.0392253447058,
+          "cost_sum": 474.5078500472009
+        },
+        {
+          "id": "4d25ccb5-5d92-4190-863a-cee355ca7dab_0_0",
+          "length": 3713,
+          "terminal_weight": 0.28743329436322756,
+          "terminal_log10_weight": -0.5414629275005186,
+          "weight_mass": 2069.479339467567,
+          "cost_sum": 638.3434062190643
+        },
+        {
+          "id": "c0b74c4f-09a2-4f1d-971f-1f7b6aff7408_0_0",
+          "length": 5651,
+          "terminal_weight": 0.00870041942570005,
+          "terminal_log10_weight": -2.0604598106139758,
+          "weight_mass": 915.2247261303021,
+          "cost_sum": 2432.547328113111
+        },
+        {
+          "id": "212a003d-ba6f-4ba7-b53a-d85825a85670_0_0",
+          "length": 9898,
+          "terminal_weight": 0.000343141811749212,
+          "terminal_log10_weight": -3.464526360038827,
+          "weight_mass": 1455.0110289652193,
+          "cost_sum": 4086.836269719318
+        },
+        {
+          "id": "061b0fff-1fea-4402-bf69-0fc8ff7c1ec2_0_0",
+          "length": 1479,
+          "terminal_weight": 0.42230747771524874,
+          "terminal_log10_weight": -0.37437122854024046,
+          "weight_mass": 895.2688584864147,
+          "cost_sum": 441.3550643623039
+        },
+        {
+          "id": "19816631-9c04-4c05-8581-f04da337c1f5_0_0",
+          "length": 2061,
+          "terminal_weight": 0.15679018510608833,
+          "terminal_log10_weight": -0.804681127159738,
+          "weight_mass": 953.7976128897543,
+          "cost_sum": 948.6575452219695
+        },
+        {
+          "id": "563bb3b4-6ea2-417c-9102-5514fd95c630_0_0",
+          "length": 6228,
+          "terminal_weight": 0.002470414100478898,
+          "terminal_log10_weight": -2.607230242497733,
+          "weight_mass": 1264.352092696239,
+          "cost_sum": 3073.7251790738082
+        },
+        {
+          "id": "57d7e05e-5850-4f7d-ba0b-58aa91080fe5_0_0",
+          "length": 11006,
+          "terminal_weight": 8.43991322364626e-05,
+          "terminal_log10_weight": -4.073662018621421,
+          "weight_mass": 1248.7574614908194,
+          "cost_sum": 4804.802326333509
+        },
+        {
+          "id": "ded13b93-73f8-4efe-85b9-f7930560ffb2_0_0",
+          "length": 1317,
+          "terminal_weight": 0.572371242154032,
+          "terminal_log10_weight": -0.2423221947717372,
+          "weight_mass": 1001.6396396477071,
+          "cost_sum": 285.6793463720969
+        },
+        {
+          "id": "8eb5c502-4160-40e1-ac15-6f1d79f53c41_0_0",
+          "length": 2026,
+          "terminal_weight": 0.43305633809839844,
+          "terminal_log10_weight": -0.363455600797539,
+          "weight_mass": 1298.9561231438984,
+          "cost_sum": 430.0521077091689
+        },
+        {
+          "id": "5f96b559-f055-4e36-98ba-62a8110d32f0_0_0",
+          "length": 2609,
+          "terminal_weight": 0.21246375386455318,
+          "terminal_log10_weight": -0.6727151495632295,
+          "weight_mass": 1274.7050346289002,
+          "cost_sum": 793.0797441103628
+        },
+        {
+          "id": "3da656ba-b1ad-4b17-9e57-74e89781cfdb_0_0",
+          "length": 13476,
+          "terminal_weight": 0.001334037378131139,
+          "terminal_log10_weight": -2.8748320018372513,
+          "weight_mass": 1623.2023596464583,
+          "cost_sum": 3389.207199893855
+        },
+        {
+          "id": "26f288f5-5335-4c4b-820c-db4997d119e5_0_0",
+          "length": 1588,
+          "terminal_weight": 0.25705537075964136,
+          "terminal_log10_weight": -0.5899733178155862,
+          "weight_mass": 810.810566090799,
+          "cost_sum": 703.9123565545306
+        },
+        {
+          "id": "906ac844-3244-4b03-bb22-7c827d59669e_0_0",
+          "length": 5134,
+          "terminal_weight": 0.027373262079966276,
+          "terminal_log10_weight": -1.562673444500324,
+          "weight_mass": 1105.3224033265947,
+          "cost_sum": 1843.672759843082
+        },
+        {
+          "id": "8321655f-9441-41f8-ae2f-7eba4c21594b_0_0",
+          "length": 6613,
+          "terminal_weight": 0.0009251306928417505,
+          "terminal_log10_weight": -3.0337969103197406,
+          "weight_mass": 1164.983860766956,
+          "cost_sum": 3576.614676927298
+        },
+        {
+          "id": "8000cbe9-8f25-40f3-a1fa-a7352332ef33_0_0",
+          "length": 8378,
+          "terminal_weight": 0.012687738779236436,
+          "terminal_log10_weight": -1.8966157713808227,
+          "weight_mass": 2036.6528598374757,
+          "cost_sum": 2235.9650315872696
+        },
+        {
+          "id": "aa4ba623-8abf-44b0-8b77-520e7da6676f_0_0",
+          "length": 962,
+          "terminal_weight": 0.4440583644658227,
+          "terminal_log10_weight": -0.3525599449763319,
+          "weight_mass": 666.5445619325471,
+          "cost_sum": 415.6412281289231
+        },
+        {
+          "id": "55d93398-8832-4c76-88a4-30e86dd0c114_0_0",
+          "length": 2303,
+          "terminal_weight": 0.32577450049368645,
+          "terminal_log10_weight": -0.48708291244090335,
+          "weight_mass": 1198.3528699077337,
+          "cost_sum": 574.2335248581367
+        },
+        {
+          "id": "76f83e84-5e81-4b35-a29b-5ab3b801a14c_0_0",
+          "length": 7844,
+          "terminal_weight": 0.016325949832624295,
+          "terminal_log10_weight": -1.7871215423611553,
+          "weight_mass": 1969.788837004509,
+          "cost_sum": 2106.8797044783737
+        },
+        {
+          "id": "3bc0c7c3-f88b-483d-b084-4ca67ba25c91_0_0",
+          "length": 9385,
+          "terminal_weight": 0.0002128991005859823,
+          "terminal_log10_weight": -3.6718261732792437,
+          "weight_mass": 1141.824911022859,
+          "cost_sum": 4328.802411856977
+        },
+        {
+          "id": "c8ae3409-0f01-44a9-8c21-bb6944217bac_0_0",
+          "length": 1884,
+          "terminal_weight": 0.45258339332105135,
+          "terminal_log10_weight": -0.3443013856913813,
+          "weight_mass": 1318.0251576145763,
+          "cost_sum": 405.9688763432205
+        },
+        {
+          "id": "ab1e823a-a674-40ed-ae88-1f8f75ca03be_0_0",
+          "length": 2672,
+          "terminal_weight": 0.2694190908287629,
+          "terminal_log10_weight": -0.5695716337510014,
+          "weight_mass": 1510.1778665282964,
+          "cost_sum": 671.481422472868
+        },
+        {
+          "id": "602e8ed2-86c4-4edc-af4f-a2cbb79290ff_0_0",
+          "length": 4776,
+          "terminal_weight": 0.06434141760559237,
+          "terminal_log10_weight": -1.1915093747131291,
+          "weight_mass": 1694.7964889604277,
+          "cost_sum": 1404.6984828810794
+        },
+        {
+          "id": "24e51659-9d2f-4fcb-9e38-c3739ac0762a_0_0",
+          "length": 11533,
+          "terminal_weight": 0.0064582955102288455,
+          "terminal_log10_weight": -2.189882086986011,
+          "weight_mass": 1607.7741329441405,
+          "cost_sum": 2581.7036026412443
+        },
+        {
+          "id": "a66d9691-ed15-4fd6-b36e-0cb877f89b78_0_0",
+          "length": 1614,
+          "terminal_weight": 0.3747194129809927,
+          "terminal_log10_weight": -0.42629380695389685,
+          "weight_mass": 991.9443398260298,
+          "cost_sum": 502.5678157453949
+        },
+        {
+          "id": "7b3e0be4-0830-4529-83cc-ad92aa0dd3d7_0_0",
+          "length": 1895,
+          "terminal_weight": 0.45372080902270884,
+          "terminal_log10_weight": -0.3432113022052302,
+          "weight_mass": 1252.9751816406967,
+          "cost_sum": 407.5915656440404
+        },
+        {
+          "id": "de73c670-a317-47a7-830c-90c0d2ac1435_0_0",
+          "length": 6457,
+          "terminal_weight": 0.0015937667374048092,
+          "terminal_log10_weight": -2.7975752413282398,
+          "weight_mass": 1196.2957325917537,
+          "cost_sum": 3307.8373247995696
+        },
+        {
+          "id": "844fdcd5-bf9f-4e2b-8e79-d81f46600915_0_0",
+          "length": 10744,
+          "terminal_weight": 0.00031470307026496,
+          "terminal_log10_weight": -3.5020990200590525,
+          "weight_mass": 1809.1435272098222,
+          "cost_sum": 4140.634827290558
+        },
+        {
+          "id": "3798b9cc-a936-4a1f-82ec-4c04e928a0bf_0_0",
+          "length": 1500,
+          "terminal_weight": 0.3769367276898254,
+          "terminal_log10_weight": -0.42373154401522434,
+          "weight_mass": 937.3003374764933,
+          "cost_sum": 499.54710358057264
+        },
+        {
+          "id": "45ff0f74-0110-465a-92c6-a7ca267495c3_0_0",
+          "length": 3804,
+          "terminal_weight": 0.12835916242664366,
+          "terminal_log10_weight": -0.8915731254396811,
+          "weight_mass": 1639.3211431759773,
+          "cost_sum": 1051.0965698311784
+        },
+        {
+          "id": "e7ee3d70-2646-44f9-b155-f74afed7d4ab_0_0",
+          "length": 5698,
+          "terminal_weight": 0.06392776398826963,
+          "terminal_log10_weight": -1.1943104856887494,
+          "weight_mass": 1737.9500163218854,
+          "cost_sum": 1408.0007786257374
+        },
+        {
+          "id": "a4caccf8-46cd-46c7-8b49-0b2fb5d7f453_0_0",
+          "length": 10073,
+          "terminal_weight": 3.8774611323628375e-05,
+          "terminal_log10_weight": -4.411452546856703,
+          "weight_mass": 1191.8150088226093,
+          "cost_sum": 5201.859227177116
+        },
+        {
+          "id": "7a7e14a9-6ab0-4cdc-8cd8-aa6540d79a87_0_0",
+          "length": 865,
+          "terminal_weight": 0.5871035473037416,
+          "terminal_log10_weight": -0.23128529558931563,
+          "weight_mass": 636.7030247871239,
+          "cost_sum": 272.667685812572
+        },
+        {
+          "id": "29916fbc-c148-426c-af0a-2a91965dd863_0_0",
+          "length": 2524,
+          "terminal_weight": 0.23511431487956794,
+          "terminal_log10_weight": -0.6287209281530478,
+          "weight_mass": 1162.2380214956866,
+          "cost_sum": 742.7320671196842
+        },
+        {
+          "id": "1dc8008e-24d2-4db1-a09f-132d9168772d_0_0",
+          "length": 5028,
+          "terminal_weight": 0.10334356290352524,
+          "terminal_log10_weight": -0.9857165696660409,
+          "weight_mass": 1729.5476020108845,
+          "cost_sum": 1162.0844949658895
+        },
+        {
+          "id": "8f5ab4f4-88ee-446a-b6d3-1582c2b29016_0_0",
+          "length": 11882,
+          "terminal_weight": 0.0001761258020939352,
+          "terminal_log10_weight": -3.7541770160590135,
+          "weight_mass": 1760.4892992960747,
+          "cost_sum": 4426.798611986158
+        },
+        {
+          "id": "ff47bdd5-ea25-4304-ab01-eccb16fb0bd7_0_0",
+          "length": 1716,
+          "terminal_weight": 0.5243066287602067,
+          "terminal_log10_weight": -0.2804146515066063,
+          "weight_mass": 1198.024783571692,
+          "cost_sum": 330.58744136511086
+        },
+        {
+          "id": "97d269d8-4d37-4cb2-a045-71375d670d05_0_0",
+          "length": 3553,
+          "terminal_weight": 0.08814980490207944,
+          "terminal_log10_weight": -1.054778644567655,
+          "weight_mass": 1184.021602542626,
+          "cost_sum": 1248.7762208326135
+        },
+        {
+          "id": "6ce375cc-2bae-4ae1-b2df-b086c9e22611_0_0",
+          "length": 7221,
+          "terminal_weight": 0.00033717181740197823,
+          "terminal_log10_weight": -3.472148733152619,
+          "weight_mass": 1223.4485794170098,
+          "cost_sum": 4102.4336231568595
+        },
+        {
+          "id": "1c84e277-5606-4792-808c-cc2bada24a22_0_0",
+          "length": 8937,
+          "terminal_weight": 0.007135950637149045,
+          "terminal_log10_weight": -2.146548162848291,
+          "weight_mass": 1398.431860068832,
+          "cost_sum": 2530.616218198134
+        },
+        {
+          "id": "4ab0defe-1038-46a7-a677-143ce3c82ae7_0_0",
+          "length": 1225,
+          "terminal_weight": 0.5141104466595924,
+          "terminal_log10_weight": -0.2889435712340746,
+          "weight_mass": 891.237469897889,
+          "cost_sum": 340.6423858381022
+        },
+        {
+          "id": "8ca1b2e8-c3ae-4c76-8f51-033460bb9015_0_0",
+          "length": 2162,
+          "terminal_weight": 0.3227950797967015,
+          "terminal_log10_weight": -0.49107309363220847,
+          "weight_mass": 1171.7459558485793,
+          "cost_sum": 578.9376435036122
+        },
+        {
+          "id": "6166cc7f-6393-412b-af4f-b8754ab7053f_0_0",
+          "length": 8160,
+          "terminal_weight": 0.008611177521193544,
+          "terminal_log10_weight": -2.06493745760669,
+          "weight_mass": 2108.966680391806,
+          "cost_sum": 2434.4034344192964
+        },
+        {
+          "id": "0e6893bc-d47f-4f3b-b958-c9eb53bc1962_0_0",
+          "length": 9387,
+          "terminal_weight": 0.000188826788035535,
+          "terminal_log10_weight": -3.723936394197114,
+          "weight_mass": 1881.4207759645437,
+          "cost_sum": 4395.434202339001
+        },
+        {
+          "id": "a1f5690e-5887-41a9-a9dd-bc41f98b7cd7_0_0",
+          "length": 1877,
+          "terminal_weight": 0.20000502947556748,
+          "terminal_log10_weight": -0.6989590831059093,
+          "weight_mass": 798.3506950429157,
+          "cost_sum": 824.1051083850392
+        },
+        {
+          "id": "ad23b983-3fc0-41e6-9241-357cedc713b7_0_0",
+          "length": 2786,
+          "terminal_weight": 0.19228674952170297,
+          "terminal_log10_weight": -0.7160506419595308,
+          "weight_mass": 1180.5633462036858,
+          "cost_sum": 844.1689774104743
+        },
+        {
+          "id": "e4683f8b-0399-4e88-9325-2d02c8c52959_0_0",
+          "length": 4228,
+          "terminal_weight": 0.20556790086659898,
+          "terminal_log10_weight": -0.6870446988443009,
+          "weight_mass": 2112.6258923657506,
+          "cost_sum": 809.973187471089
+        },
+        {
+          "id": "e395fdab-075b-4243-a0f9-c4172a46e269_0_0",
+          "length": 11692,
+          "terminal_weight": 2.551466098248382e-05,
+          "terminal_log10_weight": -4.59321019783595,
+          "weight_mass": 1013.3203624410413,
+          "cost_sum": 5415.04375322895
+        }
+      ]
+    }
+  },
+  "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201",
+  "generator_sha256": "ad10b10b1773397afb14e0a11b56d49f8a75b9cf0b6e78e5cb972d55a3e757c3",
+  "input_sha256": {
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-0.npz": "beb7f9038f6999ea9023c6764ec5cba90305839495d41e4600ee3b83a92d1c63",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-1.npz": "40cfdd4909140599a650e5b7419910376ee122120a7984e0bf9e8ed32a0df019",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-10.npz": "8e11283f4ce572eb3ae651533039231b409aa76e6e1ff879fd1504e1932482d1",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-11.npz": "a99269cb5369ef59109492367e2fa1bd45341d63b549a69ca5500aaf73d9f94d",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-12.npz": "ac127ae9fb180d82cd2611dce3fa96d0ca49dd6817b177d830ba2b5dc186ba1f",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-13.npz": "49e92ba6856c8ea37e663c0bd9316f81953274d98b7f5267d9df640d683664a8",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-14.npz": "379763a64c418b6a36fa4b2090d3fb574c7fd7b294a71cc4c84e0c1dd68312e0",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-15.npz": "029bcfae961cb55b82e89242b8801cdbc3af4261b2e17e1234a26f96eaf7ed0d",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-16.npz": "e9f99e6b3bd3909ba8a27b8c0896e7016110653279f44cad988e2cef3e29c705",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-17.npz": "d4ed9a6b67f835022eec4c54134a885376bfa3eb0d0d11087697f4d2399c8cb8",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-18.npz": "0c391ec347ffde69f262c9f49c6698fcd05efe78b7f447a9dad2dafc51d3627d",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-19.npz": "859d05d9edf82d6a2b4b738a016c96d73601f4599e1f71b3d329607c4b1f1eed",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-2.npz": "24e100fc0bf48198f95a8efcaa1a384bb57758fe517530a6ba4585b4093e4c35",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-20.npz": "c6cac496f6270c109dfd15e291495a1ec6385c84af553a9292cd4b53e1d38728",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-21.npz": "2eb917deb2ca52bbd734b950a59054f99a3fb30e84505810124bb60d48813d2c",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-22.npz": "0d6aea2edb8a3a8a775bad5e7bf23d52a05c4e2ecbd949d95d089b80c7024dab",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-23.npz": "6bfaf967d49b9f776d75aede6c0d29ed22e769723fe90e61a3d61112ffbef43b",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-24.npz": "4f486734832b9ae5fed1f09c088f9eb9ff0e90007f04fcab3805123448bfdb34",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-25.npz": "20e0af595860b1084ef3dbaa56cf7b93d5ced80208da56a055c71ef86e1931ed",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-26.npz": "017e73f279c94965ff90977b7c8c9dba7e8c88eed2f494fc6307c05495837314",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-27.npz": "7a02eeade76bb07d824f217e5d5b515c44523becb6b9e70c8f7efb583fe784fc",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-28.npz": "f50527c4be162de838bc5d64fe9c655483f41ef14ff81ff7c761e664a313abf0",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-29.npz": "c57147831e6bcc15455d1b2873fe86d8ff05e515034db62dc90f6be730e04433",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-3.npz": "5dd4cea75fe93c14b89d713252c7a14e98c0193815580890578e0cf01d2addf2",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-30.npz": "fc7607e008a112695b11c27c8a16d2860835d94e9521111f57156403fdbb9e50",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-31.npz": "69959cb1e2371356c17b0319417b4b8a301a3b0c9e25c8a5070d7fcce0b886d9",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-32.npz": "34f569a1ee80ca982b5e699d8143e2e765cd509d4b5924ec02b9cd453cb667c3",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-33.npz": "61677bde7bcca3d8caa2af61196abde5e318740e7fe1f7f7f99da48f12a8488d",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-34.npz": "f49e616087f1d7191dd06fbaa125c48b9a977ab15c1a3657d5349e4508ca9aa6",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-35.npz": "8e540be3a67b12f79287eda60b0f14842703a3b393f3cf8b43d5f1f408be283d",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-36.npz": "912a9f91591eb085eac4d35137cfbc3ac30bea7ff52fc765b309975d99efc399",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-37.npz": "ea8f3a71fd5bab0a830e6ca89a885894d905932dfc017cd592d10af8102cf2ea",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-38.npz": "51abc05825c069bd360c4e703bc567500b947af76d348d8c8d4affb2334e5870",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-39.npz": "63b5ad88fcee3704678dd34d4725d5322de61aefefc52214651c9764dae2571d",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-4.npz": "b791eb10964fd4469467e8bd6b5c49786ac56cab75a41dda6427e9dee10a8f72",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-40.npz": "013640a2cff50ad655c74a38ed5cf4be6274bb4d4f36b9f9e7444952a80121fd",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-41.npz": "8a6deeed77e88dce6e141035ee74f131feb074ec2b1e553175cd9a7d99093198",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-42.npz": "801c00d8d332b7968ed9c35316c68f8dabbc7dddc4278374eeb8d87b9030cff0",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-43.npz": "18d91d87ce9bde6ca50eae1295043210e612e03d57fb2354d30b176ff37cfd34",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-44.npz": "757d413820b7edc0f319b9d809f75d5999d7841b86cbe3aa7a2ded47c567da66",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-45.npz": "b9afcf36a5a6362c23d5330c9c6fc0a0ac0630416fba9b02663a0886cca31440",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-46.npz": "e384ac042b8dc33f1616126d4151407b47a5c2cc32a191074be754d5937e5356",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-47.npz": "bf7d85efac3acb8f019951c76db4688a45078bf0f57ebf19599959dd9387f7e0",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-5.npz": "20e28cc74a02d334f56648a21e02027c3bc41303851966a1331230e4679000fb",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-6.npz": "05bc7bdd9ca3de7736d963b944f86b7f0116fe2472ee3c3f0b96e11bc877b177",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-7.npz": "9553c218289a0aebc4cfa20aa7b09f6c02976ebcb3a106fffdb55ae73f65cc0f",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-8.npz": "7a20fe35c522ff40170e80a7b951f89d2d31561351200e25449451ef88028c00",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/topk-signal-priority/justrl-replay/rows/row-9.npz": "962ea900f5659fc41830f3568df8843f034ec489266297ca4116c69afd5085bf",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000001/rank-000-b971e42be384f76fefab2abb13a52b89a464a14438c159011c596a5ac058e250/statistics.parquet": "0d71e1dc01fc214069c659198b97d3e469ea2f377cab6e02a0127ee952dcea40",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000001/rank-001-171297ef395f251bb49fcbe97c37fd9963b2f229d5a87e92501f6b40b626a9d8/statistics.parquet": "e32239a53eedf1c653c2a2b7df8b1259a60d3110043fdf5e7ac683802c5dfe64",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000001/rank-002-0c59fa15fd406130acab7e3682c551c38695ba85a011c4ae5340d90efb6af3c3/statistics.parquet": "a956ae37e4eff42ab42dd29598481500e5cbf261d321ee8b54fe33cfe708f420",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000001/rank-003-5b8e7861e130b5c2bc72ea0378e01508532e417768c2fd922e8eac64d4d41893/statistics.parquet": "c161df494a951737aeca28205196c23607125c92c785e10a2d758ac5caf76d90",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000001/rank-004-72588788ea36d70cbe6d2897345854ea037b3e60cb354f88544b4dcfb9382a9c/statistics.parquet": "bdc5427e2336b7d626db82136b048e8e73c3c38b709a60c59a9a92d631a9c756",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000001/rank-005-f1f57e1976b462d1a7b5826879b797186e069cef2c93267546e4a409a11c54c2/statistics.parquet": "52775b9e958b6104d72f44e76e69f701c055fdece6b9f4f1520f333f7c83f73e",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000001/rank-006-2ea84d3d823ece39635ab2d9dc154136f4e4245edcd9ece406f99e0a413c4bcd/statistics.parquet": "7d55861f918c22dd1b4c33e6e8a13f40226744fa82ec633d0f032a14c8e8c4a5",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000001/rank-007-34dba4c5e5ff21b504c08c58465e556a15669830c164b8dd9d5df4e3fc479d74/statistics.parquet": "0fdf7ca8a61df05031926f50e7c23138762227eefcef3aa351948bc7c471e878",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000002/rank-000-753f184b7861c722ffa56708edb8dc6af38ef38bb15422d59a54a5dca36c6db5/statistics.parquet": "17a9f6ceb197521efb1b615a2ec2fa94630be93f6543930002396dfabbe8b515",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000002/rank-000-786c0d86810a0d4a29e4a8ea5a8f85873d814027c3a8677b0f9a0a02dcd3eb36/statistics.parquet": "59f4b76966eb72fd6d34e24ce9c9eea06a49a538b0bce60554965e60305bf321",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000002/rank-001-24b9dfa5522f0c1badc9fbf22392f3a3241c60ee2cdef05003c3c5386a82e390/statistics.parquet": "2c5deb3a9fa671c8611b86999be454c6c6796751e9a01d94fadbdf6bdfd67e50",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000002/rank-001-57b277848524476997a0be5dc29d844f512bc93f2696f44a6c5cd2662ff851d0/statistics.parquet": "4065b319bec6257cc6ecc0e6d1282e987b18dd25408fe8fc8fe52e3d5cc6bd23",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000002/rank-002-406cae21b990608f67b3f049522bebc6255e855019cbfa761df1a5d0d097cbae/statistics.parquet": "b49ba9ab2b7fbf77358090f202928189fee9bc04643422c66d076a1eaf141058",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000002/rank-002-9b477e2d29a527244f11222f8b052f51d8271b2f44264645b0769e9583a7ea46/statistics.parquet": "528828df80b10929de106615ee8d6d349a3013ee4d7a6f9c34c35e151a461f77",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000002/rank-003-1e3383d67539b2a0a764d00177e0fdf6afe232db28b3dc665160b0d0d493cc6d/statistics.parquet": "5ff417f4a20ebc12d492cc04fb1114deb41172ff1736c5b9e6e038e1352a70a2",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000002/rank-003-e7ab063636ad0e49b9f23f2b780f24f996eab8e60b8fc0739b96d40e2bd2e6d0/statistics.parquet": "cfcc94ac2c9cc2be3c2df4384e149bb4d4396b639ef522bbb0364fb363b323c7",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000002/rank-004-802839afd436f02efed64f8e43299d79361c0c06ecfaec2b4bc7780fc24cb834/statistics.parquet": "918e7acc35879ab98f8eb093fec3aa7513d3e236712f4896578aeab82a8186d7",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000002/rank-004-e7743f1fb9fedd8006e6d7481a44b674cb900ca8aadfd5f349eaaea84d0aa488/statistics.parquet": "91d904c75644c3db6efbb30743fc1aac8e57994bbb2481a002b28c9391e4fecc",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000002/rank-005-0d68e50a16cef3d3ac111450cd6bd6789551a4062f16b3ccb8336d005f564c63/statistics.parquet": "ab6f2a078acb5e5e965d41de25a92ad49fce978c8b4d688b475fa1467f6ed9f8",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000002/rank-005-709bb39118ce9bea945476d6227141de9edc662b1c462268ea622d1ef7417865/statistics.parquet": "ce38c05c52c118973838867a05aa6d62a65f0e9fae21a8352009ab73e4fe7dd0",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000002/rank-006-5e85bffb6d8603181287edf82c4fc6afa75cfe981963c8429658da00f3172bde/statistics.parquet": "56a2cd3474d189cff655f6ae8ccef930efc54332688684f35c2289a0befeaf30",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000002/rank-006-afe6a826e1366f6013379ed8d578ae4a5370102dedfcad66095e41dda2d78d82/statistics.parquet": "84c05f0354e3a48505e208b97dc01b0e1bb03c69ba7abe1a86f0da976be478da",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000002/rank-007-c4f37264612d871cc684f1a7bee9b9afe5e4d6d31f016b7ecd486f3c7413a79c/statistics.parquet": "de58e4ceaffd8ddba944ff64832ede35b84a48efa8a7d2eaf74054e0d7ba363c",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000002/rank-007-df726875cf12d0e2aad03273fc4c14cdf15d0499319756d2ce5c4a252bf6adce/statistics.parquet": "e84e1530d785f6306cef42d32e1e75b51315b127f0fa3b1ad32762ba61751c47",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000003/rank-000-28c60f6463ecd3ce7778e7f7f5e3cb3558615b0525f7efc298a90bd879ead650/statistics.parquet": "58353bdd0da480df8163de4ea182eac239223b0a656bf0e41fbee9bde05680d4",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000003/rank-000-373477ed0c5160611239332367013ffdd9528d1f36f701b84bc2aaef5a1dd274/statistics.parquet": "6110bb26b183b9851bfc20657a37e4e6bbde67bb3c4db3235515b3f2255aadd0",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000003/rank-001-1ba9311d54e554e7a5f223c07b86b965ca58a26c2fc796fb85b01e94f41b5d14/statistics.parquet": "ed793e505827830f6a4fff590c3f6970715e5bed32fdaa8e346da8f97223bc6c",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000003/rank-001-3850e6d4dc22f476d20acc5bb972c6951285d35dd167410d545237bdbeb557fa/statistics.parquet": "79d17f93f4e5d52fac878a13a58d357d280c1774eae96757f923c40c1052cc5b",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000003/rank-002-6eda5ff039e4a17f06e87fa877b49716062a36a27229e3182fdd6846a7373365/statistics.parquet": "ec55896f447dabc64ac2879cb97d422e8b0d94f68860e7bdc91da0a41f33c508",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000003/rank-002-ef104ce64bef6a93cb0f5c5bc0e224206b3181cc8f7c2998dece2c00d69af65c/statistics.parquet": "dca2a6623ee66d0c1069b1ed58dd12058b19be81087d16d7c41af23a4caa8f12",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000003/rank-003-73e3062cbcc8bc96d087d27e7510f91c5158b5ff9af4f46664b4ad887ce8deea/statistics.parquet": "5249b94f591676e413b2fec9fc7aff26c98feccf189d44ba9ded5abc93546438",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000003/rank-003-7bcd26245b339f6f0f2b1b428942a99046c9b837900fda82bab4b18a282a6d78/statistics.parquet": "c8fd38ddf90a5714174a6dad10234bbe278a31be138a1f4968398d8f41a54275",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000003/rank-004-c1cacabdbb0efd2fb7daff2aa7dc8564d281e9dc40aba28c20aebc5c31888901/statistics.parquet": "2278fe04f3dc5c659fa5ada828f915b67a670b105f637d610ec1180cf51d347b",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000003/rank-004-d048ec23c8240b25979e3d63bc253f4897b09e9b262f3d5c1ecdb26698b267a4/statistics.parquet": "efcb78a0cc47510fead7fb5ad572fe01d08c9cee10c50076951056299b057397",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000003/rank-005-6db40bae16c7456d14c81a4691e1aaa0556315ef40a30bfafe7d429f258abbc1/statistics.parquet": "5e9a21bcd080f2a47bacc9b6cc6d70ee563523580bd9d35295fcdc2d4f079dd1",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000003/rank-005-bce82ca87e3c5537119c0648a3a25000806e49d78aba4a20fa3b6d1c9c30bfce/statistics.parquet": "2d5a15b20344c9d5cc0eb0742e68e5339d6d15aeaa83301347f7b7d0e2c0d9c5",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000003/rank-006-3a4340e8948d6f5b3a676bd273d1bc3786af8411c54a4679f9500784a1cfcea2/statistics.parquet": "ab5cf442de20cb36c9be82e56547810ae26a03cdfa6c00817c985d9a7fb6fbe9",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000003/rank-006-66e7d7ef594398884173690f72aad1dc2e574a92957638497d45424141670e2d/statistics.parquet": "3596108899ef731bfd2537b68284fb25191b239db5b6909db5bf009b132ed4d1",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000003/rank-007-30e555dad3dc7f7dd4203c30f2b7f35c9d1fc6702c60b2bf0049aa84dad962e2/statistics.parquet": "2c3a18e7fd5fa5a1d009559b21fb34eec543f32dee7da33466c1f34a68422398",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000003/rank-007-e76c4cd82d8de9470744e17ca5ae7242e6cdf4a6593d4b6f5830b45b17e4652a/statistics.parquet": "5a987ff60791fdec5f765269c030aa8526785b12cf65d5df8d7113893afcc1aa",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000004/rank-000-3e73a8a59ed75c02f3b68ea7799f6f92a543158988a1fdf36c6d474483287422/statistics.parquet": "f39852f285a5a79ac3a924f4802c861fdd9a905f8854fb19e87debb295e85dc1",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000004/rank-000-9c7d12a0dc907fdd2572cdcf20915f375eb48179c6bfd79f8b60409ef7e1fc28/statistics.parquet": "075deabc8b0df05da446d2c22b9026cd5cade4e9293428df4be15b5e4f045a48",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000004/rank-001-0d1fc78ac84a6041a529113ef5ffa5f56132c3d7aa414299cbe6c3ca47e0c18e/statistics.parquet": "5470a7e30b9fd02b36e43f1e111a95c609d3311db05c2afcfd47de9367fc7782",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000004/rank-001-e09e6277d8dfbccb2f3a0aa0a6967141d36499558b360a16391be0e3298581ab/statistics.parquet": "f03ae6e18e240d8ef3a44a39da68c6667b67f3c7d3c673e8598b04db4387bced",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000004/rank-002-3ab5cf6b32c334e113fafdbf448759265b41cb0a411204c1ae93a889f99b17f0/statistics.parquet": "ef122e07adcfebf9157409748f7c4bf22cff2bafc905a6c739d81ebbf5ba3bcd",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000004/rank-002-bb1ec5609a8739d8a9bd70c08c6cc6a5971978e4cf5637538a617725e40aa267/statistics.parquet": "98705e9baed362f43f5713757cb91deeceb546c0f4da308448dffb17a405c071",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000004/rank-003-5814c9035d3407b6f62ba0b10757b78ce572b6427497e05f62a5d50bcb162b83/statistics.parquet": "4c5c79592fd5a700bff6dc9e376b23284f87e33a211c8d9da0781f57c04c90a7",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000004/rank-003-d8d1ea67e032c0041f8f5c4fc5b16cab638a00fb6032bb7e9bc809122882e931/statistics.parquet": "c15ee23a399aca4d322c2f0779d15b4ba6333b2e56edddfe9f52a49005dcda2c",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000004/rank-004-27c6fa2e0619ef2bdf259ab472b09a44566c7d5ec715312718d4c684f83ea263/statistics.parquet": "8e6b8edfa20c54fbb63d644107c91503e6dc4da03f51781b672aa0bcb12a7816",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000004/rank-004-8fdbcc4c8337e2ec94569cdfc48e97290df1cd155917aa2397dd9f4c9644c2cd/statistics.parquet": "b811d09534c189f09bedaeff814e9c7eb764a000c1a80ec591056b5f13f8e6c7",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000004/rank-005-0d2506a710acaafd73b9c44b23ba2683471407e104330c105d6f4de4dec433cd/statistics.parquet": "3fc3791afa695735249b412a202f332ec21909572015a5fa7e7a0bc5be394cd8",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000004/rank-005-675f836276f43d6b629da15a4fa1ff5cc41e2fa188f39c9be3eb0556d5c2f612/statistics.parquet": "6d6a4cc042a330067d7bc7029e16c13bf831b783d4fcada8b274411c2b43642e",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000004/rank-006-9408e85e4a123fbef7a8be7cf7aa668c8c3646c23481317cf60c6b9590beba3d/statistics.parquet": "2c6a576a1945b90bafacf58fcfaccf67d5cde1baa7f28815e9ca0fe91dd8d587",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000004/rank-006-acd530d73f97fce3ae94d8bd6e45de63b8ebacbcc11a0bcfab5ccb6743492fe0/statistics.parquet": "f8dfe0ee4008a3e7e0bb6fb98ca4fd0d3072c01c357fe967c1a590a9bdc05f9e",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000004/rank-007-26b2c579c73e69f33e3f7b241e143668bf6ade7603e2a75d83211f27c69cf479/statistics.parquet": "f4152b734020f2f0b2360325aba159af2fc8f82a467bbc0c1bdb61116a552bf6",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000004/rank-007-9a10a8df95772649787b396b82bc7367cd096bd933d8c3efadec26c4cfe3d0bc/statistics.parquet": "73952319d3fed431516ad7b98c68188f1ae0d066c21340cd0f83aa54ffd56bf8",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000005/rank-000-5f5310faad218de92789f54f367ed08c584ec694fef0358947dfb3f28b13d562/statistics.parquet": "4e09853d1207429ef8d4123ea963339c24153e80cb77b9a5914910d74dfd025d",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000005/rank-000-cd103dc7178b68e5605336f2113c6578f8039538eb439cd59bf441a37ff61a11/statistics.parquet": "8b4abba6f48e1fa6cd3b5879ca6311fb06e1aa2883f416bc7dc5ff30ba8cc843",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000005/rank-001-4a1e21b16fb7f551aa3c599066c719851d6c439f52b73257a678fbb49aad98b1/statistics.parquet": "31924cfbfb7acf359299d210733217f78ceb3b8c3fcfdaee37e3ffda7c425eb5",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000005/rank-001-99babd073658e82171216d6e5df1eebbc85046f94de32486a4ffb620f013e51e/statistics.parquet": "121112df8ec78a8a345e8e1cffa60758c1993446b0365315e02d87d05ee3bcd8",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000005/rank-002-6c5662002b4f6d551e701cb2a31375e36f32d4e2b8846baaa8b5ea95e11c304d/statistics.parquet": "4090e32e94af1bff5cd505dacfdb3fd7be5285540a305557f380df77b758c206",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000005/rank-002-80d6f6799f146fc81f0596ec0c44c6ba74fa4711c2d6cbcbc3a0a5eed0996a1c/statistics.parquet": "4fe4efac4cbc30cb443c13b08e22c3dd8694190f3e496ff06d98e8bcef1bf654",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000005/rank-003-787bc10e5e95e88d3ba87182126519192f8a0c0e92596ab6e928c28569a70445/statistics.parquet": "c2652dc0cfed7b85f17d23da5156e977c9ef400f3e01578cc5c1936898538cde",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000005/rank-003-aea48c8ce32e1d1b0c96a90a6d7a630e2ae7ce3912e798a187df1b05945da6d9/statistics.parquet": "c8011b1c579a4af77851f6fce3a1a424d5ece7936c03c9f7fccaeb9ccf8ddeb6",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000005/rank-004-43612966af2c9766ef543ee9b97240ee0afa1ca9910883dac1e2046c245cda8a/statistics.parquet": "60f2ef1f5160a5a673b96b77669c048578015685ce35914ed6fc246f71637870",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000005/rank-004-d87c6c242f3c53fd5531bd377698642aac93d4e725bceb143d792f64f8d1df1b/statistics.parquet": "45b2620acea7dc1965c78ec599bf702e5dd1093419dff14a5078d1f3ac03d80d",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000005/rank-005-624c9ff5b5c28154fbda3156099ccb7c3fb4fc92d7095c91e97c46915aa55faf/statistics.parquet": "ec19ebf4b2bba40fc98c4f6986fa64f05c24a49333dad5438289de37b033cbb3",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000005/rank-005-a38334c541bbe0047d68fca15d5b267136bd945b3d7dd2d839bb2d535069a90b/statistics.parquet": "3a65f81ca105795f07d31481f61f22ca7252219ba741f9dad4b4e339916df363",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000005/rank-006-8537e4c9a1cbcbeaa2f9c0f5af0912c809192e22f14347dd43a7cd5486657251/statistics.parquet": "a03de6bdaa627706c0924ec2f0570452c4ebb1d8d311dc592831747968441795",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000005/rank-006-a53e7e4884a1d5cd98c6b98e66b2a6f9f2e899de84f92c04179d8279f3b41dde/statistics.parquet": "74b4c6c91f518207673e88c2342a90bf3636b6cfb7c45bffedb57acf546b1575",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000005/rank-007-5ca2e46f359e956b32ed9fd737297fadb74dd0f6b7e17e91c15b1b8d5f24f4c9/statistics.parquet": "c1d5aa878d5cfa682c62fbb6c5cb5418e151aab7ca199746e6d64cdaed9cf394",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics/outer-000005/rank-007-cbdb21e4076df25600b6b5a7c01b6d8b4c152535e2702873c97bf7c4d482f280/statistics.parquet": "f69eae35c42ffa6227968d4a5071fe3e3f2fe2b95fe94c4b0644b7528d7cb36f"
+  }
+}

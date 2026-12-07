@@ -45,6 +45,22 @@ flowchart TB
 
 这条路径提供了未来 chunk rollout 可复用的预算扫描合同，尚未把 teacher 在线评分、KV cache、续写和取消接入正式生成循环。
 
+## Teacher excess 软权重：保持完整上下文
+
+设置 `distillation.distillation_loss.full_vocab.teacher_excess_budget: 512`，启用严格历史累计的指数权重。`teacher_excess_signal: p` 使用实际 token 的 teacher excess；`r` 使用 `max(E_rollout u−E_teacher u,0)`。budget 默认 `null`，保留原行为。仅支持 shared-sync FSDP/SP1、原生坐标纯全词表 RKL、precompute/precompute_fused 和原 token-mean 聚合；禁止与 hard prefix、其他 prefix 权重、future 或 termination coarsening 混用。归一化通过 `prefix_normalization` 独立选择，默认 `none` 保持历史目标。
+
+P 在已有 teacher forward 的 head callback 内计算，不需要 student backbone；利用 `−log q(y)−H(q)=E_q z−z_y` 和两阶段 tiled reduction 避免物化完整概率。R 需要两个分布，因此在 `_update_actor` 的任何 optimizer update 之前增加一次只读 student forward，读取已有 teacher hidden，通过已有 paired Triton reduction 求词表内 signed expected delta，再取正。两侧 head 均按 token chunk 投影，缓存为 O(tokens) 的统计量和权重，不保存整批词表 logits，不在 reuse 中再次投影。
+
+R 当前只接受单一 current 模型、full sampling、T1、top-p1、无 top-k/min-p 截断、无 repetition penalty、single-turn 和单个 in-flight batch；保留历史 native/vLLM-aligned forward，并使用同一非法 token mask。Qwen 使用 aligned；JustRL Qwen2 仅支持 native，其 R 是重算分布的近似，不是精确 vLLM 行为期望。native 配置显式警告，每批记录实际 forward implementation。未支持的采样变换必须拒绝，不能静默用原始 student 分布。每批记录重算 action logprob 与原 rollout 的 MAE/max；它是数值差异诊断，不能验证完整分布，记录仍明确标记 `behavior_verified: false`。`begin_rkl_readout/end_rkl_readout` 保留原 optimizer 和 RNG 状态，评分失败阻止后续更新。该接口不声称跨实现概率逐位完全相等。
+
+两条路径都按回答边界进行 FP64 exclusive scan，先右移累计量，再指数并保存 detached FP32 `teacher_excess_weights`。当前 token 不降低自身权重，不设 floor、不改写已冻结的原始权重；P 的无穷成本使后续位置归零，避免 `inf−inf`。R 的不兼容概率支持直接失败。权重经既有 TQ key/partition 传输，完整 response 和原 loss mask 保留；synthetic padding 不贡献损失。训练统一将它传给 `PackedReduction.state_weights`，只加权原 RKL 分子与梯度一次，默认分母仍为原有效 token 数。heldout 不请求或消费这些权重。
+
+设置 `prefix_normalization: batch_mean` 时，目标变为 $L=\sum_t w_t\ell_t/\sum_t w_t$，分母覆盖一个 optimizer batch 内所有 DP rank 与 microbatch 的有效 loss 位置。执行时先沿原 token 分母累积梯度，额外累积 detached FP64 的权重总量、有效 token 数与加权 loss 总量；所有 microbatch backward 完成后只做一次小向量 DP all-reduce，以 $N/\sum w$ 缩放梯度，再进入裁剪与 AdamW。无需保存全部 microbatch 计算图、额外模型前向或传输全词表。每次 reuse 都从同一冻结权重计算分母，不做 per-sequence 或 per-microbatch 归一化；观测同时报告原始权重和 normalization factor。零/非有限分母在 optimizer 前失败。该路径仅允许纯 RKL、token-mean，显式拒绝 entropy bonus 与额外 actor KL，以免统一缩放改变辅助目标。
+
+`distillation/teacher_excess/weight`、`weight_p50`、`below_001`、`terminal_p50` 记录训练权重。R 额外将每 outer 的长度、成本、末权重、权重总量和 logprob 误差写入 checkpoint 目录 `excess-weights/`；`timing_s/excess_weight_capture` 单独记录一次性读数成本。CPU 测试覆盖独立公式、先期望后取正、p=q 零成本、严格历史、回答边界、冻结复用、原分母与真实引擎读数到训练的传递；CUDA 验证覆盖现实词表宽度，并记录归约微基准，不能代替端到端 TPS。
+
+完整 rollout 和 backbone 训练仍然存在，权重总量不能推算时间收益或实际梯度缩放倍数。研究定义及 P/R 对照见[信号比较](../../experiments/reuse-budget/prefix-budget/soft-weight-preview.md#扣背景预期异常-rb512-软权重)。配套 sweep 等待已授权 checkpoint 评测及 guardian 回收确认，再依次运行 CUDA 检查和两个 arm；等待阶段不占 GPU，不重启终端监控，失败阻止下游任务。
+
 ## 本轮研究相关的主线改动在哪里
 
 以下按功能归组，表内当前代码均已入库。早期改动范围的工作树快照为 `runs/prefix-critical-path-20261130/infra-audit/source-map.json`：基点 `f35136346`，`verl/` 下 21 个 tracked 文件有修改、16 个文件 untracked。该清单是相对本地 HEAD 的状态与内容 hash，不是作者归属、上游完整 diff 或部署证明；没有把共享工作树所有改动归因给一次实验。

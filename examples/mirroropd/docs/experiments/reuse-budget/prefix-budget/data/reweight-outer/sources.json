@@ -1,0 +1,57 @@
+{
+  "generated_at": "2026-12-02T21:16:46+08:00",
+  "sources": {
+    "justrl": {
+      "R soft B512": {
+        "source": "runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512",
+        "metrics_sha256": "559a05bd65da9f080b738e94ad7c47298d087b3199410ce14a01bd3a999956c6"
+      },
+      "Full": {
+        "source": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/full",
+        "metrics_sha256": "054169123ce4eb88a20f0b50efeeae96de4489a31ea3024f472e11ae1ba987f6"
+      },
+      "R128 prefix": {
+        "source": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/budget128",
+        "metrics_sha256": "d82c3daec22f5285f7f76bb6fd787d9f266bc12b431d4262e1b3635c46cf1e14"
+      },
+      "R256 prefix": {
+        "source": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget256",
+        "metrics_sha256": "09449c660a4b12059a26cf8943b530bd10a5ea13ce5cc2e1347daaaf284bcb95"
+      },
+      "R512 prefix": {
+        "source": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget512",
+        "metrics_sha256": "bc69224192282d3d7791b96ab7a8a1f80395ba90da78f93a1f984c65070c7a98"
+      },
+      "R1024 prefix": {
+        "source": "runs/prefix-budget-followup-20261201/justrl-budget1024",
+        "metrics_sha256": "49fb841ac206fb1f391b4d58923c145a53a8c0be523798d2783926b441c5b2ff"
+      }
+    },
+    "qwen4bi": {
+      "R soft B512": {
+        "source": "runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512",
+        "metrics_sha256": "f8dd39953c912ae42d33166b1a0bb7c482d09c253e71d703b0b5869462575d88"
+      },
+      "Full": {
+        "source": "runs/prefix-budget-followup-20261201/qwen4bi-full",
+        "metrics_sha256": "ffbc4b0ebba562a88863f7bd6e0ac6037b6bcf17f93ad01dcf54d7cae1c6834d"
+      },
+      "R256 prefix": {
+        "source": "runs/prefix-budget-followup-20261201/qwen4bi-budget256",
+        "metrics_sha256": "21a5376efc8d4b5a7950a9c7cf34056998f393609f0f1bb73ff85aa0f675416b"
+      },
+      "R512 prefix": {
+        "source": "runs/prefix-budget-followup-20261201/qwen4bi-budget512",
+        "metrics_sha256": "cd71ec26f1748a4ac66b263c0815220f7dccc1c2b62380160544dd1517cc5e96"
+      },
+      "Top16 matched R512": {
+        "source": "runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512",
+        "metrics_sha256": "6d5e68e2595d94458def5f7e6b1c29506c50fb1e21fcd8867f8547fe235c0b9a"
+      },
+      "R1024 prefix": {
+        "source": "runs/prefix-budget-followup-20261201/qwen4bi-budget1024",
+        "metrics_sha256": "dfc374ee730cb36dba01424dc2969af6d436fc12ea00e2a9719ab3b4dd2c5b34"
+      }
+    }
+  }
+}

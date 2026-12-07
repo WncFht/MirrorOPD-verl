@@ -1,0 +1,1686 @@
+{
+  "training_root": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204",
+  "checkpoints": [
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u016",
+      "update": 16,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_1",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 16
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u032",
+      "update": 32,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_2",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 32
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u048",
+      "update": 48,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_3",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 48
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u064",
+      "update": 64,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_4",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 64
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u080",
+      "update": 80,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_5",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 80
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u096",
+      "update": 96,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_6",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 96
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u112",
+      "update": 112,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_7",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 112
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u128",
+      "update": 128,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_8",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 128
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u144",
+      "update": 144,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_9",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 144
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u160",
+      "update": 160,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_10",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 160
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u176",
+      "update": 176,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_11",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 176
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u192",
+      "update": 192,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_12",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 192
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u208",
+      "update": 208,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_13",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 208
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u224",
+      "update": 224,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_14",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 224
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u240",
+      "update": 240,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_15",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 240
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u256",
+      "update": 256,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_16",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 256
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u272",
+      "update": 272,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_17",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 272
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u288",
+      "update": 288,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_18",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 288
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u304",
+      "update": 304,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_19",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 304
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u320",
+      "update": 320,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_20",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 320
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u336",
+      "update": 336,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_21",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 336
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u352",
+      "update": 352,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_22",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 352
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u368",
+      "update": 368,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_23",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 368
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u384",
+      "update": 384,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_24",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 384
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u400",
+      "update": 400,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_25",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 400
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u416",
+      "update": 416,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_26",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 416
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u432",
+      "update": 432,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_27",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 432
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u448",
+      "update": 448,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_28",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 448
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u464",
+      "update": 464,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_29",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 464
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u480",
+      "update": 480,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_30",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 480
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u496",
+      "update": 496,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_31",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 496
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u512",
+      "update": 512,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_32",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 512
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u528",
+      "update": 528,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_33",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 528
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u544",
+      "update": 544,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_34",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 544
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u560",
+      "update": 560,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_35",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 560
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u576",
+      "update": 576,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_36",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 576
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u592",
+      "update": 592,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_37",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 592
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u608",
+      "update": 608,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_38",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 608
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u624",
+      "update": 624,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_39",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 624
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u640",
+      "update": 640,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_40",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 640
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u656",
+      "update": 656,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_41",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 656
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u672",
+      "update": 672,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_42",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 672
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u688",
+      "update": 688,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_43",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 688
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u704",
+      "update": 704,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_44",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 704
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u720",
+      "update": 720,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_45",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 720
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u736",
+      "update": 736,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_46",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 736
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u752",
+      "update": 752,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_47",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 752
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u768",
+      "update": 768,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_48",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 768
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u784",
+      "update": 784,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_49",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 784
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u800",
+      "update": 800,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_50",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 800
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u816",
+      "update": 816,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_51",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 816
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u832",
+      "update": 832,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_52",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 832
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u848",
+      "update": 848,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_53",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 848
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u864",
+      "update": 864,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_54",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 864
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u880",
+      "update": 880,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_55",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 880
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u896",
+      "update": 896,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_56",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 896
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u912",
+      "update": 912,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_57",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 912
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u928",
+      "update": 928,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_58",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 928
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u944",
+      "update": 944,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_59",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 944
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-rkl-full-b256-r16-u960",
+      "update": 960,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/checkpoints/global_step_60",
+      "snapshot": {
+        "kind": "full",
+        "applied_update": 960
+      },
+      "model_shards": 8,
+      "optimizer_shards": 8,
+      "rng_shards": 8,
+      "trainer_state": true,
+      "data_state": true
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u016",
+      "update": 16,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_1",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 16
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u032",
+      "update": 32,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_2",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 32
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u048",
+      "update": 48,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_3",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 48
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u064",
+      "update": 64,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_4",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 64
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u080",
+      "update": 80,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_5",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 80
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u096",
+      "update": 96,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_6",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 96
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u112",
+      "update": 112,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_7",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 112
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u128",
+      "update": 128,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_8",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 128
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u144",
+      "update": 144,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_9",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 144
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u160",
+      "update": 160,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_10",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 160
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u176",
+      "update": 176,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_11",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 176
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u192",
+      "update": 192,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_12",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 192
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u208",
+      "update": 208,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_13",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 208
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u224",
+      "update": 224,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_14",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 224
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u240",
+      "update": 240,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_15",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 240
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u256",
+      "update": 256,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_16",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 256
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u272",
+      "update": 272,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_17",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 272
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u288",
+      "update": 288,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_18",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 288
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u304",
+      "update": 304,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_19",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 304
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u320",
+      "update": 320,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_20",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 320
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u336",
+      "update": 336,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_21",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 336
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u352",
+      "update": 352,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_22",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 352
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u368",
+      "update": 368,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_23",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 368
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u384",
+      "update": 384,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_24",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 384
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u400",
+      "update": 400,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_25",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 400
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u416",
+      "update": 416,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_26",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 416
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u432",
+      "update": 432,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_27",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 432
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u448",
+      "update": 448,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_28",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 448
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u464",
+      "update": 464,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_29",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 464
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u480",
+      "update": 480,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_30",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 480
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u496",
+      "update": 496,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_31",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 496
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u512",
+      "update": 512,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_32",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 512
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u528",
+      "update": 528,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_33",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 528
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u544",
+      "update": 544,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_34",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 544
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u560",
+      "update": 560,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_35",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 560
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u576",
+      "update": 576,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_36",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 576
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u592",
+      "update": 592,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_37",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 592
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u608",
+      "update": 608,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_38",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 608
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u624",
+      "update": 624,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_39",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 624
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u640",
+      "update": 640,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_40",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 640
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u656",
+      "update": 656,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_41",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 656
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u672",
+      "update": 672,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_42",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 672
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u688",
+      "update": 688,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_43",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 688
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u704",
+      "update": 704,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_44",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 704
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u720",
+      "update": 720,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_45",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 720
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u736",
+      "update": 736,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_46",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 736
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u752",
+      "update": 752,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_47",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 752
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u768",
+      "update": 768,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_48",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 768
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u784",
+      "update": 784,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_49",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 784
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u800",
+      "update": 800,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_50",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 800
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u816",
+      "update": 816,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_51",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 816
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u832",
+      "update": 832,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_52",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 832
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u848",
+      "update": 848,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_53",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 848
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u864",
+      "update": 864,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_54",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 864
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u880",
+      "update": 880,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_55",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 880
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u896",
+      "update": 896,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_56",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 896
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u912",
+      "update": 912,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_57",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 912
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u928",
+      "update": 928,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_58",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 928
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u944",
+      "update": 944,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_59",
+      "snapshot": {
+        "kind": "model_only",
+        "applied_update": 944
+      },
+      "model_shards": 8,
+      "optimizer_shards": 0,
+      "rng_shards": 0,
+      "trainer_state": false,
+      "data_state": false
+    },
+    {
+      "label": "qwen4bi-fkl-full-b256-r16-u960",
+      "update": 960,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/checkpoints/global_step_60",
+      "snapshot": {
+        "kind": "full",
+        "applied_update": 960
+      },
+      "model_shards": 8,
+      "optimizer_shards": 8,
+      "rng_shards": 8,
+      "trainer_state": true,
+      "data_state": true
+    }
+  ],
+  "replay_limit": "Historical model-only checkpoints do not retain optimizer/RNG/trainer/data state. rollout_data_dir=null in both resolved configs; raw historical training prefixes not established by this inventory."
+}

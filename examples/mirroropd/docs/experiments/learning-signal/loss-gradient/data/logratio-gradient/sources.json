@@ -1,0 +1,35 @@
+{
+  "inputs": {
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-logratio-gradient-cpu/initial-u000.parquet": "ad7c8961bdcaae2a137be09e74718e40dd3d8836e55a7eb0ce97aecfc1513053",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-logratio-gradient-cpu/rkl-u160.parquet": "e6c4359ff90d34fbb32c94400a0b81fb9cad5d27b74d4c5df50cdba85ecc65d7",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-logratio-gradient-cpu/rkl-u960.parquet": "1c184de8578382daaca5cd2b0b96592513bc62361b3b802384bdfc1ba048d0f9",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-logratio-gradient-cpu/fkl-u160.parquet": "e770f0cff6f3a24de713aba9d630fa42ee709f6d8908d16e897a0b2d19e23f22",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-logratio-gradient-cpu/fkl-u960.parquet": "748c828146e308463ea1b2b81b35fc13521a032f5629213eef76484593ab7956",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-logratio-gradient-cpu/plan.json": "38cfe039bc324b2626baf33d16cfec66a5d091b9763c59ee6c72ca71156296c9",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-logratio-gradient-cpu/paper-2609.33791.html": "765790b64f1846cae90f55956179d184468c14ec2020d00cf4e49491f7f50d9a",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-logratio-gradient-cpu/paper-2609.33791.json": "6d583784846d143916904eea1cb9903d7b98a36f67614180ed7fed54e0fd6eae"
+  },
+  "readout_plan": {
+    "base_plan_sha256": "d84914d35b4b8d0fe3a22eff54fff388cf91c32b9792ae8bf1b4af10184e8940",
+    "teacher_cache_sha256": "fb71f203c024d7394937bd7ef59ad5d26ad6d22f44d497aceda190f31bd8834d",
+    "scope": "same 8 fixed histories, 800 full-span positions, CPU FP32 SDPA / FP64 normalization",
+    "interpretation": "historical action coordinates, student-top and teacher-top probes; not on-policy training tokens"
+  },
+  "epsilons": [
+    0.2,
+    0.5,
+    0.8,
+    1.5,
+    3.0
+  ],
+  "gammas": [
+    0.01,
+    0.1,
+    0.5
+  ],
+  "checks": [
+    "committed input digests",
+    "same history/action coordinates",
+    "all counts and loss/gradient partitions reconcile"
+  ]
+}

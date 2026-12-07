@@ -1,0 +1,2787 @@
+{
+  "seed": 20261204,
+  "bootstrap_repeats": 10000,
+  "unit": "paired question, stratified by benchmark",
+  "arms": [
+    {
+      "arm": "unweighted",
+      "series": [
+        {
+          "update": 48,
+          "macro": 65.31944444444444,
+          "scores_sha256": "0cf635a1f504223bc85369429b3ec7cc416a431c35e4f9d55d86a48f10bb5493"
+        },
+        {
+          "update": 96,
+          "macro": 66.22638888888888,
+          "scores_sha256": "d501043c0e65e13affa137629957cd070bf9a15d963bf1178f7f4dbaee01198f"
+        },
+        {
+          "update": 144,
+          "macro": 65.70347222222222,
+          "scores_sha256": "59f3e3bd4fc492e414e781a61c307df79e00691cd29d4366ab05bbd33c5f7b12"
+        },
+        {
+          "update": 192,
+          "macro": 64.56666666666668,
+          "scores_sha256": "c3c3f465fd8838dade99d5a7d5f84f5c19b79157682f2f9cca72b94b1d5026f3"
+        },
+        {
+          "update": 240,
+          "macro": 65.25902777777777,
+          "scores_sha256": "e50d0a734ea07fc279054a8eeb6415a692b6f2f5a5d4572596013bc605cb5041"
+        },
+        {
+          "update": 288,
+          "macro": 64.62986111111111,
+          "scores_sha256": "5f7622be036aab71cbf1b5d66b1449597ece6419c1dc08a396ae25d58c47b4a5"
+        },
+        {
+          "update": 336,
+          "macro": 64.89166666666667,
+          "scores_sha256": "ac9ca56af40fe740aa431a0dedcefa18acd6fbe2c2ecfb19ff682d3de8819736"
+        },
+        {
+          "update": 384,
+          "macro": 64.09027777777779,
+          "scores_sha256": "cee5081a1573bf3c8d3a76bd7f1aaafe47e871e7675447a20b36df255131cc41"
+        },
+        {
+          "update": 432,
+          "macro": 65.3,
+          "scores_sha256": "939e82b1d1da5665296fddf182cd4515522fe72eb64c21bf199a242055e042b8"
+        },
+        {
+          "update": 480,
+          "macro": 64.69236111111111,
+          "scores_sha256": "03637f5f37052e6c4e942722db8b6c32168d0f1ca7debcde1fb4122e1101c44a"
+        }
+      ],
+      "comparisons": [
+        {
+          "before": 48,
+          "after": 96,
+          "delta_pp": 0.9069444444444444,
+          "canonical_delta_pp": 0.8743055555555557,
+          "ci95_pp": [
+            -1.3291840277777778,
+            3.2132118055555554
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 2.1999999999999997,
+              "macro_contribution_pp": 0.7333333333333333,
+              "paired_question_ci95_pp": [
+                0.6,
+                3.8
+              ],
+              "samples_gained": 139,
+              "samples_lost": 95,
+              "questions_improved": 68,
+              "questions_worsened": 45
+            },
+            "AMC23": {
+              "delta_pp": -0.9375,
+              "macro_contribution_pp": -0.3125,
+              "paired_question_ci95_pp": [
+                -5.625,
+                3.5937499999999996
+              ],
+              "samples_gained": 76,
+              "samples_lost": 82,
+              "questions_improved": 13,
+              "questions_worsened": 16
+            },
+            "AIME24": {
+              "delta_pp": 1.4583333333333333,
+              "macro_contribution_pp": 0.4861111111111111,
+              "paired_question_ci95_pp": [
+                -2.9166666666666665,
+                6.458333333333334
+              ],
+              "samples_gained": 58,
+              "samples_lost": 51,
+              "questions_improved": 8,
+              "questions_worsened": 11
+            }
+          }
+        },
+        {
+          "before": 96,
+          "after": 144,
+          "delta_pp": -0.5229166666666667,
+          "canonical_delta_pp": -0.20833333333333334,
+          "ci95_pp": [
+            -2.1805729166666663,
+            1.065989583333333
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.15,
+              "macro_contribution_pp": 0.049999999999999996,
+              "paired_question_ci95_pp": [
+                -1.35,
+                1.6
+              ],
+              "samples_gained": 108,
+              "samples_lost": 105,
+              "questions_improved": 59,
+              "questions_worsened": 59
+            },
+            "AMC23": {
+              "delta_pp": -1.09375,
+              "macro_contribution_pp": -0.3645833333333333,
+              "paired_question_ci95_pp": [
+                -4.53125,
+                2.34375
+              ],
+              "samples_gained": 68,
+              "samples_lost": 75,
+              "questions_improved": 12,
+              "questions_worsened": 11
+            },
+            "AIME24": {
+              "delta_pp": -0.625,
+              "macro_contribution_pp": -0.20833333333333334,
+              "paired_question_ci95_pp": [
+                -3.75,
+                2.2916666666666665
+              ],
+              "samples_gained": 52,
+              "samples_lost": 55,
+              "questions_improved": 8,
+              "questions_worsened": 7
+            }
+          }
+        },
+        {
+          "before": 144,
+          "after": 192,
+          "delta_pp": -1.1368055555555554,
+          "canonical_delta_pp": -1.2125,
+          "ci95_pp": [
+            -3.4951909722222223,
+            1.2291840277777775
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -0.65,
+              "macro_contribution_pp": -0.21666666666666667,
+              "paired_question_ci95_pp": [
+                -2.1999999999999997,
+                0.8512499999999819
+              ],
+              "samples_gained": 97,
+              "samples_lost": 110,
+              "questions_improved": 49,
+              "questions_worsened": 55
+            },
+            "AMC23": {
+              "delta_pp": 0.78125,
+              "macro_contribution_pp": 0.2604166666666667,
+              "paired_question_ci95_pp": [
+                -3.28125,
+                5.46875
+              ],
+              "samples_gained": 83,
+              "samples_lost": 78,
+              "questions_improved": 10,
+              "questions_worsened": 16
+            },
+            "AIME24": {
+              "delta_pp": -3.5416666666666665,
+              "macro_contribution_pp": -1.1805555555555556,
+              "paired_question_ci95_pp": [
+                -8.958333333333334,
+                1.6666666666666667
+              ],
+              "samples_gained": 49,
+              "samples_lost": 66,
+              "questions_improved": 7,
+              "questions_worsened": 11
+            }
+          }
+        },
+        {
+          "before": 192,
+          "after": 240,
+          "delta_pp": 0.6923611111111111,
+          "canonical_delta_pp": 0.5048611111111111,
+          "ci95_pp": [
+            -1.6292013888888888,
+            3.0368229166666665
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.15,
+              "macro_contribution_pp": 0.049999999999999996,
+              "paired_question_ci95_pp": [
+                -1.3,
+                1.6500000000000001
+              ],
+              "samples_gained": 108,
+              "samples_lost": 105,
+              "questions_improved": 63,
+              "questions_worsened": 63
+            },
+            "AMC23": {
+              "delta_pp": 0.46875,
+              "macro_contribution_pp": 0.15625,
+              "paired_question_ci95_pp": [
+                -3.90625,
+                5.3125
+              ],
+              "samples_gained": 89,
+              "samples_lost": 86,
+              "questions_improved": 11,
+              "questions_worsened": 14
+            },
+            "AIME24": {
+              "delta_pp": 1.4583333333333333,
+              "macro_contribution_pp": 0.4861111111111111,
+              "paired_question_ci95_pp": [
+                -3.5416666666666665,
+                6.666666666666667
+              ],
+              "samples_gained": 61,
+              "samples_lost": 54,
+              "questions_improved": 11,
+              "questions_worsened": 8
+            }
+          }
+        },
+        {
+          "before": 240,
+          "after": 288,
+          "delta_pp": -0.6291666666666667,
+          "canonical_delta_pp": -0.7152777777777777,
+          "ci95_pp": [
+            -2.601440972222222,
+            1.3903124999999998
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -0.95,
+              "macro_contribution_pp": -0.31666666666666665,
+              "paired_question_ci95_pp": [
+                -2.35,
+                0.5
+              ],
+              "samples_gained": 95,
+              "samples_lost": 114,
+              "questions_improved": 56,
+              "questions_worsened": 67
+            },
+            "AMC23": {
+              "delta_pp": -2.8125,
+              "macro_contribution_pp": -0.9375,
+              "paired_question_ci95_pp": [
+                -6.5625,
+                0.9375
+              ],
+              "samples_gained": 66,
+              "samples_lost": 84,
+              "questions_improved": 6,
+              "questions_worsened": 16
+            },
+            "AIME24": {
+              "delta_pp": 1.875,
+              "macro_contribution_pp": 0.625,
+              "paired_question_ci95_pp": [
+                -2.2916666666666665,
+                6.458333333333334
+              ],
+              "samples_gained": 52,
+              "samples_lost": 43,
+              "questions_improved": 11,
+              "questions_worsened": 9
+            }
+          }
+        },
+        {
+          "before": 288,
+          "after": 336,
+          "delta_pp": 0.26180555555555557,
+          "canonical_delta_pp": 0.1763888888888889,
+          "ci95_pp": [
+            -2.1486805555555555,
+            2.654861111111111
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -0.1,
+              "macro_contribution_pp": -0.03333333333333333,
+              "paired_question_ci95_pp": [
+                -1.5,
+                1.35
+              ],
+              "samples_gained": 106,
+              "samples_lost": 108,
+              "questions_improved": 60,
+              "questions_worsened": 58
+            },
+            "AMC23": {
+              "delta_pp": 1.09375,
+              "macro_contribution_pp": 0.3645833333333333,
+              "paired_question_ci95_pp": [
+                -2.8125,
+                5.3125
+              ],
+              "samples_gained": 82,
+              "samples_lost": 75,
+              "questions_improved": 13,
+              "questions_worsened": 13
+            },
+            "AIME24": {
+              "delta_pp": -0.20833333333333334,
+              "macro_contribution_pp": -0.06944444444444445,
+              "paired_question_ci95_pp": [
+                -6.041666666666667,
+                5.625
+              ],
+              "samples_gained": 47,
+              "samples_lost": 48,
+              "questions_improved": 12,
+              "questions_worsened": 10
+            }
+          }
+        },
+        {
+          "before": 336,
+          "after": 384,
+          "delta_pp": -0.8013888888888888,
+          "canonical_delta_pp": -0.6638888888888889,
+          "ci95_pp": [
+            -2.826493055555555,
+            1.234756944444444
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.2,
+              "macro_contribution_pp": 0.06666666666666667,
+              "paired_question_ci95_pp": [
+                -1.2,
+                1.55
+              ],
+              "samples_gained": 100,
+              "samples_lost": 96,
+              "questions_improved": 59,
+              "questions_worsened": 53
+            },
+            "AMC23": {
+              "delta_pp": 0.9375,
+              "macro_contribution_pp": 0.3125,
+              "paired_question_ci95_pp": [
+                -3.90625,
+                5.46875
+              ],
+              "samples_gained": 86,
+              "samples_lost": 80,
+              "questions_improved": 15,
+              "questions_worsened": 10
+            },
+            "AIME24": {
+              "delta_pp": -3.5416666666666665,
+              "macro_contribution_pp": -1.1805555555555556,
+              "paired_question_ci95_pp": [
+                -7.291666666666667,
+                0.20833333333333334
+              ],
+              "samples_gained": 41,
+              "samples_lost": 58,
+              "questions_improved": 6,
+              "questions_worsened": 13
+            }
+          }
+        },
+        {
+          "before": 384,
+          "after": 432,
+          "delta_pp": 1.2097222222222221,
+          "canonical_delta_pp": 1.2770833333333333,
+          "ci95_pp": [
+            -0.29100694444444436,
+            2.676388888888889
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.4,
+              "macro_contribution_pp": 0.13333333333333333,
+              "paired_question_ci95_pp": [
+                -1.0,
+                1.8499999999999999
+              ],
+              "samples_gained": 109,
+              "samples_lost": 101,
+              "questions_improved": 59,
+              "questions_worsened": 47
+            },
+            "AMC23": {
+              "delta_pp": 0.9375,
+              "macro_contribution_pp": 0.3125,
+              "paired_question_ci95_pp": [
+                -1.5625,
+                3.4375000000000004
+              ],
+              "samples_gained": 73,
+              "samples_lost": 67,
+              "questions_improved": 14,
+              "questions_worsened": 8
+            },
+            "AIME24": {
+              "delta_pp": 2.2916666666666665,
+              "macro_contribution_pp": 0.7638888888888888,
+              "paired_question_ci95_pp": [
+                -1.0416666666666665,
+                5.416666666666667
+              ],
+              "samples_gained": 52,
+              "samples_lost": 41,
+              "questions_improved": 13,
+              "questions_worsened": 4
+            }
+          }
+        },
+        {
+          "before": 432,
+          "after": 480,
+          "delta_pp": -0.607638888888889,
+          "canonical_delta_pp": -0.5368055555555555,
+          "ci95_pp": [
+            -2.254861111111111,
+            1.0486979166666655
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -1.25,
+              "macro_contribution_pp": -0.4166666666666667,
+              "paired_question_ci95_pp": [
+                -2.7,
+                0.2
+              ],
+              "samples_gained": 96,
+              "samples_lost": 121,
+              "questions_improved": 48,
+              "questions_worsened": 62
+            },
+            "AMC23": {
+              "delta_pp": -0.78125,
+              "macro_contribution_pp": -0.2604166666666667,
+              "paired_question_ci95_pp": [
+                -3.75,
+                2.1875
+              ],
+              "samples_gained": 62,
+              "samples_lost": 67,
+              "questions_improved": 13,
+              "questions_worsened": 13
+            },
+            "AIME24": {
+              "delta_pp": 0.20833333333333334,
+              "macro_contribution_pp": 0.06944444444444445,
+              "paired_question_ci95_pp": [
+                -3.5416666666666665,
+                3.958333333333333
+              ],
+              "samples_gained": 53,
+              "samples_lost": 52,
+              "questions_improved": 10,
+              "questions_worsened": 8
+            }
+          }
+        }
+      ],
+      "largest_observed_drop": {
+        "before": 144,
+        "after": 192,
+        "delta_pp": -1.1368055555555554,
+        "canonical_delta_pp": -1.2125,
+        "ci95_pp": [
+          -3.4951909722222223,
+          1.2291840277777775
+        ],
+        "datasets": {
+          "MATH-500": {
+            "delta_pp": -0.65,
+            "macro_contribution_pp": -0.21666666666666667,
+            "paired_question_ci95_pp": [
+              -2.1999999999999997,
+              0.8512499999999819
+            ],
+            "samples_gained": 97,
+            "samples_lost": 110,
+            "questions_improved": 49,
+            "questions_worsened": 55
+          },
+          "AMC23": {
+            "delta_pp": 0.78125,
+            "macro_contribution_pp": 0.2604166666666667,
+            "paired_question_ci95_pp": [
+              -3.28125,
+              5.46875
+            ],
+            "samples_gained": 83,
+            "samples_lost": 78,
+            "questions_improved": 10,
+            "questions_worsened": 16
+          },
+          "AIME24": {
+            "delta_pp": -3.5416666666666665,
+            "macro_contribution_pp": -1.1805555555555556,
+            "paired_question_ci95_pp": [
+              -8.958333333333334,
+              1.6666666666666667
+            ],
+            "samples_gained": 49,
+            "samples_lost": 66,
+            "questions_improved": 7,
+            "questions_worsened": 11
+          }
+        }
+      },
+      "training_readouts": {
+        "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/unweighted-reuse16-480u-20261127-glrm7/unweighted_reuse16/metrics.jsonl",
+        "sha256": "e5a48b6c835906be9c0f16514449870a5a2505575ece64ae1ca4ec34532d028a",
+        "values": {
+          "0": {
+            "eval/rkl_256_64/public_teacher/all/question_mean": 0.4054840406416888,
+            "eval/rkl_256_64/public_initial/all/question_mean": 0.387988672610794,
+            "eval/rkl_256_64/public_current/all/question_mean": 0.3919674893568719
+          },
+          "96": {
+            "eval/rkl_256_64/public_teacher/all/question_mean": 0.33311888727149014,
+            "eval/rkl_256_64/public_initial/all/question_mean": 0.2887755132975473
+          },
+          "480": {
+            "eval/rkl_256_64/public_teacher/all/question_mean": 0.2875928522306487,
+            "eval/rkl_256_64/public_initial/all/question_mean": 0.2558256763394415
+          }
+        }
+      }
+    },
+    {
+      "arm": "power25-normalized",
+      "series": [
+        {
+          "update": 48,
+          "macro": 65.99236111111111,
+          "scores_sha256": "87dd6e28f50c2729d5910c6e69315cbb7a3f7d6b1589469b63721a324732e84c"
+        },
+        {
+          "update": 96,
+          "macro": 66.35625,
+          "scores_sha256": "4a360c9b46f73d1c352924d13a32900ae686b4d513517241103f44c0379fdec0"
+        },
+        {
+          "update": 144,
+          "macro": 66.45972222222223,
+          "scores_sha256": "e522b845c411b99dae5477b98254d385823c4d1aac4d4f02787e7b5ce0d46766"
+        },
+        {
+          "update": 192,
+          "macro": 65.91458333333334,
+          "scores_sha256": "9d1c2326a04b0f3caa9621b8f18259eaafd04d663ab178ddd2449f54ea78fe1c"
+        },
+        {
+          "update": 240,
+          "macro": 63.268750000000004,
+          "scores_sha256": "7f3871ffd03771b74090b6818914d18a568c09363c26ec10a3f3be426f4efe27"
+        },
+        {
+          "update": 288,
+          "macro": 64.1263888888889,
+          "scores_sha256": "23773538796b18a74b6edcfe48810c0f66fd75061f5547ce78e5dda92853c68e"
+        },
+        {
+          "update": 336,
+          "macro": 64.72638888888888,
+          "scores_sha256": "92b98c64136abc6dc7df677c1a6e26412889293ebe03c297b430b78ffd96bb6d"
+        },
+        {
+          "update": 384,
+          "macro": 64.45833333333333,
+          "scores_sha256": "93e7419dda776dde83190e4c0939898d6d8e79e491a9a4c6a88608b719706239"
+        },
+        {
+          "update": 432,
+          "macro": 63.73263888888889,
+          "scores_sha256": "db99cfebb0724eaa2159376832e8b62e8586e30883dc51abad5861f01aaa1816"
+        },
+        {
+          "update": 480,
+          "macro": 65.42777777777778,
+          "scores_sha256": "837c03e40af7c0efae23f8f5ad2c16d99ede6f1df0031335d267c2005313d5d7"
+        }
+      ],
+      "comparisons": [
+        {
+          "before": 48,
+          "after": 96,
+          "delta_pp": 0.3638888888888889,
+          "canonical_delta_pp": 0.4159722222222222,
+          "ci95_pp": [
+            -1.9501215277777777,
+            2.5604166666666663
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 2.55,
+              "macro_contribution_pp": 0.85,
+              "paired_question_ci95_pp": [
+                1.0,
+                4.15
+              ],
+              "samples_gained": 136,
+              "samples_lost": 85,
+              "questions_improved": 67,
+              "questions_worsened": 42
+            },
+            "AMC23": {
+              "delta_pp": -1.25,
+              "macro_contribution_pp": -0.4166666666666667,
+              "paired_question_ci95_pp": [
+                -5.3125,
+                2.03125
+              ],
+              "samples_gained": 82,
+              "samples_lost": 90,
+              "questions_improved": 12,
+              "questions_worsened": 14
+            },
+            "AIME24": {
+              "delta_pp": -0.20833333333333334,
+              "macro_contribution_pp": -0.06944444444444445,
+              "paired_question_ci95_pp": [
+                -5.833333333333333,
+                5.0
+              ],
+              "samples_gained": 60,
+              "samples_lost": 61,
+              "questions_improved": 13,
+              "questions_worsened": 7
+            }
+          }
+        },
+        {
+          "before": 96,
+          "after": 144,
+          "delta_pp": 0.1034722222222222,
+          "canonical_delta_pp": 0.09166666666666665,
+          "ci95_pp": [
+            -1.9556770833333335,
+            2.333524305555553
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.05,
+              "macro_contribution_pp": 0.016666666666666666,
+              "paired_question_ci95_pp": [
+                -1.3,
+                1.4000000000000001
+              ],
+              "samples_gained": 97,
+              "samples_lost": 96,
+              "questions_improved": 56,
+              "questions_worsened": 58
+            },
+            "AMC23": {
+              "delta_pp": 1.09375,
+              "macro_contribution_pp": 0.3645833333333333,
+              "paired_question_ci95_pp": [
+                -2.34375,
+                4.6875
+              ],
+              "samples_gained": 81,
+              "samples_lost": 74,
+              "questions_improved": 15,
+              "questions_worsened": 12
+            },
+            "AIME24": {
+              "delta_pp": -0.8333333333333334,
+              "macro_contribution_pp": -0.2777777777777778,
+              "paired_question_ci95_pp": [
+                -5.625,
+                4.791666666666667
+              ],
+              "samples_gained": 65,
+              "samples_lost": 69,
+              "questions_improved": 5,
+              "questions_worsened": 12
+            }
+          }
+        },
+        {
+          "before": 144,
+          "after": 192,
+          "delta_pp": -0.5451388888888888,
+          "canonical_delta_pp": -0.5138888888888888,
+          "ci95_pp": [
+            -2.648628472222222,
+            1.5494270833333315
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.5,
+              "macro_contribution_pp": 0.16666666666666666,
+              "paired_question_ci95_pp": [
+                -0.8999999999999999,
+                1.95
+              ],
+              "samples_gained": 107,
+              "samples_lost": 97,
+              "questions_improved": 60,
+              "questions_worsened": 56
+            },
+            "AMC23": {
+              "delta_pp": -1.09375,
+              "macro_contribution_pp": -0.3645833333333333,
+              "paired_question_ci95_pp": [
+                -4.84375,
+                2.65625
+              ],
+              "samples_gained": 71,
+              "samples_lost": 78,
+              "questions_improved": 11,
+              "questions_worsened": 15
+            },
+            "AIME24": {
+              "delta_pp": -1.0416666666666665,
+              "macro_contribution_pp": -0.34722222222222215,
+              "paired_question_ci95_pp": [
+                -5.833333333333333,
+                3.75
+              ],
+              "samples_gained": 62,
+              "samples_lost": 67,
+              "questions_improved": 9,
+              "questions_worsened": 10
+            }
+          }
+        },
+        {
+          "before": 192,
+          "after": 240,
+          "delta_pp": -2.6458333333333335,
+          "canonical_delta_pp": -2.4722222222222223,
+          "ci95_pp": [
+            -5.057690972222222,
+            -0.14576388888888994
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -0.75,
+              "macro_contribution_pp": -0.25,
+              "paired_question_ci95_pp": [
+                -2.1999999999999997,
+                0.75
+              ],
+              "samples_gained": 100,
+              "samples_lost": 115,
+              "questions_improved": 54,
+              "questions_worsened": 71
+            },
+            "AMC23": {
+              "delta_pp": -2.8125,
+              "macro_contribution_pp": -0.9375,
+              "paired_question_ci95_pp": [
+                -8.4375,
+                2.8125
+              ],
+              "samples_gained": 75,
+              "samples_lost": 93,
+              "questions_improved": 11,
+              "questions_worsened": 16
+            },
+            "AIME24": {
+              "delta_pp": -4.375,
+              "macro_contribution_pp": -1.4583333333333333,
+              "paired_question_ci95_pp": [
+                -8.958333333333334,
+                0.21354166666659088
+              ],
+              "samples_gained": 40,
+              "samples_lost": 61,
+              "questions_improved": 7,
+              "questions_worsened": 15
+            }
+          }
+        },
+        {
+          "before": 240,
+          "after": 288,
+          "delta_pp": 0.8576388888888888,
+          "canonical_delta_pp": 0.8409722222222222,
+          "ci95_pp": [
+            -1.3958506944444444,
+            3.2049479166666655
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -0.5,
+              "macro_contribution_pp": -0.16666666666666666,
+              "paired_question_ci95_pp": [
+                -1.8499999999999999,
+                0.8999999999999999
+              ],
+              "samples_gained": 98,
+              "samples_lost": 108,
+              "questions_improved": 49,
+              "questions_worsened": 50
+            },
+            "AMC23": {
+              "delta_pp": 2.03125,
+              "macro_contribution_pp": 0.6770833333333334,
+              "paired_question_ci95_pp": [
+                -2.5,
+                7.03125
+              ],
+              "samples_gained": 78,
+              "samples_lost": 65,
+              "questions_improved": 15,
+              "questions_worsened": 11
+            },
+            "AIME24": {
+              "delta_pp": 1.0416666666666665,
+              "macro_contribution_pp": 0.34722222222222215,
+              "paired_question_ci95_pp": [
+                -3.75,
+                5.625
+              ],
+              "samples_gained": 58,
+              "samples_lost": 53,
+              "questions_improved": 11,
+              "questions_worsened": 8
+            }
+          }
+        },
+        {
+          "before": 288,
+          "after": 336,
+          "delta_pp": 0.6,
+          "canonical_delta_pp": 0.44375,
+          "ci95_pp": [
+            -1.4861284722222223,
+            2.645173611111111
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.5499999999999999,
+              "macro_contribution_pp": 0.18333333333333332,
+              "paired_question_ci95_pp": [
+                -0.8500000000000001,
+                1.95
+              ],
+              "samples_gained": 113,
+              "samples_lost": 102,
+              "questions_improved": 53,
+              "questions_worsened": 47
+            },
+            "AMC23": {
+              "delta_pp": -0.625,
+              "macro_contribution_pp": -0.20833333333333334,
+              "paired_question_ci95_pp": [
+                -4.375,
+                3.125
+              ],
+              "samples_gained": 76,
+              "samples_lost": 80,
+              "questions_improved": 15,
+              "questions_worsened": 12
+            },
+            "AIME24": {
+              "delta_pp": 1.875,
+              "macro_contribution_pp": 0.625,
+              "paired_question_ci95_pp": [
+                -2.7083333333333335,
+                6.458333333333334
+              ],
+              "samples_gained": 61,
+              "samples_lost": 52,
+              "questions_improved": 12,
+              "questions_worsened": 9
+            }
+          }
+        },
+        {
+          "before": 336,
+          "after": 384,
+          "delta_pp": -0.26805555555555555,
+          "canonical_delta_pp": -0.025000000000000022,
+          "ci95_pp": [
+            -2.4416666666666664,
+            1.891024305555555
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -0.7000000000000001,
+              "macro_contribution_pp": -0.23333333333333336,
+              "paired_question_ci95_pp": [
+                -2.0500000000000003,
+                0.65
+              ],
+              "samples_gained": 93,
+              "samples_lost": 107,
+              "questions_improved": 47,
+              "questions_worsened": 58
+            },
+            "AMC23": {
+              "delta_pp": 0.9375,
+              "macro_contribution_pp": 0.3125,
+              "paired_question_ci95_pp": [
+                -3.75,
+                5.46875
+              ],
+              "samples_gained": 88,
+              "samples_lost": 82,
+              "questions_improved": 15,
+              "questions_worsened": 12
+            },
+            "AIME24": {
+              "delta_pp": -1.0416666666666665,
+              "macro_contribution_pp": -0.34722222222222215,
+              "paired_question_ci95_pp": [
+                -5.416666666666667,
+                3.5416666666666665
+              ],
+              "samples_gained": 53,
+              "samples_lost": 58,
+              "questions_improved": 8,
+              "questions_worsened": 13
+            }
+          }
+        },
+        {
+          "before": 384,
+          "after": 432,
+          "delta_pp": -0.7256944444444445,
+          "canonical_delta_pp": -1.0048611111111112,
+          "ci95_pp": [
+            -2.7126562499999998,
+            1.3861631944444437
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -0.25,
+              "macro_contribution_pp": -0.08333333333333333,
+              "paired_question_ci95_pp": [
+                -1.8499999999999999,
+                1.35
+              ],
+              "samples_gained": 124,
+              "samples_lost": 129,
+              "questions_improved": 60,
+              "questions_worsened": 63
+            },
+            "AMC23": {
+              "delta_pp": -1.7187500000000002,
+              "macro_contribution_pp": -0.5729166666666667,
+              "paired_question_ci95_pp": [
+                -5.625,
+                2.34375
+              ],
+              "samples_gained": 74,
+              "samples_lost": 85,
+              "questions_improved": 11,
+              "questions_worsened": 14
+            },
+            "AIME24": {
+              "delta_pp": -0.20833333333333334,
+              "macro_contribution_pp": -0.06944444444444445,
+              "paired_question_ci95_pp": [
+                -4.166666666666666,
+                4.166666666666666
+              ],
+              "samples_gained": 49,
+              "samples_lost": 50,
+              "questions_improved": 7,
+              "questions_worsened": 11
+            }
+          }
+        },
+        {
+          "before": 432,
+          "after": 480,
+          "delta_pp": 1.6951388888888888,
+          "canonical_delta_pp": 1.86875,
+          "ci95_pp": [
+            -0.5715625000000001,
+            3.8896527777777767
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.44999999999999996,
+              "macro_contribution_pp": 0.15,
+              "paired_question_ci95_pp": [
+                -1.0999999999999999,
+                2.0
+              ],
+              "samples_gained": 111,
+              "samples_lost": 102,
+              "questions_improved": 64,
+              "questions_worsened": 58
+            },
+            "AMC23": {
+              "delta_pp": 4.21875,
+              "macro_contribution_pp": 1.40625,
+              "paired_question_ci95_pp": [
+                -0.625,
+                8.75
+              ],
+              "samples_gained": 97,
+              "samples_lost": 70,
+              "questions_improved": 18,
+              "questions_worsened": 7
+            },
+            "AIME24": {
+              "delta_pp": 0.4166666666666667,
+              "macro_contribution_pp": 0.1388888888888889,
+              "paired_question_ci95_pp": [
+                -4.166666666666666,
+                4.583333333333333
+              ],
+              "samples_gained": 47,
+              "samples_lost": 45,
+              "questions_improved": 10,
+              "questions_worsened": 7
+            }
+          }
+        }
+      ],
+      "largest_observed_drop": {
+        "before": 192,
+        "after": 240,
+        "delta_pp": -2.6458333333333335,
+        "canonical_delta_pp": -2.4722222222222223,
+        "ci95_pp": [
+          -5.057690972222222,
+          -0.14576388888888994
+        ],
+        "datasets": {
+          "MATH-500": {
+            "delta_pp": -0.75,
+            "macro_contribution_pp": -0.25,
+            "paired_question_ci95_pp": [
+              -2.1999999999999997,
+              0.75
+            ],
+            "samples_gained": 100,
+            "samples_lost": 115,
+            "questions_improved": 54,
+            "questions_worsened": 71
+          },
+          "AMC23": {
+            "delta_pp": -2.8125,
+            "macro_contribution_pp": -0.9375,
+            "paired_question_ci95_pp": [
+              -8.4375,
+              2.8125
+            ],
+            "samples_gained": 75,
+            "samples_lost": 93,
+            "questions_improved": 11,
+            "questions_worsened": 16
+          },
+          "AIME24": {
+            "delta_pp": -4.375,
+            "macro_contribution_pp": -1.4583333333333333,
+            "paired_question_ci95_pp": [
+              -8.958333333333334,
+              0.21354166666659088
+            ],
+            "samples_gained": 40,
+            "samples_lost": 61,
+            "questions_improved": 7,
+            "questions_worsened": 15
+          }
+        }
+      },
+      "training_readouts": {
+        "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/power25-normalized-reuse16-480u-20261127-bsud-quicksilver-glrm-7/power25_normalized_reuse16/metrics.jsonl",
+        "sha256": "e3d59ff3542f8c298a52186ad15369f89d36911fa97852549bc234b77abfbf41",
+        "values": {
+          "0": {
+            "eval/rkl_256_64/public_teacher/all/question_mean": 0.4054840406416888,
+            "eval/rkl_256_64/public_initial/all/question_mean": 0.387988672610794,
+            "eval/rkl_256_64/public_current/all/question_mean": 0.3919674893568719
+          },
+          "96": {
+            "eval/rkl_256_64/public_teacher/all/question_mean": 0.33787191184975385,
+            "eval/rkl_256_64/public_initial/all/question_mean": 0.28968787637292487
+          },
+          "480": {
+            "eval/rkl_256_64/public_teacher/all/question_mean": 0.2920017441512927,
+            "eval/rkl_256_64/public_initial/all/question_mean": 0.2601955662648563
+          }
+        }
+      }
+    },
+    {
+      "arm": "rational3",
+      "series": [
+        {
+          "update": 48,
+          "macro": 66.42916666666667,
+          "scores_sha256": "f344d983c8ca8e1eb02d60546ffa55fc0835e24bfc3af63e314e7974e5138eb2"
+        },
+        {
+          "update": 96,
+          "macro": 65.39861111111112,
+          "scores_sha256": "07771f729ac51577840b7be4976a4714ef9ee630fab53c4b382229ef6fa3973b"
+        },
+        {
+          "update": 144,
+          "macro": 65.88472222222222,
+          "scores_sha256": "c6d0e1eeebbe36a0474d1052896ec8bc83690636c1cca39593378c6e5da1b24c"
+        },
+        {
+          "update": 192,
+          "macro": 65.97916666666667,
+          "scores_sha256": "f57eceacc93c706989c601d26d4117d977f5528fec5d6a81fe9f93d4f9115e8f"
+        },
+        {
+          "update": 240,
+          "macro": 63.87291666666667,
+          "scores_sha256": "d02b96bcf7f17e229182638aec18b296a1956982eb3f7d48efcb07b396f96533"
+        },
+        {
+          "update": 288,
+          "macro": 64.47291666666666,
+          "scores_sha256": "e2e5939bb6249d3555c4bfb5f59a8d7e482e487fec09f1e0f654f3bfa9cde6e5"
+        },
+        {
+          "update": 336,
+          "macro": 63.33958333333333,
+          "scores_sha256": "1daf30afd2fc66e45baeff9b95d185e08bf0006abc9561e1bb0d455398de5480"
+        },
+        {
+          "update": 384,
+          "macro": 66.15902777777778,
+          "scores_sha256": "f3d29fbfad16298eee49da9f0d7f19fe4c8c2fb671aca8cd09fc3da042285899"
+        },
+        {
+          "update": 432,
+          "macro": 62.382638888888884,
+          "scores_sha256": "9c069ff399f754fa9ca3836875afbae7e7b6d29c5e87ec0049b0eb771a4028c2"
+        },
+        {
+          "update": 480,
+          "macro": 68.08680555555556,
+          "scores_sha256": "2996a47667f827119a8e6eeabb2e8db27cc0068ca5a9d3112efdf067b21e7449"
+        }
+      ],
+      "comparisons": [
+        {
+          "before": 48,
+          "after": 96,
+          "delta_pp": -1.0305555555555557,
+          "canonical_delta_pp": -0.7701388888888889,
+          "ci95_pp": [
+            -3.3576562500000002,
+            1.13890625
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.44999999999999996,
+              "macro_contribution_pp": 0.15,
+              "paired_question_ci95_pp": [
+                -1.0999999999999999,
+                2.0
+              ],
+              "samples_gained": 132,
+              "samples_lost": 123,
+              "questions_improved": 64,
+              "questions_worsened": 60
+            },
+            "AMC23": {
+              "delta_pp": 0.0,
+              "macro_contribution_pp": 0.0,
+              "paired_question_ci95_pp": [
+                -3.90625,
+                3.5937499999999996
+              ],
+              "samples_gained": 70,
+              "samples_lost": 70,
+              "questions_improved": 17,
+              "questions_worsened": 11
+            },
+            "AIME24": {
+              "delta_pp": -3.5416666666666665,
+              "macro_contribution_pp": -1.1805555555555556,
+              "paired_question_ci95_pp": [
+                -9.166666666666666,
+                1.4583333333333333
+              ],
+              "samples_gained": 57,
+              "samples_lost": 74,
+              "questions_improved": 7,
+              "questions_worsened": 13
+            }
+          }
+        },
+        {
+          "before": 96,
+          "after": 144,
+          "delta_pp": 0.48611111111111116,
+          "canonical_delta_pp": 0.5256944444444447,
+          "ci95_pp": [
+            -1.3653819444444442,
+            2.3791666666666664
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 1.25,
+              "macro_contribution_pp": 0.4166666666666667,
+              "paired_question_ci95_pp": [
+                -0.2,
+                2.7
+              ],
+              "samples_gained": 115,
+              "samples_lost": 90,
+              "questions_improved": 65,
+              "questions_worsened": 44
+            },
+            "AMC23": {
+              "delta_pp": 1.25,
+              "macro_contribution_pp": 0.4166666666666667,
+              "paired_question_ci95_pp": [
+                -2.65625,
+                5.3125
+              ],
+              "samples_gained": 88,
+              "samples_lost": 80,
+              "questions_improved": 14,
+              "questions_worsened": 12
+            },
+            "AIME24": {
+              "delta_pp": -1.0416666666666665,
+              "macro_contribution_pp": -0.34722222222222215,
+              "paired_question_ci95_pp": [
+                -4.791666666666667,
+                2.5
+              ],
+              "samples_gained": 52,
+              "samples_lost": 57,
+              "questions_improved": 8,
+              "questions_worsened": 9
+            }
+          }
+        },
+        {
+          "before": 144,
+          "after": 192,
+          "delta_pp": 0.09444444444444451,
+          "canonical_delta_pp": 0.41736111111111107,
+          "ci95_pp": [
+            -1.9876215277777778,
+            2.2077777777777756
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -0.5499999999999999,
+              "macro_contribution_pp": -0.18333333333333332,
+              "paired_question_ci95_pp": [
+                -2.0500000000000003,
+                0.95
+              ],
+              "samples_gained": 102,
+              "samples_lost": 113,
+              "questions_improved": 57,
+              "questions_worsened": 62
+            },
+            "AMC23": {
+              "delta_pp": -2.5,
+              "macro_contribution_pp": -0.8333333333333334,
+              "paired_question_ci95_pp": [
+                -6.875000000000001,
+                1.7226562499999432
+              ],
+              "samples_gained": 74,
+              "samples_lost": 90,
+              "questions_improved": 12,
+              "questions_worsened": 16
+            },
+            "AIME24": {
+              "delta_pp": 3.3333333333333335,
+              "macro_contribution_pp": 1.1111111111111112,
+              "paired_question_ci95_pp": [
+                -0.8333333333333334,
+                7.916666666666666
+              ],
+              "samples_gained": 71,
+              "samples_lost": 55,
+              "questions_improved": 8,
+              "questions_worsened": 8
+            }
+          }
+        },
+        {
+          "before": 192,
+          "after": 240,
+          "delta_pp": -2.10625,
+          "canonical_delta_pp": -2.482638888888889,
+          "ci95_pp": [
+            -4.522256944444445,
+            0.11810763888888816
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -0.8500000000000001,
+              "macro_contribution_pp": -0.2833333333333334,
+              "paired_question_ci95_pp": [
+                -2.45,
+                0.75
+              ],
+              "samples_gained": 104,
+              "samples_lost": 121,
+              "questions_improved": 60,
+              "questions_worsened": 64
+            },
+            "AMC23": {
+              "delta_pp": -1.7187500000000002,
+              "macro_contribution_pp": -0.5729166666666667,
+              "paired_question_ci95_pp": [
+                -5.78125,
+                2.1875
+              ],
+              "samples_gained": 74,
+              "samples_lost": 85,
+              "questions_improved": 9,
+              "questions_worsened": 17
+            },
+            "AIME24": {
+              "delta_pp": -3.75,
+              "macro_contribution_pp": -1.25,
+              "paired_question_ci95_pp": [
+                -9.375,
+                1.6666666666666667
+              ],
+              "samples_gained": 48,
+              "samples_lost": 66,
+              "questions_improved": 8,
+              "questions_worsened": 12
+            }
+          }
+        },
+        {
+          "before": 240,
+          "after": 288,
+          "delta_pp": 0.6,
+          "canonical_delta_pp": 0.7409722222222221,
+          "ci95_pp": [
+            -1.2014583333333333,
+            2.5556076388888878
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.5499999999999999,
+              "macro_contribution_pp": 0.18333333333333332,
+              "paired_question_ci95_pp": [
+                -0.95,
+                2.0500000000000003
+              ],
+              "samples_gained": 113,
+              "samples_lost": 102,
+              "questions_improved": 62,
+              "questions_worsened": 55
+            },
+            "AMC23": {
+              "delta_pp": -0.625,
+              "macro_contribution_pp": -0.20833333333333334,
+              "paired_question_ci95_pp": [
+                -4.375,
+                3.28125
+              ],
+              "samples_gained": 79,
+              "samples_lost": 83,
+              "questions_improved": 8,
+              "questions_worsened": 13
+            },
+            "AIME24": {
+              "delta_pp": 1.875,
+              "macro_contribution_pp": 0.625,
+              "paired_question_ci95_pp": [
+                -1.6666666666666667,
+                6.041666666666667
+              ],
+              "samples_gained": 60,
+              "samples_lost": 51,
+              "questions_improved": 8,
+              "questions_worsened": 8
+            }
+          }
+        },
+        {
+          "before": 288,
+          "after": 336,
+          "delta_pp": -1.1333333333333333,
+          "canonical_delta_pp": -1.1034722222222222,
+          "ci95_pp": [
+            -3.4493749999999994,
+            1.2319791666666664
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -0.8999999999999999,
+              "macro_contribution_pp": -0.3,
+              "paired_question_ci95_pp": [
+                -2.3,
+                0.5
+              ],
+              "samples_gained": 102,
+              "samples_lost": 120,
+              "questions_improved": 53,
+              "questions_worsened": 66
+            },
+            "AMC23": {
+              "delta_pp": 0.625,
+              "macro_contribution_pp": 0.20833333333333334,
+              "paired_question_ci95_pp": [
+                -3.90625,
+                5.0
+              ],
+              "samples_gained": 78,
+              "samples_lost": 74,
+              "questions_improved": 15,
+              "questions_worsened": 10
+            },
+            "AIME24": {
+              "delta_pp": -3.125,
+              "macro_contribution_pp": -1.0416666666666667,
+              "paired_question_ci95_pp": [
+                -8.125,
+                2.2916666666666665
+              ],
+              "samples_gained": 45,
+              "samples_lost": 60,
+              "questions_improved": 8,
+              "questions_worsened": 11
+            }
+          }
+        },
+        {
+          "before": 336,
+          "after": 384,
+          "delta_pp": 2.8194444444444446,
+          "canonical_delta_pp": 2.45625,
+          "ci95_pp": [
+            0.37843750000000004,
+            5.340989583333333
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 2.0,
+              "macro_contribution_pp": 0.6666666666666666,
+              "paired_question_ci95_pp": [
+                0.7000000000000001,
+                3.35
+              ],
+              "samples_gained": 121,
+              "samples_lost": 81,
+              "questions_improved": 73,
+              "questions_worsened": 45
+            },
+            "AMC23": {
+              "delta_pp": 3.75,
+              "macro_contribution_pp": 1.25,
+              "paired_question_ci95_pp": [
+                -1.7187500000000002,
+                9.21875
+              ],
+              "samples_gained": 93,
+              "samples_lost": 69,
+              "questions_improved": 16,
+              "questions_worsened": 8
+            },
+            "AIME24": {
+              "delta_pp": 2.7083333333333335,
+              "macro_contribution_pp": 0.9027777777777778,
+              "paired_question_ci95_pp": [
+                -2.083333333333333,
+                7.916666666666666
+              ],
+              "samples_gained": 57,
+              "samples_lost": 44,
+              "questions_improved": 9,
+              "questions_worsened": 9
+            }
+          }
+        },
+        {
+          "before": 384,
+          "after": 432,
+          "delta_pp": -3.776388888888889,
+          "canonical_delta_pp": -3.6180555555555554,
+          "ci95_pp": [
+            -5.763402777777777,
+            -1.8888715277777781
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -0.6,
+              "macro_contribution_pp": -0.19999999999999998,
+              "paired_question_ci95_pp": [
+                -2.0,
+                0.8
+              ],
+              "samples_gained": 90,
+              "samples_lost": 102,
+              "questions_improved": 51,
+              "questions_worsened": 57
+            },
+            "AMC23": {
+              "delta_pp": -5.3125,
+              "macro_contribution_pp": -1.7708333333333333,
+              "paired_question_ci95_pp": [
+                -9.84375,
+                -1.09375
+              ],
+              "samples_gained": 65,
+              "samples_lost": 99,
+              "questions_improved": 7,
+              "questions_worsened": 19
+            },
+            "AIME24": {
+              "delta_pp": -5.416666666666667,
+              "macro_contribution_pp": -1.8055555555555556,
+              "paired_question_ci95_pp": [
+                -9.166666666666666,
+                -2.083333333333333
+              ],
+              "samples_gained": 40,
+              "samples_lost": 66,
+              "questions_improved": 5,
+              "questions_worsened": 14
+            }
+          }
+        },
+        {
+          "before": 432,
+          "after": 480,
+          "delta_pp": 5.704166666666667,
+          "canonical_delta_pp": 5.7875,
+          "ci95_pp": [
+            3.691666666666667,
+            7.76673611111111
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.5499999999999999,
+              "macro_contribution_pp": 0.18333333333333332,
+              "paired_question_ci95_pp": [
+                -0.8500000000000001,
+                1.9
+              ],
+              "samples_gained": 101,
+              "samples_lost": 90,
+              "questions_improved": 60,
+              "questions_worsened": 45
+            },
+            "AMC23": {
+              "delta_pp": 10.3125,
+              "macro_contribution_pp": 3.4375,
+              "paired_question_ci95_pp": [
+                6.5625,
+                14.531250000000002
+              ],
+              "samples_gained": 109,
+              "samples_lost": 43,
+              "questions_improved": 21,
+              "questions_worsened": 0
+            },
+            "AIME24": {
+              "delta_pp": 6.25,
+              "macro_contribution_pp": 2.0833333333333335,
+              "paired_question_ci95_pp": [
+                1.875,
+                10.625
+              ],
+              "samples_gained": 71,
+              "samples_lost": 41,
+              "questions_improved": 14,
+              "questions_worsened": 5
+            }
+          }
+        }
+      ],
+      "largest_observed_drop": {
+        "before": 384,
+        "after": 432,
+        "delta_pp": -3.776388888888889,
+        "canonical_delta_pp": -3.6180555555555554,
+        "ci95_pp": [
+          -5.763402777777777,
+          -1.8888715277777781
+        ],
+        "datasets": {
+          "MATH-500": {
+            "delta_pp": -0.6,
+            "macro_contribution_pp": -0.19999999999999998,
+            "paired_question_ci95_pp": [
+              -2.0,
+              0.8
+            ],
+            "samples_gained": 90,
+            "samples_lost": 102,
+            "questions_improved": 51,
+            "questions_worsened": 57
+          },
+          "AMC23": {
+            "delta_pp": -5.3125,
+            "macro_contribution_pp": -1.7708333333333333,
+            "paired_question_ci95_pp": [
+              -9.84375,
+              -1.09375
+            ],
+            "samples_gained": 65,
+            "samples_lost": 99,
+            "questions_improved": 7,
+            "questions_worsened": 19
+          },
+          "AIME24": {
+            "delta_pp": -5.416666666666667,
+            "macro_contribution_pp": -1.8055555555555556,
+            "paired_question_ci95_pp": [
+              -9.166666666666666,
+              -2.083333333333333
+            ],
+            "samples_gained": 40,
+            "samples_lost": 66,
+            "questions_improved": 5,
+            "questions_worsened": 14
+          }
+        }
+      },
+      "training_readouts": {
+        "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/rational3-reuse16-480u-20261127-glrm7/rational3_reuse16/metrics.jsonl",
+        "sha256": "df9408a9e70b020482165e39ee32b725d754d647065d8426d6eeaf1c12bc8623",
+        "values": {
+          "0": {
+            "eval/rkl_256_64/public_teacher/all/question_mean": 0.4054840406416888,
+            "eval/rkl_256_64/public_initial/all/question_mean": 0.387988672610794,
+            "eval/rkl_256_64/public_current/all/question_mean": 0.3919674893568719
+          },
+          "96": {
+            "eval/rkl_256_64/public_teacher/all/question_mean": 0.3311827200536886,
+            "eval/rkl_256_64/public_initial/all/question_mean": 0.29069972424525775
+          },
+          "480": {
+            "eval/rkl_256_64/public_teacher/all/question_mean": 0.2908425508095063,
+            "eval/rkl_256_64/public_initial/all/question_mean": 0.2615175144005553
+          }
+        }
+      }
+    },
+    {
+      "arm": "r1-polaris",
+      "series": [
+        {
+          "update": 48,
+          "macro": 65.24027777777778,
+          "scores_sha256": "67cb725b350a26bb78cb684cc9b413e362a8a0758ff403621b10bda2e92bd724"
+        },
+        {
+          "update": 96,
+          "macro": 67.10972222222222,
+          "scores_sha256": "6986b106b4399dccf495a8bf2ba6d79fa0e405b16df1436db19091dda7d1422f"
+        },
+        {
+          "update": 144,
+          "macro": 69.28819444444444,
+          "scores_sha256": "2edf79f021c2797d5225d625b4607b5e0ee0fb7f249c503a087138689565ae03"
+        },
+        {
+          "update": 192,
+          "macro": 67.81319444444445,
+          "scores_sha256": "b7576b84a09677bd1e28d294cecea7e0676473d4f3171b640dea9df30e9edbcf"
+        },
+        {
+          "update": 240,
+          "macro": 68.87847222222223,
+          "scores_sha256": "b364943d502e12fe7d158c8e402caf642730f2487727ddab7938c268aa61df7a"
+        },
+        {
+          "update": 288,
+          "macro": 68.24027777777778,
+          "scores_sha256": "019ff3ce5812dad578b72d5515fbe27b36a8b773ca31b7e71ee5ba9f5f5be401"
+        },
+        {
+          "update": 336,
+          "macro": 69.38472222222224,
+          "scores_sha256": "0e57811d6e5a47355d0eda3403933809451fdf55395876277c49fa42747e9362"
+        },
+        {
+          "update": 384,
+          "macro": 70.12152777777777,
+          "scores_sha256": "93807b7a93e7a72bef89345cc10286d3855f4b01d17397bac8df66b56260c1d5"
+        },
+        {
+          "update": 432,
+          "macro": 69.22708333333334,
+          "scores_sha256": "961a2090a497bb8cd4f558109765fc1df6706b22d8d5ba9a99f8f34db15bbfd1"
+        },
+        {
+          "update": 480,
+          "macro": 69.97013888888888,
+          "scores_sha256": "3f67cb01c44330ce7ec5fad93bc6c45d03392aca5ee32ddd562e22a5f03e6795"
+        }
+      ],
+      "comparisons": [
+        {
+          "before": 48,
+          "after": 96,
+          "delta_pp": 1.8694444444444445,
+          "canonical_delta_pp": 1.871527777777778,
+          "ci95_pp": [
+            0.01383680555555577,
+            3.8166666666666664
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 1.6500000000000001,
+              "macro_contribution_pp": 0.55,
+              "paired_question_ci95_pp": [
+                0.2,
+                3.15
+              ],
+              "samples_gained": 116,
+              "samples_lost": 83,
+              "questions_improved": 63,
+              "questions_worsened": 46
+            },
+            "AMC23": {
+              "delta_pp": 1.25,
+              "macro_contribution_pp": 0.4166666666666667,
+              "paired_question_ci95_pp": [
+                -2.5,
+                5.15625
+              ],
+              "samples_gained": 69,
+              "samples_lost": 61,
+              "questions_improved": 12,
+              "questions_worsened": 7
+            },
+            "AIME24": {
+              "delta_pp": 2.7083333333333335,
+              "macro_contribution_pp": 0.9027777777777778,
+              "paired_question_ci95_pp": [
+                -1.25,
+                6.666666666666667
+              ],
+              "samples_gained": 58,
+              "samples_lost": 45,
+              "questions_improved": 10,
+              "questions_worsened": 7
+            }
+          }
+        },
+        {
+          "before": 96,
+          "after": 144,
+          "delta_pp": 2.178472222222222,
+          "canonical_delta_pp": 2.1083333333333334,
+          "ci95_pp": [
+            0.26315972222222234,
+            4.197343749999999
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.65,
+              "macro_contribution_pp": 0.21666666666666667,
+              "paired_question_ci95_pp": [
+                -0.6,
+                1.95
+              ],
+              "samples_gained": 95,
+              "samples_lost": 82,
+              "questions_improved": 47,
+              "questions_worsened": 38
+            },
+            "AMC23": {
+              "delta_pp": 5.46875,
+              "macro_contribution_pp": 1.8229166666666667,
+              "paired_question_ci95_pp": [
+                2.34375,
+                8.90625
+              ],
+              "samples_gained": 78,
+              "samples_lost": 43,
+              "questions_improved": 12,
+              "questions_worsened": 2
+            },
+            "AIME24": {
+              "delta_pp": 0.4166666666666667,
+              "macro_contribution_pp": 0.1388888888888889,
+              "paired_question_ci95_pp": [
+                -4.166666666666666,
+                5.208333333333334
+              ],
+              "samples_gained": 58,
+              "samples_lost": 56,
+              "questions_improved": 11,
+              "questions_worsened": 10
+            }
+          }
+        },
+        {
+          "before": 144,
+          "after": 192,
+          "delta_pp": -1.4749999999999999,
+          "canonical_delta_pp": -1.6645833333333333,
+          "ci95_pp": [
+            -3.104878472222222,
+            0.11390624999999979
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -0.05,
+              "macro_contribution_pp": -0.016666666666666666,
+              "paired_question_ci95_pp": [
+                -1.3,
+                1.2
+              ],
+              "samples_gained": 79,
+              "samples_lost": 80,
+              "questions_improved": 44,
+              "questions_worsened": 43
+            },
+            "AMC23": {
+              "delta_pp": -4.375,
+              "macro_contribution_pp": -1.4583333333333333,
+              "paired_question_ci95_pp": [
+                -7.5,
+                -1.5625
+              ],
+              "samples_gained": 39,
+              "samples_lost": 67,
+              "questions_improved": 3,
+              "questions_worsened": 12
+            },
+            "AIME24": {
+              "delta_pp": 0.0,
+              "macro_contribution_pp": 0.0,
+              "paired_question_ci95_pp": [
+                -3.5416666666666665,
+                3.5416666666666665
+              ],
+              "samples_gained": 55,
+              "samples_lost": 55,
+              "questions_improved": 8,
+              "questions_worsened": 8
+            }
+          }
+        },
+        {
+          "before": 192,
+          "after": 240,
+          "delta_pp": 1.0652777777777778,
+          "canonical_delta_pp": 1.2034722222222223,
+          "ci95_pp": [
+            -0.7355034722222222,
+            2.8826388888888888
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.8,
+              "macro_contribution_pp": 0.26666666666666666,
+              "paired_question_ci95_pp": [
+                -0.44999999999999996,
+                2.0
+              ],
+              "samples_gained": 82,
+              "samples_lost": 66,
+              "questions_improved": 49,
+              "questions_worsened": 39
+            },
+            "AMC23": {
+              "delta_pp": 2.1875,
+              "macro_contribution_pp": 0.7291666666666666,
+              "paired_question_ci95_pp": [
+                -0.78125,
+                5.15625
+              ],
+              "samples_gained": 64,
+              "samples_lost": 50,
+              "questions_improved": 10,
+              "questions_worsened": 7
+            },
+            "AIME24": {
+              "delta_pp": 0.20833333333333334,
+              "macro_contribution_pp": 0.06944444444444445,
+              "paired_question_ci95_pp": [
+                -4.166666666666666,
+                4.583333333333333
+              ],
+              "samples_gained": 57,
+              "samples_lost": 56,
+              "questions_improved": 10,
+              "questions_worsened": 8
+            }
+          }
+        },
+        {
+          "before": 240,
+          "after": 288,
+          "delta_pp": -0.6381944444444444,
+          "canonical_delta_pp": -0.6583333333333333,
+          "ci95_pp": [
+            -2.2271006944444443,
+            1.025746527777777
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -0.3,
+              "macro_contribution_pp": -0.09999999999999999,
+              "paired_question_ci95_pp": [
+                -1.55,
+                0.95
+              ],
+              "samples_gained": 78,
+              "samples_lost": 84,
+              "questions_improved": 38,
+              "questions_worsened": 43
+            },
+            "AMC23": {
+              "delta_pp": -1.40625,
+              "macro_contribution_pp": -0.46875,
+              "paired_question_ci95_pp": [
+                -3.90625,
+                0.9375
+              ],
+              "samples_gained": 52,
+              "samples_lost": 61,
+              "questions_improved": 7,
+              "questions_worsened": 9
+            },
+            "AIME24": {
+              "delta_pp": -0.20833333333333334,
+              "macro_contribution_pp": -0.06944444444444445,
+              "paired_question_ci95_pp": [
+                -3.958333333333333,
+                4.166666666666666
+              ],
+              "samples_gained": 51,
+              "samples_lost": 52,
+              "questions_improved": 7,
+              "questions_worsened": 12
+            }
+          }
+        },
+        {
+          "before": 288,
+          "after": 336,
+          "delta_pp": 1.1444444444444446,
+          "canonical_delta_pp": 1.6486111111111112,
+          "ci95_pp": [
+            -0.5424305555555555,
+            2.8486458333333333
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.1,
+              "macro_contribution_pp": 0.03333333333333333,
+              "paired_question_ci95_pp": [
+                -1.0999999999999999,
+                1.35
+              ],
+              "samples_gained": 82,
+              "samples_lost": 80,
+              "questions_improved": 43,
+              "questions_worsened": 40
+            },
+            "AMC23": {
+              "delta_pp": 3.125,
+              "macro_contribution_pp": 1.0416666666666667,
+              "paired_question_ci95_pp": [
+                0.0,
+                6.25
+              ],
+              "samples_gained": 65,
+              "samples_lost": 45,
+              "questions_improved": 14,
+              "questions_worsened": 4
+            },
+            "AIME24": {
+              "delta_pp": 0.20833333333333334,
+              "macro_contribution_pp": 0.06944444444444445,
+              "paired_question_ci95_pp": [
+                -3.75,
+                3.958333333333333
+              ],
+              "samples_gained": 53,
+              "samples_lost": 52,
+              "questions_improved": 12,
+              "questions_worsened": 9
+            }
+          }
+        },
+        {
+          "before": 336,
+          "after": 384,
+          "delta_pp": 0.7368055555555556,
+          "canonical_delta_pp": 0.16249999999999998,
+          "ci95_pp": [
+            -1.0306076388888887,
+            2.5847743055555545
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -0.5499999999999999,
+              "macro_contribution_pp": -0.18333333333333332,
+              "paired_question_ci95_pp": [
+                -1.7000000000000002,
+                0.5499999999999999
+              ],
+              "samples_gained": 71,
+              "samples_lost": 82,
+              "questions_improved": 39,
+              "questions_worsened": 41
+            },
+            "AMC23": {
+              "delta_pp": -0.78125,
+              "macro_contribution_pp": -0.2604166666666667,
+              "paired_question_ci95_pp": [
+                -4.0625,
+                2.5
+              ],
+              "samples_gained": 54,
+              "samples_lost": 59,
+              "questions_improved": 8,
+              "questions_worsened": 9
+            },
+            "AIME24": {
+              "delta_pp": 3.5416666666666665,
+              "macro_contribution_pp": 1.1805555555555556,
+              "paired_question_ci95_pp": [
+                -0.4166666666666667,
+                7.916666666666666
+              ],
+              "samples_gained": 68,
+              "samples_lost": 51,
+              "questions_improved": 10,
+              "questions_worsened": 9
+            }
+          }
+        },
+        {
+          "before": 384,
+          "after": 432,
+          "delta_pp": -0.8944444444444444,
+          "canonical_delta_pp": -0.49375000000000013,
+          "ci95_pp": [
+            -2.7479340277777777,
+            0.8715451388888886
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.65,
+              "macro_contribution_pp": 0.21666666666666667,
+              "paired_question_ci95_pp": [
+                -0.5,
+                1.8499999999999999
+              ],
+              "samples_gained": 82,
+              "samples_lost": 69,
+              "questions_improved": 42,
+              "questions_worsened": 39
+            },
+            "AMC23": {
+              "delta_pp": 0.625,
+              "macro_contribution_pp": 0.20833333333333334,
+              "paired_question_ci95_pp": [
+                -1.875,
+                3.28125
+              ],
+              "samples_gained": 56,
+              "samples_lost": 52,
+              "questions_improved": 8,
+              "questions_worsened": 7
+            },
+            "AIME24": {
+              "delta_pp": -3.958333333333333,
+              "macro_contribution_pp": -1.3194444444444444,
+              "paired_question_ci95_pp": [
+                -8.75,
+                0.625
+              ],
+              "samples_gained": 46,
+              "samples_lost": 65,
+              "questions_improved": 7,
+              "questions_worsened": 11
+            }
+          }
+        },
+        {
+          "before": 432,
+          "after": 480,
+          "delta_pp": 0.7430555555555555,
+          "canonical_delta_pp": 0.43194444444444446,
+          "ci95_pp": [
+            -1.0583333333333333,
+            2.504270833333332
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.25,
+              "macro_contribution_pp": 0.08333333333333333,
+              "paired_question_ci95_pp": [
+                -0.8999999999999999,
+                1.35
+              ],
+              "samples_gained": 77,
+              "samples_lost": 72,
+              "questions_improved": 44,
+              "questions_worsened": 34
+            },
+            "AMC23": {
+              "delta_pp": 0.9375,
+              "macro_contribution_pp": 0.3125,
+              "paired_question_ci95_pp": [
+                -2.65625,
+                4.375
+              ],
+              "samples_gained": 60,
+              "samples_lost": 54,
+              "questions_improved": 10,
+              "questions_worsened": 7
+            },
+            "AIME24": {
+              "delta_pp": 1.0416666666666665,
+              "macro_contribution_pp": 0.34722222222222215,
+              "paired_question_ci95_pp": [
+                -2.9166666666666665,
+                4.791666666666667
+              ],
+              "samples_gained": 58,
+              "samples_lost": 53,
+              "questions_improved": 13,
+              "questions_worsened": 9
+            }
+          }
+        }
+      ],
+      "largest_observed_drop": {
+        "before": 144,
+        "after": 192,
+        "delta_pp": -1.4749999999999999,
+        "canonical_delta_pp": -1.6645833333333333,
+        "ci95_pp": [
+          -3.104878472222222,
+          0.11390624999999979
+        ],
+        "datasets": {
+          "MATH-500": {
+            "delta_pp": -0.05,
+            "macro_contribution_pp": -0.016666666666666666,
+            "paired_question_ci95_pp": [
+              -1.3,
+              1.2
+            ],
+            "samples_gained": 79,
+            "samples_lost": 80,
+            "questions_improved": 44,
+            "questions_worsened": 43
+          },
+          "AMC23": {
+            "delta_pp": -4.375,
+            "macro_contribution_pp": -1.4583333333333333,
+            "paired_question_ci95_pp": [
+              -7.5,
+              -1.5625
+            ],
+            "samples_gained": 39,
+            "samples_lost": 67,
+            "questions_improved": 3,
+            "questions_worsened": 12
+          },
+          "AIME24": {
+            "delta_pp": 0.0,
+            "macro_contribution_pp": 0.0,
+            "paired_question_ci95_pp": [
+              -3.5416666666666665,
+              3.5416666666666665
+            ],
+            "samples_gained": 55,
+            "samples_lost": 55,
+            "questions_improved": 8,
+            "questions_worsened": 8
+          }
+        }
+      },
+      "training_readouts": {
+        "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/r1-polaris-unweighted-reuse16-480u-20261127-glrm7/reuse8/metrics.jsonl",
+        "sha256": "d2034e89869fa0aff0c548a5b80f62eda1d6a791e2aac2d8822a6bb215d10e6e",
+        "values": {
+          "0": {
+            "eval/rkl_256_64/public_initial/all/question_mean": 0.1798669549889331,
+            "eval/rkl_256_64/public_teacher/all/question_mean": 0.5500548095680948,
+            "eval/rkl_256_64/public_current/all/question_mean": 0.18090859340212848
+          },
+          "96": {
+            "eval/rkl_256_64/public_initial/all/question_mean": 0.1567738253057686,
+            "eval/rkl_256_64/public_teacher/all/question_mean": 0.30452427447508645
+          },
+          "480": {
+            "eval/rkl_256_64/public_initial/all/question_mean": 0.1491841446525507,
+            "eval/rkl_256_64/public_teacher/all/question_mean": 0.2862169993297831
+          }
+        }
+      }
+    },
+    {
+      "arm": "r1-justrl",
+      "series": [
+        {
+          "update": 48,
+          "macro": 68.62986111111111,
+          "scores_sha256": "d3a232b616febd557ab8209f3ce54f8f711935952697f044f357d3155f125d06"
+        },
+        {
+          "update": 96,
+          "macro": 73.57222222222222,
+          "scores_sha256": "eb146e02ec85e344ea37dee559efb437a5385994ff7af390b55b58d1e78f77c5"
+        },
+        {
+          "update": 144,
+          "macro": 75.80624999999999,
+          "scores_sha256": "7cd8896126cfbd1919e9f602517d4e1bb375aa8cdfe7423c221507953079a79f"
+        },
+        {
+          "update": 192,
+          "macro": 74.25555555555556,
+          "scores_sha256": "84d65e4f29fb4d5866232c1db1d540ed17fe9d572d703f16e06b783d77f966a9"
+        },
+        {
+          "update": 240,
+          "macro": 76.23194444444444,
+          "scores_sha256": "13e98e72a2dc2bd9254fc4c3651807df3417a7170e5fd9195c26b48cf0a5b613"
+        },
+        {
+          "update": 288,
+          "macro": 75.2875,
+          "scores_sha256": "6654cf27778db51f1120b5c95f873b549958009a46c7c3aa7641cf1275d83b5d"
+        },
+        {
+          "update": 336,
+          "macro": 75.54166666666667,
+          "scores_sha256": "12027a508c5f097a95e67a308f35e00e8410ab8df1cbb4a06dc9a6a94d68cb97"
+        },
+        {
+          "update": 384,
+          "macro": 76.59861111111111,
+          "scores_sha256": "f959af35ead5f70bf7d8ed3733ffec119e7ac7c363996015a593c2a69c556cd0"
+        },
+        {
+          "update": 432,
+          "macro": 76.15486111111112,
+          "scores_sha256": "3622227eb38db696c4bd96e588462fd9faea945b6242cfe5e4010878c1f0ac62"
+        },
+        {
+          "update": 480,
+          "macro": 76.10763888888889,
+          "scores_sha256": "8f6ad95510b3fd553f7fe3f01949a19960583014ffaa2b5f3745f92793ae62c3"
+        }
+      ],
+      "comparisons": [
+        {
+          "before": 48,
+          "after": 96,
+          "delta_pp": 4.9423611111111105,
+          "canonical_delta_pp": 5.0256944444444445,
+          "ci95_pp": [
+            2.8986111111111112,
+            7.177777777777778
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 1.6500000000000001,
+              "macro_contribution_pp": 0.55,
+              "paired_question_ci95_pp": [
+                0.4,
+                2.9499999999999997
+              ],
+              "samples_gained": 97,
+              "samples_lost": 64,
+              "questions_improved": 52,
+              "questions_worsened": 26
+            },
+            "AMC23": {
+              "delta_pp": 6.09375,
+              "macro_contribution_pp": 2.03125,
+              "paired_question_ci95_pp": [
+                2.5,
+                10.15625
+              ],
+              "samples_gained": 68,
+              "samples_lost": 29,
+              "questions_improved": 14,
+              "questions_worsened": 4
+            },
+            "AIME24": {
+              "delta_pp": 7.083333333333333,
+              "macro_contribution_pp": 2.361111111111111,
+              "paired_question_ci95_pp": [
+                2.5,
+                12.291666666666666
+              ],
+              "samples_gained": 71,
+              "samples_lost": 37,
+              "questions_improved": 16,
+              "questions_worsened": 4
+            }
+          }
+        },
+        {
+          "before": 96,
+          "after": 144,
+          "delta_pp": 2.234027777777778,
+          "canonical_delta_pp": 2.2340277777777775,
+          "ci95_pp": [
+            0.7347048611111112,
+            3.7495138888888864
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.4,
+              "macro_contribution_pp": 0.13333333333333333,
+              "paired_question_ci95_pp": [
+                -0.7000000000000001,
+                1.55
+              ],
+              "samples_gained": 64,
+              "samples_lost": 56,
+              "questions_improved": 31,
+              "questions_worsened": 30
+            },
+            "AMC23": {
+              "delta_pp": 1.7187500000000002,
+              "macro_contribution_pp": 0.5729166666666667,
+              "paired_question_ci95_pp": [
+                -1.09375,
+                4.84375
+              ],
+              "samples_gained": 43,
+              "samples_lost": 32,
+              "questions_improved": 11,
+              "questions_worsened": 7
+            },
+            "AIME24": {
+              "delta_pp": 4.583333333333333,
+              "macro_contribution_pp": 1.5277777777777777,
+              "paired_question_ci95_pp": [
+                1.4583333333333333,
+                7.708333333333334
+              ],
+              "samples_gained": 56,
+              "samples_lost": 34,
+              "questions_improved": 14,
+              "questions_worsened": 3
+            }
+          }
+        },
+        {
+          "before": 144,
+          "after": 192,
+          "delta_pp": -1.5506944444444442,
+          "canonical_delta_pp": -1.5506944444444444,
+          "ci95_pp": [
+            -3.136875,
+            0.022986111111110156
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.4,
+              "macro_contribution_pp": 0.13333333333333333,
+              "paired_question_ci95_pp": [
+                -0.6,
+                1.4500000000000002
+              ],
+              "samples_gained": 56,
+              "samples_lost": 48,
+              "questions_improved": 30,
+              "questions_worsened": 26
+            },
+            "AMC23": {
+              "delta_pp": -1.09375,
+              "macro_contribution_pp": -0.3645833333333333,
+              "paired_question_ci95_pp": [
+                -2.96875,
+                0.625
+              ],
+              "samples_gained": 33,
+              "samples_lost": 40,
+              "questions_improved": 4,
+              "questions_worsened": 9
+            },
+            "AIME24": {
+              "delta_pp": -3.958333333333333,
+              "macro_contribution_pp": -1.3194444444444444,
+              "paired_question_ci95_pp": [
+                -8.125,
+                0.20833333333333334
+              ],
+              "samples_gained": 37,
+              "samples_lost": 56,
+              "questions_improved": 6,
+              "questions_worsened": 13
+            }
+          }
+        },
+        {
+          "before": 192,
+          "after": 240,
+          "delta_pp": 1.976388888888889,
+          "canonical_delta_pp": 1.9930555555555556,
+          "ci95_pp": [
+            0.29026041666666663,
+            3.766024305555555
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.2,
+              "macro_contribution_pp": 0.06666666666666667,
+              "paired_question_ci95_pp": [
+                -0.8999999999999999,
+                1.3
+              ],
+              "samples_gained": 63,
+              "samples_lost": 59,
+              "questions_improved": 38,
+              "questions_worsened": 29
+            },
+            "AMC23": {
+              "delta_pp": 3.4375000000000004,
+              "macro_contribution_pp": 1.1458333333333335,
+              "paired_question_ci95_pp": [
+                0.9375,
+                6.25
+              ],
+              "samples_gained": 45,
+              "samples_lost": 23,
+              "questions_improved": 12,
+              "questions_worsened": 3
+            },
+            "AIME24": {
+              "delta_pp": 2.2916666666666665,
+              "macro_contribution_pp": 0.7638888888888888,
+              "paired_question_ci95_pp": [
+                -1.875,
+                6.666666666666667
+              ],
+              "samples_gained": 58,
+              "samples_lost": 47,
+              "questions_improved": 11,
+              "questions_worsened": 8
+            }
+          }
+        },
+        {
+          "before": 240,
+          "after": 288,
+          "delta_pp": -0.9444444444444445,
+          "canonical_delta_pp": -0.9277777777777778,
+          "ci95_pp": [
+            -2.3465625,
+            0.5465798611111105
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -0.75,
+              "macro_contribution_pp": -0.25,
+              "paired_question_ci95_pp": [
+                -1.7999999999999998,
+                0.25
+              ],
+              "samples_gained": 48,
+              "samples_lost": 63,
+              "questions_improved": 25,
+              "questions_worsened": 37
+            },
+            "AMC23": {
+              "delta_pp": -1.25,
+              "macro_contribution_pp": -0.4166666666666667,
+              "paired_question_ci95_pp": [
+                -3.4375000000000004,
+                0.9375
+              ],
+              "samples_gained": 27,
+              "samples_lost": 35,
+              "questions_improved": 6,
+              "questions_worsened": 11
+            },
+            "AIME24": {
+              "delta_pp": -0.8333333333333334,
+              "macro_contribution_pp": -0.2777777777777778,
+              "paired_question_ci95_pp": [
+                -4.166666666666666,
+                2.7083333333333335
+              ],
+              "samples_gained": 50,
+              "samples_lost": 54,
+              "questions_improved": 8,
+              "questions_worsened": 12
+            }
+          }
+        },
+        {
+          "before": 288,
+          "after": 336,
+          "delta_pp": 0.25416666666666665,
+          "canonical_delta_pp": 0.2708333333333333,
+          "ci95_pp": [
+            -1.1854166666666668,
+            1.672239583333333
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.44999999999999996,
+              "macro_contribution_pp": 0.15,
+              "paired_question_ci95_pp": [
+                -0.6,
+                1.5
+              ],
+              "samples_gained": 60,
+              "samples_lost": 51,
+              "questions_improved": 37,
+              "questions_worsened": 30
+            },
+            "AMC23": {
+              "delta_pp": -0.3125,
+              "macro_contribution_pp": -0.10416666666666667,
+              "paired_question_ci95_pp": [
+                -1.5625,
+                0.78125
+              ],
+              "samples_gained": 26,
+              "samples_lost": 28,
+              "questions_improved": 5,
+              "questions_worsened": 5
+            },
+            "AIME24": {
+              "delta_pp": 0.625,
+              "macro_contribution_pp": 0.20833333333333334,
+              "paired_question_ci95_pp": [
+                -3.5416666666666665,
+                4.583333333333333
+              ],
+              "samples_gained": 50,
+              "samples_lost": 47,
+              "questions_improved": 11,
+              "questions_worsened": 7
+            }
+          }
+        },
+        {
+          "before": 336,
+          "after": 384,
+          "delta_pp": 1.0569444444444445,
+          "canonical_delta_pp": 1.0923611111111111,
+          "ci95_pp": [
+            -0.5021006944444444,
+            2.8028125
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.15,
+              "macro_contribution_pp": 0.049999999999999996,
+              "paired_question_ci95_pp": [
+                -0.8500000000000001,
+                1.15
+              ],
+              "samples_gained": 57,
+              "samples_lost": 54,
+              "questions_improved": 33,
+              "questions_worsened": 29
+            },
+            "AMC23": {
+              "delta_pp": 0.3125,
+              "macro_contribution_pp": 0.10416666666666667,
+              "paired_question_ci95_pp": [
+                -1.5625,
+                2.1875
+              ],
+              "samples_gained": 32,
+              "samples_lost": 30,
+              "questions_improved": 8,
+              "questions_worsened": 7
+            },
+            "AIME24": {
+              "delta_pp": 2.7083333333333335,
+              "macro_contribution_pp": 0.9027777777777778,
+              "paired_question_ci95_pp": [
+                -1.4583333333333333,
+                7.5
+              ],
+              "samples_gained": 52,
+              "samples_lost": 39,
+              "questions_improved": 8,
+              "questions_worsened": 9
+            }
+          }
+        },
+        {
+          "before": 384,
+          "after": 432,
+          "delta_pp": -0.4437499999999999,
+          "canonical_delta_pp": -0.5291666666666668,
+          "ci95_pp": [
+            -2.0868229166666667,
+            1.1729340277777776
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": 0.7000000000000001,
+              "macro_contribution_pp": 0.23333333333333336,
+              "paired_question_ci95_pp": [
+                -0.3,
+                1.7000000000000002
+              ],
+              "samples_gained": 63,
+              "samples_lost": 49,
+              "questions_improved": 39,
+              "questions_worsened": 30
+            },
+            "AMC23": {
+              "delta_pp": 0.46875,
+              "macro_contribution_pp": 0.15625,
+              "paired_question_ci95_pp": [
+                -1.7187500000000002,
+                2.8125
+              ],
+              "samples_gained": 34,
+              "samples_lost": 31,
+              "questions_improved": 8,
+              "questions_worsened": 5
+            },
+            "AIME24": {
+              "delta_pp": -2.5,
+              "macro_contribution_pp": -0.8333333333333334,
+              "paired_question_ci95_pp": [
+                -6.875000000000001,
+                1.6666666666666667
+              ],
+              "samples_gained": 39,
+              "samples_lost": 51,
+              "questions_improved": 6,
+              "questions_worsened": 9
+            }
+          }
+        },
+        {
+          "before": 432,
+          "after": 480,
+          "delta_pp": -0.04722222222222233,
+          "canonical_delta_pp": 0.002777777777777657,
+          "ci95_pp": [
+            -1.7645833333333334,
+            1.636874999999999
+          ],
+          "datasets": {
+            "MATH-500": {
+              "delta_pp": -0.35000000000000003,
+              "macro_contribution_pp": -0.11666666666666668,
+              "paired_question_ci95_pp": [
+                -1.35,
+                0.6
+              ],
+              "samples_gained": 47,
+              "samples_lost": 54,
+              "questions_improved": 28,
+              "questions_worsened": 31
+            },
+            "AMC23": {
+              "delta_pp": -1.875,
+              "macro_contribution_pp": -0.625,
+              "paired_question_ci95_pp": [
+                -3.75,
+                -0.3125
+              ],
+              "samples_gained": 23,
+              "samples_lost": 35,
+              "questions_improved": 2,
+              "questions_worsened": 7
+            },
+            "AIME24": {
+              "delta_pp": 2.083333333333333,
+              "macro_contribution_pp": 0.6944444444444443,
+              "paired_question_ci95_pp": [
+                -2.5,
+                6.666666666666667
+              ],
+              "samples_gained": 57,
+              "samples_lost": 47,
+              "questions_improved": 11,
+              "questions_worsened": 9
+            }
+          }
+        }
+      ],
+      "largest_observed_drop": {
+        "before": 144,
+        "after": 192,
+        "delta_pp": -1.5506944444444442,
+        "canonical_delta_pp": -1.5506944444444444,
+        "ci95_pp": [
+          -3.136875,
+          0.022986111111110156
+        ],
+        "datasets": {
+          "MATH-500": {
+            "delta_pp": 0.4,
+            "macro_contribution_pp": 0.13333333333333333,
+            "paired_question_ci95_pp": [
+              -0.6,
+              1.4500000000000002
+            ],
+            "samples_gained": 56,
+            "samples_lost": 48,
+            "questions_improved": 30,
+            "questions_worsened": 26
+          },
+          "AMC23": {
+            "delta_pp": -1.09375,
+            "macro_contribution_pp": -0.3645833333333333,
+            "paired_question_ci95_pp": [
+              -2.96875,
+              0.625
+            ],
+            "samples_gained": 33,
+            "samples_lost": 40,
+            "questions_improved": 4,
+            "questions_worsened": 9
+          },
+          "AIME24": {
+            "delta_pp": -3.958333333333333,
+            "macro_contribution_pp": -1.3194444444444444,
+            "paired_question_ci95_pp": [
+              -8.125,
+              0.20833333333333334
+            ],
+            "samples_gained": 37,
+            "samples_lost": 56,
+            "questions_improved": 6,
+            "questions_worsened": 13
+          }
+        }
+      },
+      "training_readouts": {
+        "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/metrics.jsonl",
+        "sha256": "45ae78639bed2399a8c961c3b7153a28103c7c4b3159c44c5ed2fb6577fd0818",
+        "values": {
+          "0": {
+            "eval/rkl_256_64/public_initial/all/question_mean": 0.09702223158713409,
+            "eval/rkl_256_64/public_teacher/all/question_mean": 0.08103596861960917,
+            "eval/rkl_256_64/public_current/all/question_mean": 0.0984840609059063
+          },
+          "96": {
+            "eval/rkl_256_64/public_initial/all/question_mean": 0.01514453796522117,
+            "eval/rkl_256_64/public_teacher/all/question_mean": 0.012980070118391017
+          },
+          "480": {
+            "eval/rkl_256_64/public_initial/all/question_mean": 0.002339949261968145,
+            "eval/rkl_256_64/public_teacher/all/question_mean": 0.0018623981064172556
+          }
+        }
+      }
+    }
+  ]
+}

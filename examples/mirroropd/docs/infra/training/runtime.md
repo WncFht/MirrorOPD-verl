@@ -2,48 +2,36 @@
 
 符号遵循[统一约定](../../theory/符号约定.md)；代码字段、论文原名与历史数据键保留原样。
 
-共享方案已在 `5188828d2` 实现。原共享链路于 2026-10-22 核对；本页执行对齐与环境说明按 2026-11-22 源码同步。公共领域配方默认 `shared_sync`，通用 verl 配置仍默认 `standalone`；两者都使用 `PPOTrainerSync`。代码实现、已报告的测试与目标八卡端到端验收分开记录，当前指标测试证据见[完整指标实现与验收](../../archive/metric-implementation/2026-10-22-完整指标实现与验收.md)。
+共享方案已在 `5188828d2` 实现。原共享链路于 2026-10-22 核对；本页环境与历史对齐说明保留各次验收范围，标准执行建议更新至 2026-12-07。公共领域配方默认 `shared_sync`，通用 verl 配置仍默认 `standalone`；两者都使用 `PPOTrainerSync`。代码实现、已报告的测试与目标八卡端到端验收分开记录，当前指标测试证据见[完整指标实现与验收](../../archive/metric-implementation/2026-10-22-完整指标实现与验收.md)。
 
 当前默认运行方式是：八个 student TP1 副本生成整批回答，释放推理状态，冻结 teacher 使用同一八卡池做 FSDP2 前向并卸载，再由 actor 更新 student，最后同步八个推理副本。验证直接复用这八个 student 副本。原 4+4 保留为对照和回退路径。
 
-当前 vLLM 0.28 环境的安装、CUDA 13 forward-compat 和解释器选择统一见[部署说明](../../../../../meituan/README.md#python-与-vllm-028-环境)。本机验证环境为 `.venv-vllm028`，运行时显式设置 `PYTHON_BIN` 与该环境的 `LD_LIBRARY_PATH`；学生对齐由下述 `vllm_aligned` 配置选择。
+当前 vLLM 0.28 环境的安装、CUDA 13 forward-compat 和解释器选择统一见[部署说明](../../../../../meituan/README.md#python-与-vllm-028-环境)。本机验证环境为 `.venv-vllm028`，运行时显式设置 `PYTHON_BIN` 与该环境的 `LD_LIBRARY_PATH`。
 
-## 学生与 vLLM 的执行对齐
+## 标准训练执行配置
 
-Hopper 上的 dense Qwen3、FSDP2/SP1、vLLM 0.28 TP1 可选择：
+新运行推荐原生 `FLASH_ATTN`（actor 的 `forward_implementation=native`）、`routing_policy=least_inflight` 和 full-vocab `precompute_fused`。`robust_prox` 使用 Triton FP32、词表块 `B=4096`；这里的 B 是词表归约块，不是 token chunk 或训练 batch。显式核对实际 launcher 的 resolved config，历史预设和冻结运行不随文档建议回写。
 
 ```yaml
 actor_rollout_ref:
   actor:
     fsdp_config:
-      forward_implementation: vllm_aligned
-      forward_precision: bf16
+      forward_implementation: native
+  rollout:
+    routing_policy: least_inflight
+    engine_kwargs:
+      vllm:
+        attention_config:
+          backend: FLASH_ATTN
 ```
 
-此入口在原 engine 中安装学生实例 adapter，保留 Parameter 名称、FP32 master、optimizer 和 checkpoint。Teacher/reference 保持 `native`。生成配置统一派生为 BI、TRITON attention、原生 FP32 head 与 V2 processed logprobs；保留 FULL CUDA Graph，关闭 Inductor 算子编译并启用原生 custom ops，避免编译融合改变已对齐的 forward。首版要求 temperature=1、top-p=1、top-k=-1。不支持的模型、并行或量化组合会在构建模型前报错。
+Head-loss 的具体 backend 与 token chunk 按目标配置，普通 `precompute`、`precompute_fused` 和 legacy streaming 分开解释。最新 `robust_prox` 融合与 native/aligned attention 成本见[算子测量](../performance/full-vocab/operators.md)，完整训练参考见[Jobs 215–217](../performance/full-vocab/training.md#paired-outer-20261207)。微基准的加速比不直接换算为 outer 加速。
 
-```mermaid
-flowchart LR
-    C[执行配置] --> L[学生实例 adapter]
-    C --> V[vLLM 0.28 V2 / BI]
-    L --> H[原 FP32 head / full-vocab KL]
-    T[原生 teacher] --> H
-    H --> O[原 optimizer / checkpoint]
-    O -->|原 refit| V
-    V --> B[动作及 behavior logprobs]
-    B --> R[同权重动作评分 / TIM]
-    L --> R
-```
+## 学生与 vLLM 的执行对齐
 
-模型 adapter 匹配 linear、融合 residual/RMSNorm、RoPE、attention 和 SiLU 的真实前向 kernel；反向使用对应数学函数的一阶 VJP。Packed offsets 在每个 microbatch 准备一次，通过参数传递给 activation checkpoint 重算。RoPE 等派生 buffer 不进入 checkpoint，在 meta 参数加载后重建。
+TII 是明确需要严格训练／推理逐位一致时的历史复现或诊断选项：`forward_implementation=vllm_aligned`、`TRITON_ATTN`、`head_dtype=float32`，并由执行配置派生 batch-invariant 算子和 V2 action readout。它额外约束模型、采样、并行与 kernel，不作为标准训练默认值。
 
-`prepare_execution` 在 Ray/CUDA 初始化前固定 BLAS workspace 和 `VLLM_BATCH_INVARIANT=1`。该标志也决定 C++ 融合 norm 的 launch 与归约方式，不能只在 rollout 中设置。学生进程不调用 vLLM 的全局 ATen override 初始化；教师仍运行自身 HF 实现，forward 之间不切换全局标志。
-
-TIM 动作评分调用 V2 的 `compute_token_logprobs`，生成与评分使用相同合法词表。Full-vocab KL 继续使用原有稳定归约与 VJP；本配置不启用 IS/TIS，也不改变 16 次 inner update 的目标。
-
-生产路径已完成 50 outer/800次有效更新，每outer固定514题、六来源的initial/teacher held-out 覆盖完整；checkpoint29–31 的 950,622 个动作回放在 inner0 逐位一致。长轨迹回放使用合并 shard 的单卡副本，两卡短闭环另验 FSDP 更新与恢复。它不表示旧版本所有精度 profile 都已在新环境重验。
-
-真实生成、两卡 FSDP、更新与恢复的验证入口见[研究包](../../../research/studies/execution_consistency/README.md#生产接入验证)。训练时查看 training RKL、每 outer 的 heldout source RKL、有效行/token、optimizer step 及更新前 TIM，不能把更新后的版本漂移计入 TIM。
+Hopper dense Qwen3、FSDP2/SP1、vLLM 0.28 TP1 的历史对齐验收、CPU 初始化 RoPE 缺陷及修复边界统一见[训练／推理一致性](../numerics/train-inference/README.md)。该页保留 50 outer／800 次更新、checkpoint 29–31 的 950,622 动作回放及短闭环证据；这些局部验收不能扩展为所有模型或完整恢复场景的保证。Native 执行不承诺 TII 的逐位一致性，不能把两种路径混作同一 TIM 对照。
 
 ## 启动与配置
 
@@ -139,7 +127,9 @@ python -m examples.mirroropd.assets.paths --run-dir "$PWD/outputs/example-run" -
 
 通过人工源码包部署、没有 `.git` 的目录同样可以启动；此时 `source_commit.txt` 标记版本不可用，`source_changes.patch` 为空。开发机已有本地 Hope 配置时，可通过 `make opd-submit` 提交单机 8 卡任务；`hope/` 不随源码包同步，完整操作见 [提交说明](../../../../../meituan/README.md#提交-8-卡任务)。
 
-配方默认记录 console 与离线 W&B。SDK 写入根目录固定为本仓库，实际 run 位于 `wandb/offline-run-*/`；Ray 训练进程使用同样的路径和模式。可用 `make sync-log-pack` 打包后人工下载，完整流程见 [美团开发机同步说明](../../../../../meituan/README.md)。
+正式科研训练和消融实验使用 SwanLab online，启动后核验上传成功与在线 run 链接；云端失败时不得静默回退为 offline/local/disabled。Smoke test、微基准、单点静态读数和 Infra 性能基准仅使用 `console`／本地 JSON，不上传 SwanLab。历史离线日志保留并可补传，不为切换 tracking 重启健康训练或改动活动冻结源码。
+
+后续训练默认在初始状态与每个 outer 完成后读取 heldout RKL/FKL，不在 inner update 读取；仅显式 inner 诊断例外。保存实际 rollout 的无 padding prompt/response token IDs、mask、可用 behavior log-prob、生成权重版本及过滤前回答。历史运行保持其原设置。离线 checkpoint 生成与判分的执行、计时与吞吐口径见[checkpoint 评测](../performance/checkpoint-evaluation/README.md)。
 
 检查 `trainer.n_gpus_per_node`、teacher 池、TP、验证窗口和 Graph 尺寸时，同时核对[配方预算](../../settings/训练设置.md)。已有同名环境变量会覆盖脚本预设；最终 Hydra 参数优先级最高。
 
@@ -281,6 +271,8 @@ TQ 的 `sample_keys/sample_partition`、预测位置、response 布局及 mask �
 
 目标环境已观察到共享八卡短训练，见[两次运行对照](../../archive/2026-10-23-历史八卡与One-Shot运行对照.md#4-八卡历史与one-shot对照)；后续重点是完整验证、恢复和固定预算周期成本，具体通过条件与证据见[指标与验收](../../settings/指标口径.md)。上游组件的取舍和论文 baseline 来源仍在[调研记录](../../literature/infra/2026-10-21-上游实现与论文基线.md)，不再重复一份待实施文件清单。
 
-## GPU 任务排队
+<a id="gpu-任务排队"></a>
 
-研究任务直接使用独立的 `../cluster_tools/gpu_guard/README.md`（路径相对训练仓库根目录），安装、提交、取消与故障恢复以该工具说明为准。HyperQueue 统一管理资源、任务依赖与队列；独立 guardian 只调用 `gpu_occupy_old.sh` 回收。生成与 CPU 评分分成原生任务，避免整批预留 GPU。科学配置仍由研究包负责。切换资源服务前，须确认旧资源管理器的任务已结束并释放管理权；不在训练中途接管。
+## 性能基准的启动与输出
+
+Infra 性能基准通过仓库内独立 `torchrun`／launcher 脚本运行，使用显式分配的 GPU，输出 `console` 和本地 JSON。八卡 outer 对照入口为 [benchmark_training_outer_8gpu.py](../../../benchmarks/full_vocab/benchmark_training_outer_8gpu.py)；固定 head／attention 对照由[算子性能](../performance/full-vocab/operators.md)链接。运行前检查 profile、工作量和实际配置，生成与 CPU 判分分别计时。

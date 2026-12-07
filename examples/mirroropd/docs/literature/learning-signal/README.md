@@ -28,3 +28,7 @@ TIM、SC、低精度、IS 与 OPD 见[分类论文清单](../paper-list.md)，�
 系统工程分别由 [指标与验收](../../settings/指标口径.md)和[同步共享八卡方案](../../infra/training/runtime.md)负责。改变 GPU 调度、改变 advantage、取消 PPO clipping、切换 IS 分母是不同实验因素。
 
 [生成与监督长度控制](rollout-horizons.md)比较 ESR、ADWIN、Prune-OPD、Flash-OPD、Adaptive FastOPD、STOPD 与 SH-OPD 的实际控制信号、理论和计时边界。
+
+[Token 梯度选择调研](token-gradient-selection.md)先核对 ADWIN，再比较预训练 Rho-1/DoGE、梯度匹配、LESS 和选择性蒸馏；任意 token mask 的推导见[理论](../../theory/token-gradient-mask.md)。
+
+[MaxRL 的目标与归一化](maxrl.md)核对同题成功轨迹估计器、有限采样对应的目标及其与 R token 权重的差别；不把 teacher 异常代理当作正确性概率。

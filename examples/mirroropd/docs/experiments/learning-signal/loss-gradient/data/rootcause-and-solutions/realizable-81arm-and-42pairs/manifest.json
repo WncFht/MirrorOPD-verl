@@ -1,0 +1,89 @@
+{
+  "torch": "2.10.0+cu128",
+  "device": "cpu",
+  "seeds": [
+    11,
+    22,
+    33
+  ],
+  "source_sha256": "2f20699099f205d81302aed7b538235c3b2d427e75ae787cbfffec9a8acdd8cf",
+  "conditions": [
+    [
+      "baseline",
+      "rkl",
+      0.0001,
+      80,
+      32,
+      0.95
+    ],
+    [
+      "long",
+      "rkl",
+      0.0001,
+      320,
+      32,
+      0.95
+    ],
+    [
+      "large_lr",
+      "rkl",
+      0.003,
+      80,
+      32,
+      0.95
+    ],
+    [
+      "fkl",
+      "fkl",
+      0.0001,
+      80,
+      32,
+      0.95
+    ],
+    [
+      "rprox_bhatt",
+      "rprox",
+      0.0001,
+      80,
+      32,
+      0.95
+    ],
+    [
+      "coverage",
+      "rkl",
+      0.0001,
+      80,
+      32,
+      0.5
+    ],
+    [
+      "large_batch",
+      "rkl",
+      0.0001,
+      80,
+      256,
+      0.95
+    ],
+    [
+      "large_batch_matched_presentations",
+      "rkl",
+      0.0001,
+      10,
+      256,
+      0.95
+    ],
+    [
+      "switch",
+      "rkl",
+      0.0001,
+      240,
+      32,
+      0.95
+    ]
+  ],
+  "tracking": {
+    "id": "9so84fmc",
+    "url": "https://swanlab.cn/@wnc/MirrorOPD-CPU-rootcause/runs/9so84fmc",
+    "mode": "online"
+  }
+}

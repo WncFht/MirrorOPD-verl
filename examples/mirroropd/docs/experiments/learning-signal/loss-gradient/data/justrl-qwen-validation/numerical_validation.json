@@ -1,0 +1,134 @@
+{
+  "gram_checks": [
+    {
+      "state": "initial-u000",
+      "matrix": "pooled_r",
+      "n": 384,
+      "min_eigenvalue": 1.197326694541057e-13,
+      "max_eigenvalue": 18030.661743759178
+    },
+    {
+      "state": "initial-u000",
+      "matrix": "public_initial_r",
+      "n": 192,
+      "min_eigenvalue": 2.4315580257484887e-10,
+      "max_eigenvalue": 8574.131937293014
+    },
+    {
+      "state": "initial-u000",
+      "matrix": "public_teacher_r",
+      "n": 192,
+      "min_eigenvalue": 1.7857829934209196e-13,
+      "max_eigenvalue": 17516.005153232036
+    },
+    {
+      "state": "initial-u000",
+      "matrix": "pooled_f",
+      "n": 384,
+      "min_eigenvalue": 4.631700190391128e-13,
+      "max_eigenvalue": 10528.551154172648
+    },
+    {
+      "state": "initial-u000",
+      "matrix": "public_initial_f",
+      "n": 192,
+      "min_eigenvalue": 1.0752132935323978e-11,
+      "max_eigenvalue": 9525.992847605441
+    },
+    {
+      "state": "initial-u000",
+      "matrix": "public_teacher_f",
+      "n": 192,
+      "min_eigenvalue": 4.633161026600148e-13,
+      "max_eigenvalue": 7031.944519962721
+    },
+    {
+      "state": "full-u160",
+      "matrix": "pooled_r",
+      "n": 384,
+      "min_eigenvalue": 1.2892332654883328e-15,
+      "max_eigenvalue": 1631.4764775980093
+    },
+    {
+      "state": "full-u160",
+      "matrix": "public_initial_r",
+      "n": 192,
+      "min_eigenvalue": 4.916783251991974e-15,
+      "max_eigenvalue": 1622.9155413944022
+    },
+    {
+      "state": "full-u160",
+      "matrix": "public_teacher_r",
+      "n": 192,
+      "min_eigenvalue": 4.1097823292075513e-16,
+      "max_eigenvalue": 1119.401512324076
+    },
+    {
+      "state": "full-u160",
+      "matrix": "pooled_f",
+      "n": 384,
+      "min_eigenvalue": -4.507800020238128e-15,
+      "max_eigenvalue": 2175.7764405372145
+    },
+    {
+      "state": "full-u160",
+      "matrix": "public_initial_f",
+      "n": 192,
+      "min_eigenvalue": 1.8084059088277354e-15,
+      "max_eigenvalue": 2044.4386685018153
+    },
+    {
+      "state": "full-u160",
+      "matrix": "public_teacher_f",
+      "n": 192,
+      "min_eigenvalue": 4.449408990008459e-15,
+      "max_eigenvalue": 2175.2271223787775
+    },
+    {
+      "state": "budget128-u160",
+      "matrix": "pooled_r",
+      "n": 384,
+      "min_eigenvalue": 2.316569856620245e-15,
+      "max_eigenvalue": 1801.2564301987006
+    },
+    {
+      "state": "budget128-u160",
+      "matrix": "public_initial_r",
+      "n": 192,
+      "min_eigenvalue": 1.46804255455087e-15,
+      "max_eigenvalue": 1796.9970237343227
+    },
+    {
+      "state": "budget128-u160",
+      "matrix": "public_teacher_r",
+      "n": 192,
+      "min_eigenvalue": -1.8873950893299766e-15,
+      "max_eigenvalue": 1166.4006779827241
+    },
+    {
+      "state": "budget128-u160",
+      "matrix": "pooled_f",
+      "n": 384,
+      "min_eigenvalue": 2.2404784445745432e-15,
+      "max_eigenvalue": 2789.673067138646
+    },
+    {
+      "state": "budget128-u160",
+      "matrix": "public_initial_f",
+      "n": 192,
+      "min_eigenvalue": 5.784118266980036e-16,
+      "max_eigenvalue": 2785.3761970686105
+    },
+    {
+      "state": "budget128-u160",
+      "matrix": "public_teacher_f",
+      "n": 192,
+      "min_eigenvalue": -9.379606447029958e-15,
+      "max_eigenvalue": 2109.7981428982093
+    }
+  ],
+  "token_alignment": true,
+  "nonnegative_kl": true,
+  "ruff": "passed",
+  "ruff_format": "passed"
+}

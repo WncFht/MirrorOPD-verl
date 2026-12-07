@@ -1,0 +1,146 @@
+{
+  "series": {
+    "E48 RKL": [
+      {
+        "update": 0,
+        "outer": 0,
+        "math500": 0.8275,
+        "amc23": 0.6890625,
+        "aime25": 0.23958333333333334
+      },
+      {
+        "update": 512,
+        "outer": 32,
+        "math500": 0.86575,
+        "amc23": 0.75625,
+        "aime25": 0.27708333333333335
+      },
+      {
+        "update": 1024,
+        "outer": 64,
+        "math500": 0.877,
+        "amc23": 0.7890625,
+        "aime25": 0.28958333333333336
+      },
+      {
+        "update": 1536,
+        "outer": 96,
+        "math500": 0.873375,
+        "amc23": 0.7796875,
+        "aime25": 0.3145833333333333
+      },
+      {
+        "update": 2048,
+        "outer": 128,
+        "math500": 0.875,
+        "amc23": 0.7734375,
+        "aime25": 0.3125
+      },
+      {
+        "update": 2560,
+        "outer": 160,
+        "math500": 0.87575,
+        "amc23": 0.7453125,
+        "aime25": 0.2875
+      },
+      {
+        "update": 3072,
+        "outer": 192,
+        "math500": 0.875625,
+        "amc23": 0.7890625,
+        "aime25": 0.2791666666666667
+      },
+      {
+        "update": 3584,
+        "outer": 224,
+        "math500": 0.878375,
+        "amc23": 0.790625,
+        "aime25": 0.30833333333333335
+      },
+      {
+        "update": 4096,
+        "outer": 256,
+        "math500": 0.87825,
+        "amc23": 0.796875,
+        "aime25": 0.2875
+      }
+    ],
+    "E49 FKL": [
+      {
+        "update": 0,
+        "outer": 0,
+        "math500": 0.834125,
+        "amc23": 0.7484375,
+        "aime25": 0.23125
+      },
+      {
+        "update": 512,
+        "outer": 32,
+        "math500": 0.882,
+        "amc23": 0.765625,
+        "aime25": 0.28958333333333336
+      },
+      {
+        "update": 1024,
+        "outer": 64,
+        "math500": 0.8775,
+        "amc23": 0.81875,
+        "aime25": 0.28541666666666665
+      },
+      {
+        "update": 1536,
+        "outer": 96,
+        "math500": 0.8805,
+        "amc23": 0.8109375,
+        "aime25": 0.28125
+      },
+      {
+        "update": 2048,
+        "outer": 128,
+        "math500": 0.8805,
+        "amc23": 0.775,
+        "aime25": 0.29791666666666666
+      },
+      {
+        "update": 2560,
+        "outer": 160,
+        "math500": 0.8865,
+        "amc23": 0.79375,
+        "aime25": 0.3125
+      },
+      {
+        "update": 3072,
+        "outer": 192,
+        "math500": 0.88175,
+        "amc23": 0.809375,
+        "aime25": 0.2875
+      },
+      {
+        "update": 3584,
+        "outer": 224,
+        "math500": 0.8895,
+        "amc23": 0.8078125,
+        "aime25": 0.2833333333333333
+      },
+      {
+        "update": 4096,
+        "outer": 256,
+        "math500": 0.89025,
+        "amc23": 0.83125,
+        "aime25": 0.28958333333333336
+      }
+    ]
+  },
+  "sources": {
+    "E48 RKL": {
+      "history": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/wandb-logs/derived/MirrorOPD-verl/offline-run-20261026_181641-grcuotmi/history.jsonl",
+      "history_sha256": "7741e72867797d466318f048d6b4fd43064e60549bab9d0fa2829ebaec8b0fad",
+      "raw_source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/wandb-logs/MirrorOPD-verl/wandb/offline-run-20261026_181641-grcuotmi/run-grcuotmi.wandb"
+    },
+    "E49 FKL": {
+      "history": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/wandb-logs/derived/MirrorOPD-verl/offline-run-20261027_175635-zyru8wdf/history.jsonl",
+      "history_sha256": "dc4581e87395a427f16f23630cfda173a2da632439c003a0970421188d13c6ba",
+      "raw_source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/wandb-logs/MirrorOPD-verl/wandb/offline-run-20261027_175635-zyru8wdf/run-zyru8wdf.wandb"
+    }
+  }
+}

@@ -1,0 +1,2402 @@
+[
+  {
+    "id": "public_teacher:162d79193a2910ace753dd84ae818a5ce0daa9a308edaa334e767bd1e78465d4",
+    "position": 31,
+    "update": 16,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": "We are given that $ h(x) = f^{-1}(x) $, which means that $ h $ is the inverse of $ f $",
+    "teacher_token": ".\n\n",
+    "initial_top": ".\n\n",
+    "current_top": ",",
+    "initial_group": "initial uncertain",
+    "rkl": 6.973729133605957,
+    "rkl_initial": 1.3688099384307861,
+    "fkl": 0.7014378905296326,
+    "fkl_initial": 0.12039819359779358,
+    "student_entropy": 0.7208012938499451,
+    "student_entropy_initial": 0.35922160744667053,
+    "student_max": 0.5007834434509277,
+    "student_max_initial": 0.886563777923584,
+    "teacher_max": 0.9999996423721313,
+    "teacher_max_initial": 0.9999996423721313,
+    "teacher_top_student_prob": 0.4958694875240326,
+    "teacher_top_student_prob_initial": 0.886563777923584,
+    "low_teacher_mass": 0.5041310787200928,
+    "low_teacher_mass_initial": 0.11343635618686676,
+    "low_teacher_rkl": 7.321552753448486,
+    "low_teacher_rkl_initial": 1.4755538702011108,
+    "top_candidates": [
+      {
+        "token": ",",
+        "probability": 0.5007834434509277
+      },
+      {
+        "token": ".\n\n",
+        "probability": 0.4958694875240326
+      },
+      {
+        "token": ":\n\n",
+        "probability": 0.0010294399689882994
+      },
+      {
+        "token": ":",
+        "probability": 0.0005704735522158444
+      },
+      {
+        "token": " (",
+        "probability": 0.00035116239450871944
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:162d79193a2910ace753dd84ae818a5ce0daa9a308edaa334e767bd1e78465d4",
+    "position": 75,
+    "update": 16,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": ") $, which means that $ h $ is the inverse of $ f $.\n\nSo, by the definition of inverse functions:\n\n- If $ h(x) = f^{-1}(x) $, then $ f(h(x)) = x $ and $ h(f(x)) = x $.\n\n",
+    "teacher_token": "We",
+    "initial_top": "We",
+    "current_top": "We",
+    "initial_group": "initial uncertain",
+    "rkl": 4.600111961364746,
+    "rkl_initial": 0.861785352230072,
+    "fkl": 0.5632492303848267,
+    "fkl_initial": 0.16924460232257843,
+    "student_entropy": 1.6768178939819336,
+    "student_entropy_initial": 0.7123377919197083,
+    "student_max": 0.5565634369850159,
+    "student_max_initial": 0.8265807032585144,
+    "teacher_max": 0.9949864149093628,
+    "teacher_max_initial": 0.9949864149093628,
+    "teacher_top_student_prob": 0.5565634369850159,
+    "teacher_top_student_prob_initial": 0.8265807032585144,
+    "low_teacher_mass": 0.349698543548584,
+    "low_teacher_mass_initial": 0.07029634714126587,
+    "low_teacher_rkl": 4.64859676361084,
+    "low_teacher_rkl_initial": 0.7028611302375793,
+    "top_candidates": [
+      {
+        "token": "We",
+        "probability": 0.5565634369850159
+      },
+      {
+        "token": "Also",
+        "probability": 0.1351384073495865
+      },
+      {
+        "token": "---\n\n",
+        "probability": 0.09374003112316132
+      },
+      {
+        "token": "Given",
+        "probability": 0.03552389517426491
+      },
+      {
+        "token": "Now",
+        "probability": 0.035513464361429214
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1064d9b16a0a84f1440f01de29268fcfd047424979c7703478cd7374ab610d9b",
+    "position": 4,
+    "update": 16,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": "We are given",
+    "teacher_token": " that",
+    "initial_top": " that",
+    "current_top": " that",
+    "initial_group": "initial uncertain",
+    "rkl": 5.526481628417969,
+    "rkl_initial": 1.9993888139724731,
+    "fkl": 0.51568204164505,
+    "fkl_initial": 0.22945038974285126,
+    "student_entropy": 1.022026538848877,
+    "student_entropy_initial": 0.6514755487442017,
+    "student_max": 0.596835196018219,
+    "student_max_initial": 0.7946335673332214,
+    "teacher_max": 0.9999535083770752,
+    "teacher_max_initial": 0.9999535083770752,
+    "teacher_top_student_prob": 0.596835196018219,
+    "teacher_top_student_prob_initial": 0.7946335673332214,
+    "low_teacher_mass": 0.4031648635864258,
+    "low_teacher_mass_initial": 0.20536646246910095,
+    "low_teacher_rkl": 5.834488868713379,
+    "low_teacher_rkl_initial": 2.1820178031921387,
+    "top_candidates": [
+      {
+        "token": " that",
+        "probability": 0.596835196018219
+      },
+      {
+        "token": " a",
+        "probability": 0.2656930088996887
+      },
+      {
+        "token": ":\n\n",
+        "probability": 0.10994195193052292
+      },
+      {
+        "token": " the",
+        "probability": 0.02114897221326828
+      },
+      {
+        "token": ":\n",
+        "probability": 0.004305271431803703
+      }
+    ]
+  },
+  {
+    "id": "public_initial:062886c27431a7f9b61d9d03c6e25989906ec1ec8c9a62433a053b7fe9750138",
+    "position": 27,
+    "update": 16,
+    "direction": "worse",
+    "bank": "public_initial",
+    "context": "We are given a set $\\mathcal{B}$ of **rectangular boxes** (i.e., rectangular prisms) where",
+    "teacher_token": ":\n\n",
+    "initial_top": ":\n\n",
+    "current_top": ":\n\n",
+    "initial_group": "initial uncertain",
+    "rkl": 4.043018341064453,
+    "rkl_initial": 0.6354723572731018,
+    "fkl": 0.7408412098884583,
+    "fkl_initial": 0.12067527323961258,
+    "student_entropy": 1.2374672889709473,
+    "student_entropy_initial": 0.4700550138950348,
+    "student_max": 0.4752333462238312,
+    "student_max_initial": 0.8841986060142517,
+    "teacher_max": 0.9996230602264404,
+    "teacher_max_initial": 0.9996230602264404,
+    "teacher_top_student_prob": 0.4752333462238312,
+    "teacher_top_student_prob_initial": 0.8841986060142517,
+    "low_teacher_mass": 0.31886011362075806,
+    "low_teacher_mass_initial": 0.053470809012651443,
+    "low_teacher_rkl": 3.0755221843719482,
+    "low_teacher_rkl_initial": 0.4176848232746124,
+    "top_candidates": [
+      {
+        "token": ":\n\n",
+        "probability": 0.4752333462238312
+      },
+      {
+        "token": " the",
+        "probability": 0.3112854063510895
+      },
+      {
+        "token": ":\n",
+        "probability": 0.10713424533605576
+      },
+      {
+        "token": " each",
+        "probability": 0.09877277165651321
+      },
+      {
+        "token": " their",
+        "probability": 0.002552106510847807
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:162d79193a2910ace753dd84ae818a5ce0daa9a308edaa334e767bd1e78465d4",
+    "position": 58,
+    "update": 16,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": "We are given that $ h(x) = f^{-1}(x) $, which means that $ h $ is the inverse of $ f $.\n\nSo, by the definition of inverse functions:\n\n- If $ h(x) = f^{-1}(x) $, then $",
+    "teacher_token": " f",
+    "initial_top": " f",
+    "current_top": " f",
+    "initial_group": "initial uncertain",
+    "rkl": 6.0960845947265625,
+    "rkl_initial": 2.9376964569091797,
+    "fkl": 0.4690740406513214,
+    "fkl_initial": 0.210445836186409,
+    "student_entropy": 0.6650622487068176,
+    "student_entropy_initial": 0.4859107434749603,
+    "student_max": 0.6255810856819153,
+    "student_max_initial": 0.8102227449417114,
+    "teacher_max": 1.0,
+    "teacher_max_initial": 1.0,
+    "teacher_top_student_prob": 0.6255810856819153,
+    "teacher_top_student_prob_initial": 0.8102227449417114,
+    "low_teacher_mass": 0.3744189143180847,
+    "low_teacher_mass_initial": 0.18977729976177216,
+    "low_teacher_rkl": 6.389528751373291,
+    "low_teacher_rkl_initial": 3.1082046031951904,
+    "top_candidates": [
+      {
+        "token": " f",
+        "probability": 0.6255810856819153
+      },
+      {
+        "token": " h",
+        "probability": 0.3740121126174927
+      },
+      {
+        "token": " x",
+        "probability": 0.00022379387519322336
+      },
+      {
+        "token": " \\",
+        "probability": 5.944487566011958e-05
+      },
+      {
+        "token": " (",
+        "probability": 4.539387009572238e-05
+      }
+    ]
+  },
+  {
+    "id": "public_initial:06d5c92eb4e90c6f74105fdda6c5cac0b4d95f6901e0203f77fb7cd0117984d8",
+    "position": 61,
+    "update": 16,
+    "direction": "worse",
+    "bank": "public_initial",
+    "context": "We are given a **regular hexagon $ABCDEF$** and it is divided into **six smaller equilateral triangles** (like $\\triangle ABG$), and we are asked to compute the ratio:\n\n$$\n\\frac{[\\triangle ABG]}{[\\triangle ACE]}\n$$\n\n---\n\n",
+    "teacher_token": "###",
+    "initial_top": "###",
+    "current_top": "###",
+    "initial_group": "initial confident agreement",
+    "rkl": 3.035337209701538,
+    "rkl_initial": 0.005681775044649839,
+    "fkl": 0.39835378527641296,
+    "fkl_initial": 0.0020365617237985134,
+    "student_entropy": 0.9395344853401184,
+    "student_entropy_initial": 0.017103448510169983,
+    "student_max": 0.6709251403808594,
+    "student_max_initial": 0.9976232647895813,
+    "teacher_max": 0.9999059438705444,
+    "teacher_max_initial": 0.9999059438705444,
+    "teacher_top_student_prob": 0.6709251403808594,
+    "teacher_top_student_prob_initial": 0.9976232647895813,
+    "low_teacher_mass": 0.32907500863075256,
+    "low_teacher_mass_initial": 0.0023766825906932354,
+    "low_teacher_rkl": 3.3030388355255127,
+    "low_teacher_rkl_initial": 0.00796185526996851,
+    "top_candidates": [
+      {
+        "token": "###",
+        "probability": 0.6709251403808594
+      },
+      {
+        "token": "We",
+        "probability": 0.22197212278842926
+      },
+      {
+        "token": "Let",
+        "probability": 0.05399985611438751
+      },
+      {
+        "token": "##",
+        "probability": 0.046734049916267395
+      },
+      {
+        "token": "Given",
+        "probability": 0.005353913176804781
+      }
+    ]
+  },
+  {
+    "id": "public_initial:03f740d1fd467fa6fbdb33df92dc5471a530cf933bac6ea6573a244bb9ea036f",
+    "position": 80,
+    "update": 16,
+    "direction": "worse",
+    "bank": "public_initial",
+    "context": " number of **paths of length 16** that:\n\n- Start at the **lower-left corner** and end at the **upper-right corner**\n- Change direction **exactly four times**\n\n---\n\n### Step 1: Understanding the Grid and Movement\n\nAn $8 \\times 8$ grid",
+    "teacher_token": " has",
+    "initial_top": " has",
+    "current_top": " has",
+    "initial_group": "initial uncertain",
+    "rkl": 3.876551389694214,
+    "rkl_initial": 1.0287206172943115,
+    "fkl": 0.6012261509895325,
+    "fkl_initial": 0.15009179711341858,
+    "student_entropy": 2.0159993171691895,
+    "student_entropy_initial": 0.9230016469955444,
+    "student_max": 0.4883136749267578,
+    "student_max_initial": 0.8007639646530151,
+    "teacher_max": 0.9575369954109192,
+    "teacher_max_initial": 0.9575369954109192,
+    "teacher_top_student_prob": 0.4883136749267578,
+    "teacher_top_student_prob_initial": 0.8007639646530151,
+    "low_teacher_mass": 0.3099239766597748,
+    "low_teacher_mass_initial": 0.09644600003957748,
+    "low_teacher_rkl": 3.6361494064331055,
+    "low_teacher_rkl_initial": 1.0058801174163818,
+    "top_candidates": [
+      {
+        "token": " has",
+        "probability": 0.4883136749267578
+      },
+      {
+        "token": " is",
+        "probability": 0.14031173288822174
+      },
+      {
+        "token": " means",
+        "probability": 0.07511979341506958
+      },
+      {
+        "token": " implies",
+        "probability": 0.07478240877389908
+      },
+      {
+        "token": " can",
+        "probability": 0.0448172502219677
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1064d9b16a0a84f1440f01de29268fcfd047424979c7703478cd7374ab610d9b",
+    "position": 44,
+    "update": 16,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": "We are given that the sum of **all but one** of the interior angles of a convex polygon is $1070^\\circ$, and we are to find the number of sides of the polygon.\n\n---\n\n",
+    "teacher_token": "###",
+    "initial_top": "###",
+    "current_top": "###",
+    "initial_group": "initial confident agreement",
+    "rkl": 2.820702314376831,
+    "rkl_initial": 0.0110222352668643,
+    "fkl": 0.578352689743042,
+    "fkl_initial": 0.007751824799925089,
+    "student_entropy": 0.9573366641998291,
+    "student_entropy_initial": 0.009460425935685635,
+    "student_max": 0.5527782440185547,
+    "student_max_initial": 0.99880051612854,
+    "teacher_max": 0.9978566765785217,
+    "teacher_max_initial": 0.9978566765785217,
+    "teacher_top_student_prob": 0.5527782440185547,
+    "teacher_top_student_prob_initial": 0.99880051612854,
+    "low_teacher_mass": 0.07939790189266205,
+    "low_teacher_mass_initial": 0.0011625351617112756,
+    "low_teacher_rkl": 1.2542921304702759,
+    "low_teacher_rkl_initial": 0.010227673687040806,
+    "top_candidates": [
+      {
+        "token": "###",
+        "probability": 0.5527782440185547
+      },
+      {
+        "token": "Let",
+        "probability": 0.3678239583969116
+      },
+      {
+        "token": "We",
+        "probability": 0.051503945142030716
+      },
+      {
+        "token": "##",
+        "probability": 0.02569097839295864
+      },
+      {
+        "token": "**",
+        "probability": 0.0018922854214906693
+      }
+    ]
+  },
+  {
+    "id": "public_initial:012e16e81526dab9629360a377269f42fc345746f1ff5c7918ef33a6d94c44ed",
+    "position": 67,
+    "update": 16,
+    "direction": "better",
+    "bank": "public_initial",
+    "context": "$$\n\\log_3 7 \\cdot \\log_5 9 \\cdot \\log_7 11 \\cdot \\log_9 13 \\cdots \\log_{21} 25 \\cdot \\log_{23} 27\n$$\n\n",
+    "teacher_token": "We",
+    "initial_top": "---\n\n",
+    "current_top": "We",
+    "initial_group": "initial uncertain",
+    "rkl": 2.5930354595184326,
+    "rkl_initial": 7.018428802490234,
+    "fkl": 0.5160298347473145,
+    "fkl_initial": 1.5933781862258911,
+    "student_entropy": 1.8329901695251465,
+    "student_entropy_initial": 1.389432668685913,
+    "student_max": 0.367999404668808,
+    "student_max_initial": 0.49729517102241516,
+    "teacher_max": 0.7102036476135254,
+    "teacher_max_initial": 0.7102036476135254,
+    "teacher_top_student_prob": 0.367999404668808,
+    "teacher_top_student_prob_initial": 0.09072531759738922,
+    "low_teacher_mass": 0.18231649696826935,
+    "low_teacher_mass_initial": 0.6230328679084778,
+    "low_teacher_rkl": 1.6797376871109009,
+    "low_teacher_rkl_initial": 6.850159168243408,
+    "top_candidates": [
+      {
+        "token": "We",
+        "probability": 0.367999404668808
+      },
+      {
+        "token": "Let",
+        "probability": 0.2033945471048355
+      },
+      {
+        "token": "This",
+        "probability": 0.14039665460586548
+      },
+      {
+        "token": "---\n\n",
+        "probability": 0.12075809389352798
+      },
+      {
+        "token": "and",
+        "probability": 0.06009121984243393
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1064d9b16a0a84f1440f01de29268fcfd047424979c7703478cd7374ab610d9b",
+    "position": 15,
+    "update": 16,
+    "direction": "better",
+    "bank": "public_teacher",
+    "context": "We are given that the sum of **all but one** of the",
+    "teacher_token": " interior",
+    "initial_top": " interior",
+    "current_top": " interior",
+    "initial_group": "initial uncertain",
+    "rkl": 2.115359306335449,
+    "rkl_initial": 4.782525062561035,
+    "fkl": 0.23501554131507874,
+    "fkl_initial": 0.578640341758728,
+    "student_entropy": 0.5308734774589539,
+    "student_entropy_initial": 0.6879478693008423,
+    "student_max": 0.7905206680297852,
+    "student_max_initial": 0.5606309175491333,
+    "teacher_max": 0.9999960660934448,
+    "teacher_max_initial": 0.9999960660934448,
+    "teacher_top_student_prob": 0.7905206680297852,
+    "teacher_top_student_prob_initial": 0.5606309175491333,
+    "low_teacher_mass": 0.20947983860969543,
+    "low_teacher_mass_initial": 0.43936920166015625,
+    "low_teacher_rkl": 2.3011789321899414,
+    "low_teacher_rkl_initial": 5.1069560050964355,
+    "top_candidates": [
+      {
+        "token": " interior",
+        "probability": 0.7905206680297852
+      },
+      {
+        "token": " **",
+        "probability": 0.20670086145401
+      },
+      {
+        "token": " angles",
+        "probability": 0.002155381254851818
+      },
+      {
+        "token": " internal",
+        "probability": 0.00031232135370373726
+      },
+      {
+        "token": " *",
+        "probability": 8.054205682128668e-05
+      }
+    ]
+  },
+  {
+    "id": "public_initial:03d92ddce1f5b911d4d4640b91071b181de78de02e46cfac6dc34c62a47529c1",
+    "position": 94,
+    "update": 16,
+    "direction": "better",
+    "bank": "public_initial",
+    "context": "i.e., no two people can be adjacent).\n- We are to find the number of **subsets of 16 chairs** that can be selected so that **no two selected chairs are adjacent**, and then find the **remainder when this number is divided by 1000**.\n\n",
+    "teacher_token": "Wait",
+    "initial_top": "---\n\n",
+    "current_top": "---\n\n",
+    "initial_group": "initial uncertain",
+    "rkl": 2.424760580062866,
+    "rkl_initial": 4.864982604980469,
+    "fkl": 1.2333455085754395,
+    "fkl_initial": 10.644322395324707,
+    "student_entropy": 1.8002846240997314,
+    "student_entropy_initial": 0.0743640586733818,
+    "student_max": 0.5098186731338501,
+    "student_max_initial": 0.9889735579490662,
+    "teacher_max": 0.5870193243026733,
+    "teacher_max_initial": 0.5870193243026733,
+    "teacher_top_student_prob": 0.12545818090438843,
+    "teacher_top_student_prob_initial": 1.7420392168787657e-06,
+    "low_teacher_mass": 0.011445824056863785,
+    "low_teacher_mass_initial": 7.843862840672955e-05,
+    "low_teacher_rkl": 0.0484013594686985,
+    "low_teacher_rkl_initial": 8.969629561761394e-05,
+    "top_candidates": [
+      {
+        "token": "---\n\n",
+        "probability": 0.5098186731338501
+      },
+      {
+        "token": "Wait",
+        "probability": 0.12545818090438843
+      },
+      {
+        "token": "But",
+        "probability": 0.1084909588098526
+      },
+      {
+        "token": "###",
+        "probability": 0.06109599024057388
+      },
+      {
+        "token": "So",
+        "probability": 0.03931853547692299
+      }
+    ]
+  },
+  {
+    "id": "public_initial:03d92ddce1f5b911d4d4640b91071b181de78de02e46cfac6dc34c62a47529c1",
+    "position": 25,
+    "update": 16,
+    "direction": "better",
+    "bank": "public_initial",
+    "context": "We are given:\n\n- 16 chairs in a row.\n- 8 people each choose one chair.\n- No",
+    "teacher_token": " person",
+    "initial_top": " two",
+    "current_top": " two",
+    "initial_group": "initial uncertain",
+    "rkl": 8.569123268127441,
+    "rkl_initial": 10.690686225891113,
+    "fkl": 0.9782933592796326,
+    "fkl_initial": 1.4112229347229004,
+    "student_entropy": 0.7434081435203552,
+    "student_entropy_initial": 0.5654935836791992,
+    "student_max": 0.6094279885292053,
+    "student_max_initial": 0.7549042701721191,
+    "teacher_max": 0.9998621940612793,
+    "teacher_max_initial": 0.9998621940612793,
+    "teacher_top_student_prob": 0.37587615847587585,
+    "teacher_top_student_prob_initial": 0.2438291758298874,
+    "low_teacher_mass": 0.6240554451942444,
+    "low_teacher_mass_initial": 0.7561543583869934,
+    "low_teacher_rkl": 8.936911582946777,
+    "low_teacher_rkl_initial": 11.03480052947998,
+    "top_candidates": [
+      {
+        "token": " two",
+        "probability": 0.6094279885292053
+      },
+      {
+        "token": " person",
+        "probability": 0.37587615847587585
+      },
+      {
+        "token": " one",
+        "probability": 0.01119045726954937
+      },
+      {
+        "token": " ",
+        "probability": 0.0026079195085912943
+      },
+      {
+        "token": " more",
+        "probability": 0.0004777730500791222
+      }
+    ]
+  },
+  {
+    "id": "public_initial:0663134e7699370b9f155b3e3b89b8095f2755092f55ef4c0c0ebe81303d6994",
+    "position": 50,
+    "update": 16,
+    "direction": "better",
+    "bank": "public_initial",
+    "context": "We are given the equation:\n\n$$\n\\log_{7x}2023 \\cdot \\log_{289x}2023 = \\log_{2023x}2023\n$$\n\n",
+    "teacher_token": "We",
+    "initial_top": "We",
+    "current_top": "We",
+    "initial_group": "initial uncertain",
+    "rkl": 2.236052989959717,
+    "rkl_initial": 4.257853984832764,
+    "fkl": 0.5224283933639526,
+    "fkl_initial": 0.696449339389801,
+    "student_entropy": 1.2929513454437256,
+    "student_entropy_initial": 1.4106167554855347,
+    "student_max": 0.5432224869728088,
+    "student_max_initial": 0.4621422290802002,
+    "teacher_max": 0.9776625633239746,
+    "teacher_max_initial": 0.9776625633239746,
+    "teacher_top_student_prob": 0.5432224869728088,
+    "teacher_top_student_prob_initial": 0.4621422290802002,
+    "low_teacher_mass": 0.1805243343114853,
+    "low_teacher_mass_initial": 0.4191339612007141,
+    "low_teacher_rkl": 1.71250581741333,
+    "low_teacher_rkl_initial": 4.388494491577148,
+    "top_candidates": [
+      {
+        "token": "We",
+        "probability": 0.5432224869728088
+      },
+      {
+        "token": "Our",
+        "probability": 0.22208498418331146
+      },
+      {
+        "token": "Let",
+        "probability": 0.13616912066936493
+      },
+      {
+        "token": "and",
+        "probability": 0.05416867509484291
+      },
+      {
+        "token": "---\n\n",
+        "probability": 0.0212225504219532
+      }
+    ]
+  },
+  {
+    "id": "public_initial:06d5c92eb4e90c6f74105fdda6c5cac0b4d95f6901e0203f77fb7cd0117984d8",
+    "position": 60,
+    "update": 16,
+    "direction": "better",
+    "bank": "public_initial",
+    "context": "We are given a **regular hexagon $ABCDEF$** and it is divided into **six smaller equilateral triangles** (like $\\triangle ABG$), and we are asked to compute the ratio:\n\n$$\n\\frac{[\\triangle ABG]}{[\\triangle ACE]}\n$$\n\n",
+    "teacher_token": "where",
+    "initial_top": "---\n\n",
+    "current_top": "---\n\n",
+    "initial_group": "initial uncertain",
+    "rkl": 5.731520652770996,
+    "rkl_initial": 7.602738380432129,
+    "fkl": 2.7652409076690674,
+    "fkl_initial": 4.8126068115234375,
+    "student_entropy": 1.9385432004928589,
+    "student_entropy_initial": 0.5185874700546265,
+    "student_max": 0.47853994369506836,
+    "student_max_initial": 0.8869248628616333,
+    "teacher_max": 0.9079611897468567,
+    "teacher_max_initial": 0.9079611897468567,
+    "teacher_top_student_prob": 0.045400820672512054,
+    "teacher_top_student_prob_initial": 0.005856419913470745,
+    "low_teacher_mass": 0.16947314143180847,
+    "low_teacher_mass_initial": 0.06249462813138962,
+    "low_teacher_rkl": 1.322830319404602,
+    "low_teacher_rkl_initial": 0.4498671293258667,
+    "top_candidates": [
+      {
+        "token": "---\n\n",
+        "probability": 0.47853994369506836
+      },
+      {
+        "token": "We",
+        "probability": 0.17424443364143372
+      },
+      {
+        "token": "Let",
+        "probability": 0.07174720615148544
+      },
+      {
+        "token": "###",
+        "probability": 0.07061978429555893
+      },
+      {
+        "token": "where",
+        "probability": 0.045400820672512054
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1064d9b16a0a84f1440f01de29268fcfd047424979c7703478cd7374ab610d9b",
+    "position": 29,
+    "update": 16,
+    "direction": "better",
+    "bank": "public_teacher",
+    "context": "We are given that the sum of **all but one** of the interior angles of a convex polygon is $1070^\\circ",
+    "teacher_token": "$.",
+    "initial_top": "$",
+    "current_top": "$,",
+    "initial_group": "initial uncertain",
+    "rkl": 1.4918543100357056,
+    "rkl_initial": 3.261704921722412,
+    "fkl": 0.22560667991638184,
+    "fkl_initial": 0.47658011317253113,
+    "student_entropy": 1.0417895317077637,
+    "student_entropy_initial": 1.0949054956436157,
+    "student_max": 0.4431653618812561,
+    "student_max_initial": 0.3655865788459778,
+    "teacher_max": 0.5694336891174316,
+    "teacher_max_initial": 0.5694336891174316,
+    "teacher_top_student_prob": 0.3747418522834778,
+    "teacher_top_student_prob_initial": 0.29515665769577026,
+    "low_teacher_mass": 0.18209287524223328,
+    "low_teacher_mass_initial": 0.3655967116355896,
+    "low_teacher_rkl": 1.6358428001403809,
+    "low_teacher_rkl_initial": 3.536512613296509,
+    "top_candidates": [
+      {
+        "token": "$,",
+        "probability": 0.4431653618812561
+      },
+      {
+        "token": "$.",
+        "probability": 0.3747418522834778
+      },
+      {
+        "token": "$",
+        "probability": 0.18174536526203156
+      },
+      {
+        "token": " $",
+        "probability": 0.0001520789082860574
+      },
+      {
+        "token": " $.",
+        "probability": 4.755939153255895e-05
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1064d9b16a0a84f1440f01de29268fcfd047424979c7703478cd7374ab610d9b",
+    "position": 36,
+    "update": 16,
+    "direction": "better",
+    "bank": "public_teacher",
+    "context": "We are given that the sum of **all but one** of the interior angles of a convex polygon is $1070^\\circ$, and we are to find the",
+    "teacher_token": " number",
+    "initial_top": " number",
+    "current_top": " number",
+    "initial_group": "initial uncertain",
+    "rkl": 0.45763349533081055,
+    "rkl_initial": 2.09753680229187,
+    "fkl": 0.14598233997821808,
+    "fkl_initial": 0.6287238597869873,
+    "student_entropy": 0.454694002866745,
+    "student_entropy_initial": 0.7038909196853638,
+    "student_max": 0.8515506982803345,
+    "student_max_initial": 0.5229195952415466,
+    "teacher_max": 0.9970921277999878,
+    "teacher_max_initial": 0.9970921277999878,
+    "teacher_top_student_prob": 0.8515506982803345,
+    "teacher_top_student_prob_initial": 0.5229195952415466,
+    "low_teacher_mass": 0.009196109138429165,
+    "low_teacher_mass_initial": 0.001791406306438148,
+    "low_teacher_rkl": 0.05159030482172966,
+    "low_teacher_rkl_initial": 0.00709123071283102,
+    "top_candidates": [
+      {
+        "token": " number",
+        "probability": 0.8515506982803345
+      },
+      {
+        "token": " **",
+        "probability": 0.13925331830978394
+      },
+      {
+        "token": " total",
+        "probability": 0.00917393434792757
+      },
+      {
+        "token": " *",
+        "probability": 1.2800510376109742e-05
+      },
+      {
+        "token": "**",
+        "probability": 2.1786561319458997e-06
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1064d9b16a0a84f1440f01de29268fcfd047424979c7703478cd7374ab610d9b",
+    "position": 4,
+    "update": 32,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": "We are given",
+    "teacher_token": " that",
+    "initial_top": " that",
+    "current_top": " a",
+    "initial_group": "initial uncertain",
+    "rkl": 8.943795204162598,
+    "rkl_initial": 1.9993888139724731,
+    "fkl": 0.9928362965583801,
+    "fkl_initial": 0.22945038974285126,
+    "student_entropy": 1.1867775917053223,
+    "student_entropy_initial": 0.6514755487442017,
+    "student_max": 0.4168727397918701,
+    "student_max_initial": 0.7946335673332214,
+    "teacher_max": 0.9999535083770752,
+    "teacher_max_initial": 0.9999535083770752,
+    "teacher_top_student_prob": 0.37034738063812256,
+    "teacher_top_student_prob_initial": 0.7946335673332214,
+    "low_teacher_mass": 0.6296526789665222,
+    "low_teacher_mass_initial": 0.20536646246910095,
+    "low_teacher_rkl": 9.311649322509766,
+    "low_teacher_rkl_initial": 2.1820178031921387,
+    "top_candidates": [
+      {
+        "token": " a",
+        "probability": 0.4168727397918701
+      },
+      {
+        "token": " that",
+        "probability": 0.37034738063812256
+      },
+      {
+        "token": ":\n\n",
+        "probability": 0.17976830899715424
+      },
+      {
+        "token": " the",
+        "probability": 0.02093130350112915
+      },
+      {
+        "token": ":\n",
+        "probability": 0.007265287917107344
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:162d79193a2910ace753dd84ae818a5ce0daa9a308edaa334e767bd1e78465d4",
+    "position": 75,
+    "update": 32,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": ") $, which means that $ h $ is the inverse of $ f $.\n\nSo, by the definition of inverse functions:\n\n- If $ h(x) = f^{-1}(x) $, then $ f(h(x)) = x $ and $ h(f(x)) = x $.\n\n",
+    "teacher_token": "We",
+    "initial_top": "We",
+    "current_top": "We",
+    "initial_group": "initial uncertain",
+    "rkl": 7.236608982086182,
+    "rkl_initial": 0.861785352230072,
+    "fkl": 0.8601518869400024,
+    "fkl_initial": 0.16924460232257843,
+    "student_entropy": 2.05155611038208,
+    "student_entropy_initial": 0.7123377919197083,
+    "student_max": 0.41411343216896057,
+    "student_max_initial": 0.8265807032585144,
+    "teacher_max": 0.9949864149093628,
+    "teacher_max_initial": 0.9949864149093628,
+    "teacher_top_student_prob": 0.41411343216896057,
+    "teacher_top_student_prob_initial": 0.8265807032585144,
+    "low_teacher_mass": 0.5318037867546082,
+    "low_teacher_mass_initial": 0.07029634714126587,
+    "low_teacher_rkl": 7.470776557922363,
+    "low_teacher_rkl_initial": 0.7028611302375793,
+    "top_candidates": [
+      {
+        "token": "We",
+        "probability": 0.41411343216896057
+      },
+      {
+        "token": "Also",
+        "probability": 0.22538071870803833
+      },
+      {
+        "token": "Given",
+        "probability": 0.057775452733039856
+      },
+      {
+        "token": "---\n\n",
+        "probability": 0.05408652126789093
+      },
+      {
+        "token": "From",
+        "probability": 0.04501445218920708
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:162d79193a2910ace753dd84ae818a5ce0daa9a308edaa334e767bd1e78465d4",
+    "position": 31,
+    "update": 32,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": "We are given that $ h(x) = f^{-1}(x) $, which means that $ h $ is the inverse of $ f $",
+    "teacher_token": ".\n\n",
+    "initial_top": ".\n\n",
+    "current_top": ",",
+    "initial_group": "initial uncertain",
+    "rkl": 7.19889497756958,
+    "rkl_initial": 1.3688099384307861,
+    "fkl": 0.7305935621261597,
+    "fkl_initial": 0.12039819359779358,
+    "student_entropy": 0.7614322900772095,
+    "student_entropy_initial": 0.35922160744667053,
+    "student_max": 0.5088384747505188,
+    "student_max_initial": 0.886563777923584,
+    "teacher_max": 0.9999996423721313,
+    "teacher_max_initial": 0.9999996423721313,
+    "teacher_top_student_prob": 0.48162078857421875,
+    "teacher_top_student_prob_initial": 0.886563777923584,
+    "low_teacher_mass": 0.5183800458908081,
+    "low_teacher_mass_initial": 0.11343635618686676,
+    "low_teacher_rkl": 7.550766468048096,
+    "low_teacher_rkl_initial": 1.4755538702011108,
+    "top_candidates": [
+      {
+        "token": ",",
+        "probability": 0.5088384747505188
+      },
+      {
+        "token": ".\n\n",
+        "probability": 0.48162078857421875
+      },
+      {
+        "token": ":\n\n",
+        "probability": 0.0023653320968151093
+      },
+      {
+        "token": ":",
+        "probability": 0.001989163225516677
+      },
+      {
+        "token": " —",
+        "probability": 0.0018877900438383222
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1ad2786cd18d15b705e9891ef9c119bf059c9c6e1bbac8758d7c9ee48934f9af",
+    "position": 71,
+    "update": 32,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": " students at Baker Middle School take music, and that **834 students** take music.\n\nLet the total number of students at the school be $ x $.\n\nSince two-thirds of the students take music:\n\n$$\n\\frac{2}{3}x = 834\n$$\n\n",
+    "teacher_token": "To",
+    "initial_top": "To",
+    "current_top": "To",
+    "initial_group": "initial uncertain",
+    "rkl": 5.077261924743652,
+    "rkl_initial": 0.03644954040646553,
+    "fkl": 0.6439117789268494,
+    "fkl_initial": 0.011203208938241005,
+    "student_entropy": 1.1502914428710938,
+    "student_entropy_initial": 0.07169778645038605,
+    "student_max": 0.5237434506416321,
+    "student_max_initial": 0.9872085452079773,
+    "teacher_max": 0.9996284246444702,
+    "teacher_max_initial": 0.9996284246444702,
+    "teacher_top_student_prob": 0.5237434506416321,
+    "teacher_top_student_prob_initial": 0.9872085452079773,
+    "low_teacher_mass": 0.32706984877586365,
+    "low_teacher_mass_initial": 0.0006767154554836452,
+    "low_teacher_rkl": 4.521142959594727,
+    "low_teacher_rkl_initial": 0.0065584671683609486,
+    "top_candidates": [
+      {
+        "token": "To",
+        "probability": 0.5237434506416321
+      },
+      {
+        "token": "We",
+        "probability": 0.28802525997161865
+      },
+      {
+        "token": "Now",
+        "probability": 0.1491868942975998
+      },
+      {
+        "token": "###",
+        "probability": 0.020595772191882133
+      },
+      {
+        "token": "---\n\n",
+        "probability": 0.009001643396914005
+      }
+    ]
+  },
+  {
+    "id": "public_initial:03f740d1fd467fa6fbdb33df92dc5471a530cf933bac6ea6573a244bb9ea036f",
+    "position": 80,
+    "update": 32,
+    "direction": "worse",
+    "bank": "public_initial",
+    "context": " number of **paths of length 16** that:\n\n- Start at the **lower-left corner** and end at the **upper-right corner**\n- Change direction **exactly four times**\n\n---\n\n### Step 1: Understanding the Grid and Movement\n\nAn $8 \\times 8$ grid",
+    "teacher_token": " has",
+    "initial_top": " has",
+    "current_top": " has",
+    "initial_group": "initial uncertain",
+    "rkl": 6.018949508666992,
+    "rkl_initial": 1.0287206172943115,
+    "fkl": 1.0392351150512695,
+    "fkl_initial": 0.15009179711341858,
+    "student_entropy": 2.714912176132202,
+    "student_entropy_initial": 0.9230016469955444,
+    "student_max": 0.30822592973709106,
+    "student_max_initial": 0.8007639646530151,
+    "teacher_max": 0.9575369954109192,
+    "teacher_max_initial": 0.9575369954109192,
+    "teacher_top_student_prob": 0.30822592973709106,
+    "teacher_top_student_prob_initial": 0.8007639646530151,
+    "low_teacher_mass": 0.47018009424209595,
+    "low_teacher_mass_initial": 0.09644600003957748,
+    "low_teacher_rkl": 5.697393417358398,
+    "low_teacher_rkl_initial": 1.0058801174163818,
+    "top_candidates": [
+      {
+        "token": " has",
+        "probability": 0.30822592973709106
+      },
+      {
+        "token": " is",
+        "probability": 0.14577846229076385
+      },
+      {
+        "token": " implies",
+        "probability": 0.08445429801940918
+      },
+      {
+        "token": " means",
+        "probability": 0.06401104480028152
+      },
+      {
+        "token": " of",
+        "probability": 0.05093486234545708
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1ad2786cd18d15b705e9891ef9c119bf059c9c6e1bbac8758d7c9ee48934f9af",
+    "position": 45,
+    "update": 32,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": "We are told that **two-thirds** of the students at Baker Middle School take music, and that **834 students** take music.\n\nLet the total number of students at the school be $ x $.\n\nSince",
+    "teacher_token": " two",
+    "initial_top": " two",
+    "current_top": " two",
+    "initial_group": "initial uncertain",
+    "rkl": 5.214284420013428,
+    "rkl_initial": 0.264539897441864,
+    "fkl": 0.45124000310897827,
+    "fkl_initial": 0.023587513715028763,
+    "student_entropy": 0.7092170715332031,
+    "student_entropy_initial": 0.11262699216604233,
+    "student_max": 0.6368299126625061,
+    "student_max_initial": 0.976679801940918,
+    "teacher_max": 0.9999986886978149,
+    "teacher_max_initial": 0.9999986886978149,
+    "teacher_top_student_prob": 0.6368299126625061,
+    "teacher_top_student_prob_initial": 0.976679801940918,
+    "low_teacher_mass": 0.36317014694213867,
+    "low_teacher_mass_initial": 0.023320205509662628,
+    "low_teacher_rkl": 5.501655101776123,
+    "low_teacher_rkl_initial": 0.2875847816467285,
+    "top_candidates": [
+      {
+        "token": " two",
+        "probability": 0.6368299126625061
+      },
+      {
+        "token": " **",
+        "probability": 0.35332468152046204
+      },
+      {
+        "token": " ",
+        "probability": 0.005200513638556004
+      },
+      {
+        "token": " $",
+        "probability": 0.004213159438222647
+      },
+      {
+        "token": " $\\",
+        "probability": 0.00032841652864590287
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1ad2786cd18d15b705e9891ef9c119bf059c9c6e1bbac8758d7c9ee48934f9af",
+    "position": 13,
+    "update": 32,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": "We are told that **two-thirds** of the students at",
+    "teacher_token": " Baker",
+    "initial_top": " Baker",
+    "current_top": " Baker",
+    "initial_group": "initial uncertain",
+    "rkl": 5.012515068054199,
+    "rkl_initial": 0.2961317300796509,
+    "fkl": 0.2193138301372528,
+    "fkl_initial": 0.01314929686486721,
+    "student_entropy": 0.5028877258300781,
+    "student_entropy_initial": 0.06966929137706757,
+    "student_max": 0.8030695915222168,
+    "student_max_initial": 0.9869367480278015,
+    "teacher_max": 1.0,
+    "teacher_max_initial": 1.0,
+    "teacher_top_student_prob": 0.8030695915222168,
+    "teacher_top_student_prob_initial": 0.9869367480278015,
+    "low_teacher_mass": 0.1969313621520996,
+    "low_teacher_mass_initial": 0.01306323241442442,
+    "low_teacher_rkl": 5.1886396408081055,
+    "low_teacher_rkl_initial": 0.30910930037498474,
+    "top_candidates": [
+      {
+        "token": " Baker",
+        "probability": 0.8030695915222168
+      },
+      {
+        "token": " **",
+        "probability": 0.19616694748401642
+      },
+      {
+        "token": " *",
+        "probability": 0.00037875911220908165
+      },
+      {
+        "token": " baker",
+        "probability": 0.00016771795344538987
+      },
+      {
+        "token": " Bak",
+        "probability": 2.685986146389041e-05
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1ad2786cd18d15b705e9891ef9c119bf059c9c6e1bbac8758d7c9ee48934f9af",
+    "position": 20,
+    "update": 32,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": "We are told that **two-thirds** of the students at Baker Middle School take music, and",
+    "teacher_token": " that",
+    "initial_top": " that",
+    "current_top": " that",
+    "initial_group": "initial uncertain",
+    "rkl": 7.628113269805908,
+    "rkl_initial": 3.092244863510132,
+    "fkl": 0.43959859013557434,
+    "fkl_initial": 0.1675061285495758,
+    "student_entropy": 0.9560292959213257,
+    "student_entropy_initial": 0.5376864075660706,
+    "student_max": 0.6442949771881104,
+    "student_max_initial": 0.8457714319229126,
+    "teacher_max": 1.0,
+    "teacher_max_initial": 1.0,
+    "teacher_top_student_prob": 0.6442949771881104,
+    "teacher_top_student_prob_initial": 0.8457714319229126,
+    "low_teacher_mass": 0.3557051718235016,
+    "low_teacher_mass_initial": 0.1542285531759262,
+    "low_teacher_rkl": 7.911344528198242,
+    "low_teacher_rkl_initial": 3.2339165210723877,
+    "top_candidates": [
+      {
+        "token": " that",
+        "probability": 0.6442949771881104
+      },
+      {
+        "token": " **",
+        "probability": 0.2126418948173523
+      },
+      {
+        "token": " there",
+        "probability": 0.12839360535144806
+      },
+      {
+        "token": " the",
+        "probability": 0.006779750809073448
+      },
+      {
+        "token": " this",
+        "probability": 0.005050049163401127
+      }
+    ]
+  },
+  {
+    "id": "public_initial:012e16e81526dab9629360a377269f42fc345746f1ff5c7918ef33a6d94c44ed",
+    "position": 67,
+    "update": 32,
+    "direction": "better",
+    "bank": "public_initial",
+    "context": "$$\n\\log_3 7 \\cdot \\log_5 9 \\cdot \\log_7 11 \\cdot \\log_9 13 \\cdots \\log_{21} 25 \\cdot \\log_{23} 27\n$$\n\n",
+    "teacher_token": "We",
+    "initial_top": "---\n\n",
+    "current_top": "We",
+    "initial_group": "initial uncertain",
+    "rkl": 2.213900566101074,
+    "rkl_initial": 7.018428802490234,
+    "fkl": 0.4674595296382904,
+    "fkl_initial": 1.5933781862258911,
+    "student_entropy": 1.8951997756958008,
+    "student_entropy_initial": 1.389432668685913,
+    "student_max": 0.41190290451049805,
+    "student_max_initial": 0.49729517102241516,
+    "teacher_max": 0.7102036476135254,
+    "teacher_max_initial": 0.7102036476135254,
+    "teacher_top_student_prob": 0.41190290451049805,
+    "teacher_top_student_prob_initial": 0.09072531759738922,
+    "low_teacher_mass": 0.1432729959487915,
+    "low_teacher_mass_initial": 0.6230328679084778,
+    "low_teacher_rkl": 1.1957721710205078,
+    "low_teacher_rkl_initial": 6.850159168243408,
+    "top_candidates": [
+      {
+        "token": "We",
+        "probability": 0.41190290451049805
+      },
+      {
+        "token": "Let",
+        "probability": 0.1814441978931427
+      },
+      {
+        "token": "This",
+        "probability": 0.11206931620836258
+      },
+      {
+        "token": "and",
+        "probability": 0.09613682329654694
+      },
+      {
+        "token": "---\n\n",
+        "probability": 0.0626257136464119
+      }
+    ]
+  },
+  {
+    "id": "public_initial:03d92ddce1f5b911d4d4640b91071b181de78de02e46cfac6dc34c62a47529c1",
+    "position": 94,
+    "update": 32,
+    "direction": "better",
+    "bank": "public_initial",
+    "context": "i.e., no two people can be adjacent).\n- We are to find the number of **subsets of 16 chairs** that can be selected so that **no two selected chairs are adjacent**, and then find the **remainder when this number is divided by 1000**.\n\n",
+    "teacher_token": "Wait",
+    "initial_top": "---\n\n",
+    "current_top": "Wait",
+    "initial_group": "initial uncertain",
+    "rkl": 0.7402622699737549,
+    "rkl_initial": 4.864982604980469,
+    "fkl": 0.3540808856487274,
+    "fkl_initial": 10.644322395324707,
+    "student_entropy": 2.019625186920166,
+    "student_entropy_initial": 0.0743640586733818,
+    "student_max": 0.4380706548690796,
+    "student_max_initial": 0.9889735579490662,
+    "teacher_max": 0.5870193243026733,
+    "teacher_max_initial": 0.5870193243026733,
+    "teacher_top_student_prob": 0.4380706548690796,
+    "teacher_top_student_prob_initial": 1.7420392168787657e-06,
+    "low_teacher_mass": 0.02490234188735485,
+    "low_teacher_mass_initial": 7.843862840672955e-05,
+    "low_teacher_rkl": 0.12085020542144775,
+    "low_teacher_rkl_initial": 8.969629561761394e-05,
+    "top_candidates": [
+      {
+        "token": "Wait",
+        "probability": 0.4380706548690796
+      },
+      {
+        "token": "But",
+        "probability": 0.16701631247997284
+      },
+      {
+        "token": "---\n\n",
+        "probability": 0.1321956366300583
+      },
+      {
+        "token": "###",
+        "probability": 0.049401577562093735
+      },
+      {
+        "token": "However",
+        "probability": 0.029689310118556023
+      }
+    ]
+  },
+  {
+    "id": "public_initial:06d5c92eb4e90c6f74105fdda6c5cac0b4d95f6901e0203f77fb7cd0117984d8",
+    "position": 60,
+    "update": 32,
+    "direction": "better",
+    "bank": "public_initial",
+    "context": "We are given a **regular hexagon $ABCDEF$** and it is divided into **six smaller equilateral triangles** (like $\\triangle ABG$), and we are asked to compute the ratio:\n\n$$\n\\frac{[\\triangle ABG]}{[\\triangle ACE]}\n$$\n\n",
+    "teacher_token": "where",
+    "initial_top": "---\n\n",
+    "current_top": "---\n\n",
+    "initial_group": "initial uncertain",
+    "rkl": 5.289006233215332,
+    "rkl_initial": 7.602738380432129,
+    "fkl": 2.3451690673828125,
+    "fkl_initial": 4.8126068115234375,
+    "student_entropy": 2.741499185562134,
+    "student_entropy_initial": 0.5185874700546265,
+    "student_max": 0.23426802456378937,
+    "student_max_initial": 0.8869248628616333,
+    "teacher_max": 0.9079611897468567,
+    "teacher_max_initial": 0.9079611897468567,
+    "teacher_top_student_prob": 0.0685553327202797,
+    "teacher_top_student_prob_initial": 0.005856419913470745,
+    "low_teacher_mass": 0.2986360490322113,
+    "low_teacher_mass_initial": 0.06249462813138962,
+    "low_teacher_rkl": 2.558347225189209,
+    "low_teacher_rkl_initial": 0.4498671293258667,
+    "top_candidates": [
+      {
+        "token": "---\n\n",
+        "probability": 0.23426802456378937
+      },
+      {
+        "token": "We",
+        "probability": 0.19208894670009613
+      },
+      {
+        "token": "###",
+        "probability": 0.06983710080385208
+      },
+      {
+        "token": "where",
+        "probability": 0.0685553327202797
+      },
+      {
+        "token": "Let",
+        "probability": 0.06480742990970612
+      }
+    ]
+  },
+  {
+    "id": "public_initial:06425f4522d325d149328309f62767de1b6b0fc6efb6fef9239ac82a0f772a7a",
+    "position": 32,
+    "update": 32,
+    "direction": "better",
+    "bank": "public_initial",
+    "context": "We are given an **isosceles triangle** $ \\triangle ABC $ where $ AB = AC $, $ AM = 11 $, and",
+    "teacher_token": " $",
+    "initial_top": " a",
+    "current_top": " point",
+    "initial_group": "initial uncertain",
+    "rkl": 8.170464515686035,
+    "rkl_initial": 10.431571006774902,
+    "fkl": 1.502042293548584,
+    "fkl_initial": 2.0820000171661377,
+    "student_entropy": 1.6575889587402344,
+    "student_entropy_initial": 1.411448359489441,
+    "student_max": 0.3043192923069,
+    "student_max_initial": 0.33719402551651,
+    "teacher_max": 0.9997584223747253,
+    "teacher_max_initial": 0.9997584223747253,
+    "teacher_top_student_prob": 0.22214844822883606,
+    "teacher_top_student_prob_initial": 0.12437868118286133,
+    "low_teacher_mass": 0.4735362231731415,
+    "low_teacher_mass_initial": 0.6105992197990417,
+    "low_teacher_rkl": 6.284757137298584,
+    "low_teacher_rkl_initial": 8.794238090515137,
+    "top_candidates": [
+      {
+        "token": " point",
+        "probability": 0.3043192923069
+      },
+      {
+        "token": " a",
+        "probability": 0.2363901138305664
+      },
+      {
+        "token": " $",
+        "probability": 0.22214844822883606
+      },
+      {
+        "token": " there",
+        "probability": 0.1571768969297409
+      },
+      {
+        "token": " the",
+        "probability": 0.04746225103735924
+      }
+    ]
+  },
+  {
+    "id": "public_initial:0663134e7699370b9f155b3e3b89b8095f2755092f55ef4c0c0ebe81303d6994",
+    "position": 50,
+    "update": 32,
+    "direction": "better",
+    "bank": "public_initial",
+    "context": "We are given the equation:\n\n$$\n\\log_{7x}2023 \\cdot \\log_{289x}2023 = \\log_{2023x}2023\n$$\n\n",
+    "teacher_token": "We",
+    "initial_top": "We",
+    "current_top": "We",
+    "initial_group": "initial uncertain",
+    "rkl": 2.1565768718719482,
+    "rkl_initial": 4.257853984832764,
+    "fkl": 0.50645512342453,
+    "fkl_initial": 0.696449339389801,
+    "student_entropy": 1.3149019479751587,
+    "student_entropy_initial": 1.4106167554855347,
+    "student_max": 0.55272376537323,
+    "student_max_initial": 0.4621422290802002,
+    "teacher_max": 0.9776625633239746,
+    "teacher_max_initial": 0.9776625633239746,
+    "teacher_top_student_prob": 0.55272376537323,
+    "teacher_top_student_prob_initial": 0.4621422290802002,
+    "low_teacher_mass": 0.16096949577331543,
+    "low_teacher_mass_initial": 0.4191339612007141,
+    "low_teacher_rkl": 1.5157731771469116,
+    "low_teacher_rkl_initial": 4.388494491577148,
+    "top_candidates": [
+      {
+        "token": "We",
+        "probability": 0.55272376537323
+      },
+      {
+        "token": "Our",
+        "probability": 0.2120625078678131
+      },
+      {
+        "token": "Let",
+        "probability": 0.11601662635803223
+      },
+      {
+        "token": "and",
+        "probability": 0.0742454007267952
+      },
+      {
+        "token": "And",
+        "probability": 0.014135753735899925
+      }
+    ]
+  },
+  {
+    "id": "public_initial:03d92ddce1f5b911d4d4640b91071b181de78de02e46cfac6dc34c62a47529c1",
+    "position": 25,
+    "update": 32,
+    "direction": "better",
+    "bank": "public_initial",
+    "context": "We are given:\n\n- 16 chairs in a row.\n- 8 people each choose one chair.\n- No",
+    "teacher_token": " person",
+    "initial_top": " two",
+    "current_top": " two",
+    "initial_group": "initial uncertain",
+    "rkl": 8.65349006652832,
+    "rkl_initial": 10.690686225891113,
+    "fkl": 1.0008659362792969,
+    "fkl_initial": 1.4112229347229004,
+    "student_entropy": 0.814863383769989,
+    "student_entropy_initial": 0.5654935836791992,
+    "student_max": 0.601310133934021,
+    "student_max_initial": 0.7549042701721191,
+    "teacher_max": 0.9998621940612793,
+    "teacher_max_initial": 0.9998621940612793,
+    "teacher_top_student_prob": 0.367361843585968,
+    "teacher_top_student_prob_initial": 0.2438291758298874,
+    "low_teacher_mass": 0.631821870803833,
+    "low_teacher_mass_initial": 0.7561543583869934,
+    "low_teacher_rkl": 9.019845008850098,
+    "low_teacher_rkl_initial": 11.03480052947998,
+    "top_candidates": [
+      {
+        "token": " two",
+        "probability": 0.601310133934021
+      },
+      {
+        "token": " person",
+        "probability": 0.367361843585968
+      },
+      {
+        "token": " one",
+        "probability": 0.022486625239253044
+      },
+      {
+        "token": " ",
+        "probability": 0.00543508306145668
+      },
+      {
+        "token": " more",
+        "probability": 0.0010553767206147313
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1064d9b16a0a84f1440f01de29268fcfd047424979c7703478cd7374ab610d9b",
+    "position": 29,
+    "update": 32,
+    "direction": "better",
+    "bank": "public_teacher",
+    "context": "We are given that the sum of **all but one** of the interior angles of a convex polygon is $1070^\\circ",
+    "teacher_token": "$.",
+    "initial_top": "$",
+    "current_top": "$,",
+    "initial_group": "initial uncertain",
+    "rkl": 1.2414448261260986,
+    "rkl_initial": 3.261704921722412,
+    "fkl": 0.3159380555152893,
+    "fkl_initial": 0.47658011317253113,
+    "student_entropy": 0.9316338300704956,
+    "student_entropy_initial": 1.0949054956436157,
+    "student_max": 0.6055705547332764,
+    "student_max_initial": 0.3655865788459778,
+    "teacher_max": 0.5694336891174316,
+    "teacher_max_initial": 0.5694336891174316,
+    "teacher_top_student_prob": 0.25253280997276306,
+    "teacher_top_student_prob_initial": 0.29515665769577026,
+    "low_teacher_mass": 0.14189673960208893,
+    "low_teacher_mass_initial": 0.3655967116355896,
+    "low_teacher_rkl": 1.2402054071426392,
+    "low_teacher_rkl_initial": 3.536512613296509,
+    "top_candidates": [
+      {
+        "token": "$,",
+        "probability": 0.6055705547332764
+      },
+      {
+        "token": "$.",
+        "probability": 0.25253280997276306
+      },
+      {
+        "token": "$",
+        "probability": 0.14152735471725464
+      },
+      {
+        "token": " $",
+        "probability": 0.00016308328486047685
+      },
+      {
+        "token": "\\",
+        "probability": 5.331832289812155e-05
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:182b01721d467384b26a3a4c7dd87a0ec2ef16e5a739724159dff1a0a68a2f7f",
+    "position": 12,
+    "update": 32,
+    "direction": "better",
+    "bank": "public_teacher",
+    "context": "We are given triangle $ ABC $ with side lengths:\n\n",
+    "teacher_token": "-",
+    "initial_top": "-",
+    "current_top": "-",
+    "initial_group": "initial uncertain",
+    "rkl": 1.0284476280212402,
+    "rkl_initial": 2.8219478130340576,
+    "fkl": 0.17517666518688202,
+    "fkl_initial": 0.48212680220603943,
+    "student_entropy": 0.44348829984664917,
+    "student_entropy_initial": 0.6656627655029297,
+    "student_max": 0.8385176658630371,
+    "student_max_initial": 0.616806149482727,
+    "teacher_max": 0.9998884201049805,
+    "teacher_max_initial": 0.9998884201049805,
+    "teacher_top_student_prob": 0.8385176658630371,
+    "teacher_top_student_prob_initial": 0.616806149482727,
+    "low_teacher_mass": 0.00014297431334853172,
+    "low_teacher_mass_initial": 4.060904302605195e-06,
+    "low_teacher_rkl": 0.0019966857507824898,
+    "low_teacher_rkl_initial": 5.571183282881975e-05,
+    "top_candidates": [
+      {
+        "token": "-",
+        "probability": 0.8385176658630371
+      },
+      {
+        "token": "$$",
+        "probability": 0.16133953630924225
+      },
+      {
+        "token": "$",
+        "probability": 8.023792179301381e-05
+      },
+      {
+        "token": ">",
+        "probability": 2.852073885151185e-05
+      },
+      {
+        "token": "``",
+        "probability": 1.1396382433304098e-05
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1ad2786cd18d15b705e9891ef9c119bf059c9c6e1bbac8758d7c9ee48934f9af",
+    "position": 71,
+    "update": 64,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": " students at Baker Middle School take music, and that **834 students** take music.\n\nLet the total number of students at the school be $ x $.\n\nSince two-thirds of the students take music:\n\n$$\n\\frac{2}{3}x = 834\n$$\n\n",
+    "teacher_token": "To",
+    "initial_top": "To",
+    "current_top": "We",
+    "initial_group": "initial uncertain",
+    "rkl": 10.302720069885254,
+    "rkl_initial": 0.03644954040646553,
+    "fkl": 1.6562745571136475,
+    "fkl_initial": 0.011203208938241005,
+    "student_entropy": 1.0308085680007935,
+    "student_entropy_initial": 0.07169778645038605,
+    "student_max": 0.6368511915206909,
+    "student_max_initial": 0.9872085452079773,
+    "teacher_max": 0.9996284246444702,
+    "teacher_max_initial": 0.9996284246444702,
+    "teacher_top_student_prob": 0.1902395337820053,
+    "teacher_top_student_prob_initial": 0.9872085452079773,
+    "low_teacher_mass": 0.6688657999038696,
+    "low_teacher_mass_initial": 0.0006767154554836452,
+    "low_teacher_rkl": 9.781473159790039,
+    "low_teacher_rkl_initial": 0.0065584671683609486,
+    "top_candidates": [
+      {
+        "token": "We",
+        "probability": 0.6368511915206909
+      },
+      {
+        "token": "To",
+        "probability": 0.1902395337820053
+      },
+      {
+        "token": "Now",
+        "probability": 0.14089486002922058
+      },
+      {
+        "token": "###",
+        "probability": 0.013115168549120426
+      },
+      {
+        "token": "---\n\n",
+        "probability": 0.012187803164124489
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1aa032ddb56700838abd4fe384698b3a63ec4cbe273bb346780f9bf4d35e832b",
+    "position": 51,
+    "update": 64,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": "We are given a recursive sequence:\n\n- $ x_1 = 97 $\n- For $ n > 1 $, $ x_n = \\frac{n}{x_{n-1}} $\n\nWe are to compute the product:\n\n$$\n",
+    "teacher_token": "x",
+    "initial_top": "x",
+    "current_top": "P",
+    "initial_group": "initial uncertain",
+    "rkl": 9.7653226852417,
+    "rkl_initial": 0.37772881984710693,
+    "fkl": 1.446307897567749,
+    "fkl_initial": 0.04155832529067993,
+    "student_entropy": 0.5711035132408142,
+    "student_entropy_initial": 0.1705245077610016,
+    "student_max": 0.7609548568725586,
+    "student_max_initial": 0.9592778086662292,
+    "teacher_max": 0.9999985694885254,
+    "teacher_max_initial": 0.9999985694885254,
+    "teacher_top_student_prob": 0.2354326695203781,
+    "teacher_top_student_prob_initial": 0.9592778086662292,
+    "low_teacher_mass": 0.7645673155784607,
+    "low_teacher_mass_initial": 0.04072229191660881,
+    "low_teacher_rkl": 10.105835914611816,
+    "low_teacher_rkl_initial": 0.41760900616645813,
+    "top_candidates": [
+      {
+        "token": "P",
+        "probability": 0.7609548568725586
+      },
+      {
+        "token": "x",
+        "probability": 0.2354326695203781
+      },
+      {
+        "token": "\\",
+        "probability": 0.00300287501886487
+      },
+      {
+        "token": "S",
+        "probability": 0.00044024907401762903
+      },
+      {
+        "token": "T",
+        "probability": 4.969321162207052e-05
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1064d9b16a0a84f1440f01de29268fcfd047424979c7703478cd7374ab610d9b",
+    "position": 4,
+    "update": 64,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": "We are given",
+    "teacher_token": " that",
+    "initial_top": " that",
+    "current_top": " a",
+    "initial_group": "initial uncertain",
+    "rkl": 9.541278839111328,
+    "rkl_initial": 1.9993888139724731,
+    "fkl": 1.0742120742797852,
+    "fkl_initial": 0.22945038974285126,
+    "student_entropy": 1.1020426750183105,
+    "student_entropy_initial": 0.6514755487442017,
+    "student_max": 0.46916067600250244,
+    "student_max_initial": 0.7946335673332214,
+    "teacher_max": 0.9999535083770752,
+    "teacher_max_initial": 0.9999535083770752,
+    "teacher_top_student_prob": 0.34140273928642273,
+    "teacher_top_student_prob_initial": 0.7946335673332214,
+    "low_teacher_mass": 0.6585973501205444,
+    "low_teacher_mass_initial": 0.20536646246910095,
+    "low_teacher_rkl": 9.90816593170166,
+    "low_teacher_rkl_initial": 2.1820178031921387,
+    "top_candidates": [
+      {
+        "token": " a",
+        "probability": 0.46916067600250244
+      },
+      {
+        "token": " that",
+        "probability": 0.34140273928642273
+      },
+      {
+        "token": ":\n\n",
+        "probability": 0.17559096217155457
+      },
+      {
+        "token": " the",
+        "probability": 0.007043518126010895
+      },
+      {
+        "token": ":",
+        "probability": 0.004778762813657522
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1ad2786cd18d15b705e9891ef9c119bf059c9c6e1bbac8758d7c9ee48934f9af",
+    "position": 20,
+    "update": 64,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": "We are told that **two-thirds** of the students at Baker Middle School take music, and",
+    "teacher_token": " that",
+    "initial_top": " that",
+    "current_top": " that",
+    "initial_group": "initial uncertain",
+    "rkl": 9.157273292541504,
+    "rkl_initial": 3.092244863510132,
+    "fkl": 0.5428425073623657,
+    "fkl_initial": 0.1675061285495758,
+    "student_entropy": 1.058625340461731,
+    "student_entropy_initial": 0.5376864075660706,
+    "student_max": 0.5810941457748413,
+    "student_max_initial": 0.8457714319229126,
+    "teacher_max": 1.0,
+    "teacher_max_initial": 1.0,
+    "teacher_top_student_prob": 0.5810941457748413,
+    "teacher_top_student_prob_initial": 0.8457714319229126,
+    "low_teacher_mass": 0.4189060628414154,
+    "low_teacher_mass_initial": 0.1542285531759262,
+    "low_teacher_rkl": 9.472715377807617,
+    "low_teacher_rkl_initial": 3.2339165210723877,
+    "top_candidates": [
+      {
+        "token": " that",
+        "probability": 0.5810941457748413
+      },
+      {
+        "token": " **",
+        "probability": 0.25666120648384094
+      },
+      {
+        "token": " there",
+        "probability": 0.13826647400856018
+      },
+      {
+        "token": " the",
+        "probability": 0.010195709764957428
+      },
+      {
+        "token": " we",
+        "probability": 0.007480127736926079
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1ad2786cd18d15b705e9891ef9c119bf059c9c6e1bbac8758d7c9ee48934f9af",
+    "position": 45,
+    "update": 64,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": "We are told that **two-thirds** of the students at Baker Middle School take music, and that **834 students** take music.\n\nLet the total number of students at the school be $ x $.\n\nSince",
+    "teacher_token": " two",
+    "initial_top": " two",
+    "current_top": " two",
+    "initial_group": "initial uncertain",
+    "rkl": 6.3154425621032715,
+    "rkl_initial": 0.264539897441864,
+    "fkl": 0.5681043863296509,
+    "fkl_initial": 0.023587513715028763,
+    "student_entropy": 0.7256171703338623,
+    "student_entropy_initial": 0.11262699216604233,
+    "student_max": 0.5665913224220276,
+    "student_max_initial": 0.976679801940918,
+    "teacher_max": 0.9999986886978149,
+    "teacher_max_initial": 0.9999986886978149,
+    "teacher_top_student_prob": 0.5665913224220276,
+    "teacher_top_student_prob_initial": 0.976679801940918,
+    "low_teacher_mass": 0.4334087669849396,
+    "low_teacher_mass_initial": 0.023320205509662628,
+    "low_teacher_rkl": 6.637331962585449,
+    "low_teacher_rkl_initial": 0.2875847816467285,
+    "top_candidates": [
+      {
+        "token": " two",
+        "probability": 0.5665913224220276
+      },
+      {
+        "token": " **",
+        "probability": 0.4266565144062042
+      },
+      {
+        "token": " $",
+        "probability": 0.0036096463445574045
+      },
+      {
+        "token": " ",
+        "probability": 0.0028014269191771746
+      },
+      {
+        "token": " $\\",
+        "probability": 0.00012348491873126477
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:162d79193a2910ace753dd84ae818a5ce0daa9a308edaa334e767bd1e78465d4",
+    "position": 44,
+    "update": 64,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": "We are given that $ h(x) = f^{-1}(x) $, which means that $ h $ is the inverse of $ f $.\n\nSo, by the definition of inverse functions:\n\n- If $",
+    "teacher_token": " h",
+    "initial_top": " h",
+    "current_top": " h",
+    "initial_group": "initial confident agreement",
+    "rkl": 5.889649868011475,
+    "rkl_initial": 0.04962132126092911,
+    "fkl": 0.27199575304985046,
+    "fkl_initial": 0.0029024630784988403,
+    "student_entropy": 0.7956429719924927,
+    "student_entropy_initial": 0.020127596333622932,
+    "student_max": 0.7618575096130371,
+    "student_max_initial": 0.9971017241477966,
+    "teacher_max": 1.0,
+    "teacher_max_initial": 1.0,
+    "teacher_top_student_prob": 0.7618575096130371,
+    "teacher_top_student_prob_initial": 0.9971017241477966,
+    "low_teacher_mass": 0.23814274370670319,
+    "low_teacher_mass_initial": 0.0028982602525502443,
+    "low_teacher_rkl": 6.096871852874756,
+    "low_teacher_rkl_initial": 0.05251537263393402,
+    "top_candidates": [
+      {
+        "token": " h",
+        "probability": 0.7618575096130371
+      },
+      {
+        "token": " y",
+        "probability": 0.1231294646859169
+      },
+      {
+        "token": " f",
+        "probability": 0.08665437996387482
+      },
+      {
+        "token": " x",
+        "probability": 0.02340814284980297
+      },
+      {
+        "token": " a",
+        "probability": 0.004073984455317259
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1ad2786cd18d15b705e9891ef9c119bf059c9c6e1bbac8758d7c9ee48934f9af",
+    "position": 30,
+    "update": 64,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": "We are told that **two-thirds** of the students at Baker Middle School take music, and that **834 students** take music.\n\n",
+    "teacher_token": "Let",
+    "initial_top": "Let",
+    "current_top": "We",
+    "initial_group": "initial uncertain",
+    "rkl": 6.638995170593262,
+    "rkl_initial": 0.8854963779449463,
+    "fkl": 2.42330265045166,
+    "fkl_initial": 0.14187470078468323,
+    "student_entropy": 0.3587575852870941,
+    "student_entropy_initial": 0.46920621395111084,
+    "student_max": 0.9029987454414368,
+    "student_max_initial": 0.8645960092544556,
+    "teacher_max": 0.9994423985481262,
+    "teacher_max_initial": 0.9994423985481262,
+    "teacher_top_student_prob": 0.08809538930654526,
+    "teacher_top_student_prob_initial": 0.8645960092544556,
+    "low_teacher_mass": 0.00890632439404726,
+    "low_teacher_mass_initial": 0.018702084198594093,
+    "low_teacher_rkl": 0.17993110418319702,
+    "low_teacher_rkl_initial": 0.3871806561946869,
+    "top_candidates": [
+      {
+        "token": "We",
+        "probability": 0.9029987454414368
+      },
+      {
+        "token": "Let",
+        "probability": 0.08809538930654526
+      },
+      {
+        "token": "---\n\n",
+        "probability": 0.005225313361734152
+      },
+      {
+        "token": "###",
+        "probability": 0.002413754817098379
+      },
+      {
+        "token": "Our",
+        "probability": 0.0005782766384072602
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1aa032ddb56700838abd4fe384698b3a63ec4cbe273bb346780f9bf4d35e832b",
+    "position": 63,
+    "update": 64,
+    "direction": "worse",
+    "bank": "public_teacher",
+    "context": " given a recursive sequence:\n\n- $ x_1 = 97 $\n- For $ n > 1 $, $ x_n = \\frac{n}{x_{n-1}} $\n\nWe are to compute the product:\n\n$$\nx_1 x_2 x_3 x_4",
+    "teacher_token": " x",
+    "initial_top": " x",
+    "current_top": " x",
+    "initial_group": "initial confident agreement",
+    "rkl": 5.368779182434082,
+    "rkl_initial": 0.13818560540676117,
+    "fkl": 0.21413061022758484,
+    "fkl_initial": 0.005719012580811977,
+    "student_entropy": 0.490435928106308,
+    "student_entropy_initial": 0.035151831805706024,
+    "student_max": 0.8072429299354553,
+    "student_max_initial": 0.9942973256111145,
+    "teacher_max": 1.0,
+    "teacher_max_initial": 1.0,
+    "teacher_top_student_prob": 0.8072429299354553,
+    "teacher_top_student_prob_initial": 0.9942973256111145,
+    "low_teacher_mass": 0.19275707006454468,
+    "low_teacher_mass_initial": 0.00570269487798214,
+    "low_teacher_rkl": 5.541634559631348,
+    "low_teacher_rkl_initial": 0.14387200772762299,
+    "top_candidates": [
+      {
+        "token": " x",
+        "probability": 0.8072429299354553
+      },
+      {
+        "token": " \\",
+        "probability": 0.19273725152015686
+      },
+      {
+        "token": " ...",
+        "probability": 1.1834878932859283e-05
+      },
+      {
+        "token": "\\",
+        "probability": 2.6292896109225694e-06
+      },
+      {
+        "token": " X",
+        "probability": 5.746323381572438e-07
+      }
+    ]
+  },
+  {
+    "id": "public_initial:012e16e81526dab9629360a377269f42fc345746f1ff5c7918ef33a6d94c44ed",
+    "position": 67,
+    "update": 64,
+    "direction": "better",
+    "bank": "public_initial",
+    "context": "$$\n\\log_3 7 \\cdot \\log_5 9 \\cdot \\log_7 11 \\cdot \\log_9 13 \\cdots \\log_{21} 25 \\cdot \\log_{23} 27\n$$\n\n",
+    "teacher_token": "We",
+    "initial_top": "---\n\n",
+    "current_top": "We",
+    "initial_group": "initial uncertain",
+    "rkl": 1.6487138271331787,
+    "rkl_initial": 7.018428802490234,
+    "fkl": 0.4163419306278229,
+    "fkl_initial": 1.5933781862258911,
+    "student_entropy": 1.5648095607757568,
+    "student_entropy_initial": 1.389432668685913,
+    "student_max": 0.5795480608940125,
+    "student_max_initial": 0.49729517102241516,
+    "teacher_max": 0.7102036476135254,
+    "teacher_max_initial": 0.7102036476135254,
+    "teacher_top_student_prob": 0.5795480608940125,
+    "teacher_top_student_prob_initial": 0.09072531759738922,
+    "low_teacher_mass": 0.09752728790044785,
+    "low_teacher_mass_initial": 0.6230328679084778,
+    "low_teacher_rkl": 0.7746507525444031,
+    "low_teacher_rkl_initial": 6.850159168243408,
+    "top_candidates": [
+      {
+        "token": "We",
+        "probability": 0.5795480608940125
+      },
+      {
+        "token": "and",
+        "probability": 0.11700668185949326
+      },
+      {
+        "token": "Let",
+        "probability": 0.08196365088224411
+      },
+      {
+        "token": "Our",
+        "probability": 0.05383485183119774
+      },
+      {
+        "token": "This",
+        "probability": 0.048493642359972
+      }
+    ]
+  },
+  {
+    "id": "public_initial:03d92ddce1f5b911d4d4640b91071b181de78de02e46cfac6dc34c62a47529c1",
+    "position": 94,
+    "update": 64,
+    "direction": "better",
+    "bank": "public_initial",
+    "context": "i.e., no two people can be adjacent).\n- We are to find the number of **subsets of 16 chairs** that can be selected so that **no two selected chairs are adjacent**, and then find the **remainder when this number is divided by 1000**.\n\n",
+    "teacher_token": "Wait",
+    "initial_top": "---\n\n",
+    "current_top": "Wait",
+    "initial_group": "initial uncertain",
+    "rkl": 0.31484171748161316,
+    "rkl_initial": 4.864982604980469,
+    "fkl": 0.24611690640449524,
+    "fkl_initial": 10.644322395324707,
+    "student_entropy": 1.347975254058838,
+    "student_entropy_initial": 0.0743640586733818,
+    "student_max": 0.6689997315406799,
+    "student_max_initial": 0.9889735579490662,
+    "teacher_max": 0.5870193243026733,
+    "teacher_max_initial": 0.5870193243026733,
+    "teacher_top_student_prob": 0.6689997315406799,
+    "teacher_top_student_prob_initial": 1.7420392168787657e-06,
+    "low_teacher_mass": 0.015218066982924938,
+    "low_teacher_mass_initial": 7.843862840672955e-05,
+    "low_teacher_rkl": 0.06551314890384674,
+    "low_teacher_rkl_initial": 8.969629561761394e-05,
+    "top_candidates": [
+      {
+        "token": "Wait",
+        "probability": 0.6689997315406799
+      },
+      {
+        "token": "But",
+        "probability": 0.14617028832435608
+      },
+      {
+        "token": "---\n\n",
+        "probability": 0.050092268735170364
+      },
+      {
+        "token": "###",
+        "probability": 0.031283747404813766
+      },
+      {
+        "token": "Actually",
+        "probability": 0.021745843812823296
+      }
+    ]
+  },
+  {
+    "id": "public_initial:03d92ddce1f5b911d4d4640b91071b181de78de02e46cfac6dc34c62a47529c1",
+    "position": 25,
+    "update": 64,
+    "direction": "better",
+    "bank": "public_initial",
+    "context": "We are given:\n\n- 16 chairs in a row.\n- 8 people each choose one chair.\n- No",
+    "teacher_token": " person",
+    "initial_top": " two",
+    "current_top": " two",
+    "initial_group": "initial uncertain",
+    "rkl": 7.131455898284912,
+    "rkl_initial": 10.690686225891113,
+    "fkl": 0.7637367844581604,
+    "fkl_initial": 1.4112229347229004,
+    "student_entropy": 0.8059973120689392,
+    "student_entropy_initial": 0.5654935836791992,
+    "student_max": 0.5106989741325378,
+    "student_max_initial": 0.7549042701721191,
+    "teacher_max": 0.9998621940612793,
+    "teacher_max_initial": 0.9998621940612793,
+    "teacher_top_student_prob": 0.4656694829463959,
+    "teacher_top_student_prob_initial": 0.2438291758298874,
+    "low_teacher_mass": 0.5332871079444885,
+    "low_teacher_mass_initial": 0.7561543583869934,
+    "low_teacher_rkl": 7.485156536102295,
+    "low_teacher_rkl_initial": 11.03480052947998,
+    "top_candidates": [
+      {
+        "token": " two",
+        "probability": 0.5106989741325378
+      },
+      {
+        "token": " person",
+        "probability": 0.4656694829463959
+      },
+      {
+        "token": " one",
+        "probability": 0.020110178738832474
+      },
+      {
+        "token": " **",
+        "probability": 0.0010453133145347238
+      },
+      {
+        "token": " ",
+        "probability": 0.0005499008111655712
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:162d79193a2910ace753dd84ae818a5ce0daa9a308edaa334e767bd1e78465d4",
+    "position": 23,
+    "update": 64,
+    "direction": "better",
+    "bank": "public_teacher",
+    "context": "We are given that $ h(x) = f^{-1}(x) $, which means that $ h",
+    "teacher_token": " $",
+    "initial_top": " $",
+    "current_top": " $",
+    "initial_group": "initial uncertain",
+    "rkl": 4.7125020027160645,
+    "rkl_initial": 8.02387523651123,
+    "fkl": 0.28642845153808594,
+    "fkl_initial": 0.5306686758995056,
+    "student_entropy": 0.5751681327819824,
+    "student_entropy_initial": 0.6776027679443359,
+    "student_max": 0.7509407997131348,
+    "student_max_initial": 0.5882115364074707,
+    "teacher_max": 1.0,
+    "teacher_max_initial": 1.0,
+    "teacher_top_student_prob": 0.7509407997131348,
+    "teacher_top_student_prob_initial": 0.5882115364074707,
+    "low_teacher_mass": 0.24905924499034882,
+    "low_teacher_mass_initial": 0.41178855299949646,
+    "low_teacher_rkl": 4.927592754364014,
+    "low_teacher_rkl_initial": 8.336020469665527,
+    "top_candidates": [
+      {
+        "token": " $",
+        "probability": 0.7509407997131348
+      },
+      {
+        "token": "(x",
+        "probability": 0.24720501899719238
+      },
+      {
+        "token": "(y",
+        "probability": 0.001190532580949366
+      },
+      {
+        "token": " =",
+        "probability": 0.00012845911260228604
+      },
+      {
+        "token": " \\",
+        "probability": 0.00012154217256465927
+      }
+    ]
+  },
+  {
+    "id": "public_initial:0663134e7699370b9f155b3e3b89b8095f2755092f55ef4c0c0ebe81303d6994",
+    "position": 50,
+    "update": 64,
+    "direction": "better",
+    "bank": "public_initial",
+    "context": "We are given the equation:\n\n$$\n\\log_{7x}2023 \\cdot \\log_{289x}2023 = \\log_{2023x}2023\n$$\n\n",
+    "teacher_token": "We",
+    "initial_top": "We",
+    "current_top": "We",
+    "initial_group": "initial uncertain",
+    "rkl": 1.2641197443008423,
+    "rkl_initial": 4.257853984832764,
+    "fkl": 0.32605016231536865,
+    "fkl_initial": 0.696449339389801,
+    "student_entropy": 1.0605058670043945,
+    "student_entropy_initial": 1.4106167554855347,
+    "student_max": 0.667161762714386,
+    "student_max_initial": 0.4621422290802002,
+    "teacher_max": 0.9776625633239746,
+    "teacher_max_initial": 0.9776625633239746,
+    "teacher_top_student_prob": 0.667161762714386,
+    "teacher_top_student_prob_initial": 0.4621422290802002,
+    "low_teacher_mass": 0.07756835967302322,
+    "low_teacher_mass_initial": 0.4191339612007141,
+    "low_teacher_rkl": 0.660226583480835,
+    "low_teacher_rkl_initial": 4.388494491577148,
+    "top_candidates": [
+      {
+        "token": "We",
+        "probability": 0.667161762714386
+      },
+      {
+        "token": "Our",
+        "probability": 0.18067313730716705
+      },
+      {
+        "token": "and",
+        "probability": 0.0745977833867073
+      },
+      {
+        "token": "Let",
+        "probability": 0.051521606743335724
+      },
+      {
+        "token": "And",
+        "probability": 0.013679390773177147
+      }
+    ]
+  },
+  {
+    "id": "public_initial:06d5c92eb4e90c6f74105fdda6c5cac0b4d95f6901e0203f77fb7cd0117984d8",
+    "position": 60,
+    "update": 64,
+    "direction": "better",
+    "bank": "public_initial",
+    "context": "We are given a **regular hexagon $ABCDEF$** and it is divided into **six smaller equilateral triangles** (like $\\triangle ABG$), and we are asked to compute the ratio:\n\n$$\n\\frac{[\\triangle ABG]}{[\\triangle ACE]}\n$$\n\n",
+    "teacher_token": "where",
+    "initial_top": "---\n\n",
+    "current_top": "We",
+    "initial_group": "initial uncertain",
+    "rkl": 4.837734699249268,
+    "rkl_initial": 7.602738380432129,
+    "fkl": 1.875012993812561,
+    "fkl_initial": 4.8126068115234375,
+    "student_entropy": 2.8572559356689453,
+    "student_entropy_initial": 0.5185874700546265,
+    "student_max": 0.22126129269599915,
+    "student_max_initial": 0.8869248628616333,
+    "teacher_max": 0.9079611897468567,
+    "teacher_max_initial": 0.9079611897468567,
+    "teacher_top_student_prob": 0.11484600603580475,
+    "teacher_top_student_prob_initial": 0.005856419913470745,
+    "low_teacher_mass": 0.3293295204639435,
+    "low_teacher_mass_initial": 0.06249462813138962,
+    "low_teacher_rkl": 2.8964357376098633,
+    "low_teacher_rkl_initial": 0.4498671293258667,
+    "top_candidates": [
+      {
+        "token": "We",
+        "probability": 0.22126129269599915
+      },
+      {
+        "token": "where",
+        "probability": 0.11484600603580475
+      },
+      {
+        "token": "and",
+        "probability": 0.10533898323774338
+      },
+      {
+        "token": "---\n\n",
+        "probability": 0.08437548577785492
+      },
+      {
+        "token": "with",
+        "probability": 0.08304550498723984
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:0160d8b3f4c9cf7a2110edfd93c37dc9d8a947cca1955bc04741bf88d908714d",
+    "position": 21,
+    "update": 64,
+    "direction": "better",
+    "bank": "public_teacher",
+    "context": "We are given a regular octagon with each vertex independently colored **red or blue** with equal probability",
+    "teacher_token": " (",
+    "initial_top": ".",
+    "current_top": ".",
+    "initial_group": "initial uncertain",
+    "rkl": 5.72963809967041,
+    "rkl_initial": 8.444164276123047,
+    "fkl": 1.3002671003341675,
+    "fkl_initial": 2.041241407394409,
+    "student_entropy": 1.7649414539337158,
+    "student_entropy_initial": 0.9287729859352112,
+    "student_max": 0.31822633743286133,
+    "student_max_initial": 0.7149490714073181,
+    "teacher_max": 0.9689467549324036,
+    "teacher_max_initial": 0.9689467549324036,
+    "teacher_top_student_prob": 0.2556523084640503,
+    "teacher_top_student_prob_initial": 0.12491955608129501,
+    "low_teacher_mass": 0.4091166853904724,
+    "low_teacher_mass_initial": 0.7455382347106934,
+    "low_teacher_rkl": 4.119140625,
+    "low_teacher_rkl_initial": 7.9671549797058105,
+    "top_candidates": [
+      {
+        "token": ".",
+        "probability": 0.31822633743286133
+      },
+      {
+        "token": " (",
+        "probability": 0.2556523084640503
+      },
+      {
+        "token": ",",
+        "probability": 0.21874776482582092
+      },
+      {
+        "token": " —",
+        "probability": 0.08805481344461441
+      },
+      {
+        "token": ".\n\n",
+        "probability": 0.04030897468328476
+      }
+    ]
+  },
+  {
+    "id": "public_teacher:1064d9b16a0a84f1440f01de29268fcfd047424979c7703478cd7374ab610d9b",
+    "position": 29,
+    "update": 64,
+    "direction": "better",
+    "bank": "public_teacher",
+    "context": "We are given that the sum of **all but one** of the interior angles of a convex polygon is $1070^\\circ",
+    "teacher_token": "$.",
+    "initial_top": "$",
+    "current_top": "$,",
+    "initial_group": "initial uncertain",
+    "rkl": 0.9273096323013306,
+    "rkl_initial": 3.261704921722412,
+    "fkl": 0.48632723093032837,
+    "fkl_initial": 0.47658011317253113,
+    "student_entropy": 0.7152726054191589,
+    "student_entropy_initial": 1.0949054956436157,
+    "student_max": 0.7563269138336182,
+    "student_max_initial": 0.3655865788459778,
+    "teacher_max": 0.5694336891174316,
+    "teacher_max_initial": 0.5694336891174316,
+    "teacher_top_student_prob": 0.15826252102851868,
+    "teacher_top_student_prob_initial": 0.29515665769577026,
+    "low_teacher_mass": 0.08541055768728256,
+    "low_teacher_mass_initial": 0.3655967116355896,
+    "low_teacher_rkl": 0.7038128972053528,
+    "low_teacher_rkl_initial": 3.536512613296509,
+    "top_candidates": [
+      {
+        "token": "$,",
+        "probability": 0.7563269138336182
+      },
+      {
+        "token": "$.",
+        "probability": 0.15826252102851868
+      },
+      {
+        "token": "$",
+        "probability": 0.08516852557659149
+      },
+      {
+        "token": "\\",
+        "probability": 7.733799429843202e-05
+      },
+      {
+        "token": " $",
+        "probability": 7.531698065577075e-05
+      }
+    ]
+  }
+]

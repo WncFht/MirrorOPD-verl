@@ -137,17 +137,13 @@ CPU 判分的 Linux `score` 配置使用 forkserver，并在独立服务器预�
 
 本轮进一步 profile 的 [执行证据](data/deep/evidence.json)另记九次 GPU 尝试：包括工具链失败、一次未捕获到 kernel 的无效采样，以及最终成功的硬件采样和 FlashInfer 对照。所有任务均已终止并验证 guardian 回收；最终任务计算退出 0，6.02 秒完成回收，八张卡均由 guardian 持有。正式 accuracy 队列保持暂停。
 
-GPU 复算必须先有队列 reservation，例如从仓库根执行以下命令。运行目录须另取新名，不覆盖文中证据。
+GPU 复算使用已分配的单张 GPU，从仓库根独立运行以下 benchmark。启动前显式设置 `CUDA_VISIBLE_DEVICES` 为已分配设备；输出为 console／本地 JSON，不上传 SwanLab。运行目录须另取新名，不覆盖文中证据。
 
 ```bash
 export LD_LIBRARY_PATH="$PWD/.venv-vllm028/cuda-compat/usr/local/cuda-13.0/compat:/usr/local/nvidia/lib:/usr/local/nvidia/lib64"
 export PYTHONPATH="$PWD" OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2
 export VLLM_PLUGINS= VLLM_WORKER_MULTIPROC_METHOD=spawn
-hq --server-dir "$HQ_SERVER_DIR" submit --resource gpus/nvidia=1 --cpus 6 --pin taskset \
-  --resource mem=32768 --crash-limit never-restart \
-  .venv-vllm028/bin/python -m gpu_guard run \
-  --log "$PWD/runs/eval-infra-repeat/graph256.log" -- \
-  .venv-vllm028/bin/python examples/mirroropd/docs/infra/performance/checkpoint-evaluation/benchmark.py \
+.venv-vllm028/bin/python examples/mirroropd/docs/infra/performance/checkpoint-evaluation/benchmark.py \
   --root runs/eval-infra-repeat --variant graph256
 ```
 
@@ -188,3 +184,122 @@ CUDA_VISIBLE_DEVICES='' FLASHINFER_CUDA_ARCH_LIST=9.0a \
 这里只测一个已导出的 Qwen checkpoint；模型大小、回答长度分布、缓存状态与多卡同时加载都影响结果。固定短回答的吞吐提升不能直接解释为整个 checkpoint 队列同比提速。正式评测继续前应沿用完整协议，记录预热、生成、判分、导出各自耗时与有效覆盖。
 
 当前执行入口与结果格式见[评测包合同](../../../../../../verl/trainer/evaluation/README.md)。[重构判分验收](data/refactor-verification.json)和[单一配置格式验收](data/schema-verification.json)记录同一组 40 条回答的逐项一致性与文件身份；原始日志保留在运行目录。这些验收验证恢复和评分，不是新的 GPU 吞吐对照。
+
+## 2026-12-07：H800 离线评测与 38.7× CPU 判分优化
+
+本轮在同一 `rprox-bhatt-u80` checkpoint、固定题目和采样协议上完成单 H800 配对切片与 8×H800 全量验收。全量 6,390 条回答的生成、合并和 CPU 判分从旧路径约 **173.5 分钟**缩短到 **21.25 分钟（8.16×）**。独立复判已有 BF16 回答的 CPU 优化达到 **38.70×**；这是另一组固定回答的判分对照，不能与生成加速直接相乘。以下新增结果适用于本轮五域协议，前文 2026-11-28 的三域设置和结论保留为历史记录。
+
+### 单 H800：六配置配对切片
+
+每组均完成 1,860 条回答和 1,860 个唯一 slot：五域各取按 `(dataset, id)` 排序的前 30 题，MATH-500×4、AMC23×16、AIME24×16、AIME25×16、LCBv5×10。权重保持 BF16；`fp8` 仅量化 KV cache，未做 KV scale 校准。沿用 temperature=1、top_p=0.95、seed=42、回答上限 24,576 与重复检测，TP=1、max_model_len=32,768、CUDA Graph 开启。
+
+`088/094` 表示显存比例 0.88/0.94；`grouped` 为 `grouped_lpt`。128 序列使用 8,192 batched tokens／256 request window，`s256` 使用 256 序列、16,384 batched tokens／512 request window；除 `c3` 的 compilation mode=3 外均为 0。`bf16_grouped_094` 为 128 序列。前两组同时改变 admission 顺序和显存预算，不能把其差异单独归因于排序。
+
+下表 wall 是生成阶段墙钟（含启动、保存回答），engine step 是同步 `engine.step()` 累计时间；step tok/s 与 E2E tok/s 分别以这两种时间为分母，均不含 CPU 判分。加速比为 `bf16_shuffled_088` 的生成 wall 除以本组 wall。五域 Avg@k 使用各域 `eval/accuracy/*/avg_at_n` 主分数，不混入 canonical 或 sample0 指标。
+
+| 配置                      | wall（s） | engine step（s） | step tok/s | E2E tok/s | wall 加速 | 平均 tokens |
+| ------------------------- | --------: | ---------------: | ---------: | --------: | --------: | ----------: |
+| `bf16_shuffled_088`       |  2,467.95 |         2,236.05 |    5,055.3 |   4,580.3 |     1.00× |     6,077.4 |
+| `bf16_grouped_094`        |  2,404.98 |         2,175.60 |    5,190.6 |   4,695.6 |     1.03× |     6,071.4 |
+| `bf16_grouped_094_s256`   |  2,397.74 |         2,167.04 |    5,172.9 |   4,675.2 |     1.03× |     6,026.8 |
+| `fp8_grouped_094_s128`    |  1,618.33 |         1,392.69 |    8,052.9 |   6,930.1 |     1.52× |     6,029.7 |
+| `fp8_grouped_094_s256`    |  1,544.66 |         1,317.82 |    8,527.5 |   7,275.2 |     1.60× |     6,041.8 |
+| `fp8_grouped_094_s256_c3` |  1,586.80 |         1,290.66 |    8,689.1 |   7,067.4 |     1.56× |     6,029.4 |
+
+| 配置                      | MATH-500 Avg@4 | AMC23 Avg@16 | AIME24 Avg@16 | AIME25 Avg@16 | LCBv5 Avg@10 | CPU score wall（s） |
+| ------------------------- | -------------: | -----------: | ------------: | ------------: | -----------: | ------------------: |
+| `bf16_shuffled_088`       |         78.33% |       70.62% |        32.71% |        26.25% |       15.00% |              171.55 |
+| `bf16_grouped_094`        |         78.33% |       71.25% |        34.38% |        26.04% |       15.00% |              169.69 |
+| `bf16_grouped_094_s256`   |         79.17% |       71.88% |        32.29% |        25.83% |       15.00% |              138.23 |
+| `fp8_grouped_094_s128`    |         81.67% |       71.04% |        30.21% |        21.04% |       17.33% |              134.33 |
+| `fp8_grouped_094_s256`    |         83.33% |       71.04% |        32.92% |        25.00% |       18.33% |              104.62 |
+| `fp8_grouped_094_s256_c3` |         81.67% |       75.83% |        34.58% |        22.92% |       18.00% |              119.43 |
+
+`fp8_grouped_094_s256` 的生成 wall 最短，为基线的 1.60×；`c3` 虽提高 step 吞吐，额外启动成本使 wall 增至 1,586.80 秒，本轮不推荐。BF16 提高并发到 256 后 wall 改善有限。配对指输入题目、slot 和 seed 相同，不意味着不同执行形状逐 token 一致；小切片分数的上下波动不构成等价证明。
+
+来源为仓库 `runs/infra-bench-20261207/offline-slice/` 下六组同名 `*-generate.json` 与 `*-score.json`；表中分别读取生成摘要和判分 metrics，配置定义见 [benchmark_offline_gpu.py](../../../../benchmarks/evaluation/benchmark_offline_gpu.py)。
+
+### 全量 6,390 条：生成、合并与判分端到端
+
+全量覆盖 MATH-500 的 500×4、AMC23 的 40×16、AIME24/25 各 30×16、LCBv5 的 279×10。新路径为八个独立 TP1 引擎做数据并行（DP）分片，全部成功后合并，再启动隐藏 CUDA 的 32-worker 暖模板 CPU 判分；不是 TP8，也不把评分塞进生成循环。
+
+| 路径                                                               |            生成与合并 |           CPU 判分 |                总耗时 | 端到端加速 |
+| ------------------------------------------------------------------ | --------------------: | -----------------: | --------------------: | ---------: |
+| 旧：1×H800 BF16 KV + 旧 6-worker CPU grader                        |              91.4 min |           82.1 min |             173.5 min |      1.00× |
+| 新：8×H800 DP `fp8_grouped_094_s256` + 32-worker 暖模板 CPU grader | 1,058.9 s = 17.65 min | 约 216 s = 3.6 min | 1,275.0 s = 21.25 min |      8.16× |
+
+旧计时 JSON 的原值为生成 5,485.503838 秒、判分 4,927.868189 秒；表中沿用 91.4＋82.1＝173.5 分钟的阶段展示值，8.16× 按该展示值与 21.25 分钟计算。新 `benchmark-all.json` 的 `wall_seconds=1275.02`、`makespan_seconds=1058.9479826912284`；两者之差 216.072 秒是评分子进程及其启动、校验等外围成本，不能当作内部 grader 函数时间。内部 `grading-timing.json` 为 174.045 秒。分片内部生成 makespan 为 900.529 秒，其口径不含父进程完整分片启动和合并开销，不能替代端到端表中的 1,058.9 秒。
+
+全量完成 6,390 个唯一 slot，输出 28,581,696 tokens。以上是墙钟加速，使用的 GPU 数从一张增加到八张，不代表 GPU 时成本下降 8.16×。计时来源为 `runs/infra-bench-20261207/offline-full-8gpu/fp8_grouped_094_s256/benchmark-all.json`；旧基线来自 `runs/rprox-5outer-pilot-20261206-v4/multidomain/rprox-bhatt-u80/results/{generation-timing,grading-timing}.json`。
+
+### 科学可比性与配置建议
+
+下表比较新全量 FP8 与旧全量 BF16 的主分数；差值为 FP8 减 BF16，单位为百分点（pp）。两组使用同一 checkpoint 与评测协议，但执行形状和 grader 实现不同，因此不是只改变 KV dtype 的严格因果实验。
+
+| 域／指标                             | 新 FP8 KV + 8-GPU DP | 旧 BF16 KV + 1 GPU |      差值 |
+| ------------------------------------ | -------------------: | -----------------: | --------: |
+| MATH-500 Avg@4（500 题，2,000 回答） |               86.35% |             86.30% |  +0.05 pp |
+| AMC23 Avg@16（40 题，640 回答）      |               69.53% |             69.69% |  −0.16 pp |
+| LCBv5 Avg@10（279 题，2,790 回答）   |               16.95% |             17.24% |  −0.29 pp |
+| AIME24 Avg@16（30 题，480 回答）     |               31.46% |             33.33% | −1.875 pp |
+| AIME25 Avg@16（30 题，480 回答）     |               23.75% |             26.04% | −2.292 pp |
+| 全部回答的加权平均 tokens            |                4,473 |              4,504 |  约 −0.7% |
+
+较大回答集上的 MATH-500、AMC23、LCBv5 均在 **±0.3 个百分点**内，平均长度也接近；这支持将未校准 FP8 KV 用于快速开发和筛选。AIME24/25 每域仅 30 道题、回答更长，本次分别下降约 **1.87／2.29 个百分点**。若粗略把每域 480 条回答当作独立 Bernoulli 样本，下降约为 1 SE 的量级；同题多次采样相关，这不是按题配对的显著性检验，也不能据此排除量化影响。
+
+| 用途                   | 推荐配置                                                    | 依据与边界                                                             |
+| ---------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 快速开发／筛选循环     | FP8 KV + `grouped_lpt` + 8-GPU DP + 32-worker CPU 判分      | 全量实测 21.25 分钟、8.16×；保留 AIME 波动风险                         |
+| 论文 canonical AIME 表 | **BF16 KV + `grouped_lpt` + 8-GPU DP + 32-worker CPU 判分** | 消除 KV 量化风险；端到端仍预计约 6×，但本轮未实测此配置的八卡全量 wall |
+
+BF16 的约 6× 是容量规划估计：将已测新路径的生成部分按单卡切片 BF16/FP8 wall 比例放大，再加约 216 秒评分外围阶段，不能作为另一条已完成的全量测速。这里的 canonical 指论文采用的正式结果配置；表中 accuracy 仍取主分数，不替换成 `canonical/*` verifier 指标。全量分数来源为上述新 `benchmark-all.json` 的 `metrics` 与旧 `rprox-bhatt-u80/results/metrics.json`。
+
+### CPU 暖模板：38.70× 固定回答复判
+
+暖模板持久会话复用 runner／NumPy 导入，通过两层 fork 分别隔离题目 helper 和 candidate；测试数据按文件并行预物化为 pickle fixture，在同题 candidate 间通过 CoW 共享。离线评分默认优先使用可写共享内存目录，避免共享盘临时文件与重复 JSON 解码；原始回答保留 token IDs。实现、隔离边界与完整验收见 [LCB 暖模板持久会话与全量真实数据验收](../../evaluation/lcb/2026-10-22-隔离判分器使用与验收.md#2026-12-07暖模板持久会话与全量真实数据验收)。
+
+| 固定真实回答集（各 6,390 条） | 旧 CPU score（s） | 暖模板 CPU score（s） |   加速 | 验收                          |
+| ----------------------------- | ----------------: | --------------------: | -----: | ----------------------------- |
+| `rprox-bhatt-u80`             |          4,927.87 |                127.34 | 38.70× | 6,389/6,390 与原评分一致      |
+| `initial-u0`                  |          1,934.73 |                 63.92 | 30.27× | 6,390/6,390 一致（100%）      |
+| `full-fkl-u80`                |                 — |                151.94 |      — | fresh `0→6,390`，无旧评分配对 |
+
+前两行沿用 LCB 验收文档的固定回答复判数据；`rprox-bhatt-u80` 的一条差异原因未在汇总中给出，不能宣称逐条完全等价。第三行直接核对 `runs/rprox-5outer-pilot-20261206-v4/multidomain/full-fkl-u80/results/grading-timing.json` 的 151.939678 秒。127.34 秒与新 FP8 回答集约 216 秒的端到端评分阶段来自不同回答集和计时口径，不互相替代。
+
+### 可复算的解耦 CLI
+
+在仓库根目录、已有 vLLM 0.28 环境和已分配的 H800 上运行。配置内的模型、题目清单和 Parquet 路径必须存在；迁移机器时先准备等价配置。输出另取新目录，冻结配置及历史产物不修改。以下命令展示复算方式，本次文档更新未执行 GPU 生成或重新判分。
+
+```bash
+export PYTHONPATH="$PWD" OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+export VLLM_PLUGINS= VLLM_WORKER_MULTIPROC_METHOD=spawn
+export LD_LIBRARY_PATH="$PWD/.venv-vllm028/cuda-compat/usr/local/cuda-13.0/compat:/usr/local/nvidia/lib:/usr/local/nvidia/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+eval_config=runs/rprox-5outer-pilot-20261206-v4/multidomain/rprox-bhatt-u80/evaluation.json
+eval_module=examples.mirroropd.benchmarks.evaluation.benchmark_offline_gpu
+
+# 六配置配对切片：每次单独生成，再在 CPU 上判分。
+for variant in bf16_shuffled_088 bf16_grouped_094 bf16_grouped_094_s256 \
+  fp8_grouped_094_s128 fp8_grouped_094_s256 fp8_grouped_094_s256_c3; do
+  eval_output="runs/eval-repeat-20261207/slice/$variant"
+  CUDA_VISIBLE_DEVICES=0 .venv-vllm028/bin/python -m "$eval_module" \
+    --config "$eval_config" --variant "$variant" --output "$eval_output" \
+    --phase generate --gpus 0 --num-shards 1 --max-per-dataset 30
+  CUDA_VISIBLE_DEVICES='' .venv-vllm028/bin/python -m "$eval_module" \
+    --config "$eval_config" --variant "$variant" --output "$eval_output" \
+    --phase score --max-per-dataset 30 --workers 32 --lcb-max-batch-size 5
+done
+
+# 全量快速筛选；论文 AIME 复算改用 bf16_grouped_094_s256，另取输出目录。
+variant=fp8_grouped_094_s256
+eval_output="runs/eval-repeat-20261207/full/$variant"
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 .venv-vllm028/bin/python -m "$eval_module" \
+  --config "$eval_config" --variant "$variant" --output "$eval_output" \
+  --phase generate --gpus 0,1,2,3,4,5,6,7 --num-shards 8
+
+# 生成命令已合并八个分片；此后评分不占 GPU，可移到 CPU 节点执行。
+CUDA_VISIBLE_DEVICES='' .venv-vllm028/bin/python -m "$eval_module" \
+  --config "$eval_config" --variant "$variant" --output "$eval_output" \
+  --phase score --workers 32 --lcb-max-batch-size 5
+```
+
+生成和评分分别写入 `benchmark-generate.json`、`benchmark-score.json`，总墙钟需另行计量；它们的和不包含两条 CLI 之间的人工等待。若需直接复算原 `benchmark-all.json` 的计时范围，可将全量生成命令的 `--phase generate` 改为 `--phase all --workers 32 --lcb-max-batch-size 5`，此时内部仍先生成并合并，再启动独立隐藏 CUDA 的 CPU 评分子进程，无需重复运行最后一条 score 命令。完成后核对 `responses=unique_slots=6390`、评分覆盖、`complete.json` 与各域样本数；切片对应 1,860。恢复会复用已有产物，重新测速须使用新输出目录。

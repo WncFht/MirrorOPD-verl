@@ -105,7 +105,7 @@ job103–105 所有实际启动的 GPU 任务均有占用恢复收据；失败�
 
 ## JustRL long-run：训练前缀缩短后的实际时间
 
-五组 8×H800、160 optimizer updates、reuse16、batch64 的任务设置、RKL 和完整 50 checkpoint 评测归[JustRL 前缀预算报告](../../experiments/reuse-budget/prefix-budget/README.md)。此处讨论同批证据的执行成本。五组均完整生成再选择训练前缀，不属于在线生成停止实验。
+五组 8×H800、160 optimizer updates、reuse16、batch64 的任务设置、RKL 和完整 50 checkpoint 评测归[JustRL 前缀预算报告](../../experiments/reuse-budget/prefix-budget/justrl-hard-budget.md)。此处讨论同批证据的执行成本。五组均完整生成再选择训练前缀，不属于在线生成停止实验。
 
 ![完整 outer 时间和 update 中的评分开销](../../experiments/reuse-budget/prefix-budget/figures/timing.png)
 

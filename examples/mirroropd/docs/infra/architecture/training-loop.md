@@ -58,6 +58,10 @@ CONFIG_ONLY=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E46
 
 TQ key 为 `{uid}_{session_id}_{index}`：`uid` 标识 prompt，`session_id` 区分同一 prompt 的多次采样，`index` 区分 agent 的多个输出。当前 shared-sync 限制单轮文本 agent；通用 key 格式仍保留这些维度。训练和验证分别写入 `train`、`val` partition。
 
+MirrorOPD 公共训练入口及 Qwen long-run／reuse 配置构造器默认设置 `trainer.rollout_data_dir=RUN_DIR/rollouts`。V1 agent 在 reward、teacher 评分和 replay 过滤前，将已完成回答写入 `raw/outer-XXXXXX/<内容指纹>.json.gz`，保存无 padding 的 prompt／response token IDs、response mask、可用的 behavior log-prob、配置采样参数、实际 rollout-policy 元数据及输出提供的最小／最大权重版本。保留特殊 token 和 mask 为零的历史位置；缺失的生成版本保持空值，不用后续消费该回答的 optimizer step 代替。验证回答仍由既有验证产物路径维护。
+
+[原始轨迹归档](../../../../../verl/trainer/ppo/v1/rollout_archive.py)在线程中压缩和写入，通过内容寻址及原子发布保留重试结果；相同回答不会覆盖，改变后的重试另存一份。写入失败向会话抛错。每轮训练后的解码文本 JSONL 继续用于浏览，但精确 replay 应读取 `raw/` 中的 IDs。用户显式传入 null 的历史配置仍不归档；本次修改没有回写已启动或冻结运行的配置，也不能恢复过去没有保存的训练回答。
+
 Shared-sync 下 agent 没有独立 teacher client，postprocess 中的通用 teacher 调用不会完成共享教师评分。真正的教师阶段发生在 Trainer 取出训练 batch、休眠 rollout 并平衡 DP 工作量之后。Teacher 直接消费这一批 student token；特殊 token 与停止协议见[教师输入协议](teacher.md#输入与-sampled-输出协议)。
 
 ## 从采样到更新

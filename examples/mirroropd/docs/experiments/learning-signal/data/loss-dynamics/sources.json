@@ -1,0 +1,175 @@
+{
+  "inputs": [
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/research/studies/loss_dynamics/objectives.py",
+      "sha256": "e76c260417912066a1f6a550a1692257170f689c0e7f9e65562f38fcad53b2e8"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/research/studies/loss_dynamics/pipeline.py",
+      "sha256": "d6511c0c8efa72894c44be97b4cb0fbef0476a55dea89707cc71258b05fc5918"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-forward-kl-full-160u-20261203/forensics/Forward-Full-u064.pt",
+      "sha256": "c1501f8a8c217e4dee05f1f7a5e32ac53bb9276b672476aea4f4d098c1480e7f"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-forward-kl-full-160u-20261203/forensics/Initial-u000.pt",
+      "sha256": "26c8cddbebed01c016c507e57c93661b358c712622073130a7ac48a85838ae8b"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-forward-kl-full-160u-20261203/forensics/Reverse-Full-u064.pt",
+      "sha256": "e3cf46c3cd77c32739cd6fec911f2ef2214315b065068d101bb4cea90edb6a70"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/verl/trainer/distillation/targets.py",
+      "sha256": "0d2e11161b6019d19edd12652408944cdef4a07158c8960b132509b0afea1eba"
+    }
+  ],
+  "losses": [
+    {
+      "name": "RKL",
+      "family": "rkl",
+      "eta": 1.0,
+      "kappa": 0.0,
+      "temperature": 1.0
+    },
+    {
+      "name": "FKL",
+      "family": "fkl",
+      "eta": 1.0,
+      "kappa": 0.0,
+      "temperature": 1.0
+    },
+    {
+      "name": "SymKL",
+      "family": "sym",
+      "eta": 1.0,
+      "kappa": 0.0,
+      "temperature": 1.0
+    },
+    {
+      "name": "JS",
+      "family": "js",
+      "eta": 1.0,
+      "kappa": 0.0,
+      "temperature": 1.0
+    },
+    {
+      "name": "Alpha0.5",
+      "family": "alpha",
+      "eta": 1.0,
+      "kappa": 0.0,
+      "temperature": 1.0
+    },
+    {
+      "name": "ProbMSE",
+      "family": "prob_mse",
+      "eta": 1.0,
+      "kappa": 0.0,
+      "temperature": 1.0
+    },
+    {
+      "name": "LogitMSE",
+      "family": "logit_mse",
+      "eta": 1.0,
+      "kappa": 0.0,
+      "temperature": 1.0
+    },
+    {
+      "name": "CenteredMSE",
+      "family": "center_mse",
+      "eta": 1.0,
+      "kappa": 0.0,
+      "temperature": 1.0
+    },
+    {
+      "name": "TeacherCenteredMSE",
+      "family": "teacher_center_mse",
+      "eta": 1.0,
+      "kappa": 0.0,
+      "temperature": 1.0
+    },
+    {
+      "name": "FKL-T2",
+      "family": "fkl",
+      "eta": 1.0,
+      "kappa": 0.0,
+      "temperature": 2
+    },
+    {
+      "name": "FKL-T4",
+      "family": "fkl",
+      "eta": 1.0,
+      "kappa": 0.0,
+      "temperature": 4
+    },
+    {
+      "name": "CurrentJ-k1-e0.1",
+      "family": "current_j",
+      "eta": 0.1,
+      "kappa": 1,
+      "temperature": 1.0
+    },
+    {
+      "name": "MDPO-R-k0-e0.1",
+      "family": "rkl",
+      "eta": 0.1,
+      "kappa": 0,
+      "temperature": 1.0
+    },
+    {
+      "name": "MDPO-R-k0.5-e0.1",
+      "family": "rkl",
+      "eta": 0.1,
+      "kappa": 0.5,
+      "temperature": 1.0
+    },
+    {
+      "name": "MDPO-R-k1-e0.1",
+      "family": "rkl",
+      "eta": 0.1,
+      "kappa": 1,
+      "temperature": 1.0
+    },
+    {
+      "name": "Target-F-k0-e0.1",
+      "family": "fkl",
+      "eta": 0.1,
+      "kappa": 0,
+      "temperature": 1.0
+    },
+    {
+      "name": "Target-F-k1-e0.1",
+      "family": "fkl",
+      "eta": 0.1,
+      "kappa": 1,
+      "temperature": 1.0
+    },
+    {
+      "name": "MDPO-R-k1-e0.5",
+      "family": "rkl",
+      "eta": 0.5,
+      "kappa": 1,
+      "temperature": 1.0
+    }
+  ],
+  "vocabulary": 151936,
+  "questions_per_bank": 4,
+  "positions": [
+    1,
+    10,
+    100
+  ],
+  "states": [
+    "Initial-u000",
+    "Forward-Full-u064",
+    "Reverse-Full-u064"
+  ],
+  "regimes": [
+    "reference_lr",
+    "unit_logit_step"
+  ],
+  "steps": 16,
+  "scope": "Independent CPU logits; no shared neural parameters or new heldout scoring",
+  "maximum_gradient_error": 2.220446049250313e-15
+}

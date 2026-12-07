@@ -1,0 +1,85 @@
+{
+  "inputs": [
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/accuracy.csv",
+      "sha256": "77a059c5cdc3eaa49a02498b7cd22949e698a2931d168c333f71d67bc0ea125d"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/current-gradient-regimes.csv",
+      "sha256": "2db325c5d5dd06d9e22d275fc6b9870f190672ec46d14dfadb60c893dedcd73e"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/gradient-state-summary.csv",
+      "sha256": "022338f12dbac89c4a3e704481227374e088386f4e534786e625e147174c1f74"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/independent-cpu-groups.csv",
+      "sha256": "0119e3968ec768943f027659bfb3479797f71498201070c7085fe005e0ecb4c1"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/independent-cpu.csv",
+      "sha256": "aea70f0dc8f27f34c24bcdcb5e1c02e53f851bb49565319a26f9e2473785730c"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/logit-interventions.csv",
+      "sha256": "a75fe570762a92cbf0c985ebd5dd00f78aa40839a5f03cfb55e990c142ea88c6"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/loss-concentration.csv",
+      "sha256": "9d64d5ed046db09811c64bcf8875d16a2f6924edf9a13a91195c723df7753cc4"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/outer-deciles.csv",
+      "sha256": "9769a085e1dba6a824297f21afb862542b5d75886973b80a6a3bd95dbaffc518"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/paired-prefix-ci.csv",
+      "sha256": "42fe4eac7f0241845de65a08295619977ae77112d6b44129b419d06dcb5386ef"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/prefix-question.csv",
+      "sha256": "1ab8c86a35736a78807d387694c4d1d62e3cf03dc7be20fff0b5e188e0c9a4be"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/prefix-summary.csv",
+      "sha256": "ad7f9e11dc9afedf06bd216f9ecff9c3d899be06df3143f04183b90eb5a5c707"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/token-attribution.csv",
+      "sha256": "0ba3a41dbb0ebd15d1406ab2a6df63f86909e37c468b6bed84d940e96cd93df9"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/training-batches.csv",
+      "sha256": "ed6522f063826c90beb6f755f16e85d61b2a2f2ccdaa9fda6def26aca5e4670c"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/vocabulary-attribution.csv",
+      "sha256": "4c3bbece561c68151417e4f5dce217d847b348258af31c30061d6ffced675e06"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-early-token-audit-20261203/retry1/task-0/u000.parquet",
+      "sha256": "39cc1b9d5684eb052dd251c0c40c276551c2f8553b3241faa745e4f94ab97425"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-early-token-audit-20261203/retry1/task-0/u160.parquet",
+      "sha256": "25422a27c4f8e3883070e00f755c86a5dd8e43eb0db4926f40996595cc684616"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-forward-kl-full-160u-20261203/token-audit/task-0/u160.parquet",
+      "sha256": "bce91bc880273fcf5a8a86d80582e74921379ab214755578ecc9cdeeb45b0df2"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/research/studies/rkl_optimizers/qwen_alignment_synthesis.py",
+      "sha256": "5698965535f14de7554ead21f027dfe81aa8901f16526c61d37b9d39339c4b67"
+    },
+    {
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/research/studies/rkl_optimizers/qwen_learning_dynamics.py",
+      "sha256": "50a7bbe26e29b57bf67d5020566600d61beb48fd6e46d028339dbc1e132b0eb2"
+    }
+  ],
+  "checks": [
+    "all group shares sum to one",
+    "gross regression minus improvement equals signed phase delta"
+  ],
+  "gradient_scope": "Additive local logit norms; not parameter-gradient attribution"
+}

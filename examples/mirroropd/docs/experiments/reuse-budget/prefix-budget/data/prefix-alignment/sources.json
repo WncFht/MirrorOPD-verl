@@ -1,0 +1,1836 @@
+{
+  "inputs": [
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/full/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "d5a2885244cf41583b3073ac37f69caa57494d63beceb128162a5580edaa2bda"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/full/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "49152095013ad90e812788ef6f3dc2d7622d8a1aabe679c082394e601fe3ca85"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/full/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "8e3b9f1249539dd2944258ec9650bff101b0e862935f4a4aeeb91e470334c5d4"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/full/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "fdfeb1d2b06661760836461b129838754d18b5dbcb7391fe1dd1538a0b5e55de"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/full/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "4557b89cdf1e6654615580990c627b8882dcea1e5ef6c95f279b485e990bf5b3"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/full/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "a24894f832b7982daa7d102466765fb4bc826a75403ee3fd23444a0b081294dc"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/full/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "4f455df7432216123fdefc9c65fd3dba153a5ef5f0290c46590784aa273cf856"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/full/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "cc9a31984eeb5dcc80ae46362886628a7a9b13a8bab67d3337ac193be5b1b248"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/full/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "bc2009e65982b6727512ac8af9cd1c68c99a8e328692d10a1886e618dc65c950"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/full/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "185bb875dc450625de5042fbf44a50ba7c87f817b6587b470a8fb19147488253"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/full/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "f3e9105561493146e7a157cd2d47386ea2528264be53c995cbc2b42d2fe48edc"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/budget128/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "566861988179b35f5c60a40426524a2ddd5b98c4069694a3320920062cf3e831"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/budget128/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "bb1be1f14568607d841cc63361d96e82e1636d7356b46ec00df529b76cd6f9f0"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/budget128/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "d86e6ad220963561b0eda3a614ace8fee5aa4f25edc9736df1e518f56c9f2e4d"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/budget128/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "6c9ec3db85a7ce6c4f9952aad505e7c8d733c0f4d274f1369e9f671ca2165df1"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/budget128/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "18dc9c73e6d8b5cc892a1b68e774e2035e529155274f135c4b79c3678e066f91"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/budget128/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "0efac9ec8e2aff5858ca0a8d5d9b00b3c4f12452f35bfd05f3d69fd3b5ba8f2e"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/budget128/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "496be6876fe31a7f302e8e11a53ff705056abc8d9b7fc5a9c83c825d3f629a69"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/budget128/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "f24f529f25f0a498aea19c45924f4e20a56bb640283e27a1ed518e3e063e1a6d"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/budget128/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "09661f55b621ba7719f94b5168b614a49e707dec5a532b69a9cdb4438ccb0a98"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/budget128/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "3f54c55bd546f523f2cc33b797398631a5ef1047be8302ae54b3863c30976f35"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/budget128/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "efd906e5901821ab5737e3e5c722d79c8614eefb9627be8cfb7fe80fbe225edf"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget256/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "73e69411e2d5ded26bbce2e736f30890d7221964e637a29bbcd68f2bc0aac6a5"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget256/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "9cf23dfbabff2c09506760088254baf9d26de4cc92034c11c5d801603fd7a201"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget256/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "0c939f93bc6af46aa42e9fdb52654c454b1fb757735687359bd404ef16ff530e"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget256/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "628b614c43a500f300ab2543b111225a6e5d96dac6802e060d6707dcf2ff9f8d"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget256/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "3658ddec0d795ab72849990e025a1409c3759e36677463a7cc730979593c354c"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget256/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "30a8f7ecaaffa8f51f0a84aabcfdf1975ea750797cc2b33d5f90bac4e836597f"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget256/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "27c0f9b1e224b3b56c68f7586c49458c9d544aae2ecd4b373a44a86dab8adcaf"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget256/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "0fe2c88a80098acc90994585eabbe6447d44dfc4b7b4bacadedbed651f849a0b"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget256/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "6f04fb5af13d252b7905cc8ec6e510ec535340b2765464c3455f7058ae031b47"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget256/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "ec9217b4776e2a6f840db91fb52527bfe5568368755e00f697b23e6ff5f90446"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget256/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "ef8587697919359878973c9f92768526fc9c2f4d3b4421602908790d8d84c3e0"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget512/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "bb173ba7576661d53766298d075f13f761eb669bf8ba7a11193d13c94000c88c"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget512/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "1bb428eaf0fe32c6ae1a8776d4bcc50a0c17f64fc3f219b9aca0739c8486ae37"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget512/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "e5e0c6ecde24a450d62b46c95f6db191b6569fc31d03e64dcc646f81142a956f"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget512/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "906a69f609bfc4ac438017c014e1c5813ccb4ae340792f8a345fd5fba5df74a2"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget512/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "b59f7c9b0dee654e7b00788c210bd4eaab5859d3d770ed512bc8fa4a42788aa0"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget512/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "476dacbe4bc353e1ecac179811e7ef21940377e17648284c6498708f3ce63a9b"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget512/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "bc3bb9aa878aa07277d56fcf356e0c8a988b42bc97f192707f2bbaa946ce73c2"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget512/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "339a84e89f76e4e674415f6fad1f288f8ea82744fc43d445890e49e920fb19b2"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget512/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "9f12442e92037473514f32505949daf0a9a3df8bf2b17e2b8e9ae954863a7d16"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget512/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "c4852d608e3482d6f9cc9e94b5563e67ca868a7aa84fa0da2feb42760dece79d"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget512/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "8909d4c5f2bc600d5181412a68a622f3bd3f33b66be86ae4bb392cc456a6a3eb"
+    },
+    {
+      "path": "runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "08d0b65040dabdfaa28b748c3935f70db2eed6472b8d6212fc6297531962dce7"
+    },
+    {
+      "path": "runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "6e49466268386249161f3f7df9441383fc506bfaf62786f555c2c75ab79b1246"
+    },
+    {
+      "path": "runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "c61900b38c327e8ec377cebf666edd00ef3edf4de7b57798a0b59d9446a45e7e"
+    },
+    {
+      "path": "runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "d3025e5607964d55b621679f9164aee19393efcabcb604cc076d0ca7ba768229"
+    },
+    {
+      "path": "runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "3cf3b320062db44f21925ee9b62aca621af1a0f362fed7c663a877f22430ed95"
+    },
+    {
+      "path": "runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "2ef9b3317517219716fa48108f6f206df09ddfeb35be52961a522689e3178fa5"
+    },
+    {
+      "path": "runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "73ae6980d4bf86a897b65c2d06a68c2a1c00ba105ab4a1e5c12f8178d6fbecec"
+    },
+    {
+      "path": "runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "a3c90b74b9ce97e618139efd7630fcfaf34334f3496b2b58e9abe49432d02689"
+    },
+    {
+      "path": "runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "727c5230ccf4afc888dbeef2659c1adbd093128a7c9bf33a809bb2f9e788f819"
+    },
+    {
+      "path": "runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "64f87766c3e42d22e6228d4c143593ece4a0c62a4018bc14c7a5aa6cb9f71467"
+    },
+    {
+      "path": "runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "f178ab3d197a4ad0ab010a56220a8464ee5362a9f44db1f3eb1fd4357d6cc765"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/justrl-budget1024/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "8b659369e09741f19ab4544f12357f49f9e6df654a2e0ee836c9d90527a9eb19"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/justrl-budget1024/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "626892443f38230ffd01c4d9ca57bf3b11cf4ae6eb3570eb28c7a373903c7675"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/justrl-budget1024/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "2720fac63e7e29a864415c4769c0cd9eb7a0da0275485d8b7d7008d3d4cc9b35"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/justrl-budget1024/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "ac84b27dda35c481e21160e7c04d72e8ff890cc04d2d3517b0eaacf6e7dbfa32"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/justrl-budget1024/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "d5eb9c52db64a157ff0b7849701a2803950d1b984b2fdfa2b777c62aa546f608"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/justrl-budget1024/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "6d3cea95d31ad69aa59d9324df10037643f350e52ddedd5bf7f85fa9a142d3cb"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/justrl-budget1024/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "c795b49b9c18c280321dee02affaf586b5f81a6020c636b026095773eb67684e"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/justrl-budget1024/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "7db06feafd2b80cf26dbb1e1b1876650c28d7dd38035ed849d7bc849ca6829e9"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/justrl-budget1024/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "48e7863f4079a381933da67ab78c54c180ce35a6c60174d54d6011fff28c6232"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/justrl-budget1024/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "85d95908cb73ebd7465cbd33386ea394a94cd789644d4b02840c7421ccc49aec"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/justrl-budget1024/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "c0fb61f41b3e3a425237b7958499a7c67fe6bdc9d5841fddc1b9d04d830c8131"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "3bf23d70f5079868a03df088e41308bba5f8ffa4d61d2bbaf93daa6c42ee7d43"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "56fee6fb8c81f98597bfe50e7b95f5320ec6fcf62a2d8b9450d55ae2af1d67ec"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "82ce25e68c79ac608b2d222ad7b657adc0475697c32be4605a43e291b556cc53"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "4e86dcfa0bcb97b8a4ac640009dd8501b8569529d6f753413e0e9e2b43138445"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "0d4d7a23071edff9774a79fd3b1bfc8657b710e752fc0bac372041031383ec22"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "0805efb9079b340c58bd1c6f7f70af6d563ac04805cef49f14b5c513086bc604"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "0896aee58444dec9d1733780e7a6959edd9ab604c36c0856d6330a382e11f418"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "72264604f131cc7600a32b194ca4c6ee67f845d1488c8fa1e0f9908da268d516"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "ce7d3d0eada44a11c485c0738ca72e0234b8f18065dcdd97782808680e7a0360"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "18b6d325570f39fbcf5118c1ce2d453a2f039ad16b9f9c367a5e5ab29f21caf9"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "88e9b805616083b00250e1305b64b7e70982c4669ad7e1b811dc4cb134853c63"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "5e376dc466a2862573e4494a6baa90b0afc6231b73f70773bf8b0bf45c218078"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "ac53e8756113f8b262e208db1f05c9c75c270220cd595b269673cd6b0cd00807"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "7b26aada19b09b2ad2a935a47c16d3feeee6b9a3c8e5c04b784c8a1f2bd77dcf"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "c8f9c28a83a8e9eb793a4777bc5fe6e5e9736af0c08c7df7fbee6ed3ea28a5d9"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "c1957ca14830fe168a73ec4773177d540c01cdcb12692ff2b93007ae34721f09"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "093d1e629eea1bbd13b9a033882a6fd880e177f79a42f1ae0ca905573d9cae7c"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "c0f0dc9b30711e715bfe007626f3032522a3f887967a685d42f1abe5da2acaae"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "d40f7568af918635967759ce1c0bab9c6758a882482341d64020afcb446dbd56"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "a1ef74b536389483a239f4b16f2f1659992aeefdee67ec457dd0707067a409ea"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "b72145a5bf3a62f9e9fac3282bdb2836a04917c4e50c6edc95bf0e9e429266dc"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "a669808c5ae752a8e323f846a9ac6241d0f55566ac8e7a6caa27c3de2e6c18d4"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-full/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "aabc7460ff24d9ac605e752cad617567bac109a83ed0c3f534b083274c8c27e7"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-full/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "f9bc51bac4144417ce58b68b51c2e48c32fb96e9dbc99c7304a392a4c65a594b"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-full/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "bdce2fe03163821aa1386642730c54c70e31a53fd657079ff5c105105c8c8ea7"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-full/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "50916edd13b9ba6f85016c80d1379a638258591d67bee43c78fdbc7cff66d010"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-full/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "2e93a02d41d0fdbd52624152906fc410abf975643dbfef978b20738d95e7c37d"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-full/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "0c4e42956ec7778734538c3b7c4774b5a66397cdcb3c2d848a682342c1927580"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-full/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "9fd23c6a9f27958fbe0367bcd474c0e7ea1a415391f3f41a7e6183fe8cb16b76"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-full/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "0f6ea4dbefa90fff7a7b72cc5cb22d76710084aab625321500063528178526a4"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-full/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "0173c441cddaa6817fc7468a6333788838317753cfc71377e546ed59fece1b5b"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-full/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "0ce72dfe7f76d740b075ce5cfdd52ecb81034f62083eff58a4cec25923248663"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-full/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "b3439a02a934a169cf1fcbf720a67d462a0d49a880fb84084186059ff1306ef1"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget256/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "b52e274f2dcd51f3edd277abe8f7ab30a56f31b8c30b4fa1b4016a65c9d6d4ab"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget256/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "93b17379a204ee5277c7544640d7a2e96635ffe0da231ef93ccaa4bf44be0c03"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget256/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "e1d934af48127cc0c9e25b53a1795855c3acf57190c221ee034913a051a18a81"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget256/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "2baf251f85e127c4f0ba59e6f789e6fe3f6b123886d16aa860107a998aaded9c"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget256/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "bd42d9ef41bf9a8c2d4f47c27fd06c4e62b272f67c10699316bd5422e040c5a0"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget256/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "bd380a6044527a85331d14676365475aa19b38126b3a018db561fc8b09ba3fbd"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget256/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "ed96b2fd4a46d75beffae9cfa0e27ea48c150cff70562d681df56a2070fbff56"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget256/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "bad45b318b2ca1448558407b628ff851d1e773c052fc8ad67dc232eb0447116e"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget256/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "9dcf4eb20693c66eec8d94e84716a1c18b7d5c98ab03883ca62ac30fb6e1e52f"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget256/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "734241244c6a46e0f9934f6a3a7dd02414bc0ddba36a2c52d6db25f767c2e606"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget256/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "f20191b4f5c432e9da634d1de6cfeffce2ebe6ecdbb9b7b428c8270dece4ddce"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget512/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "15d04a94383e6e28e8a03c89b5dfd2c017f398a635021fe967b51db5c59a30b2"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget512/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "1515de6b6f2edd2033bc8438db2eba544e2388be0d66428d506583bb86873c5a"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget512/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "41a11a99408cedd30c3aea17b30b23adc7b5a1c80ae954903040446942b9a78a"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget512/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "c74da849e1b2dbe980936ee5753c1353644e97769f418e73e6f97eb5c3988c9e"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget512/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "da2ac984523e5a2d3d0a682f69f3f3f62609acf3840b16abe2be717e827d78ed"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget512/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "cadb8a0b9f7947e43949436af6ac592cd0a7ef7c1877fa3bdc02a6ef436dbabe"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget512/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "d403a6a44f908d9bbc53b8c6a14f99decf0a9bbcb9bf42a6646d0c343aa2f5de"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget512/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "92feb87cc29024d12022908c9a6d75cbc13585e59a43b2d896d01d8b940893f3"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget512/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "aeb71f400c80061c3542af1c4426f90ac311dcecf6f4519022a0f6f75245e32d"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget512/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "93a83a6acce5b6a36e03af6d15415adf600d76aab82c322596ab57f122394e9a"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget512/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "d139251326c65bbdeab67a8b1711a5c7d991d81a90b2bc7628bf02fab823a368"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "09b25afe60bdc8ad28caab3f2eed1c266d8f6e5e97c81ee1d4342f8107d1f757"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "269294a6f838d3cad5656a1cc6fad932f6efafb635cfa95245d5dc4e99bb99e7"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "fb1b9c58043e3b827248d436bea5dc24905a3e5240d4b1bdf3732f988af47ba5"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "350da411c6d9c842ec242b5b90bcb0174f8c95576026978d98f54de2d983909a"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "d2dfb8d5efb9129ef6949b4cc4fb25996d3417699a2cbc310ef1aa16ae018450"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "d63e79164af6e5ed9a85de39abf398ed3e3bb75ca7a805f17fee9d458b4f4a4b"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "59296973881304d5e4a47c322eabb066a59df64be1925424cf55a8ccdb94dd18"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "df5f0952d6b37aed5ad662c28b96a576dfe7d54d48a441e5c4320e0b30a10b3e"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "5185988e45111cd7c508ae8777317a4ccbc7074de73cd8561c86018032a0db10"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "33dbddd4403ea9baed679321eb71c1a12f0a9a8b8572a5a91735dbd5eb54636e"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "3d60170492b214b1bfb9379b6a7b4420bbeb3f7f2fa76b784c194670228fc3df"
+    },
+    {
+      "path": "runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "3161e9fc1ab50cee4f10a9c103c257e0ae301bfba0e9e0bdbfa2582f77626127"
+    },
+    {
+      "path": "runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "7e12dcd4763b49daa56ea71ba1906c809453e9cf38dfd35f236b3cbe534fa432"
+    },
+    {
+      "path": "runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "831d5356458e3d3fce559d31a13dfcf05450047d237b48a1534072b4bfdbb11d"
+    },
+    {
+      "path": "runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "591fd9b146d1ed8416ea09adf1611329d22fa1ad311810027e12a54d9261bd7b"
+    },
+    {
+      "path": "runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "42963f0d1cde83a7811c20a2e96d30fd6f3f3fa214b9efd3debe9e3a1bc68801"
+    },
+    {
+      "path": "runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "3f6a3450f947da85abf8d2e594017276767ee6744f5ba71d463f6ee9b5b35115"
+    },
+    {
+      "path": "runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "575aa8e92ca88c375ad8faf9dcee02a060fa692d393115452c1dd39167661883"
+    },
+    {
+      "path": "runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "1f5c18abfecd64a64238211f4a9e226469c9ae1bd3a879f3ca9d6e4715e23f4a"
+    },
+    {
+      "path": "runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "863addf18eb14089813d7a7001acc3ed93dfc2866a81a466a0931484c5a20ab6"
+    },
+    {
+      "path": "runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "1f406c8b1d7ec497da82154f2c3b69eba098411bc9fe06a4373ab278542064b7"
+    },
+    {
+      "path": "runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "702a1d31bbde09c0d04f17c68b6496bf728c5dda481f3e4e1168a2b2666de31b"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget1024/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "c1b281dfef071627ececc7610a9939c65594d33b8270eb34c923aac3dbdd6806"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget1024/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "29d58864e8224c60dcd94918b37264b391bdcf8ac62845a192072a096628c822"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget1024/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "b059e3dff76abafd4ade6fd5b2241bef7411518936971a96987b449c5f841329"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget1024/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "4fb97e0640357ba1fb2666f24068e2535980fe83d2acb81b3c4f86d9fbb7241f"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget1024/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "81c08a5d7ca976d9206f5c22be4ccda5a0193823d77c69ab3d5617f34181ed0c"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget1024/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "9115471b5e9dbbbd8088bbce0294a3ccb94e056b80e293b98eae61ad79dd6f58"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget1024/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "164b3cdeba81662b23b7700eab851e10e0815ee983dba6cd96451ab63d3086cc"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget1024/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "1462a7e99ac8a482d1232540c18487626c28fec75939271aa654d2a3eddd95f8"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget1024/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "e108bed26c4cfce5e1899f4c996fe42f183d8cf5381c330fdfe716db6febf6ce"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget1024/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "43451970b77daa178ec49f014ac180b59657b5d9dfc17dfbbd86445166e7d5c2"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget1024/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "f714e6adf7579fbf320c9bc51526dfa09502635a9c07d167c7f5ba999ff8b001"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "8bc6674530c3954e68f658220fe79d461a94514150221ff6b7e68b928ab37584"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "fc47409790ed9d6d992e92f48c4e6ac8d92477d967598e8ec4a3814a47924e8e"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "b6dabd40975be4c6533b2b6a50656db00f2802e4fd3868540f54080bb56fe949"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "657e7812265d5ae1657dfaf1c9eba3b8cca617e6bc483ffa8404af66a50b9749"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "88d065a68f0e3f2fd5a322caa9d29d7c96be8aacd39a2b547e8488b6fccf4f7e"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "0c871bdc00664f606747a39b7e599197032edcdc1df006faee5cbc19a065e566"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "a5431ce9b17dedc22438c9a07c1cc94aae714b235bbbf6260f59de75f349631b"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "aba027df2e9256a35639a59afce0f3fe1701ca70187116de927f3c96f545e5e2"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "1b20744a49f5570c94f720b8d42407f63a8099f09b13e5166ffb1366acd608ba"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "8fe28ab91aee9cabe2e983849ce8efa7b9d107845167686b66d447560d6d9138"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "3ec141326f538914f343010d480909ce466ec55cba5982cf40bfd7ce8d96795d"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "136d2efc5a8bdc4089f018f7ec39ef95c3bd90ce933b97688931c82e4fcdcce8"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "2f13c24000de70852751e5e636f56689b60abe9ff725672620a2e402a17ea965"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "21d32c9a1915c596e3f9588e7b31edf6354263714ae0ab734bbe0556daef4d9a"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "9a99d43fec559894f9674472224996011a9391d093328ab3e1904dad6b05c42a"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "b126d7d57a37a9322e2c10deff68f56ea0bd20f717104032a78ae14c519f99aa"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "684d0a5a63993c0c9d1282672c6ae9795457b7e856432cc7dd310c25797e2316"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "4245ee7ba17f91b9399ac4e36afb7f6d8cc857e58f15c3692e7f228da3851acc"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "d582eb3a0b995ca9a0874e77f2519e3e9c7308a9bda7496f449e6f5ac981f978"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "42f6458b1aa2e2956008f61ccdbc657caa628f60c676068344e98bcd9ea2fc17"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "1810b05635ded0e30a56c549d920532ed0c9ae9d5c40ba69793c24efd24b3a0b"
+    },
+    {
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "e227198977852de446b918ca8cea0eefece623707072de415a954049362dc0d2"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "b56ac5708b103afec6d8d55fac88ee421cdae889aba9a0e30d25f41b8c928926"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "b3bd348fb60e860507cc7f1c699717a69fe7c37b24e55bd50ecb4bd09a4576b0"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "b154505bd7339886b84d007438b184f93a424b13cdba207df307aae194ebb710"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "7fac3512f0a9a527fe66e5e142c99d21cda9ea59e2fbbe4496800f74d884fb1d"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "da7fe0e850c9e90beae80cad5276e654eb942a7e57ce0c3c7ad4d9ce8246c97c"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "7e96ad5e181193284c58b9c5d60cd36e38c7fcf63d18040de67e4ae70fd6e2b6"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "b24a6c745aa75bd1c5c9b4d0aad1e29b156c04659560e86ab6e6321853818077"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "43a44b8ff9ef1ea6ac9f2cb8a78065b66793c34a3af2148c213618682220d4ca"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "93160ef30fc40960e7aa9ae7274e4850500f1dcc2968835de7ccb434aaa2b7eb"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "4308f21e55a8cec4f1c5c5c127da104d8ddfa8d13cff279c1e74661a2d7f9026"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "09dcb0abbe087bace62a0159d015b9368877de45a1801a5c5edb3ad6662a0696"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-176/rkl.parquet",
+      "sha256": "d7a3e1056cb7f2fcd45d7f55c81eb0552e7e77287ed26cb1e9bc423ade20e58f"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-192/rkl.parquet",
+      "sha256": "a81c5d29ba4096d747cb3548fe787fde9980a397a0807ddeca1eabb7df795e9a"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-208/rkl.parquet",
+      "sha256": "806b4bdeb9bd0cb243ae8fe9a250279ece0ee1153348355027301ed100337f0a"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-224/rkl.parquet",
+      "sha256": "21f83f4fc89b55cda56c2493152bccb621ddf7ab5a471a4ca2ef9227ec607f34"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-240/rkl.parquet",
+      "sha256": "1f2748478d43e8a861607b31fa5c0786fe7234ca71969c7e52c4a1eaecdd86a6"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-256/rkl.parquet",
+      "sha256": "179957b54ef9614d2e40af6e4d4310ba85c0a51ac6ce1c8be92a6b42a9c58fad"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-272/rkl.parquet",
+      "sha256": "01f46de9193480ce7b54dd99afe95e39677e10356a1c82ecf060c29b6aef13c9"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-288/rkl.parquet",
+      "sha256": "849e55968222c353984440fc52fdf7e72610980c232139fdab34964759d4a8f6"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-304/rkl.parquet",
+      "sha256": "e1b54cd1bc3ece6bc6a98d8271cb568e77bc6662194ceec16ca31189e937a247"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-320/rkl.parquet",
+      "sha256": "19c916b87d03676fdae26cdc54e7efe10df7b1d853ce0e3b196f332b2c42fb8f"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-336/rkl.parquet",
+      "sha256": "64bdd22a75ba237c7e77f2690eaa09698247ccc8490542d339b5180e7976c9e8"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-352/rkl.parquet",
+      "sha256": "4005af127d2fccb01eccf1e8becdc7b4ad7d310c3d04e2fcc4f645cd809be254"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-368/rkl.parquet",
+      "sha256": "d4c7ea4a0fd5b333ec25acbcb842bee40bba3b859d2020208fbc25b94ec51237"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-384/rkl.parquet",
+      "sha256": "b8157f649a46f9d62fb922ecb9e4e8f4ffe06d4a569a974771b34edb773de444"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-400/rkl.parquet",
+      "sha256": "bb644e1d7866c6cb0708702701617c27c828e48a687ed291f248c8a135da6109"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-416/rkl.parquet",
+      "sha256": "184478e77a2da18678daa60557068f4e87934fea41422b17361687fb96515d34"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-432/rkl.parquet",
+      "sha256": "30001313cbc7eb6ddbd555160cc9560cfbd42800a65af740c58366111bc49ff4"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-448/rkl.parquet",
+      "sha256": "733562e06f89d4fee5b303fcd7e10084ab67922f61b2cf3a5a0dc21c2c9acebf"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-464/rkl.parquet",
+      "sha256": "c84c30290638339bcf28ac60fe8e20b3674f077c2a6a5683b2a7237b1675f3ce"
+    },
+    {
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/evaluation-256-64/events/outer-480/rkl.parquet",
+      "sha256": "74365f74ae34501f5630687f228e9279adb9067f2f2fdee0a184ca45f377d1a5"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "74e9fe4372848f9f55d9fd8283998ab1897fedb1bf16b9b2445d577c4642fc18"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "ab4ee7ada023fb8271efec013c981cd8570ca1bd34203609f5ef5059d2cc548a"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "60b9194fae734725aecf28f65b7fb4819210180b015a3b537ebde7ee56351c26"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "eb83923d436536447e559215199411966c656f5536ee680b01fa4595fca346da"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "bc0f6f507e1e8b9ca95d71418082f64a89c71b810e3ba39bae29c83c38b7a50e"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "ac97c1ba9d08f1f699507861f7c371a19a044f8a6db3b94bea9b56cc0d68315b"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "60a3ff80758222449c3ef6c15d1e316ceb292c156d3d6703e1467a9d8b5d23aa"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "09940210a6ad7e623085bebd3ce15c07a72c0a06eccb74d884b0b8918049852a"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "57c74c7da59c93345f90f4278b9045a7b8be556f49159cd7fdb3a047574c7652"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "ef7644e08aae3476dedf7f9da5e65afb17d77c1339def695898eeb4a74971e0d"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "97985f3c5bb00e7b666a3701b7534a470acb18342d7682a8c883a54809b829f1"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-176/rkl.parquet",
+      "sha256": "2ed8f42fffedc33ab433cd16336abbd26339d0300742aa783a6c09994536391d"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-192/rkl.parquet",
+      "sha256": "69ed1c4461c8969e7d81aaeca352030b4d2aab953d08578e1a9f314b646f86e3"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-208/rkl.parquet",
+      "sha256": "712b59a8f55484b279bf7c42194156a508ebafbaba7fbb807575e712dae28c9e"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-224/rkl.parquet",
+      "sha256": "470449e3c88072798168d6ea59979cbef09b09420f6c109f8ced32da4900a890"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-240/rkl.parquet",
+      "sha256": "994ca871dd451e6d779857401cf3318acc13366b236ab9e3689504277719f659"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-256/rkl.parquet",
+      "sha256": "76279f6b9c4b11ef086b666a76798eb2514d7f3b8cb6eb6033d63bf1c1885d2e"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-272/rkl.parquet",
+      "sha256": "0ccb1e127f559b17c224af924b13298fcd831625886faeb66af330519cb786e7"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-288/rkl.parquet",
+      "sha256": "9ff20f6cf287dd9a883ffb2aa531e428cc9c9d3cba529c732aea149905332084"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-304/rkl.parquet",
+      "sha256": "c08389fe285d17a8e550890b2d2af4076c46d2bb3b917ad69dfa82c28b81ff39"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/evaluation-256-64/events/outer-320/rkl.parquet",
+      "sha256": "e4008580f5dfa61ef048d01d5acae3641c8d05e847f9740750d0f315db2c585a"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed43/evaluation-256-64/events/outer-000/rkl.parquet",
+      "sha256": "b2c67e0c0162a4fe730bff84ef054b06e54adf8e1f04a06480e849be964c7163"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed43/evaluation-256-64/events/outer-016/rkl.parquet",
+      "sha256": "09d194411254c54a592c06c5fd65595c0c0d14e316a533431ffd4b26da3af4c5"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed43/evaluation-256-64/events/outer-032/rkl.parquet",
+      "sha256": "713c97244ffa661ea85218fe1daaf8d27d21c29a8e88062cd9b2bcfe94b81ae7"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed43/evaluation-256-64/events/outer-048/rkl.parquet",
+      "sha256": "8c5a1aaaa351accc9e233ebcdfe2f24ff9d2810497e9c5dc60035529c932d6bc"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed43/evaluation-256-64/events/outer-064/rkl.parquet",
+      "sha256": "3177f323dc386abbc6bada7be43f5acb6aa935100467de5d900e11f5e83becd7"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed43/evaluation-256-64/events/outer-080/rkl.parquet",
+      "sha256": "31ea2d810354cb88745edc51c61878b4057bec2b7339f806f03b11ea59e74f5c"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed43/evaluation-256-64/events/outer-096/rkl.parquet",
+      "sha256": "c697113a6c5ade3693cb6fef8f5d7cc847567d4bd9a922a4eee67cd81f2aa74a"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed43/evaluation-256-64/events/outer-112/rkl.parquet",
+      "sha256": "cee10e0426b9b5b411c6cf721ef7c3f0861001c2bbc038bbc977a8484d903b88"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed43/evaluation-256-64/events/outer-128/rkl.parquet",
+      "sha256": "3d75f328fdfdeff4a97e9f641bddb8262093315ec39d2596c335776757a390bd"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed43/evaluation-256-64/events/outer-144/rkl.parquet",
+      "sha256": "b784feeff82de18dd5a4c9cb5e4c541ca5f2a61f31f4b671085c391615f211ee"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed43/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "8d48b2e9642767d021c4ace0f5a80abcd2e67ed7c029b2b00faa767e179f15a7"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed43/evaluation-256-64/events/outer-176/rkl.parquet",
+      "sha256": "24f38fa99f33dc44d600e4136dfa59087e23c849cd1931a8906cd7669024ec40"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed43/evaluation-256-64/events/outer-192/rkl.parquet",
+      "sha256": "ae02c0b3a07b957f9e168ef6314762b54ab61ca7e002c44ecf63902a468c34e5"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed43/evaluation-256-64/events/outer-208/rkl.parquet",
+      "sha256": "512ea0953124ed8eb92a8a7088f0424f55b138889415d157f43d6c7a1163cf26"
+    }
+  ],
+  "settings": [
+    {
+      "pair": "justrl",
+      "method": "Full",
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/full",
+      "setting": {
+        "updates": 160,
+        "branch_start_update": 0,
+        "additional_updates": 160,
+        "reuse": 16
+      },
+      "analyzed_updates": 160,
+      "response_cap": 16384,
+      "lr": 1e-06,
+      "config_sha256": "6319aab6b8982ff118d4509d8311dd8c5ea129d1e04b59460cfcf19dceda7536"
+    },
+    {
+      "pair": "justrl",
+      "method": "R128",
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/budget128",
+      "setting": {
+        "updates": 160,
+        "branch_start_update": 0,
+        "additional_updates": 160,
+        "reuse": 16
+      },
+      "analyzed_updates": 160,
+      "response_cap": 16384,
+      "lr": 1e-06,
+      "config_sha256": "6083e13d58136954dacd6b80c427f9cdf2d9f1c1089c92ddefae2f92f76a5d2b"
+    },
+    {
+      "pair": "justrl",
+      "method": "R256",
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget256",
+      "setting": {
+        "pair": "justrl",
+        "budget": 256,
+        "updates": 160,
+        "reuse": 16,
+        "outers": 10,
+        "batch": 64,
+        "response_cap": 16384,
+        "seed": 42,
+        "source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source": "/tmp/mirroropd-prefix-budget-sweep-20261130",
+        "shared_gpus": 8,
+        "heldout_panel": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-longrun-sweep-20261130/shared/justrl-heldout-256-64.json",
+        "heldout_panel_sha256": "cee95fa52acb26b31d20036d556713bd3c95d966c0fee609adcc3f50a72abf7b",
+        "bootstrap": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/shared/bootstrap",
+        "initialization": "original model weights; never from a preceding budget checkpoint",
+        "behavior_verified": false,
+        "checkpoint_policy": "all10 model snapshots, latest full recovery",
+        "branch_start_update": 0,
+        "additional_updates": 160
+      },
+      "analyzed_updates": 160,
+      "response_cap": 16384,
+      "lr": 1e-06,
+      "config_sha256": "5d63b6b60d3c4e779a21d662992a56f09ec1f01325af7abab4762a5db7e2ff16"
+    },
+    {
+      "pair": "justrl",
+      "method": "R512",
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget512",
+      "setting": {
+        "pair": "justrl",
+        "budget": 512,
+        "updates": 160,
+        "reuse": 16,
+        "outers": 10,
+        "batch": 64,
+        "response_cap": 16384,
+        "seed": 42,
+        "source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source": "/tmp/mirroropd-prefix-budget-sweep-20261130",
+        "shared_gpus": 8,
+        "heldout_panel": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-longrun-sweep-20261130/shared/justrl-heldout-256-64.json",
+        "heldout_panel_sha256": "cee95fa52acb26b31d20036d556713bd3c95d966c0fee609adcc3f50a72abf7b",
+        "bootstrap": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/shared/bootstrap",
+        "initialization": "original model weights; never from a preceding budget checkpoint",
+        "behavior_verified": false,
+        "checkpoint_policy": "all10 model snapshots, latest full recovery",
+        "branch_start_update": 0,
+        "additional_updates": 160
+      },
+      "analyzed_updates": 160,
+      "response_cap": 16384,
+      "lr": 1e-06,
+      "config_sha256": "3907a191b29aab668b1a766b4d83eb2c10fb8f0dca5feaf43674864747663986"
+    },
+    {
+      "pair": "justrl",
+      "method": "Top16",
+      "path": "runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512",
+      "setting": {
+        "pair": "justrl",
+        "budget": 512,
+        "updates": 160,
+        "reuse": 16,
+        "outers": 10,
+        "batch": 64,
+        "response_cap": 16384,
+        "seed": 42,
+        "source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source": "/tmp/mopd-justrl-top16-20261203",
+        "shared_gpus": 8,
+        "heldout_panel": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-longrun-sweep-20261130/shared/justrl-heldout-256-64.json",
+        "heldout_panel_sha256": "cee95fa52acb26b31d20036d556713bd3c95d966c0fee609adcc3f50a72abf7b",
+        "bootstrap": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/shared/bootstrap",
+        "initialization": "historical initial student and fresh optimizer; no checkpoint continuation",
+        "behavior_verified": false,
+        "checkpoint_policy": "all10 model snapshots, latest full recovery",
+        "branch_start_update": 0,
+        "additional_updates": 160,
+        "name": "justrl-top16-match-r512",
+        "baseline": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-longrun-sweep-20261130/justrl-budget512",
+        "runtime_source": "/tmp/mopd-justrl-top16-20261203",
+        "config_overrides": {
+          "distillation.distillation_loss.full_vocab.training_prefix_signal": "topk_match_r",
+          "distillation.distillation_loss.full_vocab.training_prefix_budget": 512.0,
+          "distillation.distillation_loss.full_vocab.training_prefix_topk": 16,
+          "distillation.distillation_loss.full_vocab.training_prefix_overlap": 0.7,
+          "distillation.distillation_loss.full_vocab.training_prefix_max_relative_residual": 0.01,
+          "distillation.distillation_loss.full_vocab.teacher_excess_budget": null,
+          "distillation.distillation_loss.full_vocab.prefix_weighting": "none",
+          "distillation.distillation_loss.full_vocab.prefix_normalization": "none",
+          "distillation.distillation_loss.full_vocab.prefix_statistics": false,
+          "distillation.distillation_loss.full_vocab.prefix_statistics_topk": [],
+          "trainer.experiment_name": "justrl-top16-match-r512-justrl-top16-match-r512-20261203",
+          "trainer.default_local_dir": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/checkpoints",
+          "trainer.evaluation.output": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/evaluation-256-64",
+          "trainer.resume_mode": "disable",
+          "trainer.resume_from_path": null,
+          "ray_kwargs.ray_init.runtime_env.env_vars.VERL_FILE_LOGGER_PATH": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/metrics.jsonl",
+          "ray_kwargs.ray_init.runtime_env.env_vars.WANDB_DIR": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/tracking",
+          "ray_kwargs.ray_init.runtime_env.env_vars.SWANLAB_MODE": "offline",
+          "ray_kwargs.ray_init.runtime_env.env_vars.SWANLAB_LOG_DIR": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/swanlog",
+          "ray_kwargs.ray_init._temp_dir": "/tmp/r-d7eac9b6a2d4"
+        },
+        "selection": {
+          "rule": "topk_global_match_r_v1",
+          "k": 16,
+          "eta": 0.7,
+          "reference_budget": 512,
+          "reference": "counterfactual R512 on this arm's own fresh logical batch",
+          "threshold": "shared integer; nearest retained-token total; lower threshold breaks ties",
+          "max_relative_residual": 0.01,
+          "fail_on_unreachable": true,
+          "frozen_across_reuse": true,
+          "normalization": "retained-token mean"
+        },
+        "interpretation": "allocation ablation; full rollout generation precedes prefix selection"
+      },
+      "analyzed_updates": 160,
+      "response_cap": 16384,
+      "lr": 1e-06,
+      "config_sha256": "6a511f7b4ee40a19049274ec31d3d889565177da100c9c4dfcdd17b42e8bddd6"
+    },
+    {
+      "pair": "justrl",
+      "method": "R1024",
+      "path": "runs/prefix-budget-followup-20261201/justrl-budget1024",
+      "setting": {
+        "pair": "justrl",
+        "budget": 1024,
+        "updates": 160,
+        "reuse": 16,
+        "outers": 10,
+        "batch": 64,
+        "response_cap": 16384,
+        "seed": 42,
+        "source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source": "/tmp/mirroropd-prefix-budget-sweep-20261130",
+        "shared_gpus": 8,
+        "heldout_panel": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-longrun-sweep-20261130/shared/justrl-heldout-256-64.json",
+        "heldout_panel_sha256": "cee95fa52acb26b31d20036d556713bd3c95d966c0fee609adcc3f50a72abf7b",
+        "bootstrap": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/shared/bootstrap",
+        "initialization": "original model weights; never from a preceding budget checkpoint",
+        "behavior_verified": false,
+        "checkpoint_policy": "all10 model snapshots, latest full recovery",
+        "branch_start_update": 0,
+        "additional_updates": 160
+      },
+      "analyzed_updates": 160,
+      "response_cap": 16384,
+      "lr": 1e-06,
+      "config_sha256": "875b8e1ff83778dc95e6eeb3c6298eb0a2ebe7406774a82fefbe7d05d1369a16"
+    },
+    {
+      "pair": "justrl",
+      "method": "Soft raw",
+      "path": "runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512",
+      "setting": {
+        "pair": "justrl",
+        "budget": null,
+        "updates": 160,
+        "reuse": 16,
+        "outers": 10,
+        "batch": 64,
+        "response_cap": 16384,
+        "seed": 42,
+        "source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source": "/tmp/mirroropd-expected-excess-r512-20261202-retry1",
+        "shared_gpus": 8,
+        "heldout_panel": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-longrun-sweep-20261130/shared/justrl-heldout-256-64.json",
+        "heldout_panel_sha256": "cee95fa52acb26b31d20036d556713bd3c95d966c0fee609adcc3f50a72abf7b",
+        "bootstrap": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/shared/bootstrap",
+        "initialization": "original model weights; fresh optimizer; no checkpoint continuation",
+        "behavior_verified": false,
+        "checkpoint_policy": "all10 model snapshots, latest full recovery",
+        "branch_start_update": 0,
+        "additional_updates": 160,
+        "name": "justrl-excess-r512",
+        "teacher_excess_budget": 512,
+        "teacher_excess_signal": "r",
+        "forward_implementation": "native",
+        "baseline_config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/justrl-budget1024/config.yaml",
+        "runtime_source": "/tmp/mirroropd-expected-excess-r512-20261202-retry1",
+        "baseline_source": "/tmp/mirroropd-prefix-budget-sweep-20261130",
+        "baseline_source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source_manifest": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-reweight-20261202-retry1/source-manifest.json",
+        "weighting": {
+          "signal": "R",
+          "reference": "teacher; expectation under pre-update reconstructed rollout distribution",
+          "rule": "exp(-R_previous/512)",
+          "exclusive": true,
+          "frozen_across_reuse": true,
+          "normalization": "none",
+          "denominator": "original valid response tokens"
+        },
+        "config_overrides": {
+          "distillation.distillation_loss.full_vocab.teacher_excess_budget": 512.0,
+          "distillation.distillation_loss.full_vocab.teacher_excess_signal": "r",
+          "distillation.distillation_loss.full_vocab.training_prefix_budget": null,
+          "distillation.distillation_loss.full_vocab.prefix_weighting": "none",
+          "distillation.distillation_loss.full_vocab.prefix_normalization": "none",
+          "distillation.distillation_loss.full_vocab.prefix_statistics": false,
+          "distillation.distillation_loss.full_vocab.prefix_statistics_topk": [],
+          "trainer.experiment_name": "justrl-excess-r512-20261202",
+          "trainer.default_local_dir": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/checkpoints",
+          "trainer.evaluation.output": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/evaluation-256-64",
+          "trainer.resume_mode": "disable",
+          "trainer.resume_from_path": null,
+          "ray_kwargs.ray_init.runtime_env.env_vars.VERL_FILE_LOGGER_PATH": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/metrics.jsonl",
+          "ray_kwargs.ray_init.runtime_env.env_vars.WANDB_DIR": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/tracking",
+          "ray_kwargs.ray_init.runtime_env.env_vars.SWANLAB_MODE": "offline",
+          "ray_kwargs.ray_init.runtime_env.env_vars.SWANLAB_LOG_DIR": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/swanlog",
+          "ray_kwargs.ray_init._temp_dir": "/tmp/justrl-excess-r512-20261202"
+        },
+        "tracking": "offline SwanLab plus file metrics; no interactive cloud login in queued workers"
+      },
+      "analyzed_updates": 160,
+      "response_cap": 16384,
+      "lr": 1e-06,
+      "config_sha256": "314bbffbbda332be9648536287d12196ea9d08dbcabeaac2c5f868c6778ab75a"
+    },
+    {
+      "pair": "justrl",
+      "method": "Soft normalized",
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512",
+      "setting": {
+        "pair": "justrl",
+        "budget": null,
+        "updates": 160,
+        "reuse": 16,
+        "outers": 10,
+        "batch": 64,
+        "response_cap": 16384,
+        "seed": 42,
+        "source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source": "/tmp/mopd-r512gn-retry1",
+        "shared_gpus": 8,
+        "heldout_panel": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-longrun-sweep-20261130/shared/justrl-heldout-256-64.json",
+        "heldout_panel_sha256": "cee95fa52acb26b31d20036d556713bd3c95d966c0fee609adcc3f50a72abf7b",
+        "bootstrap": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/shared/bootstrap",
+        "initialization": "original model weights; fresh optimizer; no checkpoint continuation",
+        "behavior_verified": false,
+        "checkpoint_policy": "all10 model snapshots, latest full recovery",
+        "branch_start_update": 0,
+        "additional_updates": 160,
+        "name": "justrl-excess-r512",
+        "teacher_excess_budget": 512,
+        "teacher_excess_signal": "r",
+        "forward_implementation": "native",
+        "baseline_config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/justrl-budget1024/config.yaml",
+        "runtime_source": "/tmp/mopd-r512gn-retry1",
+        "baseline_source": "/tmp/mirroropd-prefix-budget-sweep-20261130",
+        "baseline_source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source_manifest": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-r512-global-normalized-20261203-retry1/source-manifest.json",
+        "weighting": {
+          "signal": "R",
+          "reference": "teacher; expectation under pre-update reconstructed rollout distribution",
+          "rule": "exp(-R_previous/512)",
+          "exclusive": true,
+          "frozen_across_reuse": true,
+          "normalization": "batch_mean",
+          "denominator": "global optimizer-batch weight mass"
+        },
+        "config_overrides": {
+          "distillation.distillation_loss.full_vocab.teacher_excess_budget": 512.0,
+          "distillation.distillation_loss.full_vocab.teacher_excess_signal": "r",
+          "distillation.distillation_loss.full_vocab.training_prefix_budget": null,
+          "distillation.distillation_loss.full_vocab.prefix_weighting": "none",
+          "distillation.distillation_loss.full_vocab.prefix_normalization": "batch_mean",
+          "distillation.distillation_loss.full_vocab.prefix_statistics": false,
+          "distillation.distillation_loss.full_vocab.prefix_statistics_topk": [],
+          "trainer.experiment_name": "justrl-excess-r512-expected-excess-r512-global-normalized-20261203-retry1",
+          "trainer.default_local_dir": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/checkpoints",
+          "trainer.evaluation.output": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/evaluation-256-64",
+          "trainer.resume_mode": "disable",
+          "trainer.resume_from_path": null,
+          "ray_kwargs.ray_init.runtime_env.env_vars.VERL_FILE_LOGGER_PATH": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/metrics.jsonl",
+          "ray_kwargs.ray_init.runtime_env.env_vars.WANDB_DIR": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/tracking",
+          "ray_kwargs.ray_init.runtime_env.env_vars.SWANLAB_MODE": "offline",
+          "ray_kwargs.ray_init.runtime_env.env_vars.SWANLAB_LOG_DIR": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/swanlog",
+          "ray_kwargs.ray_init._temp_dir": "/tmp/r-3abd918bf95b"
+        },
+        "tracking": "offline SwanLab plus file metrics; no interactive cloud login in queued workers"
+      },
+      "analyzed_updates": 160,
+      "response_cap": 16384,
+      "lr": 1e-06,
+      "config_sha256": "47dab51118694353480e6b0d23a3c84e94e729f19508b347ca628cfb9deab96a"
+    },
+    {
+      "pair": "qwen4bi",
+      "method": "Full",
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-full",
+      "setting": {
+        "pair": "qwen4bi",
+        "budget": null,
+        "updates": 160,
+        "reuse": 16,
+        "outers": 10,
+        "batch": 64,
+        "response_cap": 16384,
+        "seed": 42,
+        "source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source": "/tmp/mirroropd-prefix-budget-sweep-20261130",
+        "shared_gpus": 8,
+        "heldout_panel": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-longrun-sweep-20261130/shared/qwen4bi-heldout-256-64.json",
+        "heldout_panel_sha256": "87abc87c75e21f4e77503b28a6bf7d72b0e5abf172087d8da13057042c6a35ff",
+        "bootstrap": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/reuse-compare-20261124/shared/bootstrap",
+        "initialization": "original model weights; never from a preceding budget checkpoint",
+        "behavior_verified": false,
+        "checkpoint_policy": "all10 model snapshots, latest full recovery",
+        "branch_start_update": 0,
+        "additional_updates": 160
+      },
+      "analyzed_updates": 160,
+      "response_cap": 16384,
+      "lr": 1e-06,
+      "config_sha256": "8f5ea678d04db58065f3c964e66b6a460f24dd280ef9ff2f5b24e8e0a4770e31"
+    },
+    {
+      "pair": "qwen4bi",
+      "method": "R256",
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget256",
+      "setting": {
+        "pair": "qwen4bi",
+        "budget": 256,
+        "updates": 160,
+        "reuse": 16,
+        "outers": 10,
+        "batch": 64,
+        "response_cap": 16384,
+        "seed": 42,
+        "source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source": "/tmp/mirroropd-prefix-budget-sweep-20261130",
+        "shared_gpus": 8,
+        "heldout_panel": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-longrun-sweep-20261130/shared/qwen4bi-heldout-256-64.json",
+        "heldout_panel_sha256": "87abc87c75e21f4e77503b28a6bf7d72b0e5abf172087d8da13057042c6a35ff",
+        "bootstrap": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/reuse-compare-20261124/shared/bootstrap",
+        "initialization": "original model weights; never from a preceding budget checkpoint",
+        "behavior_verified": false,
+        "checkpoint_policy": "all10 model snapshots, latest full recovery",
+        "branch_start_update": 0,
+        "additional_updates": 160
+      },
+      "analyzed_updates": 160,
+      "response_cap": 16384,
+      "lr": 1e-06,
+      "config_sha256": "ef511be7b29ad166a09c2d3e6bb1fe2b724490c844ad1e5d0693919137741e1e"
+    },
+    {
+      "pair": "qwen4bi",
+      "method": "R512",
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget512",
+      "setting": {
+        "pair": "qwen4bi",
+        "budget": 512,
+        "updates": 160,
+        "reuse": 16,
+        "outers": 10,
+        "batch": 64,
+        "response_cap": 16384,
+        "seed": 42,
+        "source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source": "/tmp/mirroropd-prefix-budget-sweep-20261130",
+        "shared_gpus": 8,
+        "heldout_panel": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-longrun-sweep-20261130/shared/qwen4bi-heldout-256-64.json",
+        "heldout_panel_sha256": "87abc87c75e21f4e77503b28a6bf7d72b0e5abf172087d8da13057042c6a35ff",
+        "bootstrap": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/reuse-compare-20261124/shared/bootstrap",
+        "initialization": "original model weights; never from a preceding budget checkpoint",
+        "behavior_verified": false,
+        "checkpoint_policy": "all10 model snapshots, latest full recovery",
+        "branch_start_update": 0,
+        "additional_updates": 160
+      },
+      "analyzed_updates": 160,
+      "response_cap": 16384,
+      "lr": 1e-06,
+      "config_sha256": "6dca9471f6a166961493c267f35e3303fb265613c04434e300dfb6b31d5f0ec0"
+    },
+    {
+      "pair": "qwen4bi",
+      "method": "Top16",
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512",
+      "setting": {
+        "pair": "qwen4bi",
+        "budget": 512,
+        "updates": 160,
+        "reuse": 16,
+        "outers": 10,
+        "batch": 64,
+        "response_cap": 16384,
+        "seed": 42,
+        "source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source": "/tmp/mirroropd-top16-match-r512-20261201",
+        "shared_gpus": 8,
+        "heldout_panel": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-longrun-sweep-20261130/shared/qwen4bi-heldout-256-64.json",
+        "heldout_panel_sha256": "87abc87c75e21f4e77503b28a6bf7d72b0e5abf172087d8da13057042c6a35ff",
+        "bootstrap": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/reuse-compare-20261124/shared/bootstrap",
+        "initialization": "original model weights; never from a preceding budget checkpoint",
+        "behavior_verified": false,
+        "checkpoint_policy": "all10 model snapshots, latest full recovery",
+        "branch_start_update": 0,
+        "additional_updates": 160,
+        "name": "qwen4bi-top16-match-r512",
+        "baseline": "qwen4bi-budget512",
+        "budget_role": "counterfactual R on this arm's own fresh rollout; not TopK count budget",
+        "selection": {
+          "rule": "topk_global_match_r_v1",
+          "k": 16,
+          "eta": 0.7,
+          "reference_budget": 512,
+          "threshold": "one shared integer per full logical batch; nearest token total; lower budget breaks ties",
+          "crossing": "strictly greater; crossing token excluded",
+          "max_relative_residual": 0.01,
+          "fail_on_unreachable": true,
+          "frozen_across_reuse": true
+        },
+        "interpretation": "allocation-rule ablation; on-policy trajectories diverge after updates; not standalone TopK",
+        "preflight": {
+          "capture": "qwen4bi-full5-signals-top16",
+          "outers": 5,
+          "rows_per_outer": 64,
+          "gate": "preflight.json"
+        },
+        "config_overrides": {
+          "distillation.distillation_loss.full_vocab.training_prefix_signal": "topk_match_r",
+          "distillation.distillation_loss.full_vocab.training_prefix_topk": 16,
+          "distillation.distillation_loss.full_vocab.training_prefix_overlap": 0.7,
+          "distillation.distillation_loss.full_vocab.training_prefix_max_relative_residual": 0.01,
+          "distillation.distillation_loss.full_vocab.prefix_statistics": false,
+          "distillation.distillation_loss.full_vocab.prefix_statistics_topk": [],
+          "trainer.experiment_name": "qwen4bi-top16-match-r512-20261201",
+          "trainer.default_local_dir": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/checkpoints",
+          "trainer.evaluation.output": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/evaluation-256-64",
+          "trainer.resume_mode": "disable",
+          "trainer.resume_from_path": null,
+          "ray_kwargs.ray_init.runtime_env.env_vars.VERL_FILE_LOGGER_PATH": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/metrics.jsonl",
+          "ray_kwargs.ray_init.runtime_env.env_vars.WANDB_DIR": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/tracking",
+          "ray_kwargs.ray_init._temp_dir": "/tmp/qwen4bi-top16-match-r512-20261201"
+        },
+        "source_manifest": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/top16-match-priority/source.json",
+        "queue_job": 117
+      },
+      "analyzed_updates": 160,
+      "response_cap": 16384,
+      "lr": 1e-06,
+      "config_sha256": "60c9b065b6eaee60da54aa3ee1bc2c3f4a5016a6af5ae1907641aed3cca5efe7"
+    },
+    {
+      "pair": "qwen4bi",
+      "method": "Fixed-cap",
+      "path": "runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512",
+      "setting": {
+        "pair": "qwen4bi",
+        "budget": 512,
+        "updates": 160,
+        "reuse": 16,
+        "outers": 10,
+        "batch": 64,
+        "response_cap": 16384,
+        "seed": 42,
+        "source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source": "/tmp/mirroropd-prefix-budget-sweep-20261130",
+        "shared_gpus": 8,
+        "heldout_panel": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-longrun-sweep-20261130/shared/qwen4bi-heldout-256-64.json",
+        "heldout_panel_sha256": "87abc87c75e21f4e77503b28a6bf7d72b0e5abf172087d8da13057042c6a35ff",
+        "bootstrap": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/reuse-compare-20261124/shared/bootstrap",
+        "initialization": "original model weights; never from a preceding budget checkpoint",
+        "behavior_verified": false,
+        "checkpoint_policy": "all10 model snapshots, latest full recovery",
+        "branch_start_update": 0,
+        "additional_updates": 160,
+        "name": "qwen4bi-fixed-cap-match-r512",
+        "baseline": "qwen4bi-budget512",
+        "runtime_source": "/tmp/mopd-r512gn-retry1",
+        "training_prefix_signal": "fixed_match_r",
+        "config_overrides": {
+          "distillation.distillation_loss.full_vocab.training_prefix_signal": "fixed_match_r",
+          "distillation.distillation_loss.full_vocab.training_prefix_budget": 512.0,
+          "distillation.distillation_loss.full_vocab.training_prefix_max_relative_residual": 0.01,
+          "distillation.distillation_loss.full_vocab.teacher_excess_budget": null,
+          "distillation.distillation_loss.full_vocab.prefix_weighting": "none",
+          "distillation.distillation_loss.full_vocab.prefix_normalization": "none",
+          "distillation.distillation_loss.full_vocab.prefix_statistics": false,
+          "distillation.distillation_loss.full_vocab.prefix_statistics_topk": [],
+          "trainer.experiment_name": "qwen4bi-fixed-cap-match-r512-qwen-fixed-cap-match-r512-20261203-retry1",
+          "trainer.default_local_dir": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/checkpoints",
+          "trainer.evaluation.output": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/evaluation-256-64",
+          "trainer.resume_mode": "disable",
+          "trainer.resume_from_path": null,
+          "ray_kwargs.ray_init.runtime_env.env_vars.VERL_FILE_LOGGER_PATH": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/metrics.jsonl",
+          "ray_kwargs.ray_init.runtime_env.env_vars.WANDB_DIR": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/tracking",
+          "ray_kwargs.ray_init.runtime_env.env_vars.SWANLAB_MODE": "offline",
+          "ray_kwargs.ray_init.runtime_env.env_vars.SWANLAB_LOG_DIR": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/swanlog",
+          "ray_kwargs.ray_init._temp_dir": "/tmp/r-39caae9d3a0d"
+        },
+        "selection": {
+          "rule": "fixed_cap_global_match_r_v1",
+          "reference": "same fresh global batch R512",
+          "scope": "one integer L per outer; keep min(response_length,L)",
+          "tie_break": "lower_length_cap",
+          "max_relative_residual": 0.01,
+          "frozen_across_reuse": true,
+          "normalization": "retained-token mean"
+        },
+        "interpretation": "allocation-rule ablation; own on-policy trajectories, no rollout time saving"
+      },
+      "analyzed_updates": 160,
+      "response_cap": 16384,
+      "lr": 1e-06,
+      "config_sha256": "c8a75a5de7029b0d89334bc3a31d8c9ae62010c27dd81cf8e68bf82047a99263"
+    },
+    {
+      "pair": "qwen4bi",
+      "method": "R1024",
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget1024",
+      "setting": {
+        "pair": "qwen4bi",
+        "budget": 1024,
+        "updates": 160,
+        "reuse": 16,
+        "outers": 10,
+        "batch": 64,
+        "response_cap": 16384,
+        "seed": 42,
+        "source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source": "/tmp/mirroropd-prefix-budget-sweep-20261130",
+        "shared_gpus": 8,
+        "heldout_panel": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-longrun-sweep-20261130/shared/qwen4bi-heldout-256-64.json",
+        "heldout_panel_sha256": "87abc87c75e21f4e77503b28a6bf7d72b0e5abf172087d8da13057042c6a35ff",
+        "bootstrap": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/reuse-compare-20261124/shared/bootstrap",
+        "initialization": "original model weights; never from a preceding budget checkpoint",
+        "behavior_verified": false,
+        "checkpoint_policy": "all10 model snapshots, latest full recovery",
+        "branch_start_update": 0,
+        "additional_updates": 160
+      },
+      "analyzed_updates": 160,
+      "response_cap": 16384,
+      "lr": 1e-06,
+      "config_sha256": "db7bd6563bfd3ab00ac025cfc9eb939ab27bfdacb1994dd16444bafaeea13b34"
+    },
+    {
+      "pair": "qwen4bi",
+      "method": "Soft raw",
+      "path": "runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512",
+      "setting": {
+        "pair": "qwen4bi",
+        "budget": null,
+        "updates": 160,
+        "reuse": 16,
+        "outers": 10,
+        "batch": 64,
+        "response_cap": 16384,
+        "seed": 42,
+        "source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source": "/tmp/mirroropd-expected-excess-r512-20261202-retry1",
+        "shared_gpus": 8,
+        "heldout_panel": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-longrun-sweep-20261130/shared/qwen4bi-heldout-256-64.json",
+        "heldout_panel_sha256": "87abc87c75e21f4e77503b28a6bf7d72b0e5abf172087d8da13057042c6a35ff",
+        "bootstrap": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/reuse-compare-20261124/shared/bootstrap",
+        "initialization": "original model weights; fresh optimizer; no checkpoint continuation",
+        "behavior_verified": false,
+        "checkpoint_policy": "all10 model snapshots, latest full recovery",
+        "branch_start_update": 0,
+        "additional_updates": 160,
+        "name": "qwen4bi-excess-r512",
+        "teacher_excess_budget": 512,
+        "teacher_excess_signal": "r",
+        "forward_implementation": "vllm_aligned",
+        "baseline_config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full/config.yaml",
+        "runtime_source": "/tmp/mirroropd-expected-excess-r512-20261202-retry1",
+        "baseline_source": "/tmp/mirroropd-prefix-budget-sweep-20261130",
+        "baseline_source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source_manifest": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-reweight-20261202-retry1/source-manifest.json",
+        "weighting": {
+          "signal": "R",
+          "reference": "teacher; expectation under pre-update reconstructed rollout distribution",
+          "rule": "exp(-R_previous/512)",
+          "exclusive": true,
+          "frozen_across_reuse": true,
+          "normalization": "none",
+          "denominator": "original valid response tokens"
+        },
+        "config_overrides": {
+          "distillation.distillation_loss.full_vocab.teacher_excess_budget": 512.0,
+          "distillation.distillation_loss.full_vocab.teacher_excess_signal": "r",
+          "distillation.distillation_loss.full_vocab.training_prefix_budget": null,
+          "distillation.distillation_loss.full_vocab.prefix_weighting": "none",
+          "distillation.distillation_loss.full_vocab.prefix_normalization": "none",
+          "distillation.distillation_loss.full_vocab.prefix_statistics": false,
+          "distillation.distillation_loss.full_vocab.prefix_statistics_topk": [],
+          "trainer.experiment_name": "qwen4bi-excess-r512-20261202",
+          "trainer.default_local_dir": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/checkpoints",
+          "trainer.evaluation.output": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/evaluation-256-64",
+          "trainer.resume_mode": "disable",
+          "trainer.resume_from_path": null,
+          "ray_kwargs.ray_init.runtime_env.env_vars.VERL_FILE_LOGGER_PATH": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/metrics.jsonl",
+          "ray_kwargs.ray_init.runtime_env.env_vars.WANDB_DIR": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/tracking",
+          "ray_kwargs.ray_init.runtime_env.env_vars.SWANLAB_MODE": "offline",
+          "ray_kwargs.ray_init.runtime_env.env_vars.SWANLAB_LOG_DIR": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/swanlog",
+          "ray_kwargs.ray_init._temp_dir": "/tmp/qwen4bi-excess-r512-20261202"
+        },
+        "tracking": "offline SwanLab plus file metrics; no interactive cloud login in queued workers"
+      },
+      "analyzed_updates": 160,
+      "response_cap": 16384,
+      "lr": 1e-06,
+      "config_sha256": "bd07f3dd7908b704599132cca1eadc752b3006848c43496ebfd70536c949c1c2"
+    },
+    {
+      "pair": "qwen4bi",
+      "method": "Soft normalized",
+      "path": "runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512",
+      "setting": {
+        "pair": "qwen4bi",
+        "budget": null,
+        "updates": 160,
+        "reuse": 16,
+        "outers": 10,
+        "batch": 64,
+        "response_cap": 16384,
+        "seed": 42,
+        "source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source": "/tmp/mopd-r512gn-retry1",
+        "shared_gpus": 8,
+        "heldout_panel": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-longrun-sweep-20261130/shared/qwen4bi-heldout-256-64.json",
+        "heldout_panel_sha256": "87abc87c75e21f4e77503b28a6bf7d72b0e5abf172087d8da13057042c6a35ff",
+        "bootstrap": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/reuse-compare-20261124/shared/bootstrap",
+        "initialization": "original model weights; fresh optimizer; no checkpoint continuation",
+        "behavior_verified": false,
+        "checkpoint_policy": "all10 model snapshots, latest full recovery",
+        "branch_start_update": 0,
+        "additional_updates": 160,
+        "name": "qwen4bi-excess-r512",
+        "teacher_excess_budget": 512,
+        "teacher_excess_signal": "r",
+        "forward_implementation": "vllm_aligned",
+        "baseline_config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/prefix-budget-followup-20261201/qwen4bi-full/config.yaml",
+        "runtime_source": "/tmp/mopd-r512gn-retry1",
+        "baseline_source": "/tmp/mirroropd-prefix-budget-sweep-20261130",
+        "baseline_source_commit": "d80cf1906639e214745f82f1a9b7fd95ca747c13",
+        "source_manifest": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-r512-global-normalized-20261203-retry1/source-manifest.json",
+        "weighting": {
+          "signal": "R",
+          "reference": "teacher; expectation under pre-update reconstructed rollout distribution",
+          "rule": "exp(-R_previous/512)",
+          "exclusive": true,
+          "frozen_across_reuse": true,
+          "normalization": "batch_mean",
+          "denominator": "global optimizer-batch weight mass"
+        },
+        "config_overrides": {
+          "distillation.distillation_loss.full_vocab.teacher_excess_budget": 512.0,
+          "distillation.distillation_loss.full_vocab.teacher_excess_signal": "r",
+          "distillation.distillation_loss.full_vocab.training_prefix_budget": null,
+          "distillation.distillation_loss.full_vocab.prefix_weighting": "none",
+          "distillation.distillation_loss.full_vocab.prefix_normalization": "batch_mean",
+          "distillation.distillation_loss.full_vocab.prefix_statistics": false,
+          "distillation.distillation_loss.full_vocab.prefix_statistics_topk": [],
+          "trainer.experiment_name": "qwen4bi-excess-r512-expected-excess-r512-global-normalized-20261203-retry1",
+          "trainer.default_local_dir": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/checkpoints",
+          "trainer.evaluation.output": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/evaluation-256-64",
+          "trainer.resume_mode": "disable",
+          "trainer.resume_from_path": null,
+          "ray_kwargs.ray_init.runtime_env.env_vars.VERL_FILE_LOGGER_PATH": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/metrics.jsonl",
+          "ray_kwargs.ray_init.runtime_env.env_vars.WANDB_DIR": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/tracking",
+          "ray_kwargs.ray_init.runtime_env.env_vars.SWANLAB_MODE": "offline",
+          "ray_kwargs.ray_init.runtime_env.env_vars.SWANLAB_LOG_DIR": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/swanlog",
+          "ray_kwargs.ray_init._temp_dir": "/tmp/r-50da74a5af79"
+        },
+        "tracking": "offline SwanLab plus file metrics; no interactive cloud login in queued workers"
+      },
+      "analyzed_updates": 160,
+      "response_cap": 16384,
+      "lr": 1e-06,
+      "config_sha256": "f11301c1712f3aa15744a5a8e3049a9df70b531aece324ce31a1f8823abf98b1"
+    },
+    {
+      "pair": "justrl-480u",
+      "method": "Full",
+      "path": "runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8",
+      "setting": {
+        "name": "reuse8",
+        "reuse": 16,
+        "branch_start_update": 0,
+        "updates": 480,
+        "additional_updates": 480,
+        "weighting": {
+          "mode": "none",
+          "rational_lambda": null,
+          "normalization": "none",
+          "clipping": "none"
+        },
+        "initialization": "original student model; fresh AdamW/scheduler and seed42; no checkpoint resume",
+        "baseline_config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/r1-polaris-unweighted-reuse16-480u-20261127-glrm7/reuse8/config.yaml",
+        "heldout": "initial256+teacher64 every applied update",
+        "save_every_applied": 48,
+        "expected_checkpoint_updates": [
+          48,
+          96,
+          144,
+          192,
+          240,
+          288,
+          336,
+          384,
+          432,
+          480
+        ],
+        "checkpoint_retention": {
+          "models": "all10 scheduled points",
+          "recovery": "latest committed point only; terminal point after successful completion"
+        },
+        "hostname": "bsud-quicksilver-glrm-7",
+        "code_commit": "f3513634629514b49dbe78d3623100834756eaca",
+        "checkpoint_policy_updated": 1795721431.8012927,
+        "label": "R1-Distill-Qwen-1.5B / JustRL-DeepSeek-1.5B unweighted reuse16",
+        "student": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562",
+        "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/hbx--JustRL-DeepSeek-1.5B/0637e4096c789c67f9eecbe8355e0bdeddede1c2",
+        "historical_reference": "New matched-setting JustRL run, not the historical Polaris pair",
+        "training_data": "16919 DAPO training questions after existing heldout exclusion; tokenized with DeepSeek template",
+        "execution": "native FSDP2 BF16; Qwen3-only vllm_aligned disabled",
+        "created": 1795724408.075066,
+        "diagnostic": "Native teacher/current student action logs before each update; behavior stored separately",
+        "trace_states": "inner0..15 before each optimizer update; no post-update inner16 on old batch",
+        "swanlab_metrics": "prefix_stopping/{native,legal}/{one_sided,two_sided,absolute_increments}/a{threshold}"
+      },
+      "analyzed_updates": 480,
+      "response_cap": 7168,
+      "lr": 1e-06,
+      "config_sha256": "86a07a2a98d0ed6d3bafc7943b3eb279dfe89344b25e0a471f05a8c29dd6cecb"
+    },
+    {
+      "pair": "qwen-32k-seed42",
+      "method": "Full",
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42",
+      "setting": {
+        "name": "seed42",
+        "reuse": 16,
+        "branch_start_update": 0,
+        "updates": 320,
+        "additional_updates": 320,
+        "weighting": {
+          "mode": "none",
+          "rational_lambda": null,
+          "normalization": "none",
+          "clipping": "none"
+        },
+        "initialization": "Original student; fresh AdamW/scheduler; seed42; no checkpoint resume",
+        "baseline_config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-unweighted-reuse16-cap1024-480u-20261128-bsud-quicksilver-glrm-7-retry2/reuse8/config.yaml",
+        "heldout": "initial256+teacher64 every applied update",
+        "save_every_applied": 64,
+        "expected_checkpoint_updates": [
+          64,
+          128,
+          192,
+          256,
+          320
+        ],
+        "checkpoint_retention": {
+          "models": "all five scheduled snapshots",
+          "recovery": "latest committed full recovery point"
+        },
+        "hostname": "bsud-quicksilver-glrm-7",
+        "code_commit": "f14b672561a6d5e7fdc9b973ef834cf2c9a498e6",
+        "checkpoint_policy_updated": 1795721431.8012927,
+        "label": "Qwen3-1.7B <- Qwen3-4B-Instruct-2507 normal shuffled question stream cap32768 seed42",
+        "response_cap": 32768,
+        "baseline_response_cap": 7168,
+        "diagnostic": "Teacher/current student action logs before every update; behavior recorded separately",
+        "trace_states": "inner0..15 before update; unchanged full-vocab loss, no threshold truncation",
+        "scientific_change": "Response cap32768; full shuffled training pool; no fixed64; independent seed repeat",
+        "seed": 42
+      },
+      "analyzed_updates": 320,
+      "response_cap": 32768,
+      "lr": 1e-06,
+      "config_sha256": "f15030209f5d7c6a14c424fc4d54cca981fa5362b3f1876d71d6b44d3f95c2e0"
+    },
+    {
+      "pair": "qwen-32k-seed43",
+      "method": "Full",
+      "path": "runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed43",
+      "setting": {
+        "name": "seed43",
+        "reuse": 16,
+        "branch_start_update": 0,
+        "updates": 320,
+        "additional_updates": 320,
+        "weighting": {
+          "mode": "none",
+          "rational_lambda": null,
+          "normalization": "none",
+          "clipping": "none"
+        },
+        "initialization": "Original student; fresh AdamW/scheduler; seed43; no checkpoint resume",
+        "baseline_config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-fixed64-unweighted-reuse16-cap1024-480u-20261128-bsud-quicksilver-glrm-7-retry2/reuse8/config.yaml",
+        "heldout": "initial256+teacher64 every applied update",
+        "save_every_applied": 64,
+        "expected_checkpoint_updates": [
+          64,
+          128,
+          192,
+          256,
+          320
+        ],
+        "checkpoint_retention": {
+          "models": "all five scheduled snapshots",
+          "recovery": "latest committed full recovery point"
+        },
+        "hostname": "bsud-quicksilver-glrm-7",
+        "code_commit": "f14b672561a6d5e7fdc9b973ef834cf2c9a498e6",
+        "checkpoint_policy_updated": 1795721431.8012927,
+        "label": "Qwen3-1.7B <- Qwen3-4B-Instruct-2507 normal shuffled question stream cap32768 seed43",
+        "response_cap": 32768,
+        "baseline_response_cap": 7168,
+        "diagnostic": "Teacher/current student action logs before every update; behavior recorded separately",
+        "trace_states": "inner0..15 before update; unchanged full-vocab loss, no threshold truncation",
+        "scientific_change": "Response cap32768; full shuffled training pool; no fixed64; independent seed repeat",
+        "seed": 43
+      },
+      "analyzed_updates": 208,
+      "response_cap": 32768,
+      "lr": 1e-06,
+      "config_sha256": "fe5d379b48952ed15e4553da16cc99f65fb0e808c39882fbafa9a165e6eae575"
+    }
+  ]
+}

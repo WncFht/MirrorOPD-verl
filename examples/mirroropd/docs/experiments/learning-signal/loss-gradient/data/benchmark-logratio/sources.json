@@ -1,0 +1,1252 @@
+{
+  "plan": {
+    "models": [
+      {
+        "arm": "rkl",
+        "update": 96,
+        "name": "rkl-u096",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u096/model",
+          "identity": "49db505aeac0a2acc07c6a60eb9e9caadfd46570fce4117b704ce12ce0db5668",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796440655156118769
+            ],
+            "config.json": [
+              1417,
+              1796440649393683894
+            ],
+            "generation_config.json": [
+              214,
+              1796440649423186332
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796440653333616950
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796440655300022517
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796440655186772525
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u096/evaluation.json",
+        "source_sha256": "2561a5cc2e2eae710cc2778902ea23db6efa4f5b3a09e9c68ee3510936f2d95e",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "rkl",
+        "update": 192,
+        "name": "rkl-u192",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u192/model",
+          "identity": "a203f326e4f6e6049475bbbcb81430bce607d547600a35c8881143be83ba6b38",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796440969351272756
+            ],
+            "config.json": [
+              1417,
+              1796440963614717009
+            ],
+            "generation_config.json": [
+              214,
+              1796440963641455950
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796440967564953632
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796440969483189589
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796440969382478936
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u192/evaluation.json",
+        "source_sha256": "1be6319555147efe84e98277a0ce1ae7b291f35f21e434e8d688baad1fa2f813",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "rkl",
+        "update": 288,
+        "name": "rkl-u288",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u288/model",
+          "identity": "64aee29b27fa9587df2012476f913389a43354b89839defc77d88d15c0cb64aa",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796441284398545100
+            ],
+            "config.json": [
+              1417,
+              1796441278581133470
+            ],
+            "generation_config.json": [
+              214,
+              1796441278610495862
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796441282548088589
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796441284540848893
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796441284428005347
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u288/evaluation.json",
+        "source_sha256": "6d7d9db84c1fbd7b7359601b5693e020b353bb8d9813a65d1349e837ca786b49",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "rkl",
+        "update": 384,
+        "name": "rkl-u384",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u384/model",
+          "identity": "6e066f69988c8f016fc6758e0b90b3cfc5112cd2d8cc8937160b3b9c58e366f9",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796441604259703183
+            ],
+            "config.json": [
+              1417,
+              1796441598187889176
+            ],
+            "generation_config.json": [
+              214,
+              1796441598219301914
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796441602078540519
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796441604390107022
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796441604286746413
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u384/evaluation.json",
+        "source_sha256": "ada113726fcfc87d33484291c456f4bbfc79a1f9470aee84b58a5953aaccf864",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "rkl",
+        "update": 480,
+        "name": "rkl-u480",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u480/model",
+          "identity": "7f4724e984db61a11493c5d9e728e2638a15aa1b1b87ea5f2182f1ffdbe9cd58",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796441924067818446
+            ],
+            "config.json": [
+              1417,
+              1796441918369868836
+            ],
+            "generation_config.json": [
+              214,
+              1796441918397707229
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796441922293184363
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796441924203130576
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796441924098927007
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u480/evaluation.json",
+        "source_sha256": "4d532157df1c1d57a8ff0b58dfac3786d2fdc6deb089c3ff16f57a0f6f614935",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "rkl",
+        "update": 576,
+        "name": "rkl-u576",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u576/model",
+          "identity": "df5bc46c6bb24ef6a37b36a951e64c4f572a821e41210b5a85646d068323b25c",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796442259768847041
+            ],
+            "config.json": [
+              1417,
+              1796442253584161599
+            ],
+            "generation_config.json": [
+              214,
+              1796442253613704255
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796442257655510663
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796442259897674299
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796442259795144489
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u576/evaluation.json",
+        "source_sha256": "b6f7ea435eac164a5828df64578a10b6fbe032d48eccdf25ebfd2de5c3d9658e",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "rkl",
+        "update": 672,
+        "name": "rkl-u672",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u672/model",
+          "identity": "4ccbd415a5f984fc23bce92a08d9bbc553954a4140ccb811a2ed001956a425ac",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796442587158610955
+            ],
+            "config.json": [
+              1417,
+              1796442581112857626
+            ],
+            "generation_config.json": [
+              214,
+              1796442581137611287
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796442584996611110
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796442587328246878
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796442587199754293
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u672/evaluation.json",
+        "source_sha256": "ac58e31cb91f4273724376d46944a1141c2276302b4f032569993aa8782127cb",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "rkl",
+        "update": 768,
+        "name": "rkl-u768",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u768/model",
+          "identity": "122853401f20fe74a95641225741df24de1025c9ae691552d031afb1082183c5",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796442915243024410
+            ],
+            "config.json": [
+              1417,
+              1796442909244110991
+            ],
+            "generation_config.json": [
+              214,
+              1796442909272067850
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796442913276370427
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796442915412781429
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796442915275418248
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u768/evaluation.json",
+        "source_sha256": "908d1aba065993a6b1c3b7e881dad07113f0c9bb4d02817cbcdaca25a81d5d76",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "rkl",
+        "update": 864,
+        "name": "rkl-u864",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u864/model",
+          "identity": "088d37d5922892f4ec400a039c4e4135b1ac32399869362a160cbf39b3f9963a",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796443240771203954
+            ],
+            "config.json": [
+              1417,
+              1796443234705972630
+            ],
+            "generation_config.json": [
+              214,
+              1796443234748222822
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796443238930963454
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796443240936651824
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796443240828227467
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u864/evaluation.json",
+        "source_sha256": "72e84bed8d6bce6758beab3cc8cfeb4bed59e4d414996dd5be68b1c6876d8f7e",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "rkl",
+        "update": 960,
+        "name": "rkl-u960",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u960/model",
+          "identity": "19602a5a089a4279159bec40dc71fa85210a82c63cd65f3e80a16abe470c2474",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796443573046626798
+            ],
+            "config.json": [
+              1417,
+              1796443567038042614
+            ],
+            "generation_config.json": [
+              214,
+              1796443567096829744
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796443571122199258
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796443573184443794
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796443573081096107
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u960/evaluation.json",
+        "source_sha256": "f03d5aee9b2fb5422e4e190a0a0464d45b88de7e79be3e652e33270697ba154f",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "fkl",
+        "update": 96,
+        "name": "fkl-u096",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u096/model",
+          "identity": "d8dc10c40b93e7149d1352cf5aac14559f04fdd889db4a2e3d830ec015aea763",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796443898898832086
+            ],
+            "config.json": [
+              1417,
+              1796443892953755243
+            ],
+            "generation_config.json": [
+              214,
+              1796443892989004951
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796443897043481711
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796443899031721189
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796443898927443715
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u096/evaluation.json",
+        "source_sha256": "66b3669a708fbc8df8bf092f48f4a7d5efe122975081fbc9eec18a303492a60f",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "fkl",
+        "update": 192,
+        "name": "fkl-u192",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u192/model",
+          "identity": "0a42905dc65135f062d51b5c1f99631a7d3c6734359e75de402b3c6834b284cf",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796444224755556722
+            ],
+            "config.json": [
+              1417,
+              1796444218849626926
+            ],
+            "generation_config.json": [
+              214,
+              1796444218875296342
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796444222864757352
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796444224915089364
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796444224781958521
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u192/evaluation.json",
+        "source_sha256": "2f83f92a0b022c7a29d5016a01aa84bc13e9b78fcd9b611def51b9ce0da774a0",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "fkl",
+        "update": 288,
+        "name": "fkl-u288",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u288/model",
+          "identity": "101cc0694e588e2abdf39bba95d816eb430669bf9d548d937116917a8e42251f",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796444555213996292
+            ],
+            "config.json": [
+              1417,
+              1796444548963089100
+            ],
+            "generation_config.json": [
+              214,
+              1796444549010560919
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796444552989884118
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796444555351631201
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796444555241376014
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u288/evaluation.json",
+        "source_sha256": "48f6d28edf641e22754e8378e73363b5e592cdccea6835cf0096826bb46f4c25",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "fkl",
+        "update": 384,
+        "name": "fkl-u384",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u384/model",
+          "identity": "0bf0aad3e18f83f5383b5a207eb1e66bcd13077d005a8b9294ff6a89c2dc243d",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796444892067323013
+            ],
+            "config.json": [
+              1417,
+              1796444886151754415
+            ],
+            "generation_config.json": [
+              214,
+              1796444886177701147
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796444890287645008
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796444892217876683
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796444892102614612
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u384/evaluation.json",
+        "source_sha256": "57bdd728a7623b40e26c60cad037d55f6531c546174eacbc627aa9cbe1b265a9",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "fkl",
+        "update": 480,
+        "name": "fkl-u480",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u480/model",
+          "identity": "02b560d684724f625e0f638166998835acc4faa4aa7fe9686d82eafc4e6009d3",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796445229507290407
+            ],
+            "config.json": [
+              1417,
+              1796445223363545129
+            ],
+            "generation_config.json": [
+              214,
+              1796445223391663112
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796445227588168766
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796445229638797222
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796445229534962771
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u480/evaluation.json",
+        "source_sha256": "ac65e71b9ba96e037fd22b6cad163937ff33aa5cc7bee874fcee54106b371115",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "fkl",
+        "update": 576,
+        "name": "fkl-u576",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u576/model",
+          "identity": "b906b978ef53c2c92a0442590764deb5c370125973f369ed66327620cc0ea6d4",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796445561914562635
+            ],
+            "config.json": [
+              1417,
+              1796445555503256048
+            ],
+            "generation_config.json": [
+              214,
+              1796445555530390964
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796445559711935504
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796445562045105979
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796445561941505912
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u576/evaluation.json",
+        "source_sha256": "ae567a0a8e0a5968af0e499633c805c80ea25f54468896506bfa5ccfdfd42a85",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "fkl",
+        "update": 672,
+        "name": "fkl-u672",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u672/model",
+          "identity": "b87beaf7f1fecb85b8100b33a06747144d9208df6825058f312fbb2348d209fd",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796445899880369079
+            ],
+            "config.json": [
+              1417,
+              1796445893770038921
+            ],
+            "generation_config.json": [
+              214,
+              1796445893797928341
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796445897921472000
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796445900014969203
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796445899908886905
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u672/evaluation.json",
+        "source_sha256": "75d38387a875f5be819395c0882a7b829bff12edd43cc603940bb2c0987c71ff",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "fkl",
+        "update": 768,
+        "name": "fkl-u768",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u768/model",
+          "identity": "a1d9e78de64e915074e5eb41d93c2f8a6227614c4de5b607c435e9679b33a206",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796446228341334083
+            ],
+            "config.json": [
+              1417,
+              1796446222400691933
+            ],
+            "generation_config.json": [
+              214,
+              1796446222429195318
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796446226385746223
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796446228489499184
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796446228377271062
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u768/evaluation.json",
+        "source_sha256": "98ccbd219034e323fc370800cabb038dac362027288ffd55a2938de561276715",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "fkl",
+        "update": 864,
+        "name": "fkl-u864",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u864/model",
+          "identity": "c4f02ace270ac349159aa5dfa52067e25a727060c0aa01cfa64f9cd7851735bb",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796446560777467652
+            ],
+            "config.json": [
+              1417,
+              1796446554798618628
+            ],
+            "generation_config.json": [
+              214,
+              1796446554836476512
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796446558953649762
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796446560912679957
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796446560812860486
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u864/evaluation.json",
+        "source_sha256": "52de579d1dcdbbb9615976b4bfd907c65ad683c214792151cf0346feb9e362e7",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      },
+      {
+        "arm": "fkl",
+        "update": 960,
+        "name": "fkl-u960",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u960/model",
+          "identity": "42986c8dcce5d9b35b2e66ed4f74d08bcf728ab0ca72e4e4d29118ca53af1fcc",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796446886557462723
+            ],
+            "config.json": [
+              1417,
+              1796446880226876729
+            ],
+            "generation_config.json": [
+              214,
+              1796446880261059663
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796446884371006534
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796446886705170796
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796446886602797561
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u960/evaluation.json",
+        "source_sha256": "dba7373e969d8ae4b334dc3933b5ffc87dd31c41ad2b53693d4b4192653982a6",
+        "benchmark_protocol": {
+          "math": {
+            "temperature": 1,
+            "top_p": 0.95,
+            "top_k": -1,
+            "max_new_tokens": 24576,
+            "prompt_limit": 8192,
+            "repetition_penalty": 1.0,
+            "repetition_detection": {
+              "min_pattern_size": 16,
+              "max_pattern_size": 128,
+              "min_count": 8
+            },
+            "seed": 42,
+            "model_family": "auto",
+            "template_json": "{}",
+            "stop_token_ids": [
+              151643
+            ],
+            "answer_channel": "after_thinking"
+          }
+        }
+      }
+    ],
+    "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B-Instruct-2507/cdbee75f17c01a7cc42f958dc650907174af0554",
+    "teacher_inventory": {
+      "config.json": [
+        727,
+        1793277638414003348
+      ],
+      "generation_config.json": [
+        238,
+        1793277639545613717
+      ],
+      "merges.txt": [
+        1671839,
+        1793277641055959238
+      ],
+      "model-00001-of-00003.safetensors": [
+        3957900840,
+        1792832390093102366
+      ],
+      "model-00002-of-00003.safetensors": [
+        3987450520,
+        1792832391217249296
+      ],
+      "model-00003-of-00003.safetensors": [
+        99630640,
+        1792832309388931809
+      ],
+      "model.safetensors.index.json": [
+        32819,
+        1793277662967719129
+      ],
+      "tokenizer.json": [
+        11422654,
+        1793277666056058762
+      ],
+      "tokenizer_config.json": [
+        9377,
+        1793277667585354073
+      ],
+      "vocab.json": [
+        2776833,
+        1793277669109512660
+      ]
+    },
+    "updates": [
+      96,
+      192,
+      288,
+      384,
+      480,
+      576,
+      672,
+      768,
+      864,
+      960
+    ],
+    "prompts": 570,
+    "n": 1,
+    "questions_sha256": "f479daab32c23064313be2f4a56dce2733e77eee20636a522dd610ada91f3a23",
+    "scope": "Saved benchmark sample-zero histories, generated by each owning checkpoint; no new generation",
+    "score_precision": "BF16 decoder/projection, FP32 normalization and reduction",
+    "projection_chunk": 128,
+    "epsilon": 0.8,
+    "gamma": 0.1,
+    "source_sha256": "2e0d2330c1f74028f4091d1ef4a643fb8c8bcc56ee1f8aaaca7469ee407c97d6"
+  },
+  "plan_sha256": "a195412314ab70f51c74abbd0be0d63ebb3929968328b8ccfe44779a502222f8",
+  "completed_models": 20
+}

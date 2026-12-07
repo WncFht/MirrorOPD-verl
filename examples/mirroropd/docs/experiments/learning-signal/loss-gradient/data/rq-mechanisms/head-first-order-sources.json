@@ -1,0 +1,33 @@
+{
+  "inputs": {
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu/initial-u000.parquet": "a78a5766f0b7e55787b23bc7a8fd9a40ec57c32cafe82da3207ecb1acec885d7",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu/initial-u000-head-gram.npz": "25ff2b38780a0c296d57541a2d6ad1859df8b2909d7cb70a5e6114fa156a710b",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu/rkl-u160.parquet": "bf4410bbeb23086c4a9418775cd524110d59c920a4e0fcdd12df75b104dcc58e",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu/rkl-u160-head-gram.npz": "ffcc457de9a325458cc921aea15b9f4e92d8f44f82cce67f7b0f47ba460c31f1",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu/rkl-u960.parquet": "15adb84d2fff1785df6d08cf718dca089100422be4686ccdf7170dbecc233557",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu/rkl-u960-head-gram.npz": "0713cab620aa5480c65f6ed47fe722eba6acefec072de608111e6cca0a471070",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu/fkl-u160.parquet": "d3d1d906956843fe2384e8ac6d25ec1a28b93e78075f54d10aee7fa5c967d211",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu/fkl-u160-head-gram.npz": "7b494c09bec08a81d345c0bf2ebc5f2e423ebd2726937c34cca69390a020bb95",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu/fkl-u960.parquet": "4879aea10b3fb14fd1f5be1ada64b66b68bc64e91171f67ef213d35a0f249073",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu/fkl-u960-head-gram.npz": "9e719b2f1deb6f1a2bdbb959a412efbe5c2ae9f284ac0583fa1be639800bd909",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu-span/initial-u000.parquet": "89195c5223ea197197c30c8bbd9e7d3d157ebada9842de0c1ac2cce8092a1714",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu-span/initial-u000-head-gram.npz": "535e098cabee6973ff16e9ddfcbe2d797978520fc1119a6d9c548a6ac833aa15",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu-span/rkl-u160.parquet": "367d40912851b050b1041c7b424af4876b8e89a43542abe31a782a5f27328e80",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu-span/rkl-u160-head-gram.npz": "9a74ba4de735548bbf7c8f7378c82a360016bc60fa3cd09e8c73da0a4dcf94dd",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu-span/rkl-u960.parquet": "a33c9d75a0166872765460f7ffcf9d3a3df23623fd8bf7ba73a0ef206847f36a",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu-span/rkl-u960-head-gram.npz": "cdebd12549b3b80c618b1b0916b81df003342a84f090d3eaab1a71f1c9af7ea8",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu-span/fkl-u160.parquet": "3c2b1e596700072e8d0c374d1267ac0ff7c1f1b2bef53487b3f9fa66bcbc3ce9",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu-span/fkl-u160-head-gram.npz": "890f0baf8760dfc5f94288ab650ccacd475e235913daf8703f9d9f1eb8400f91",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu-span/fkl-u960.parquet": "5b12aa834ff98eb697a385f171525dc6c57d307ecddc23f02e16a3592c494c9b",
+    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-plateau-cpu-span/fkl-u960-head-gram.npz": "b5e701a2142e7f30b480d054eea58f7830eb0aa1fa410c2b486d861379a5f9fb"
+  },
+  "code_sha256": "e9be179300c6c164e99a4f9f3390857111efd616fe73a7d714d0f7145b2d680f",
+  "scope": "Fixed-hidden direct output projection only; no decoder, tied-input path, Adam or finite parameter update",
+  "hard": "Initial bank RKL >= unweighted position 80th percentile; fixed across states and losses",
+  "budget": "Same unit Frobenius direct-head direction norm; not a safe finite step size",
+  "harmful_cosine_thresholds": [
+    1e-06,
+    0.001,
+    0.01
+  ]
+}

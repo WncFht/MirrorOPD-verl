@@ -1,0 +1,1041 @@
+{
+  "files": [
+    {
+      "path": "examples/mirroropd/docs/experiments/reuse-budget/inner-bank/rollout-refresh/data/reuse-comparison-status.json",
+      "sha256": "b7357ba02d90ff37d3563e38539aec076779df78c42b1e8be5833af669b4845c"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/metrics.jsonl",
+      "sha256": "3baa6bd27fb21b5f323939696aadc161fd70394030da1e0e7f7506c7935959da"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation-256-64/events/outer-160/rkl.parquet",
+      "sha256": "1547a5e39a810028505d76674d0c5d07589e854dce85f45ead982724b9973ebc"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-000/rkl.parquet",
+      "sha256": "84acf41374fcd0e8ee9f0c69ae660020d8b9b4185f5c00fdd35cb439251a261d"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-001/rkl.parquet",
+      "sha256": "c2b5bbb06b9b1193980e8c1f434720fe7ad13b4231fdcd48dad769babffc8941"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-002/rkl.parquet",
+      "sha256": "b7ea03ea9690216933c57627a45ecf6429d5c04c02aa84cd559276599a30939a"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-003/rkl.parquet",
+      "sha256": "286f5eef01e9cadab025dd68283c234da235cf74923962b1c40be48f6c647a6c"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-004/rkl.parquet",
+      "sha256": "76f71d283b1aee28810375419f7708338ce52a31ee7e4d733048b13a107a6d31"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-005/rkl.parquet",
+      "sha256": "747485de05ed80be5f07b517194f526da58568ca16da0ca0e39d6aafa5b7dd68"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-006/rkl.parquet",
+      "sha256": "427118aabf1739fea170264c18b345cec9313da8fd75c5e73dd8f1177e03aae9"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-007/rkl.parquet",
+      "sha256": "40ec9c67def0bbeab99399eb9df449e684cdf3e7a7e62357f8c22d28175d9e71"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-008/rkl.parquet",
+      "sha256": "f567fbaf2d6de9daf1abdff1f86fa4bc792b59f5b108c97a591092147042edf4"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-009/rkl.parquet",
+      "sha256": "53bc7d9408b84b9a34fa920e3088c5c2fe8295d46153c726aca2238de0a73c8b"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-010/rkl.parquet",
+      "sha256": "d2578b4e195e43afe404554e48f0517b86b4b1dc74fade99c856e00d35a9b194"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-011/rkl.parquet",
+      "sha256": "008808660f077ebf2d8f42f5247d5b0db920b0d512031abc98fb6d436ff1a6a0"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-012/rkl.parquet",
+      "sha256": "c621949c62dfb3c6b6da6d86c5d3e29d6574621ff56b26df2c69d76324b3b672"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-013/rkl.parquet",
+      "sha256": "5ee0a0cfa4507b96e469570b79249d58a60560998900fc6044a57ae2d84ebcac"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-014/rkl.parquet",
+      "sha256": "5b66091611e0aa50eb2886a69f730900a30de9f9eb25a3ea9417a8022d6ba4f1"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-015/rkl.parquet",
+      "sha256": "d90bf5d8e515b78dc20639c84948f0b2d9141b2528b7df53e83f954aef918232"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-016/rkl.parquet",
+      "sha256": "b9c512266e71717dfca3b6ebfefd906e3dad3bd5a0032a955db3d6e5ab46ccc5"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-017/rkl.parquet",
+      "sha256": "693240923c5afc03c1276ab95ff52e073b891e36bcb8b10dd211c66d431bca4d"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-018/rkl.parquet",
+      "sha256": "98d7f038b2059cefcc5611505fd199e787130da94921b2c7e39f75c3770245d5"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-019/rkl.parquet",
+      "sha256": "8d19d655cace6dc6283a6ece462505925dee6f3e3b4475240035dde2aedef724"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-020/rkl.parquet",
+      "sha256": "a8419ebfa89a90131382b5cea4f5e0f4749445b6601fb1d08e739d5667c4e6ea"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-021/rkl.parquet",
+      "sha256": "1fa1cc15f9f96fbadec80ff9e2f2f32339fbbdb19297a2ac53976ec06c2be1b0"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-022/rkl.parquet",
+      "sha256": "c8f72911fa502d7ac2315d7c66bccce7c654702daac703a09585e85c193e4e71"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-023/rkl.parquet",
+      "sha256": "d75945419884e7888bea706c49137226b9d94b06e5a4fb17897b9f6d2ab46bdc"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-024/rkl.parquet",
+      "sha256": "12235cb16e09ed419bc1638e5e0440fefd3700aba3f30ced47ec459c12c7136e"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-025/rkl.parquet",
+      "sha256": "be1eb8783bf1b68ef09c12f1c5b52c73da617e67c1f8d32998391d363d4fced5"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-026/rkl.parquet",
+      "sha256": "8a1b280cc3a18a2b2f573d9ef9ef4b0d8b4ecba78396012d2a2a7373a6156d1d"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-027/rkl.parquet",
+      "sha256": "db234447557791659670b7dcf37682b27dd1f8d06bed4154ebad265ec1b540fb"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-028/rkl.parquet",
+      "sha256": "34b8070400c9761ca4d33ce5116f58f7a20b422fdeb22f48eb00acfa8429f08a"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-029/rkl.parquet",
+      "sha256": "ef6509bb08e235b0d96b66d263a969112b5673fb2ccd4fd17e53ed17c87de450"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-030/rkl.parquet",
+      "sha256": "988e29c87a27bd2aaadf5c5e7ef115f522d71ac516d972f54c32b407d0aa45cd"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-031/rkl.parquet",
+      "sha256": "2b96bda28ced4acce0847ba70fb01d812b11ff02b507b87115658701f285ec58"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-032/rkl.parquet",
+      "sha256": "fec49c440aa55b35adde7dfa8918537ac2098cea98088814d0117e289d508aeb"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-033/rkl.parquet",
+      "sha256": "fbda120415cdb5d94874a8e707808df4f28fb221bcb3ea3e0aa359421c9c80f3"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-034/rkl.parquet",
+      "sha256": "86c9de0ed62669d779dc5fc6708700519c75fb44a7dc8d2130f770216ac7e78f"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-035/rkl.parquet",
+      "sha256": "9e762a37425dfc72d470949146b4969aa7657d1744530ca9d8c4435a2c0dcdbf"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-036/rkl.parquet",
+      "sha256": "270fb18d3a728dcea7d0d12bd9f280ecdb8aa1de6370166e632f9e64172af9f0"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-037/rkl.parquet",
+      "sha256": "b1a4c82f1bc77f6e7c5fe5c1ff600ed29df8bae1e0114ce5bc3a84f06265c018"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-038/rkl.parquet",
+      "sha256": "79d59d4beeb3d115fa84d6e5674030808f88d341d7940c0295a4cd87940ca360"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-039/rkl.parquet",
+      "sha256": "a3e16f9fad839e44f1dc9d5e79259357e41d547c0d25b795dc6b0ae30373ec25"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-040/rkl.parquet",
+      "sha256": "041c595212c313469eeeeb776a2f588f2f3767f624aa5a4811c4b83bc7592dbd"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-041/rkl.parquet",
+      "sha256": "ac69850147e244ec24ec15ea1fec67a047dcbffeabbf581a9827fc7ceb55044c"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-042/rkl.parquet",
+      "sha256": "64e36a694e66d5183d92131c183d66225948188c309feef2b8dba37b2eb6f0f7"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-043/rkl.parquet",
+      "sha256": "31f6ce0e21de22b46730580c2ab4bfaf4332d28562853481cb04e4b9e0d7646d"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-044/rkl.parquet",
+      "sha256": "e745a589404d25bdb26faaaeea2ded9e8639a9b641602445d58290b2cb7a885d"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-045/rkl.parquet",
+      "sha256": "4e61665048e49ca695814c18df32c024b3cc72cf3f77c557b812554fd39999c2"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-046/rkl.parquet",
+      "sha256": "74190f4826b3f734b33f1c16fb97bf2fea93939a73051ecec9ad2f4a49afaf5f"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-047/rkl.parquet",
+      "sha256": "d049db271d0dd3bca9656397fffe1001f6cd11a73c8b97a832076678daa95f30"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-048/rkl.parquet",
+      "sha256": "ebe0099568b1a949ad42547383cba2c535f55d6420098499be359fb8a799e366"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-049/rkl.parquet",
+      "sha256": "7aea34218f4d66539f3030292a387ce714397bb3b5f61c392c408352e2def6f3"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-050/rkl.parquet",
+      "sha256": "10f6e3e850a16b55b78cb692c4fb992085a3a0be85f6ea156da1cb2c4e880d47"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-051/rkl.parquet",
+      "sha256": "67ad3761c2af6b54b6b51a7cedfeb7a100d2e732b249f676563a2184d851a742"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-052/rkl.parquet",
+      "sha256": "71a78194ff45ec79e180e727d1750006443dcb29babdaf0a9710793fd782fa4f"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-053/rkl.parquet",
+      "sha256": "45418ba419641939d11e3e4649aafb9f051c568c88ab385b25ac1526a5b16bc1"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-054/rkl.parquet",
+      "sha256": "2b277031223cdd49c8f163b567229937e02b5c5245fe98f0c761c0cdbfd20692"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-055/rkl.parquet",
+      "sha256": "88a70735a50e90ed79fad9b1ee4a32ba17446fdfb38d2d2be9f74335d5d1778f"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-056/rkl.parquet",
+      "sha256": "45794706f4740d9ae901b3ac7e512cc51162fd01eeaf80280addcefe7307f924"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-057/rkl.parquet",
+      "sha256": "2ae1fde005a2645be651f146a929a0c501533fdd351d9e198d0f2d89959e3a58"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-058/rkl.parquet",
+      "sha256": "54a1faa80f81403ee2433aae21c11be430a93191f55a88ba39777ff0aa931b70"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-059/rkl.parquet",
+      "sha256": "dc9b1e324811772ddffc4900b62981b48559c776aaa49e6c17e4a9726695db8d"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-060/rkl.parquet",
+      "sha256": "3e42a6bd39d32c556a4a51838fc4d39683b14030253da9046af54d59e8e853f2"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-061/rkl.parquet",
+      "sha256": "c1154504c3f3d1ad9cdea2ba2231ce98b130c6f9e25e642dcdaa7274e3975f55"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-062/rkl.parquet",
+      "sha256": "f7570325d367f0111cc257ae312f5b14967e1c6669e08ac26c22312bf1babbaf"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-063/rkl.parquet",
+      "sha256": "d5615461003016da3f472d2c3d0f3c41db236b8be0470b0d656a0db65d7e3dac"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-064/rkl.parquet",
+      "sha256": "e84776c5cc3d72cf950afacb266df82f2ec2a9f4082111dae1ad44c3a4657fd8"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-065/rkl.parquet",
+      "sha256": "c5fe08a78e545868d0fc14a0cc172b472650f41f0a9ffc8bc2d65b26b3b14448"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-066/rkl.parquet",
+      "sha256": "9d0c8b1a27ac6f0cd33cca949dbe57199b69ae3b6a481d56ec531809d901af15"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-067/rkl.parquet",
+      "sha256": "47c54713e7169f52ef84002b5f466df0a982ad1c7b2e10ae5ed492795db4cfdc"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-068/rkl.parquet",
+      "sha256": "57d323744f52476ab51e147158180e0e8ea45a3ac1e1c14b94fc53850f1fe266"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-069/rkl.parquet",
+      "sha256": "e922c3e0dd88001978c3e0481aa258fae1ad35f852692951d9d713df38d9418b"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-070/rkl.parquet",
+      "sha256": "1ea2ea4cad3ab1fbc4dcbad17af00e8482239a91e6fd9b37825b7a1058e486b6"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-071/rkl.parquet",
+      "sha256": "8e9b56749f8e47b6560c9216dd82e8ac174fe29177547bfab234e273e27ceaf3"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-072/rkl.parquet",
+      "sha256": "f258d81ccf04848a3c2ba93a91116a365eee17add4920c216bfb337511b4e056"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-073/rkl.parquet",
+      "sha256": "4b03d4e516ff0f4b37aa0dd4572b7518a3699f3051ade74daa900f9c6ba78b8c"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-074/rkl.parquet",
+      "sha256": "bd477bb3f7d0eb3f842b90320bef36a03fa3480e30b6fd6205ecd3d91cb92041"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-075/rkl.parquet",
+      "sha256": "36e0c71c5fa72ae4cf08310dbafc4c8583122af558c1b904bf993fd325dcd89d"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-076/rkl.parquet",
+      "sha256": "cb492c76e2d4583d9ccd89142d5ccef8cc0f24efaa9b6ed483743d717ccfe74e"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-077/rkl.parquet",
+      "sha256": "6dc6e33b0d808edd5f8e945b7f4db67ec817536abfe94363d91759cf1dd89149"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-078/rkl.parquet",
+      "sha256": "fd6b45ed36bf147856a85acf13241ed32dfd306ccd08fbf1df62d4c34d33941d"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-079/rkl.parquet",
+      "sha256": "dfa61e59b4b8dfaa837ced833321a4a438201a0df8edd2c4e9a5e9e25583b946"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-080/rkl.parquet",
+      "sha256": "324a829416047373c341458f7a4c91f177a7f12c76e34c954b4563ebe5847ec0"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-081/rkl.parquet",
+      "sha256": "54980cce336ce8e6f51f6f6e62c5b2689a15cf33bedb142eb01d78aae47d8320"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-082/rkl.parquet",
+      "sha256": "6dd9363bd68f4c0e75783323d33d49db2df9ba74ce0a378706567c1ed0877aca"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-083/rkl.parquet",
+      "sha256": "518b034e8c215bef24e6a6b0a46584a20f4c443a838462b8a7790cc910f00c5b"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-084/rkl.parquet",
+      "sha256": "b7a6e74457b726d84f9e8fa87917e535ed7f06e803eec65bc339fc068557d3ce"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-085/rkl.parquet",
+      "sha256": "19807a36849bae17a2a46f913a210d5161e50f8a9184b87507d0e94b6e9ad43f"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-086/rkl.parquet",
+      "sha256": "fbdfb28b714d32a3c1cc42b9117a23895249ad05548e8eeb5fedbacf4ca0fe46"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-087/rkl.parquet",
+      "sha256": "275013d35d5f9578329bcef343ef0354ebfdfcd0ef9b2c8315c9d6215e51bbfa"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-088/rkl.parquet",
+      "sha256": "3eb71db8e984acddf972b2e891b90384c2d16b4a641c8e2dbae648e57c5f329c"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-089/rkl.parquet",
+      "sha256": "aaf3fa9a8d869630269266bd3c602becebfcddc048d59b9a3957b611e6faaab1"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-090/rkl.parquet",
+      "sha256": "3405322d355eb6124c5cfd9b122bc399bb62946a2c58625139c63516364f04fc"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-091/rkl.parquet",
+      "sha256": "75ff30e3b9f3df4b964ab69c4ac1a8adcc148a25eda57cfc8de80a6b90c43521"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-092/rkl.parquet",
+      "sha256": "4035d54702a46dcedd964c712fd61b3445df9460c9abe2bb90c3f69d39ba294c"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-093/rkl.parquet",
+      "sha256": "a3ed707b0c5ff698734f6270bfe400e93dd2538f901d12c997e54cac7d46bd45"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-094/rkl.parquet",
+      "sha256": "124e98ea76da9576bb45ec84ea5adeaa71be8027b00c4164a378c981b34812df"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-095/rkl.parquet",
+      "sha256": "7fcd5324f6e29e0f697b2f0ee93d73ade644293cbfcf7eb466c73bb7f42ff416"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-096/rkl.parquet",
+      "sha256": "50edde802fd88ab5f9ed261d51681505da9bb209d9d82dfd05aacaf81244b7ff"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-097/rkl.parquet",
+      "sha256": "9dae2dc299200b530e2c7ecdc08eaeac794d97dd70ee946b3f302c71c5bcda2a"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-098/rkl.parquet",
+      "sha256": "8ae4f56ebdb63650029e6aafa552435011516e15222befdbc9b17f1557404651"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-099/rkl.parquet",
+      "sha256": "57422b421346f168b150f1c458d48b3bb4005ed29071c891ee3532a14d9381a6"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-100/rkl.parquet",
+      "sha256": "75061e41e86e27ecba75836bd5947781506826387effbf151a4ab1db80396ce5"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-101/rkl.parquet",
+      "sha256": "928bf71a3fea8d2c860570800c26313b5a5959f7ce0434960dae9584f6937463"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-102/rkl.parquet",
+      "sha256": "7fba22b9d90ffbd02363b464f5aaa653c68255438c565727d63cac179e524a86"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-103/rkl.parquet",
+      "sha256": "a5a27b79f2ce3fcf3d37676b3a3e3afbd8c8375653bf657367ea797ba09f4f2a"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-104/rkl.parquet",
+      "sha256": "31c01a82647c395217d3753cea54ed6a4ea8f1abe61195951f076626d70a340a"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-105/rkl.parquet",
+      "sha256": "4069197a4176f635557d35a914aaeeb864d6ca6746883233f9b0ec38c6418cee"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-106/rkl.parquet",
+      "sha256": "fe5f619ed6a9329d01276a22b92e65e62c41f43a7e375218c935af262e7ddc00"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-107/rkl.parquet",
+      "sha256": "9a4c604a63131e60207ecee5fc86ff66596d2e171a34282971e2e6c9dc8a0c1d"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-108/rkl.parquet",
+      "sha256": "11deda34efa9d07b725a24617a6c431b280a784c15697ba0219fb986a8817739"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-109/rkl.parquet",
+      "sha256": "be8d68d9df16369d56cd5e47e575512c34e0247e05817fc2913695f4907781a6"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-110/rkl.parquet",
+      "sha256": "be12d58f2370530eecd0409aed9bf3ffec9cfe0ca3602f454145d2836c8630b9"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-111/rkl.parquet",
+      "sha256": "94349afae6bb1584ae19499fe514a8d45ec42b046656fd61974f06e138f4bf29"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-112/rkl.parquet",
+      "sha256": "fafb279d0731d7273f3e33b13d81de3481e4ca8e951cb954ee2d285ddf045ecb"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-113/rkl.parquet",
+      "sha256": "c7efd70bbff076aa642d5960c8e1e70742a631869fe107e50b843256dabf1907"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-114/rkl.parquet",
+      "sha256": "483a315ea06dcd41d55fc2121f1e49756231ba37c65c690ec4519ff54c5107e6"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-115/rkl.parquet",
+      "sha256": "bf42aec8f8b240a876d649753c04b2ce9a133dd3ed254ed3ab26b0eb3414350e"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-116/rkl.parquet",
+      "sha256": "185e929191f0d501556798c53043e0b5a6df47b90dc7eb9f94ae332d72a714d6"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-117/rkl.parquet",
+      "sha256": "e1589c958bf2c76ccb110cc305443065990fd6e44b2f04a10777278a6fb7bda6"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-118/rkl.parquet",
+      "sha256": "1b053233bfa3a255fbe6ccd7bae31c8aa703b27a7709bf09f73e50fa566367b2"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-119/rkl.parquet",
+      "sha256": "418abacc911a42b605b5d888b645e417b0a93bd37bfd017671343132265f4ac8"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-120/rkl.parquet",
+      "sha256": "181b08476c6b811e8e174970119c16335ac39a30ecfb94bb25e0f555cedd2f57"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-121/rkl.parquet",
+      "sha256": "98b7f4529e6a39cd16d993a585dd15559cc86df85ca091af2e677ebbc75d9ba9"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-122/rkl.parquet",
+      "sha256": "cb6a114f73c5ab97a240d874b0dbc09ab47072a8d021ff2bb332ec42f4f2c0ee"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-123/rkl.parquet",
+      "sha256": "87d2c177fc300476a83424331c50f14e5c05b83766de91773cf9426eb4aad365"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-124/rkl.parquet",
+      "sha256": "c0e6f60fe982160e336fc2bb12a1001ed36fb44725cb082734931858b8a356af"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-125/rkl.parquet",
+      "sha256": "60a6653da32e547b8dc7c5ef635040171e7e257bc78e5e4d7adc5dc8cafe08c4"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-126/rkl.parquet",
+      "sha256": "413127ef810d10d5af18fe037f4eac04e24574f8d5c88e147738c15e9473f34a"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-127/rkl.parquet",
+      "sha256": "c6e39fdd9ce9d4fb921b1ee2ab32ef432772192dba8a714e134b195d499e2995"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-128/rkl.parquet",
+      "sha256": "239bfd42f88748bc7f4b1275fece04d912e60052e06cf7639fec7fe1ff4fe88b"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-129/rkl.parquet",
+      "sha256": "a468d7b99b40ef2bf05c008acffb3f3197f0a7718abd327263d0c1990e0cc32d"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-130/rkl.parquet",
+      "sha256": "e2df4abad7648601560fd214fd0be0324a9a5f83a25fb29bbacedbf498222017"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-131/rkl.parquet",
+      "sha256": "fd6f54323193b3739baa9410dfdddcc4b64c5dccfb52c45c63beb646130a3cbe"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-132/rkl.parquet",
+      "sha256": "3328a5a528a24b17371cbf05dd8370607a09f4ea446541ed7f69a3178687e633"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-133/rkl.parquet",
+      "sha256": "203c295229b6bde8a375695042c1464a0b23ceda6c1742fc7b9428b2e7b03701"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-134/rkl.parquet",
+      "sha256": "4b470961ba816780fd9d194074f950643d4c81a1999b2f5b47f9a83cd73d961e"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-135/rkl.parquet",
+      "sha256": "ffbefbceb4012cc507342a2e61ad0039637140610714b91af0410b83ff84f91b"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-136/rkl.parquet",
+      "sha256": "58cce18460d752d4ddbe409e11b54bf80efe701c3bb26fd52e44d9614e9c5a65"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-137/rkl.parquet",
+      "sha256": "505ca8e9a4abd3dda90223cc7f19924e07d17303687f7e51186e681361dcca4f"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-138/rkl.parquet",
+      "sha256": "42926e19986c47dbe1c4a5f4cefdd5a7dce75c2e818efed45dfd8b157f31f573"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-139/rkl.parquet",
+      "sha256": "88880fd3cd1066b8baa868194c5830fc2bda3e2330403cc3f3b7ee6195834749"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-140/rkl.parquet",
+      "sha256": "bf95ded03f4b56e215ea9d16da78938641388659ff2bf7e7e801c886f0c4dfae"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-141/rkl.parquet",
+      "sha256": "1fc220cc34a97f0688a959ccdc2b61747c79b282c9f7038993e756a791b66483"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-142/rkl.parquet",
+      "sha256": "1055fcc1c1fb832b90169a9ddfc646a4c0c2f57ecf1334d148d1ac32210eae39"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-143/rkl.parquet",
+      "sha256": "5a12362bf077c7c810c4a2270c81035b333d4c5525edfb20624792fe7d3d3789"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-144/rkl.parquet",
+      "sha256": "e9c081836de62e416e0e659a981f26c975f8a159407c374bad0b38f9b2f236ee"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-145/rkl.parquet",
+      "sha256": "9fe7895792d19f64224edb93f4f71c49b769471f944a8f8c628a80215e27eb99"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-146/rkl.parquet",
+      "sha256": "9c94fb8f142f7b3a4ec91c713ae1161e3db46f0b785e945a9dfdb8bc1398251f"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-147/rkl.parquet",
+      "sha256": "19f97ad830c7504d615bd01f2251b7dc00d95a78a9174730294723bac15e50c9"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-148/rkl.parquet",
+      "sha256": "6e962f507be5e7c703330ae70f803fa60268721e2c07432115869836fac380e4"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-149/rkl.parquet",
+      "sha256": "fed6301f02f2f12a9a207f30a850927898b1e66d1adaedff2d9b4b73e6b96f2c"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-150/rkl.parquet",
+      "sha256": "37b0a5640c43d52550d22840edeee7c44114370ddbd8da8722dfed6bbf39d4cc"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-151/rkl.parquet",
+      "sha256": "8ba766643c8c4b6af17f799ca057bfefa61367d37c43b30dd53cc670c93135d2"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-152/rkl.parquet",
+      "sha256": "cc4b99b2d2a067d26450f5707f3e418a217dd57eb73f93e8205b79c971e8122b"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-153/rkl.parquet",
+      "sha256": "30a78037e3b47cd0cda426adfcf358b35684a44cf0a365c277f5450c0d16feba"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-154/rkl.parquet",
+      "sha256": "72bf86ab01c657721e4f9ef83d10fff2b637ef684297c9d545949c1fd3d5ed5f"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-155/rkl.parquet",
+      "sha256": "f915feda1434dfbab0d207852e2a58aea9018f2b03fd5602e832b31f23219cef"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-156/rkl.parquet",
+      "sha256": "7046f94162e151f3d132b7318067a56a9ec3f29e0672325406ee912bf86e3462"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-157/rkl.parquet",
+      "sha256": "99f331a8e975abf327198d41d7b5c1b19d5770898ec481d3ba4911f9a6b9153f"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-158/rkl.parquet",
+      "sha256": "bec231eeaca7372e490a64b4bc7c887ec43d74a4e0283fb183b3475dd730e141"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-159/rkl.parquet",
+      "sha256": "f09f3ab4719b15ed6eeab49d00d53f96531fd87836fcd75cfaa33b4bf0b6b9a3"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse8/evaluation/events/outer-160/rkl.parquet",
+      "sha256": "e86c4abd49d11aff2dfde42bcb39e029008cf35f44f6529a6ab33102b55d6891"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/fork8/metrics.jsonl",
+      "sha256": "25a42143e67da41003b8a023ada01a77287cf960d1f41f1dff801c201564f33e"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse2/metrics.jsonl",
+      "sha256": "0aa6e6f66f3fdf80f4e2300ed5a99bc2fcb75e2368b127729cbcd0ddd458402f"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/long0/metrics.jsonl",
+      "sha256": "df6cc66836b49d16909e039a927640ec60afe84e3d4b97b808887986ac0c261b"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/long160/metrics.jsonl",
+      "sha256": "76888fb49da37789165bd3674c1e2be01c1589ceda96550bc5ff25587e87571c"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/long480/metrics.jsonl",
+      "sha256": "33fed8ad839afcd0fec1ccc027ab46026f9d690a8548663387c5b8ce6d944b47"
+    },
+    {
+      "path": "runs/online480-bsud-quicksilver-glrm-7-online480/online/metrics.jsonl",
+      "sha256": "43a3d4894606149934fb185615d584c37453cca360a55f400794a52e3952eacf"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/initial_rollout/metrics.jsonl",
+      "sha256": "8fd8e2fdbc246735afde25448e478681070efce47edbda67f82f92865c3b01d1"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/teacher_rollout/metrics.jsonl",
+      "sha256": "28fc155fdc05c3005bd23296881d15a798b793d289fe2e03c545ac9ffd8940b4"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/teacher_to_current/metrics.jsonl",
+      "sha256": "afcf1177b6ebd161dae30d99016ac39665799963395bf3569e4ba543ad5bd111"
+    },
+    {
+      "path": "runs/reuse-compare-20261124/reuse16_lr5x/metrics.jsonl",
+      "sha256": "4900d20d921a302336a4dc1ac3d4a5e5bb91de0464525c3f7ad6c71840b1acde"
+    },
+    {
+      "path": "examples/mirroropd/docs/experiments/reuse-budget/response-cap/data/summary.json",
+      "sha256": "fd3353e974e3f8bddad0d43f0e8381e9f529a7a627b92818bcc2a72695c27dc1"
+    },
+    {
+      "path": "runs/unweighted-reuse16-480u-20261127-glrm7/unweighted_reuse16/metrics.jsonl",
+      "sha256": "e5a48b6c835906be9c0f16514449870a5a2505575ece64ae1ca4ec34532d028a"
+    },
+    {
+      "path": "runs/qwen-unweighted-reuse16-cap1024-480u-20261128-bsud-quicksilver-glrm-7-retry2/reuse8/metrics.jsonl",
+      "sha256": "509326b3a2894e30346d2ae3f0d74720e4563855176265a17a5262b39e116820"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/metrics.jsonl",
+      "sha256": "559a05bd65da9f080b738e94ad7c47298d087b3199410ce14a01bd3a999956c6"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/full/metrics.jsonl",
+      "sha256": "054169123ce4eb88a20f0b50efeeae96de4489a31ea3024f472e11ae1ba987f6"
+    },
+    {
+      "path": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/budget128/metrics.jsonl",
+      "sha256": "d82c3daec22f5285f7f76bb6fd787d9f266bc12b431d4262e1b3635c46cf1e14"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/justrl-budget1024/metrics.jsonl",
+      "sha256": "49fb841ac206fb1f391b4d58923c145a53a8c0be523798d2783926b441c5b2ff"
+    },
+    {
+      "path": "runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/metrics.jsonl",
+      "sha256": "ad791b9788c31179b08abc8e8d4ba751a58a7cfc3ae97e0c9fe9b28b75ff5a84"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget256/metrics.jsonl",
+      "sha256": "09449c660a4b12059a26cf8943b530bd10a5ea13ce5cc2e1347daaaf284bcb95"
+    },
+    {
+      "path": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget512/metrics.jsonl",
+      "sha256": "bc69224192282d3d7791b96ab7a8a1f80395ba90da78f93a1f984c65070c7a98"
+    },
+    {
+      "path": "runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/metrics.jsonl",
+      "sha256": "f8dd39953c912ae42d33166b1a0bb7c482d09c253e71d703b0b5869462575d88"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-full/metrics.jsonl",
+      "sha256": "ffbc4b0ebba562a88863f7bd6e0ac6037b6bcf17f93ad01dcf54d7cae1c6834d"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget1024/metrics.jsonl",
+      "sha256": "dfc374ee730cb36dba01424dc2969af6d436fc12ea00e2a9719ab3b4dd2c5b34"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/metrics.jsonl",
+      "sha256": "6d5e68e2595d94458def5f7e6b1c29506c50fb1e21fcd8867f8547fe235c0b9a"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget256/metrics.jsonl",
+      "sha256": "21a5376efc8d4b5a7950a9c7cf34056998f393609f0f1bb73ff85aa0f675416b"
+    },
+    {
+      "path": "runs/prefix-budget-followup-20261201/qwen4bi-budget512/metrics.jsonl",
+      "sha256": "cd71ec26f1748a4ac66b263c0815220f7dccc1c2b62380160544dd1517cc5e96"
+    }
+  ],
+  "missing": [
+    {
+      "pair": "qwen4bi",
+      "method": "R128",
+      "source": "runs/prefix-budget-followup-20261201/qwen4bi-budget128/metrics.jsonl",
+      "reason": "source absent"
+    }
+  ],
+  "coverage": [
+    {
+      "group": "reuse",
+      "run": "reuse8",
+      "source": "runs/reuse-compare-20261124/reuse8/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 480,
+      "distinct_updates": 481,
+      "readouts": 481,
+      "duplicate_conflicts": [],
+      "early_recovery": "Exact trajectory identity subset of u160; source-weighted."
+    },
+    {
+      "group": "reuse",
+      "run": "fork8",
+      "source": "runs/reuse-compare-20261124/fork8/metrics.jsonl",
+      "first_update": 480,
+      "last_update": 640,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "reuse",
+      "run": "reuse2",
+      "source": "runs/reuse-compare-20261124/reuse2/metrics.jsonl",
+      "first_update": 480,
+      "last_update": 640,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "reuse",
+      "run": "long0",
+      "source": "runs/reuse-compare-20261124/long0/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 128,
+      "distinct_updates": 129,
+      "readouts": 129,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "reuse",
+      "run": "long160",
+      "source": "runs/reuse-compare-20261124/long160/metrics.jsonl",
+      "first_update": 160,
+      "last_update": 288,
+      "distinct_updates": 129,
+      "readouts": 129,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "reuse",
+      "run": "long480",
+      "source": "runs/reuse-compare-20261124/long480/metrics.jsonl",
+      "first_update": 480,
+      "last_update": 608,
+      "distinct_updates": 129,
+      "readouts": 129,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "reuse",
+      "run": "online",
+      "source": "runs/online480-bsud-quicksilver-glrm-7-online480/online/metrics.jsonl",
+      "first_update": 480,
+      "last_update": 640,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "reuse",
+      "run": "initial_rollout",
+      "source": "runs/reuse-compare-20261124/initial_rollout/metrics.jsonl",
+      "first_update": 480,
+      "last_update": 640,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "reuse",
+      "run": "teacher_rollout",
+      "source": "runs/reuse-compare-20261124/teacher_rollout/metrics.jsonl",
+      "first_update": 480,
+      "last_update": 560,
+      "distinct_updates": 81,
+      "readouts": 81,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "reuse",
+      "run": "teacher_to_current",
+      "source": "runs/reuse-compare-20261124/teacher_to_current/metrics.jsonl",
+      "first_update": 560,
+      "last_update": 640,
+      "distinct_updates": 81,
+      "readouts": 81,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "reuse",
+      "run": "reuse16_lr5x",
+      "source": "runs/reuse-compare-20261124/reuse16_lr5x/metrics.jsonl",
+      "first_update": 640,
+      "last_update": 830,
+      "distinct_updates": 191,
+      "readouts": 191,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "cap",
+      "run": "cap7168",
+      "source": "runs/unweighted-reuse16-480u-20261127-glrm7/unweighted_reuse16/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 480,
+      "distinct_updates": 481,
+      "readouts": 481,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "cap",
+      "run": "cap1024",
+      "source": "runs/qwen-unweighted-reuse16-cap1024-480u-20261128-bsud-quicksilver-glrm-7-retry2/reuse8/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 480,
+      "distinct_updates": 481,
+      "readouts": 481,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "justrl",
+      "run": "Soft",
+      "source": "runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 160,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "justrl",
+      "run": "Full",
+      "source": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/full/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 160,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "justrl",
+      "run": "R128",
+      "source": "runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/budget128/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 160,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "justrl",
+      "run": "R1024",
+      "source": "runs/prefix-budget-followup-20261201/justrl-budget1024/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 160,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "justrl",
+      "run": "Top16",
+      "source": "runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 160,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "justrl",
+      "run": "R256",
+      "source": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget256/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 160,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "justrl",
+      "run": "R512",
+      "source": "runs/prefix-budget-longrun-sweep-20261130/justrl-budget512/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 160,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "qwen4bi",
+      "run": "Soft",
+      "source": "runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 160,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "qwen4bi",
+      "run": "Full",
+      "source": "runs/prefix-budget-followup-20261201/qwen4bi-full/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 160,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "qwen4bi",
+      "run": "R1024",
+      "source": "runs/prefix-budget-followup-20261201/qwen4bi-budget1024/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 160,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "qwen4bi",
+      "run": "Top16",
+      "source": "runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 160,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "qwen4bi",
+      "run": "R256",
+      "source": "runs/prefix-budget-followup-20261201/qwen4bi-budget256/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 160,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    },
+    {
+      "group": "qwen4bi",
+      "run": "R512",
+      "source": "runs/prefix-budget-followup-20261201/qwen4bi-budget512/metrics.jsonl",
+      "first_update": 0,
+      "last_update": 160,
+      "distinct_updates": 161,
+      "readouts": 161,
+      "duplicate_conflicts": []
+    }
+  ],
+  "bank_metric_keys": [
+    "eval/rkl_256_64/public_initial/all/question_mean",
+    "eval/rkl_256_64/public_teacher/all/question_mean"
+  ],
+  "aggregation": "question_mean; no interpolation; last identical update readout retained; conflicts listed",
+  "axis_caution": "relative steps are not equal checkpoints or histories; compare common absolute update where available"
+}

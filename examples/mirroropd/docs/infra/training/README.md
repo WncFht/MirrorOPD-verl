@@ -1,5 +1,7 @@
 # 准备、启动与恢复
 
+标准训练推荐原生 `FLASH_ATTN`（`forward_implementation=native`）、`routing_policy=least_inflight` 和 `precompute_fused`；`robust_prox` 使用 Triton FP32、词表块 `B=4096`。TII 仅在明确需要训练／推理逐位对齐时使用，适用范围见[运行指南](runtime.md#学生与-vllm-的执行对齐)。性能依据见[算子测量](../performance/full-vocab/operators.md)与[完整 outer 配对](../performance/full-vocab/training.md#paired-outer-20261207)，离线评测见[checkpoint 评测](../performance/checkpoint-evaluation/README.md)。
+
 | 使用任务                               | 入口                                             |
 | -------------------------------------- | ------------------------------------------------ |
 | 准备和检查模型、数学数据               | [资产准备](资产准备.md)                          |

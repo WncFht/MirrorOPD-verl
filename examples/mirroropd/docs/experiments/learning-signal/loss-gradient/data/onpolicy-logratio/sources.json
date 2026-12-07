@@ -1,0 +1,961 @@
+{
+  "plan": {
+    "models": [
+      {
+        "arm": "rkl",
+        "update": 0,
+        "name": "rkl-u000",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+          "identity": "88c207b27733caa38ed2f62ed62d25aa5eca4c6f48395c1692e58d8a02f54912",
+          "files": {
+            "config.json": [
+              726,
+              1793245844555660307
+            ],
+            "generation_config.json": [
+              239,
+              1793245845317907218
+            ],
+            "merges.txt": [
+              1671853,
+              1793245846791789513
+            ],
+            "model-00001-of-00002.safetensors": [
+              3441185608,
+              1782625330610364648
+            ],
+            "model-00002-of-00002.safetensors": [
+              622329984,
+              1782625383669037885
+            ],
+            "model.safetensors.index.json": [
+              25605,
+              1793245858399256287
+            ],
+            "tokenizer.json": [
+              11422654,
+              1793245860942018231
+            ],
+            "tokenizer_config.json": [
+              9732,
+              1793245861682284687
+            ],
+            "vocab.json": [
+              2776833,
+              1793245862986441003
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/rkl-u000/evaluation.json",
+        "source_outer": 1,
+        "source_outer_end_update": 16,
+        "questions_sha256": "1068bc16b76d4ea83797625c12ee9ab9c5e9465041d58f6f593e755d04b19dd2"
+      },
+      {
+        "arm": "rkl",
+        "update": 16,
+        "name": "rkl-u016",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u016/model",
+          "identity": "8d46a0b7f985ccfbe6523324cba981cbd22f16b73a326e236294ae9dd3c2cd69",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796440386825165632
+            ],
+            "config.json": [
+              1417,
+              1796440380665134657
+            ],
+            "generation_config.json": [
+              214,
+              1796440380704535749
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796440384619852504
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796440386975652240
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796440386860414496
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/rkl-u016/evaluation.json",
+        "source_outer": 2,
+        "source_outer_end_update": 32,
+        "questions_sha256": "2e33abfd73725dfe9301b4db2d7ef4affe4f6d4fe054a39382022595eeb946bf"
+      },
+      {
+        "arm": "rkl",
+        "update": 48,
+        "name": "rkl-u048",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u048/model",
+          "identity": "c1c2ca8e3efa3d1ed025265434a11ad4113151d86f82fa39bd09d87f419b6ef4",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796440495014908025
+            ],
+            "config.json": [
+              1417,
+              1796440488769828415
+            ],
+            "generation_config.json": [
+              214,
+              1796440488797054249
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796440492805429129
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796440495175901122
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796440495064771697
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/rkl-u048/evaluation.json",
+        "source_outer": 4,
+        "source_outer_end_update": 64,
+        "questions_sha256": "32ccf124c725bbdcc9f7cd8bc914476c122ee6b7b3617e8bf0721dc3847903c0"
+      },
+      {
+        "arm": "rkl",
+        "update": 112,
+        "name": "rkl-u112",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u112/model",
+          "identity": "a0c1b35e17b551f31364260a4129a196809cfcb6a7bac51113d6d7589c642a67",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796440707154948018
+            ],
+            "config.json": [
+              1417,
+              1796440701501802070
+            ],
+            "generation_config.json": [
+              214,
+              1796440701539560634
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796440705343285553
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796440707285796767
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796440707184898558
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/rkl-u112/evaluation.json",
+        "source_outer": 8,
+        "source_outer_end_update": 128,
+        "questions_sha256": "8c7b43db26b77edaaa3bc5db49999df5064a05ad4977822d78174648ae2a6ce7"
+      },
+      {
+        "arm": "rkl",
+        "update": 176,
+        "name": "rkl-u176",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u176/model",
+          "identity": "09a59891d5ab305bb59933da68f70ad887edbabd02c20df0207c67eb9ee9e9c4",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796440917576031268
+            ],
+            "config.json": [
+              1417,
+              1796440911610514414
+            ],
+            "generation_config.json": [
+              214,
+              1796440911641754441
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796440915414564852
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796440917703986451
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796440917602315326
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/rkl-u176/evaluation.json",
+        "source_outer": 12,
+        "source_outer_end_update": 192,
+        "questions_sha256": "660f7c9e7a220c34de0cb458a5c23b2de13a5885ac085ee55e1fe56c2af25d96"
+      },
+      {
+        "arm": "rkl",
+        "update": 304,
+        "name": "rkl-u304",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u304/model",
+          "identity": "fbaddb474927e5b2ae54575790802b7c063679d1495dab16677712e4f07ef717",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796441337882459185
+            ],
+            "config.json": [
+              1417,
+              1796441332098669172
+            ],
+            "generation_config.json": [
+              214,
+              1796441332124765280
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796441336123990091
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796441338011016972
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796441337910881442
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/rkl-u304/evaluation.json",
+        "source_outer": 20,
+        "source_outer_end_update": 320,
+        "questions_sha256": "d1c6d34fc1b722cf5d44b7393f64fafa7261533de888bb327dd5c91ad6e8cc85"
+      },
+      {
+        "arm": "rkl",
+        "update": 464,
+        "name": "rkl-u464",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u464/model",
+          "identity": "f00c5d3b08b04e5b16dcb55097498e9354dff644e9ac8266d06ce8c344a65e15",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796441871649553400
+            ],
+            "config.json": [
+              1417,
+              1796441865711213367
+            ],
+            "generation_config.json": [
+              214,
+              1796441865752508879
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796441869367610541
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796441871785446710
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796441871679851078
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/rkl-u464/evaluation.json",
+        "source_outer": 30,
+        "source_outer_end_update": 480,
+        "questions_sha256": "8d7b70af0d6069ba41e29f347f79727098e111d5935560bdae262ff805375fc4"
+      },
+      {
+        "arm": "rkl",
+        "update": 624,
+        "name": "rkl-u624",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u624/model",
+          "identity": "f6de75ecb8b576e61a69c33aa256375f7b6a755cc813c1b1284c48cd4df07e27",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796442426897107503
+            ],
+            "config.json": [
+              1417,
+              1796442421042302516
+            ],
+            "generation_config.json": [
+              214,
+              1796442421070614928
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796442424932100466
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796442427033443164
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796442426922095721
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/rkl-u624/evaluation.json",
+        "source_outer": 40,
+        "source_outer_end_update": 640,
+        "questions_sha256": "a929929a4968f3dfbd8fc6366e24a42a802d7f758110963d50ff121663fb8c15"
+      },
+      {
+        "arm": "rkl",
+        "update": 784,
+        "name": "rkl-u784",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u784/model",
+          "identity": "c090f2abc56ab897af756a99bc856097ea21860ac71fb3877418c99649b620af",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796442971310211265
+            ],
+            "config.json": [
+              1417,
+              1796442964941911891
+            ],
+            "generation_config.json": [
+              214,
+              1796442964970815244
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796442969003915509
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796442971443617601
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796442971341764667
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/rkl-u784/evaluation.json",
+        "source_outer": 50,
+        "source_outer_end_update": 800,
+        "questions_sha256": "97e4329a58d865529f523730393f739c9dc9faa1bbdb5eb5d5cfcc934820a478"
+      },
+      {
+        "arm": "rkl",
+        "update": 944,
+        "name": "rkl-u944",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u944/model",
+          "identity": "54dca7178cb9bfd5fa70c1b3748f8252a2a2143a9e06bea5f7953acd4f58fed3",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796443517474737722
+            ],
+            "config.json": [
+              1417,
+              1796443511071638497
+            ],
+            "generation_config.json": [
+              214,
+              1796443511099512306
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796443515154578116
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796443517628609165
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796443517510770437
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/rkl-u944/evaluation.json",
+        "source_outer": 60,
+        "source_outer_end_update": 960,
+        "questions_sha256": "1306a31506a7b584f4d4e777889cdbde3dc824fae41767b37da63f735ae64a06"
+      },
+      {
+        "arm": "fkl",
+        "update": 0,
+        "name": "fkl-u000",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+          "identity": "88c207b27733caa38ed2f62ed62d25aa5eca4c6f48395c1692e58d8a02f54912",
+          "files": {
+            "config.json": [
+              726,
+              1793245844555660307
+            ],
+            "generation_config.json": [
+              239,
+              1793245845317907218
+            ],
+            "merges.txt": [
+              1671853,
+              1793245846791789513
+            ],
+            "model-00001-of-00002.safetensors": [
+              3441185608,
+              1782625330610364648
+            ],
+            "model-00002-of-00002.safetensors": [
+              622329984,
+              1782625383669037885
+            ],
+            "model.safetensors.index.json": [
+              25605,
+              1793245858399256287
+            ],
+            "tokenizer.json": [
+              11422654,
+              1793245860942018231
+            ],
+            "tokenizer_config.json": [
+              9732,
+              1793245861682284687
+            ],
+            "vocab.json": [
+              2776833,
+              1793245862986441003
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/fkl-u000/evaluation.json",
+        "source_outer": 1,
+        "source_outer_end_update": 16,
+        "questions_sha256": "1068bc16b76d4ea83797625c12ee9ab9c5e9465041d58f6f593e755d04b19dd2"
+      },
+      {
+        "arm": "fkl",
+        "update": 16,
+        "name": "fkl-u016",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u016/model",
+          "identity": "1d60f860f0404594a3b5d6b33ea6c7b859cf0622bd7a76fc021536512bcf05b1",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796443627999843154
+            ],
+            "config.json": [
+              1417,
+              1796443622005403750
+            ],
+            "generation_config.json": [
+              214,
+              1796443622040472911
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796443626134917063
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796443628133581726
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796443628031448826
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/fkl-u016/evaluation.json",
+        "source_outer": 2,
+        "source_outer_end_update": 32,
+        "questions_sha256": "2e33abfd73725dfe9301b4db2d7ef4affe4f6d4fe054a39382022595eeb946bf"
+      },
+      {
+        "arm": "fkl",
+        "update": 48,
+        "name": "fkl-u048",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u048/model",
+          "identity": "bc545aa6cdde203304bd607afa7c6f80df17eabb5825bd05c87977608f1d1f01",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796443735938361211
+            ],
+            "config.json": [
+              1417,
+              1796443729986716123
+            ],
+            "generation_config.json": [
+              214,
+              1796443730014817689
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796443733956885145
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796443736086028897
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796443735968761297
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/fkl-u048/evaluation.json",
+        "source_outer": 4,
+        "source_outer_end_update": 64,
+        "questions_sha256": "32ccf124c725bbdcc9f7cd8bc914476c122ee6b7b3617e8bf0721dc3847903c0"
+      },
+      {
+        "arm": "fkl",
+        "update": 112,
+        "name": "fkl-u112",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u112/model",
+          "identity": "477466f4308a942e468496baa7388a5ef74fb219df75b4bfbaa4e4fc806f100b",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796443951992130585
+            ],
+            "config.json": [
+              1417,
+              1796443946024445988
+            ],
+            "generation_config.json": [
+              214,
+              1796443946066973601
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796443949971331502
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796443952128705547
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796443952025172513
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/fkl-u112/evaluation.json",
+        "source_outer": 8,
+        "source_outer_end_update": 128,
+        "questions_sha256": "8c7b43db26b77edaaa3bc5db49999df5064a05ad4977822d78174648ae2a6ce7"
+      },
+      {
+        "arm": "fkl",
+        "update": 176,
+        "name": "fkl-u176",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u176/model",
+          "identity": "b63948919f4b136f232df470d49a7e40ff74699f0201a7a5f9f0a0833ad4d7bb",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796444171516290954
+            ],
+            "config.json": [
+              1417,
+              1796444165542382499
+            ],
+            "generation_config.json": [
+              214,
+              1796444165570257442
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796444169561124789
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796444171655920826
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796444171545062960
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/fkl-u176/evaluation.json",
+        "source_outer": 12,
+        "source_outer_end_update": 192,
+        "questions_sha256": "660f7c9e7a220c34de0cb458a5c23b2de13a5885ac085ee55e1fe56c2af25d96"
+      },
+      {
+        "arm": "fkl",
+        "update": 304,
+        "name": "fkl-u304",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u304/model",
+          "identity": "8e560a2c0fa3b987a941ba8418bbf61259a072bde2c1a3c177b4989b7547b03a",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796444611847930626
+            ],
+            "config.json": [
+              1417,
+              1796444605641985930
+            ],
+            "generation_config.json": [
+              214,
+              1796444605681339823
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796444609852980485
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796444611985490401
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796444611875724626
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/fkl-u304/evaluation.json",
+        "source_outer": 20,
+        "source_outer_end_update": 320,
+        "questions_sha256": "d1c6d34fc1b722cf5d44b7393f64fafa7261533de888bb327dd5c91ad6e8cc85"
+      },
+      {
+        "arm": "fkl",
+        "update": 464,
+        "name": "fkl-u464",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u464/model",
+          "identity": "1fce60750fd9be51bc236b34f797c1f474b0157f12f23d39ce96bd33c261eb3b",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796445174769916487
+            ],
+            "config.json": [
+              1417,
+              1796445168416154679
+            ],
+            "generation_config.json": [
+              214,
+              1796445168448057490
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796445172544246957
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796445174905608687
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796445174792956481
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/fkl-u464/evaluation.json",
+        "source_outer": 30,
+        "source_outer_end_update": 480,
+        "questions_sha256": "8d7b70af0d6069ba41e29f347f79727098e111d5935560bdae262ff805375fc4"
+      },
+      {
+        "arm": "fkl",
+        "update": 624,
+        "name": "fkl-u624",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u624/model",
+          "identity": "a1414b35dde249dacc62485fc6bfec9b60dafb0aa93da1121fa0289f30d98fe6",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796445729536358955
+            ],
+            "config.json": [
+              1417,
+              1796445723486446537
+            ],
+            "generation_config.json": [
+              214,
+              1796445723510013062
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796445727362310273
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796445729684235854
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796445729573443973
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/fkl-u624/evaluation.json",
+        "source_outer": 40,
+        "source_outer_end_update": 640,
+        "questions_sha256": "a929929a4968f3dfbd8fc6366e24a42a802d7f758110963d50ff121663fb8c15"
+      },
+      {
+        "arm": "fkl",
+        "update": 784,
+        "name": "fkl-u784",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u784/model",
+          "identity": "5a369e90e4c80e1549edc059ad9101d4bfae9c6a1dcf66774532dca9056181c3",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796446281936691689
+            ],
+            "config.json": [
+              1417,
+              1796446275947303964
+            ],
+            "generation_config.json": [
+              214,
+              1796446275972981567
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796446279972184937
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796446282074722025
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796446281969702081
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/fkl-u784/evaluation.json",
+        "source_outer": 50,
+        "source_outer_end_update": 800,
+        "questions_sha256": "97e4329a58d865529f523730393f739c9dc9faa1bbdb5eb5d5cfcc934820a478"
+      },
+      {
+        "arm": "fkl",
+        "update": 944,
+        "name": "fkl-u944",
+        "model": {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-fkl-full-b256-r16-u944/model",
+          "identity": "e5b2484d280fcf8934587066a517094064bf4ea91f2ba18b8d30adde1f4c5bb3",
+          "files": {
+            "chat_template.jinja": [
+              4168,
+              1796446830877812743
+            ],
+            "config.json": [
+              1417,
+              1796446824977305139
+            ],
+            "generation_config.json": [
+              214,
+              1796446825014377726
+            ],
+            "model.safetensors": [
+              3441185608,
+              1796446829025793930
+            ],
+            "tokenizer.json": [
+              11422650,
+              1796446831006926081
+            ],
+            "tokenizer_config.json": [
+              693,
+              1796446830904177171
+            ]
+          }
+        },
+        "config": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-b256-replayed-logratio/fkl-u944/evaluation.json",
+        "source_outer": 60,
+        "source_outer_end_update": 960,
+        "questions_sha256": "1306a31506a7b584f4d4e777889cdbde3dc824fae41767b37da63f735ae64a06"
+      }
+    ],
+    "teacher": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-4B-Instruct-2507/cdbee75f17c01a7cc42f958dc650907174af0554",
+    "teacher_inventory": {
+      "config.json": [
+        727,
+        1793277638414003348
+      ],
+      "generation_config.json": [
+        238,
+        1793277639545613717
+      ],
+      "merges.txt": [
+        1671839,
+        1793277641055959238
+      ],
+      "model-00001-of-00003.safetensors": [
+        3957900840,
+        1792832390093102366
+      ],
+      "model-00002-of-00003.safetensors": [
+        3987450520,
+        1792832391217249296
+      ],
+      "model-00003-of-00003.safetensors": [
+        99630640,
+        1792832309388931809
+      ],
+      "model.safetensors.index.json": [
+        32819,
+        1793277662967719129
+      ],
+      "tokenizer.json": [
+        11422654,
+        1793277666056058762
+      ],
+      "tokenizer_config.json": [
+        9377,
+        1793277667585354073
+      ],
+      "vocab.json": [
+        2776833,
+        1793277669109512660
+      ]
+    },
+    "updates": [
+      0,
+      16,
+      48,
+      112,
+      176,
+      304,
+      464,
+      624,
+      784,
+      944
+    ],
+    "outers": [
+      1,
+      2,
+      4,
+      8,
+      12,
+      20,
+      30,
+      40,
+      50,
+      60
+    ],
+    "prompts": 256,
+    "n": 1,
+    "protocol": {
+      "temperature": 1,
+      "top_p": 1,
+      "top_k": -1,
+      "max_new_tokens": 16384,
+      "prompt_limit": 4096,
+      "repetition_penalty": 1.0,
+      "repetition_detection": {
+        "min_pattern_size": 16,
+        "max_pattern_size": 128,
+        "min_count": 8
+      },
+      "seed": 42,
+      "model_family": "qwen3",
+      "template_json": "{\"enable_thinking\": false}",
+      "stop_token_ids": [],
+      "answer_channel": "after_thinking"
+    },
+    "projection_chunk": 128,
+    "reconstruction": {
+      "seed": 42,
+      "filtered_rows": 16919,
+      "batch_size": 256,
+      "outers": 60,
+      "prompts": 15360,
+      "original_data": [
+        {
+          "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/tim-aligned-full-vocab-50outer-20261122/questions/train.parquet",
+          "sha256": "d4f8939271967757edf9036cedb3101492b6315f522d5b9b72445f6ed66799cb"
+        }
+      ],
+      "frozen_source": "/tmp/mopd-qwen-full-kl-b256-20261204",
+      "sampler_source_sha256": "6039e5c0fe84ff3f5a55fc183c7f0e4a42943e80181b637a0d381560e687e5e2",
+      "dataset_source_sha256": "8571ff8527a0a8c5aa0951f248052e3ea7a8386cc236c1324c81e764d5b1ff65",
+      "batches_sha256": "0b783fa0fe28f089c28f9e6daa9b6f7d639d1b8c00c681ce3597b0b150b26252",
+      "scope": "Seed-reconstructed prompt schedule; original generated responses and numerical RNG trajectory are not recovered",
+      "alignment": "Outer t generated at u=16*(t-1), then reused 16 times; u=16*t is its end checkpoint"
+    },
+    "terminal_verification": {
+      "rkl": {
+        "terminal_batches": 60,
+        "terminal_prompts": 15360,
+        "generator_state_matches": true,
+        "sha256": "fbf15173d67f8a7c2438625a5995f1c0e921a1a5316a167b74064d967fa0d95a"
+      },
+      "fkl": {
+        "terminal_batches": 60,
+        "terminal_prompts": 15360,
+        "generator_state_matches": true,
+        "sha256": "fbf15173d67f8a7c2438625a5995f1c0e921a1a5316a167b74064d967fa0d95a"
+      }
+    },
+    "epsilon": 0.8,
+    "gamma": 0.1,
+    "source_sha256": "e9c609aa5f1554b381327e3758dd8fd67fe1398f5bb1d8b1b71c393c8e57b6ad",
+    "core_sha256": "5d66fca1769bafe28b09c9176e6d8501073dd60ce3682ed4f680130996f83a35",
+    "scope": "Original shuffled training prompt batches; fresh answers from each batch's pre-update checkpoint",
+    "score_precision": "BF16 decoder/projection, FP32 normalization/reduction",
+    "limitation": "Original responses, historical RNG scheduling, masks and early optimizer states are not restored"
+  },
+  "plan_sha256": "83745f7b0a64c15096cdb1740e679aaf0acf14fb514c67b86f85b6ddf896b2b6",
+  "receipts": {
+    "rkl-u000": "3960496197280d73fd4edf6c95996defa53bff7e1bf865aad7eabb1d679be68c",
+    "rkl-u016": "3c3b99350094775bd613743f44f332d5eca71a265872dd6f38437b5e964e10d3",
+    "rkl-u048": "38755533bfd1bb7330a511d59c0a1d57194862ae9cb4007b78395530f0001845",
+    "rkl-u112": "887556863ab0c98f071359c436db7b88a87843dfef45b32751b057dccd0d9e27",
+    "rkl-u176": "6e4ee474489cdfe371a26f5bfa72cf2543e74ee50f682a2c516dd98e120d72eb",
+    "rkl-u304": "8e5fb48ffa9591fe0d7654b4c864a570e9dcc851d748e7309d74a6b76deb0e95",
+    "rkl-u464": "755439cafa6346f39d473211f0988b889f9df97a4c4a086de1c4230a5f1b10f9",
+    "rkl-u624": "dd4df60000888801d6d4c2ff4ba8ab0c2aced4f60afc5e788fd849a0f28cb198",
+    "rkl-u784": "c8168f980f213af88c353235ff054b20037957627d4472c91f1a35c773682803",
+    "rkl-u944": "1236703ae17d762b7f4cee1a5b4c7aef54e0632f02da19f8fbb72866ea71cf03",
+    "fkl-u000": "21bd4bfdb72c1d68c47bf2ce430e0648483e16a56038b8a198541755641a3022",
+    "fkl-u016": "bccb6a0b7ea3c9d2b892a5afc98d3c9f7583c21a8d3c0064bbbef3d052a04bba",
+    "fkl-u048": "c5f108fc8a17fedc26e29145160aa7ff47906f9a8b60a2372e66a7915856198d",
+    "fkl-u112": "7cd5f646b1fa0f34d47a7c15b9f4d34b9382cc6a2166f6ac65f37658def2ace3",
+    "fkl-u176": "339acea0c141ed5d6bee7c05ea52dab757660a8ec2f3d15320fcce2802d2dc10",
+    "fkl-u304": "d95e510666b3d2ec912f76b857d62559648fd5c23e965be1e11cda46ea56946a",
+    "fkl-u464": "eb6fca9d4884e28113e9c93dbee02d610b646b244f5dc5f27ac6684d8edf43b0",
+    "fkl-u624": "a823a943c96a8fcd6167389c76127b1db05c8a72fd3460ea79a62e7cf884fa6e",
+    "fkl-u784": "ede50cc1b352f60c0d3d4520ef30e57977adb57b118280cafff2a41b9d8de3ce",
+    "fkl-u944": "02721d8d7d528c7806f525d9e5ccd2c81085dc272d59a0ef11848cd8ac5f07a2"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "cross_arm_bootstrap": [
+    {
+      "comparison": "fkl-u960 minus rkl-u960",
+      "metric": "tv",
+      "difference": 0.011003451952710748,
+      "low": 0.010044542944058774,
+      "high": 0.011935355940678474,
+      "replicates": 10000,
+      "unit": "prompt-cluster, benchmark-stratified"
+    },
+    {
+      "comparison": "fkl-u960 minus rkl-u960",
+      "metric": "rkl",
+      "difference": 0.10584333065897229,
+      "low": 0.0971320259923426,
+      "high": 0.11464309142762795,
+      "replicates": 10000,
+      "unit": "prompt-cluster, benchmark-stratified"
+    },
+    {
+      "comparison": "fkl-u960 minus rkl-u960",
+      "metric": "fkl",
+      "difference": -0.12200241076139114,
+      "low": -0.15028883112415983,
+      "high": -0.10399613429799986,
+      "replicates": 10000,
+      "unit": "prompt-cluster, benchmark-stratified"
+    },
+    {
+      "comparison": "fkl-u960 minus rkl-u960",
+      "metric": "r_l1",
+      "difference": 0.2703762764452646,
+      "low": 0.2515105715491809,
+      "high": 0.2885810109386221,
+      "replicates": 10000,
+      "unit": "prompt-cluster, benchmark-stratified"
+    },
+    {
+      "comparison": "fkl-u960 minus rkl-u960",
+      "metric": "f_l1",
+      "difference": 0.022006903905421496,
+      "low": 0.020126791155897078,
+      "high": 0.023944407374287636,
+      "replicates": 10000,
+      "unit": "prompt-cluster, benchmark-stratified"
+    },
+    {
+      "comparison": "fkl-u960 minus rkl-u960",
+      "metric": "top1_same",
+      "difference": -0.0009751376509666436,
+      "low": -0.001904789102574194,
+      "high": -0.00012855950991312216,
+      "replicates": 10000,
+      "unit": "prompt-cluster, benchmark-stratified"
+    }
+  ],
+  "provenance": "Additional paired bootstrap from committed history-means.csv; post hoc endpoint comparison; no new model scoring"
+}

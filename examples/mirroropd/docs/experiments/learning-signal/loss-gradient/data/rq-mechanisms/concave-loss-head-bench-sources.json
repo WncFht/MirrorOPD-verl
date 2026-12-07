@@ -1,0 +1,28 @@
+{
+  "inputs": {
+    "runs/qwen-b256-plateau-cpu-span/plan.json": "d84914d35b4b8d0fe3a22eff54fff388cf91c32b9792ae8bf1b4af10184e8940",
+    "runs/qwen-b256-plateau-cpu-span/initial-u000.parquet": "89195c5223ea197197c30c8bbd9e7d3d157ebada9842de0c1ac2cce8092a1714",
+    "runs/qwen-b256-plateau-cpu-span/initial-u000-complete.json": "e479912a5a80763e5601bb11933d78799fd8788605c00f39d6bda1ad28c47072",
+    "runs/qwen-b256-plateau-cpu-span/initial-u000-head-gram.npz": "535e098cabee6973ff16e9ddfcbe2d797978520fc1119a6d9c548a6ac833aa15",
+    "runs/qwen-b256-plateau-cpu-span/rkl-u160.parquet": "367d40912851b050b1041c7b424af4876b8e89a43542abe31a782a5f27328e80",
+    "runs/qwen-b256-plateau-cpu-span/rkl-u160-complete.json": "d4991a449892c6fe4ce99f1e92cfe8021afa771a09357ce377061e60598f8f16",
+    "runs/qwen-b256-plateau-cpu-span/rkl-u160-head-gram.npz": "9a74ba4de735548bbf7c8f7378c82a360016bc60fa3cd09e8c73da0a4dcf94dd",
+    "runs/qwen-b256-plateau-cpu-span/rkl-u960.parquet": "a33c9d75a0166872765460f7ffcf9d3a3df23623fd8bf7ba73a0ef206847f36a",
+    "runs/qwen-b256-plateau-cpu-span/rkl-u960-complete.json": "bfdfa1f196db9c160e959ec986bad88f0bc07261884b86d81213c42077359e25",
+    "runs/qwen-b256-plateau-cpu-span/rkl-u960-head-gram.npz": "cdebd12549b3b80c618b1b0916b81df003342a84f090d3eaab1a71f1c9af7ea8",
+    "runs/qwen-b256-plateau-cpu-span/fkl-u160.parquet": "3c2b1e596700072e8d0c374d1267ac0ff7c1f1b2bef53487b3f9fa66bcbc3ce9",
+    "runs/qwen-b256-plateau-cpu-span/fkl-u160-complete.json": "6f44b26a2934e269d716302764b9afe22aac51a72051b15033e5b031b291e40c",
+    "runs/qwen-b256-plateau-cpu-span/fkl-u160-head-gram.npz": "890f0baf8760dfc5f94288ab650ccacd475e235913daf8703f9d9f1eb8400f91",
+    "runs/qwen-b256-plateau-cpu-span/fkl-u960.parquet": "5b12aa834ff98eb697a385f171525dc6c57d307ecddc23f02e16a3592c494c9b",
+    "runs/qwen-b256-plateau-cpu-span/fkl-u960-complete.json": "83525d673591f703ea83fa0939c819aa1864b5157d07061fa8f14b21102c95e3",
+    "runs/qwen-b256-plateau-cpu-span/fkl-u960-head-gram.npz": "b5e701a2142e7f30b480d054eea58f7830eb0aa1fa410c2b486d861379a5f9fb"
+  },
+  "code_sha256": "2473b3ced4bb1b6e6fc3de49b463679d0af03e19c35788bdc12dcacf4e565e90",
+  "dtype": "float64",
+  "device": "CPU",
+  "definitions": "FP64 CPU concave scalar-loss and norm-control audit of saved Qwen head Grams.\n\nNo models are loaded or training runs changed. Positive reductions mean descent\nof the original KL, not the transformed objective. Masks and weights match\nqwen_norm_control_bench / qwen_head_guardrail_bench. Diagnostics are unweighted\nposition statistics (population std/CV; average-tie Spearman ranks). Bank means\nretain metric/state; the overall frontier equally averages all 20 conditions.\nPareto means maximize hard net reduction and minimize conditional aligned harm.\nAll claims are infinitesimal fixed-hidden direct-head claims only.\n",
+  "h_norm_match_rtol": 1e-10,
+  "weighting": "sample_weight / distinct bank history IDs; fallback 0.01 / history IDs",
+  "groups": "initial bank RKL: aligned <0.01; hard >= unweighted q80; medium remainder",
+  "ratio": "positive weighted hard gain / positive weighted rest harm; infinity if zero harm"
+}

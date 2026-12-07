@@ -1,0 +1,297 @@
+[
+  {
+    "stem": "historical-accuracy-01",
+    "key": [
+      "DeepSeek-R1-Distill-Qwen-1.5B",
+      "DeepCoder-1.5B-Preview",
+      "other-runs",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "e4th8032",
+      "tnq8qu0v"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-02",
+    "key": [
+      "DeepSeek-R1-Distill-Qwen-1.5B",
+      "JustRL-DeepSeek-1.5B",
+      "equal-update-budget",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "9hx3uegm",
+      "d6jhh378",
+      "lwgb5eex"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-03",
+    "key": [
+      "DeepSeek-R1-Distill-Qwen-1.5B",
+      "JustRL-DeepSeek-1.5B",
+      "failure-reproduction",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "ntzdb4o7",
+      "rsi5krqd",
+      "7rwc1ioz"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-04",
+    "key": [
+      "DeepSeek-R1-Distill-Qwen-1.5B",
+      "JustRL-DeepSeek-1.5B",
+      "full-kl-comparison",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "krkmq098",
+      "jt2r9h88",
+      "xwkeo5z5",
+      "aq474oay",
+      "cix5i2x2",
+      "ujy2qx5d"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-05",
+    "key": [
+      "DeepSeek-R1-Distill-Qwen-1.5B",
+      "JustRL-DeepSeek-1.5B",
+      "method-overrides",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "6vv5o9b8",
+      "k7db6qxl"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-06",
+    "key": [
+      "DeepSeek-R1-Distill-Qwen-1.5B",
+      "JustRL-DeepSeek-1.5B",
+      "mirror-comparison",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "e7pkdbtg",
+      "625vw4ob"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-07",
+    "key": [
+      "DeepSeek-R1-Distill-Qwen-1.5B",
+      "JustRL-DeepSeek-1.5B",
+      "other-runs",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "outer"
+    ],
+    "runs": [
+      "b38hw8v0",
+      "rcxtujbi"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-08",
+    "key": [
+      "DeepSeek-R1-Distill-Qwen-1.5B",
+      "JustRL-DeepSeek-1.5B",
+      "sampled-ablation",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "84gchtdt",
+      "2fida8cj",
+      "o173jix1",
+      "c7h61yid",
+      "7eskp2oo",
+      "8jc1aq64"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-09",
+    "key": [
+      "DeepSeek-R1-Distill-Qwen-1.5B",
+      "JustRL-DeepSeek-1.5B",
+      "sampled-ablation",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "gijm1w5a",
+      "ijjguzag"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-10",
+    "key": [
+      "DeepSeek-R1-Distill-Qwen-1.5B",
+      "JustRL-DeepSeek-1.5B",
+      "unregistered",
+      "{\"cap\": 128, \"n\": 2, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "f4d844ed",
+      "7a642da3",
+      "9c66fc91",
+      "b3d9b276"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-11",
+    "key": [
+      "DeepSeek-R1-Distill-Qwen-1.5B",
+      "JustRL-DeepSeek-1.5B",
+      "unregistered",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "history_step"
+    ],
+    "runs": [
+      "46ugm2mm",
+      "6jpqrtw0",
+      "5s25kbm8",
+      "ot1vy6w9",
+      "0jje8zxj",
+      "oqhotg75"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-12",
+    "key": [
+      "DeepSeek-R1-Distill-Qwen-1.5B",
+      "JustRL-DeepSeek-1.5B",
+      "unregistered",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "sb65mtq4",
+      "14aqsy2s",
+      "egoefigi",
+      "2hj28uot"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-13",
+    "key": [
+      "DeepSeek-R1-Distill-Qwen-1.5B",
+      "Polaris-7B-Preview",
+      "polaris-transfer",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "grcuotmi",
+      "zyru8wdf"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-14",
+    "key": [
+      "JustRL-DeepSeek-1.5B",
+      "JustRL-DeepSeek-1.5B",
+      "unregistered",
+      "{\"cap\": 128, \"n\": 2, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "ad85663a"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-15",
+    "key": [
+      "Qwen3-1.7B",
+      "Qwen3-4B-Instruct-2507",
+      "teacher-transfer",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "eccc09a1"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-16",
+    "key": [
+      "Qwen3-1.7B-Base",
+      "Qwen3-30B-A3B-Instruct-2507",
+      "method-overrides",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "zsnhqzts",
+      "6j5knkmk",
+      "j5uaal3j"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-17",
+    "key": [
+      "Qwen3-1.7B-Base",
+      "Qwen3-30B-A3B-Instruct-2507",
+      "unregistered",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "x73jzh0z",
+      "273bf876"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-18",
+    "key": [
+      "Qwen3-1.7B-Base",
+      "Qwen3-4B",
+      "teacher-transfer",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "53dd553d"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-19",
+    "key": [
+      "Qwen3-1.7B-Base",
+      "Qwen3-8B",
+      "teacher-transfer",
+      "{\"cap\": 31744, \"n\": 16, \"temperature\": 0.7, \"top_p\": 0.9}",
+      "optimizer"
+    ],
+    "runs": [
+      "f0e44ec7"
+    ]
+  },
+  {
+    "stem": "historical-accuracy-20",
+    "key": [
+      "unknown",
+      "unknown",
+      "unregistered",
+      "{\"cap\": null, \"n\": null, \"temperature\": null, \"top_p\": null}",
+      "history_step"
+    ],
+    "runs": [
+      "gunjfq88",
+      "7a2kqznf"
+    ]
+  }
+]

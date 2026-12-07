@@ -2,6 +2,22 @@
 
 本页维护固定输入管线、自然生成训练、reuse 与 full/sample 成本。计时、显存和 trace 口径见[测量方法](methodology.md)，head-loss 微基准见[算子性能](operators.md)。各节保留测量身份，当前代码或预设改变后不据此修改旧读数。
 
+<a id="paired-outer-20261207"></a>
+
+## 当前参考：Jobs 215–217 八卡配对 outer（2026-12-07）
+
+当前完整训练性能参考为 8×H800 的三个 profile：`rprox_legacy_tii`、`rprox_opt_tii`、`rprox_opt_native`。入口为独立 [benchmark_training_outer_8gpu.py](../../../../benchmarks/full_vocab/benchmark_training_outer_8gpu.py)，输出 `console` 与本地 JSON，不上传 SwanLab。原始日志位于仓库 `runs/infra-bench-20261207/training-8gpu/<profile>/trainer.log`。
+
+| Job | Profile            | Outer 1（s） | Outer 2（s） | 已核验状态                                               |
+| --- | ------------------ | -----------: | -----------: | -------------------------------------------------------- |
+| 215 | `rprox_legacy_tii` |       386.97 |       758.18 | 已完成；读取 trainer 的 `perf/timing/outer_step_seconds` |
+| 216 | `rprox_opt_tii`    |            — |            — | 尚无可发布的完成结果                                     |
+| 217 | `rprox_opt_native` |            — |            — | 尚无可发布的完成结果                                     |
+
+Legacy 两轮回答工作量不同，不能用 Outer 1/2 的比值推断优化收益。必须等待 optimized 两组完整输出，并核对实际 token 数、初态、backend、token budget 与缓存后再报告配对差异；不依据 head 微基准预测 outer 时间。当前脚本中这两个 `rprox_opt_*` profile 使用普通 `precompute`，不能把它们改称 `precompute_fused` 的端到端验收。
+
+新运行推荐原生 `FLASH_ATTN`（`forward_implementation=native`）、`routing_policy=least_inflight` 和 `precompute_fused`（`robust_prox` Triton FP32、词表块 `B=4096`）；这项建议与上述冻结 profile 的实际配置分开记录。最新算子证据见[operators](operators.md)，离线生成／判分成本见[checkpoint 评测](../checkpoint-evaluation/README.md)。以下各节是不同日期、模型与负载的历史证据，不覆盖本组尚缺的结果。
+
 ## 共享八卡的阶段与生成长尾（2026-11-29）
 
 在 `bsud-quicksilver-glrm-7` 的 8×H800（约 80GB/卡）执行当前主线 `shared_sync`：Qwen3-1.7B student、Qwen3-4B-Instruct-2507 teacher、batch64、n=1、TP=1、response cap16384、reuse1、seed43，共两个 outer。关闭额外 readout、prefix 统计和 checkpoint，实际完成两次有限梯度的 optimizer 更新；这不是之前 reuse16 训练的精确重放，也不是 Flash-OPD 复现。[Flash-OPD 源码核验](../../../literature/infra/signal-stopping.md#flash-opd共享八卡轮流生成与验证)确认其默认同样共享八卡，但 vLLM 保持驻留；本测量仍使用本地原有阶段释放协议。
@@ -29,7 +45,7 @@
 
 ## 八卡放置与 chunk 调度消融（2026-11-29）
 
-本组使用同机 8×H800、NV8 互联，student 改为 **Qwen3-1.7B-Base**；teacher 分别为 Qwen3-4B-Instruct-2507 与本地可用的 **Qwen3-30B-A3B-Instruct-2507**。30B MoE 的 BF16 权重约 61.06GB，不能按激活参数 3B 估算驻留成本。实验工具见[八卡调度 benchmark](../../../../benchmarks/gpu_scheduling/README.md)，它独立于训练主线；资源外层沿用 guardian，训练内部调度不依赖 HQ。
+本组使用同机 8×H800、NV8 互联，student 改为 **Qwen3-1.7B-Base**；teacher 分别为 Qwen3-4B-Instruct-2507 与本地可用的 **Qwen3-30B-A3B-Instruct-2507**。30B MoE 的 BF16 权重约 61.06GB，不能按激活参数 3B 估算驻留成本。实验工具见[八卡调度 benchmark](../../../../benchmarks/gpu_scheduling/README.md)，它独立于训练主线；测量通过独立 launcher 脚本运行，保留 `console` 与本地结果。
 
 Flash-OPD 四个原始 pair 的矩阵、冻结 teacher 卸载优化和后续结果统一维护于[调度实验](../../../experiments/rollout-policy/gpu-scheduling.md)。早期首次 activation 可能包含其他 rank 的冷构造等待，不能据此比较完整周期；修正版本先同步冷构造终点再开始 activation 计时。
 

@@ -22,4 +22,6 @@ RQ2 研究新增轨迹、批内更新与回答长度如何影响学习收益和�
 
 [Checkpoint 数学准确率](checkpoint-accuracy/README.md)统一维护 reuse8 训练进程、权重方法、Polaris／JustRL 与 cap1024／fixed64 的生成评测，列出已有分数、样本覆盖和两种评分器的差异；未完成的子集明确标记。
 
-[JustRL 前缀异常预算](prefix-budget/README.md)比较 full 与 B128/256/512/1024 的 160-update、reuse16 完整训练，以及全部 50 个 checkpoint 数学准确率；同时分析两库 RKL、生成与保留 token、实际时间取舍。
+[前缀预算与 token 权重](prefix-budget/README.md)统一导航 JustRL / Qwen 的硬截断、Top16、P/Z/R 离线信号、R 指数软权重与相同 outer 对照；训练拟合、下游准确率、生成与训练成本分别解释。
+
+[Loss、梯度与平台形成](../learning-signal/loss-gradient/README.md)集中维护 token 归因、共享参数更新与 checkpoint 机制实验，和任务准确率分别报告。

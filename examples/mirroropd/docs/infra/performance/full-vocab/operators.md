@@ -142,6 +142,52 @@ GEMM 包含 student/teacher 投影与 dH/dW；每个连续块为四次，四块�
 
 每个 backend 预热两次、测量五次，保留全部样本。单独的 chunk512 trace 中，GPU kernel 数为 1299/115，kernel duration 总和为 157.774/26.070 ms；这是 head-only trace，不是完整 outer 时间。512 位置的独立 dense 对照及 4096 位置的一致性检查均通过。Polaris 的 hidden3584/vocab152064 异构 head 也完成全部对照：4096 位置、chunk512 的普通/fused 中位数为 185.635/46.651 ms，chunk1024 为 176.078/40.662 ms；fused allocated 峰值分别为 3.429/4.447 GiB。两组 × 两种 chunk × 512/4096 位置共八组均通过所声明范围的检查。J 的 fused/chunk1024 两轮完整训练 profile 已完成，更新计数和版本审计通过；端到端观测与差异范围见[融合验收记录](../../rollout/fusion/archive/2026-10-28-Rollout双融合实现与验收记录.md#qwen2-实验配对)。最终参数仍需结合其他来源检查、正式重复及剩余候选验收确定。
 
+## 2026-12-07：H800 robust_prox 与 vllm_aligned 实测
+
+本节只引用已有 H800 测量：仓库工作区 `runs/infra-bench-20261207/operators/` 下的 `robust_prox_4096.json`、`robust_prox_8192.json`、`vllm_aligned.json` 和 `vllm_aligned_op_breakdown.json`。复算入口分别为 [benchmark_robust_prox_cuda.py](../../../../benchmarks/full_vocab/benchmark_robust_prox_cuda.py) 与 [benchmark_vllm_aligned_cuda.py](../../../../benchmarks/full_vocab/benchmark_vllm_aligned_cuda.py)。这是算子／模型块测量，不包含训练 outer-loop 或多卡评测吞吐。
+
+### Robust_prox：streaming 与 Triton 融合
+
+输入 hidden/head 为 BF16，logits 与累计为 FP32，词表 151936，student/teacher hidden 宽度 2048/2560；下表比较相同输入的 streaming 与 `fused512`（token chunk 512，Triton 词表块 `B=4096`）。4096/8192 指有效 token 行数，不是词表块大小。计时为 CUDA event 样本中位数，误差对照 streaming。
+
+| Token 行数 | Objective     | Anchor | Streaming（ms） | Triton fused512（ms） |   加速 |
+| ---------- | ------------- | ------ | --------------: | --------------------: | -----: |
+| 4096       | `rprox_renyi` | 有     |          254.15 |                 52.31 | 4.859× |
+| 4096       | `rprox_renyi` | 无     |          177.26 |                 32.29 | 5.490× |
+| 4096       | `rprox_fkl`   | 有     |          231.63 |                 47.60 | 4.866× |
+| 4096       | `full_tv`     | 无     |          184.12 |                 29.90 | 6.158× |
+| 4096       | `full_eopd`   | 有     |          263.44 |                 49.51 | 5.321× |
+| 8192       | `rprox_renyi` | 有     |          534.32 |                101.95 | 5.241× |
+| 8192       | `rprox_renyi` | 无     |          355.13 |                 62.32 | 5.698× |
+| 8192       | `rprox_fkl`   | 有     |          491.04 |                 92.66 | 5.299× |
+| 8192       | `full_tv`     | 无     |          376.89 |                 57.55 | 6.548× |
+| 8192       | `full_eopd`   | 有     |          552.92 |                 96.54 | 5.728× |
+
+该组速度为 **4.86×–6.55×**。Loss 绝对误差处于 `1e-6` 量级或以下，实际范围 `3.5762786865234375e-7`–`2.8014183044433594e-6`；hidden 梯度相对 L2 约 `4e-4`，范围 `4.0985413944245645e-4`–`5.632868518204659e-4`，head 梯度范围 `3.238616461686433e-4`–`7.306287050039316e-4`。这些是实际观测范围，`1e-6` 和 `4e-4` 不是所有 case 的误差上界。JSON 另保留 fused256、峰值 allocated 显存及 reverse-KL `precompute_fused` 基线，不能把不同目标的基线拼成融合加速比。
+
+### Vllm_aligned：前向逐 bit 一致与 attention 成本
+
+测量序列长度为 `[16384, 1024, 1024, 1024, 1024, 1024, 1024, 1024]`，共 23,552 token。优化 aligned 相对 legacy 的 **forward 为 0-bit-diff**；梯度不声明逐 bit 一致，`dx_rel_l2=0.0004056629819481389`、`dqkv_rel_l2=0.0009513839114031232`、`dgu_rel_l2=0`。
+
+| 路径              | 时间（ms） |        相对 legacy | Allocated 峰值（MiB） |
+| ----------------- | ---------: | -----------------: | --------------------: |
+| Legacy aligned    |      54.18 |             1.000× |                6416.3 |
+| Optimized aligned |      48.05 | 1.128×（约 1.13×） |                6692.3 |
+| Native FA2        |      27.77 | 1.951×（约 1.95×） |                3658.1 |
+
+独立 per-op 测量如下；attention 的 aligned 路径为 `unified_attention` Triton forward + FA2 backward，native 路径为原生 FA2。各项来自独立计时，不能相加替代整块计时。
+
+| 算子                         | Aligned（ms） | Native（ms） |
+| ---------------------------- | ------------: | -----------: |
+| Norm                         |         3.455 |        2.840 |
+| QKV linear                   |         1.857 |        1.608 |
+| Gate/up linear               |         5.717 |        5.137 |
+| Attention forward            |        12.465 |        3.128 |
+| Attention forward + backward |        24.348 |       12.399 |
+| SiLU                         |         5.390 |        2.380 |
+
+Attention 前反向即 **24.35 ms 对 12.40 ms**，是本组 aligned 与 native 差距的重要来源。Native FA2 的速度比较不附带 aligned 的逐 bit 前向一致保证；本节也不据这些微基准预测完整训练收益。
+
 ## 证据范围
 
 | 测量                       | 输入与实现身份                                                                        | 原始证据                                                                                                                                                                            |

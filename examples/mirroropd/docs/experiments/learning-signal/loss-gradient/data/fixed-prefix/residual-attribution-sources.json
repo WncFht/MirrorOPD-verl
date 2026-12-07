@@ -1,0 +1,19 @@
+{
+  "pool_sha256": "37f3ba2d9deec2703d03c6934090bb13c9421259e022439adbb8b76f519412b2",
+  "score_receipts": {
+    "initial": "fdfbf018882ee61812c1957c6a6248c860bb6320bad56c13d4599716a60de2ca",
+    "rkl-u400": "a8ab9bd831196aaa52fa088707d80ea91f02ac3c53782011508820698f75f5b2",
+    "rkl-u960": "6bb9eba7053b1bc6e759754ef6ec05fc1110f7cbe54fe6b563200349c024001e",
+    "fkl-u400": "083ae6a8c2e95856b6fa0793c6b205bf404ba7eb7794388a27aadd13b2e87188",
+    "fkl-u960": "9d228421cb0fc0374ea141222446c06cfb41649316efae4dd880b64634c38322"
+  },
+  "code_sha256": "4a41c90993fcd0d173585f798bb3ecb74293a80b657c024b6fbeb332458d5403",
+  "coordinates": [
+    0,
+    400,
+    960
+  ],
+  "note": "Confidence and initial-TV/positions fixed; alignment partition uses both endpoints and is descriptive",
+  "collection_source_sha256": "777b72ddd24e683a7df808b848c42b59d9f9f3e91976647903e3ac09d8df127d",
+  "revision_note": "Post-collection edits add interpretation and prose rendering; collector unchanged. All phase means independently reconciled against primary report."
+}

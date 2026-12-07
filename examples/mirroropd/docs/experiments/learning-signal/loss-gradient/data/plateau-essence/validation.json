@@ -1,0 +1,187 @@
+{
+  "checks": [
+    {
+      "check": "position_census",
+      "passed": true,
+      "n": 3486193
+    },
+    {
+      "check": "winner_partition",
+      "passed": true
+    },
+    {
+      "check": "gain_minus_harm",
+      "passed": true
+    },
+    {
+      "check": "cancellation_formula",
+      "passed": true
+    },
+    {
+      "check": "all_stage_metric_weight_cells",
+      "passed": true,
+      "rows": 120
+    },
+    {
+      "check": "all_sign_flip_cells",
+      "passed": true,
+      "rows": 108
+    },
+    {
+      "check": "complete_curve_reuse8",
+      "passed": true,
+      "readouts": 481
+    },
+    {
+      "check": "complete_curve_fork8",
+      "passed": true,
+      "readouts": 161
+    },
+    {
+      "check": "complete_curve_reuse2",
+      "passed": true,
+      "readouts": 161
+    },
+    {
+      "check": "complete_curve_online",
+      "passed": true,
+      "readouts": 161
+    },
+    {
+      "check": "same_u480_initial256_rkl",
+      "passed": true,
+      "value": 0.2500858314422801
+    },
+    {
+      "check": "same_u480_teacher64_rkl",
+      "passed": true,
+      "value": 0.2853109351765437
+    },
+    {
+      "check": "historical_source_sha_reuse8",
+      "passed": true,
+      "sha256": "3baa6bd27fb21b5f323939696aadc161fd70394030da1e0e7f7506c7935959da"
+    },
+    {
+      "check": "historical_source_sha_fork8",
+      "passed": true,
+      "sha256": "25a42143e67da41003b8a023ada01a77287cf960d1f41f1dff801c201564f33e"
+    },
+    {
+      "check": "historical_source_sha_reuse2",
+      "passed": true,
+      "sha256": "0aa6e6f66f3fdf80f4e2300ed5a99bc2fcb75e2368b127729cbcd0ddd458402f"
+    },
+    {
+      "check": "historical_source_sha_long0",
+      "passed": true,
+      "sha256": "df6cc66836b49d16909e039a927640ec60afe84e3d4b97b808887986ac0c261b"
+    },
+    {
+      "check": "historical_source_sha_long160",
+      "passed": true,
+      "sha256": "76888fb49da37789165bd3674c1e2be01c1589ceda96550bc5ff25587e87571c"
+    },
+    {
+      "check": "historical_source_sha_long480",
+      "passed": true,
+      "sha256": "33fed8ad839afcd0fec1ccc027ab46026f9d690a8548663387c5b8ce6d944b47"
+    },
+    {
+      "check": "historical_source_sha_online",
+      "passed": true,
+      "sha256": "43a3d4894606149934fb185615d584c37453cca360a55f400794a52e3952eacf"
+    },
+    {
+      "check": "manifest_coverage_initial",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_rkl-u016",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_rkl-u032",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_rkl-u064",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_rkl-u128",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_rkl-u240",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_rkl-u400",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_rkl-u560",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_rkl-u720",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_rkl-u880",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_rkl-u960",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_fkl-u016",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_fkl-u032",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_fkl-u064",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_fkl-u128",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_fkl-u240",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_fkl-u400",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_fkl-u560",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_fkl-u720",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_fkl-u880",
+      "passed": true
+    },
+    {
+      "check": "manifest_coverage_fkl-u960",
+      "passed": true
+    }
+  ],
+  "total_passed": 40,
+  "tooling": {
+    "ruff": "passed",
+    "ruff_format": "passed",
+    "docs_check": "blocked: mdit_py_plugins missing in requested Python environment",
+    "docs_format": "blocked by same import; no Markdown produced"
+  }
+}

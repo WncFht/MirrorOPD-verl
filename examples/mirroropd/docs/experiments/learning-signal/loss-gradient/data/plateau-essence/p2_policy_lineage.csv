@@ -1,0 +1,13 @@
+policy,source_run,first_update,last_update
+reuse8,reuse8,0,480
+reuse8,fork8,481,640
+initial_rollout,reuse8,0,480
+initial_rollout,initial_rollout,481,640
+teacher_rollout,reuse8,0,480
+teacher_rollout,teacher_rollout,481,560
+teacher_to_current,reuse8,0,480
+teacher_to_current,teacher_rollout,481,560
+teacher_to_current,teacher_to_current,561,640
+reuse16_lr5x,reuse8,0,480
+reuse16_lr5x,fork8,481,640
+reuse16_lr5x,reuse16_lr5x,641,830

@@ -1,185 +1,37 @@
-# JustRL：前缀异常预算、学习效果与训练成本
+# 前缀预算与 token 权重
 
-在固定 160 次 optimizer 更新、reuse16 的条件下，本实验比较 full 与 B128/256/512/1024：能否只训练前缀而保留数学任务收益，以及少训练的 token 是否真正转化为时间收益。五组训练均完成，每组 10 个 checkpoint 共 50 个均完成独立评测；156,000 条回答全部评分，无错误记录。
+本专题研究：完整 student rollout 上哪些位置值得继续接受 teacher 监督，以及减少或降低监督权重后，拟合、数学准确率和计算成本怎样变化。范围包含 JustRL pair（R1-Distill-Qwen-1.5B → JustRL-DeepSeek-1.5B）与 Qwen pair（Qwen3-1.7B → Qwen3-4B-Instruct-2507），两者分别比较。
 
-**观察是：更小的预算可以明显减少训练 token，但端到端收益有限；更低的 heldout RKL 也不等于更高的数学准确率。** 最终更新步上 B128 三项准确率均高于 full，B256 的 MATH500 最高，B512 的 AIME24 最高，B1024 的 AMC23 与两库 RKL 最优。每个条件仅一个训练 seed，不能由这些差异认定统计显著或跨 pair 通用的最佳预算。
+**已有训练结果：R512 软权重在 JustRL 上降低固定 heldout RKL；在 Qwen 上优于 Full，但略逊于硬 R512 / R1024 与 Top16。** 这是相同 outer10 / update160 的单 seed 分布拟合结果，尚不能判断软权重的数学 performance。JustRL 硬截断的 50 个 checkpoint 已全部完成数学评测；本次软权重的两 pair 各 10 个 checkpoint 已准备为独立评测批，不能用历史 backlog 的准确率代替其结果。
 
-## 实际设置与比较边界
+## 按问题阅读
 
-| 项目              | 本次实际条件                                                                                                |
-| ----------------- | ----------------------------------------------------------------------------------------------------------- |
-| Student / teacher | DeepSeek-R1-Distill-Qwen-1.5B / JustRL-DeepSeek-1.5B                                                        |
-| 初始化            | 每组从原始 student 权重开始，不接续上一预算 checkpoint                                                      |
-| 训练预算          | 160 次实际 optimizer 更新，10 outer，每批 64 条回答固定 reuse16                                             |
-| 生成              | response cap 16,384，temperature=1、top-p=1、top-k=-1，vLLM                                                 |
-| 优化              | AdamW，lr=1e-6，weight decay=0.01，seed42；FP32 参数、BF16 forward                                          |
-| 执行              | 8×H800，共享八卡分阶段执行，完整生成、teacher 打分、冻结选择前缀、reuse16                                   |
-| Heldout           | 固定 initial256+teacher64，两库使用同一组历史面板；初始及每次实际更新后读数，共 161 次/组，heldout cap 7168 |
-| Checkpoint        | 每 outer 保存一份模型：实际更新 16、32、…、160；目录 global_step_N 是 outer 坐标                            |
-| 独立任务评测      | MATH500:500 题×4；AMC23:40 题×16；AIME24:30 题×16，每 checkpoint 3120 条回答                                |
-| 评测生成          | cap 24,576，temperature=1、top-p=0.95、seed42；max model length 32,768，启用重复检测                        |
-| 准确率            | `canonical/{dataset}/avg_at_n`，逐题多次回答的平均正确率；不是 pass@k，也不是 MATH sample0 指标             |
+| 问题                                                       | 正文与证据                                                                                                                                                                                                                        |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| JustRL 硬截断是否保留准确率、能省多少训练 token？          | [JustRL 硬预算完整报告](justrl-hard-budget.md)：实际设置、50 个 checkpoint、RKL、gap recovery、长度和成本                                                                                                                         |
+| Qwen 硬截断 / Top16 如何定义，长回答与结束监督有什么证据？ | [Qwen 硬截断与结束行为](qwen-hard-budget.md)：正式训练统计、Top16 matched-R512 协议、EOS 假设与判别实验                                                                                                                           |
+| S、P、Z、R、KL 和 Top-K 哪些接近、怎样分配 token？         | [同轨迹信号对照](signal-comparison.md)：理论关系、逐 checkpoint 相关、mask 重合度、entropy 消融与等量匹配                                                                                                                         |
+| R 是否越到后面累积越快？                                   | [Qwen full5 逐轨迹诊断](trajectory-diagnostics.md)：原始路径、固定窗口总量、配对首末窗和尖峰                                                                                                                                      |
+| B512 指数曲线的尾部会多小？                                | [P / R 离线权重预览](soft-weight-preview.md)：逐回答曲线与 log10 权重；输入不是软权重训练轨迹                                                                                                                                     |
+| 软权重训练结果怎样，Qwen 如何改进？                        | [R512 结果与改进分析](reweight-analysis.md)：目标分母、相对分配、MaxRL 联系与优先消融                                                                                                                                             |
+| 相同 outer 下谁的 heldout RKL 更低？                       | [两 pair 端点表与曲线](reweight-outer-comparison.md)：固定 initial256 / teacher64 分别比较                                                                                                                                        |
+| 前 3k 会随训练对齐吗，是否限制长程学习？                   | [token loss、梯度与学习动态](../../learning-signal/loss-gradient/training.md)：RKL／FKL 的固定位置归因、前后期改善与退步、连续前缀；任务评分见准确率专题；[历史前 3k 与预算对照](../../learning-signal/loss-gradient/controls.md) |
+| 每 outer 生成量、训练量、两种 RKL reduction 与时间是多少？ | [完整逐 outer 明细](reweight-outer-comparison.md#完整逐-outer-明细)：区分固定初始与本 outer inner0；eval 是 actor 子项                                                                                                            |
 
-训练与独立评测的 cap 不同，不能把评测回答长度当作训练 rollout 长度。所有方法固定更新数，不固定训练 token 数或端到端 GPU 时间。生成轨迹在训练推进后不同，相同 seed 不意味着后续逐回答配对。Full/B128 使用 `955b3cd0` 对应的修复后冻结源码，B256/B512/B1024 使用 `d80cf190`；来源未完全相同，因此时间差异也不全归因为预算。实际配置及文件 SHA 见[结构化证据](summary.json)。
+减 entropy 与否的真实同轨迹比较见[entropy 中心化分析](signal-comparison.md#p-减不减-entropy真实同轨迹比较)，区分同 B 和相同保留总量。
 
-### 预算究竟控制什么
+## 比较时的共同约定
 
-同一个 student 历史上，teacher 分布为 q，student 分布为 p，定义
+硬预算 R512 中的 512 是累计异常成本预算，不是 512-token cap。Top16 是分布集合重合度信号，不是 rollout 的 top-k 采样；正式训练用自身 batch 的 R512 总保留量校准 Top16 事件阈值。P/Z/KL 的多数证据仍为离线重放，不能写成已完成训练。
 
-\[
-u(v)=[-\log q(v)-H(q)]_+,\quad a=\sum_vp(v)u(v),\quad b=\sum_vq(v)u(v),\quad R_t=\sum_{i\le t}[a_i-b_i]_+.
-\]
+软权重使用 $w_t=\exp(-R_{t-1}/512)$，当前 token 不计入其自身折扣，完整上下文保留，reuse16 内冻结。原实验除以全部有效 response tokens；硬截断则按保留 mask 的 token 数归一化。权重总量不是硬保留率、ESS 或实际参数步长。所有这些训练均先完整生成，不能由训练 token 减少推算 rollout 加速。
 
-B 是累计期望异常代理成本的预算，单位为 nats，不是 token 上限。首次严格超过 B 的位置及其后缀不参与训练；每个 outer 首次更新前确定截点，后续 reuse16 不重算。保留视图会实际缩短训练输入。Full 保留完整回答，其图中保留比例定义为 100%。统计与执行合同见[前缀统计](../../../infra/architecture/prefix-statistics.md)和[前缀执行](../../../infra/architecture/prefix-execution.md)。
+训练对照按模型 pair、固定 heldout 身份、实际 optimizer 更新数和 outer 对齐。训练中的 heldout RKL 与重新生成答案的数学准确率分别报告。JustRL 原报告使用 canonical 评分；统一 checkpoint 主表另报主线评分与 canonical 差异，跨表对照时必须使用同一评分器。没有多训练 seed，连续 checkpoint 不是独立重复。
 
-[同轨迹信号与等量截断对照](signal-comparison.md)使用另一批已有的完整 48 条初始 JustRL 轨迹，比较实际异常 P、扣背景 Z、扣背景取正和当前 R：分别校准至相近总训练 token 数，再检查逐回答截点差异。它是离线信号分析，不是本节五组长训练的替代结果；逐位置 KL 与 student 参考统计缺失的边界也在那里说明。
+## 数据、刷新与外部方法
 
-本次 `behavior_verified=0`：预算使用首次更新前重算的 student 统计，尚未验证它与实际生成 behavior 分布逐项一致。因此不能把理论上要求真实 behavior p 的期望保证直接当成本次训练已经验收的性质。也没有测量在线停止：完整后缀已经生成和评分，保留比例下降不表示生成工作同比下降。
+[JustRL 原始汇总](data/summary.json)、[gap recovery](data/gap-recovery.json)、[离线信号](data/signal-comparison.json)、[Top-K 扩展证据](data/signal-topk-comparison.json)、[Qwen full5 证据](data/qwen-signal-comparison.json)集中于 [data/ 证据索引](data/README.md)，图片与 PDF 保留于 `figures/`；各正文链接对应来源与复算脚本，原始日志和运行输出不移动。
 
-## 数学任务准确率：预算没有单调排名
+端点图由 [reweight_outer_report.py](../../../../research/studies/rkl_optimizers/reweight_outer_report.py)生成；[同轨迹复算命令](signal-comparison.md#复算与证据)负责离线信号、预览和图册。[Checkpoint 数学评测](../checkpoint-accuracy/README.md)负责准确率、分 bench / macro 生成长度与评测上限截断率，执行进度保留于各自 `runs/`。
 
-![三个数学数据集的 checkpoint 准确率](figures/accuracy.png)
-
-图 1：横轴为实际 optimizer 更新数，每条曲线包含全部 10 个 checkpoint，三幅图分别展示三个数据集的 canonical 平均准确率。曲线不带误差带，因为每组只有一个训练 seed；同一 run 的 10 个 checkpoint 不是 10 个独立重复。不同题目的多次采样也不能作为独立题目来估计训练稳定性。
-
-以下固定比较最终更新 160，不按每个数据集分别事后挑选最佳 checkpoint。
-
-| 方案  |    MATH500 |      AMC23 |     AIME24 | 三数据集等权平均 |
-| ----- | ---------: | ---------: | ---------: | ---------------: |
-| full  |     90.30% |     87.19% |     43.54% |           73.68% |
-| B128  |     90.80% |     87.34% |     47.29% |           75.15% |
-| B256  | **91.50%** |     85.47% |     47.71% |           74.89% |
-| B512  |     90.80% |     86.72% | **47.92%** |           75.15% |
-| B1024 |     90.25% | **88.13%** |     45.21% |           74.53% |
-
-等权平均是本报告的描述性汇总，不是预设调参目标，四舍五入后 B128/B512 相同。三个数据集的题目数相差很大；不将全部 3120 个回答混合成一个受 MATH500 主导的总准确率。
-
-B128 相对 full 的最终差值为 +0.50、+0.16、+3.75 个百分点；B512 的 AIME24 差值为 +4.38 个百分点。但 full 在更新 144 的三项成绩为 91.25%、88.28%、46.67%，均高于其最终 checkpoint。因而“最终步更好”不能改写为“整个训练过程中始终更好”。同样，B512 的最终 AIME24 只比 B256 多 1/480 个正确回答，不足以据此决定预算。
-
-### 等权平均曲线与各方法最高点
-
-定义每个 checkpoint 的等权平均为 `(MATH500 + AMC23 + AIME24) / 3`，先对同一个 checkpoint 的三个分数取平均，再在该方法的 10 个 checkpoint 中选最大值；不把三个数据集各自最高分拼成一个不存在的 checkpoint。若出现未四舍五入的并列最高值，选择较早更新步。
-
-![三数据集等权平均曲线及最高点比较](figures/macro-accuracy.png)
-
-图 1b：左图展示五组等权平均曲线，星号标出各曲线最高点，图例给出最高分与实际更新步。右图比较每组最高点相对 full 最高点的百分点差，并标注对应分数及 checkpoint；两边均使用未四舍五入的分数选点。最高点来自本次已观察的 10 个 checkpoint，不代表连续训练路径的真实最大值。
-
-| 方案  | 最高点更新步 | MATH500 |  AMC23 | AIME24 | 最高等权平均 | 相对 full 最高点 |
-| ----- | -----------: | ------: | -----: | -----: | -----------: | ---------------: |
-| B512  |          144 |  91.10% | 88.59% | 46.88% |  **75.523%** |        +0.124 pp |
-| full  |          144 |  91.25% | 88.28% | 46.67% |      75.399% |                0 |
-| B256  |          144 |  90.85% | 87.50% | 47.29% |      75.214% |        −0.185 pp |
-| B128  |          160 |  90.80% | 87.34% | 47.29% |      75.145% |        −0.254 pp |
-| B1024 |          128 |  90.65% | 88.44% | 45.42% |      74.835% |        −0.565 pp |
-
-**按各曲线最高点比较，B512 最高，full 次之；B128 在固定最终步上的优势没有延续到这一比较口径。** B512 与 full 都在更新 144 达峰，差距只有 0.124 个百分点，尚不足以宣称稳定提升。B1024 的最优点更早，更新 128 后继续训练没有提高本次等权平均峰值。
-
-这张表是用户指定的事后最高点比较：同一评测集同时用于选 checkpoint 和报告成绩，会产生选择乐观性；不能把这些峰值当作独立测试集成绩。所有方法均比较 10 个完整 checkpoint，但只有一个训练 seed。要决定训练停止点，应另用验证集选点，再在独立测试集或额外训练 seed 上确认。
-
-## Heldout RKL：模仿收益与任务收益不完全一致
-
-![固定两库的逐更新 RKL](figures/heldout.png)
-
-图 2：两幅图分别为 initial256 与 teacher64 固定库，纵轴为对数尺度的逐问题平均 RKL，横轴覆盖全部 161 次读数。五组初始读数相同：0.09702223 / 0.08103597；预算越宽松，最终 RKL 总体越低。两库使用相同 prefix 条件进行纵向比较，不能理解为新生成数学答案的正确率。
-
-| 方案  | 最终 initial RKL | 最终 teacher RKL | 相对 full 的 initial / teacher RKL 变化 |
-| ----- | ---------------: | ---------------: | --------------------------------------: |
-| full  |         0.008000 |         0.007013 |                                   0 / 0 |
-| B128  |         0.010946 |         0.009033 |                       +36.83% / +28.81% |
-| B256  |         0.008841 |         0.007608 |                        +10.52% / +8.48% |
-| B512  |         0.008104 |         0.007045 |                         +1.30% / +0.46% |
-| B1024 |     **0.007851** |     **0.006869** |                         −1.85% / −2.05% |
-
-这里正变化表示比 full 的 RKL 更高。B128 的任务末点没有同步恶化，而 B1024 的最低 RKL 未带来最高 MATH500 或 AIME24；这支持分别看待“对固定 teacher 的拟合”和“解题表现”。它还不能证明截断去除了有害监督：相同长度随机截断或固定长度截断尚未对照，正则化、训练 token 分配和随机轨迹差异都可能影响结果。
-
-### RKL reduction 与分数 gap recovery 的相关性
-
-**全部 50 个 checkpoint 上，两库 RKL reduction 与三项等权平均分数的 gap recovery 高度相关，Pearson r 均约 0.982；但固定最终 160 步，仅比较五种预算时，r 变为约 −0.51。** 前者说明本批训练过程中两项指标大体一起改善，后者说明不能由此用最低 RKL 选择最终数学成绩最高的预算。
-
-分数两端采用已完成的原始 Distill-R1 student 与 JustRL teacher 评测，不用 full 训练结果代替 teacher。
-
-| 原始模型                      | MATH500 |    AMC23 |   AIME24 | 三项等权平均 |
-| ----------------------------- | ------: | -------: | -------: | -----------: |
-| DeepSeek-R1-Distill-Qwen-1.5B |  84.80% |   71.56% |   27.92% |      61.426% |
-| JustRL-DeepSeek-1.5B          |  91.65% |   90.31% |   51.67% |      77.876% |
-| Teacher − student gap         | 6.85 pp | 18.75 pp | 23.75 pp |    16.450 pp |
-
-两端各完成 3120 条回答及评分，协议均为 MATH500×4、AMC23×16、AIME24×16，生成参数与这 50 个 checkpoint 一致。已按多重集核对全部 570 题的 dataset、domain、prompt token IDs 与标准答案相同；AMC/AIME 的题目顺序和历史题目 ID 不同。采样 seed 由题目 ID 派生，因此虽然配置 seed 都是 42，也不能宣称基线与 checkpoint 使用逐样本配对的随机数。这里只使用已记录的汇总分数，未重跑基线。
-
-对实际 optimizer 更新数 u，定义两库各自的 RKL reduction 和每项分数 gap recovery：
-
-\[
-X_b(u)=1-\frac{\mathrm{RKL}_b(u)}{\mathrm{RKL}_b(0)},\qquad
-Y_d(u)=\frac{S_d(u)-S_d(\text{original student})}{S_d(\text{teacher})-S_d(\text{original student})}.
-\]
-
-RKL 分母是本组固定初始读数，不是本 outer inner0；每组仅在 16、32、…、160 更新处与分数对齐，不插值。Gap recovery 的 0% 表示原始 student 水平，100% 表示追平 teacher，不裁剪负值或超过 100% 的值。等权平均口径先对三个准确率取平均，再除以等权平均分数 gap；它不是三个数据集 recovery 比例的等权平均。固定且为正的 gap 只改变纵轴尺度，因此同一数据集上 recovery 与原准确率的 Pearson/Spearman 相关系数相同。
-
-![两库 RKL reduction 与三项分数及等权平均 gap recovery](figures/gap-recovery.png)
-
-图 2b：每列对应一个分数口径，每行对应一个固定 heldout bank，颜色表示预算，连线按更新数递增，虚线表示 teacher 分数。每幅图包含全部 50 个 checkpoint，不加入人为的原点或 teacher 端点；r 为 Pearson 线性相关，rho 为 Spearman 排序相关。Spearman 排序前将比例四舍五入至小数点后 12 位，避免数学上相等的分数因浮点误差被误判为不同名次。
-
-| 分数口径     | 全部 50 点 initial r / rho | 全部 50 点 teacher r / rho | 扣除同一步数均值后 initial / teacher r |
-| ------------ | -------------------------: | -------------------------: | -------------------------------------: |
-| MATH500      |              0.966 / 0.943 |              0.965 / 0.946 |                          0.081 / 0.069 |
-| AMC23        |              0.953 / 0.925 |              0.951 / 0.920 |                          0.735 / 0.736 |
-| AIME24       |              0.956 / 0.906 |              0.957 / 0.905 |                          0.367 / 0.379 |
-| 三项等权平均 |          **0.982 / 0.966** |          **0.982 / 0.964** |                      **0.711 / 0.717** |
-
-由于训练步数同时推动 RKL 和分数变化，另在每个更新点分别减去五种预算的 X、Y 均值，再汇总计算相关性。这样比较的是同一步数下预算之间的偏差，控制了各步共享的趋势；它不是对所有混杂因素的控制，也不等于各步相关系数的平均。MATH500 的相关性几乎消失，AMC23 较强，AIME24 较弱；等权平均仍为正相关，但不能将整体 0.982 解读为每项任务、每个训练阶段都具有同样强的关系。
-
-![等权平均 gap recovery 的整体、同一步数偏差和最终步相关性](figures/gap-recovery-controls.png)
-
-图 2c：左列为全部 50 点，中列为扣除同一步数五预算均值后的偏差，右列只保留最终 160 步的 5 点。中列单位为百分点偏差，右列放大了末点的较小 RKL 区间。等权平均的同一步数 Pearson r 在更新 128 时为 −0.009 / +0.021，更新 144 时为 +0.376 / +0.370，更新 160 时为 −0.516 / −0.505；末点 Spearman rho 两库均为 −0.718。相关性随训练阶段变化，完整逐步和逐预算数值见[相关性证据](gap-recovery.json)。
-
-| 方案  | 最终 initial / teacher RKL reduction | 最终等权平均 gap recovery |
-| ----- | -----------------------------------: | ------------------------: |
-| full  |                      91.75% / 91.35% |                    74.47% |
-| B128  |                      88.72% / 88.85% |                **83.40%** |
-| B256  |                      90.89% / 90.61% |                    81.86% |
-| B512  |                      91.65% / 91.31% |                **83.40%** |
-| B1024 |                  **91.91% / 91.52%** |                    79.64% |
-
-分布拟合的比例与任务差距恢复的比例不是同一个量：末点 RKL 已降低约 89%–92%，而等权分数只恢复约 74%–83% 的 teacher gap。它们相关不表示数值应当相等，也不证明一种指标对另一种有因果影响。只有一个训练 seed/预算，连续 checkpoint 互相依赖，末点更只有五种条件；不按 50 个独立重复给出显著性或置信区间，也不能据末点负相关认定“进一步模仿 teacher 有害”。当前证据支持用 RKL 跟踪整体学习进展，同时保留数学评测来选择预算与停止点。
-
-## 前缀长度：固定 B 对应的 token 长度随训练变化
-
-![生成与保留长度及保留比例](figures/prefix.png)
-
-图 3：左图虚线是平均生成长度，实线是平均保留训练长度，颜色对应方法；右图为每 outer 的总保留 token / 总生成 token。该比例不是“被截断回答比例”，也不是每条回答保留比例的简单平均。Full 的实线与虚线重叠。所有点来自 batch64，图中没有每条回答方差，不能由均值判断同 batch 截点是否稳定。
-
-| 方案  | 全程生成 token | 全程保留 token | 全程 token 加权保留比例 | 最后一轮保留比例 |
-| ----- | -------------: | -------------: | ----------------------: | ---------------: |
-| full  |      4,829,379 |      4,829,379 |                 100.00% |          100.00% |
-| B128  |      5,447,416 |      1,727,703 |                  31.72% |           59.20% |
-| B256  |      5,180,127 |      2,876,917 |                  55.54% |           91.21% |
-| B512  |      4,993,066 |      3,859,775 |                  77.30% |           99.85% |
-| B1024 |      4,959,961 |      4,533,318 |                  91.40% |          100.00% |
-
-预算只限制超出同状态 teacher 局部背景的累计期望异常，不固定 token 配额。随着师生分布更接近，更多 token 可以落在同一个预算内；B512/B1024 最后一轮几乎等于 full。B128 全程反而生成最多 token，说明选择训练前缀与减少实际生成量是两件不同的事。要证明 signal 的独立价值，应在相近保留长度或训练 token 预算下比较选择规则。
-
-## 时间收益：应按完整 outer 判断
-
-完整 outer 累计时间为 full 94.59 分钟、B128 90.62 分钟、B256 92.96 分钟、B512 94.70 分钟、B1024 94.66 分钟；包含 outer 内的生成、评分、更新及保存，不包含进程启动前的排队、初始化和训练后的独立 checkpoint accuracy 评测。
-
-B128 少训练 68.28% 的生成 token，完整 outer 时间仅观察到约 4.19% 的下降。它生成的 token 比 full 更多，且每次更新后的固定 heldout 评分形成约 33 分钟共同开销。具体计时分解、图和优化含义归[工程性能记录](../../../infra/performance/prefix-execution.md#justrl-longrun-budget)。没有同轨迹的隔离性能实验、重复计时或连续 GPU 积分，不能将这些总时间差写成稳定系统加速，也没有证据给出训练 GPU bubble 比例或平均显存峰值。
-
-## 结论与下一步判别实验
-
-1. **当前可作为省训练 token 的候选是 B128。** 最终三项准确率均不低于 full，保留 31.72% token，观察到较短完整 outer 时间；代价是两库 RKL 更高。它是当前单 seed 下的工作点，不是普适最优。
-2. **B256/B512 是保留更多监督的候选。** B256 最终 MATH500 最高，B512 最终 AIME24 最高且 RKL 接近 full。B512 与 B128 的任务等权均值接近，成本更高，尚无充分理由只凭均值优先选择 B512。
-3. **B1024 不构成全面改进。** 它拟合 teacher 最好，但大部分 token 已保留，时间没有优势，数学任务也没有全面领先。单独用 heldout RKL 调 B 会漏掉这一取舍。
-4. **这批数据尚不支持在线停止加速或 signal 优于长度规则的论文结论。** 最先需要匹配保留 token 的固定长度/随机截断对照及多训练 seed；用题目级配对重采样估计评测差异，同时预先指定最终步或选点规则，避免在 10 个 checkpoint 上挑最好结果。
-5. **Infra 的下一步是拆清固定评分开销与真实训练收益。** 在不改变本批历史设置的前提下，用相同轨迹隔离测量 update；另做低频 heldout 读数的性能对照。只有真正 chunk 生成并在继续生成前取得 teacher signal，才能验证后缀生成成本是否可省；还需量化打分等待、KV 保留和额外同步成本。
-
-以上仅整理既有证据，不增加 GPU 实验或修改当前 Qwen 队列。
-
-## 原始证据与复算
-
-- full/B128：`runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/{full,budget128}`。
-- B256/B512：`runs/prefix-budget-longrun-sweep-20261130/justrl-budget{256,512}`。
-- B1024：`runs/prefix-budget-followup-20261201/justrl-budget1024`。
-- 独立评测：`runs/prefix-budget-followup-20261201/justrl50-evaluations/checkpoints/`，50 份 `complete.json` 与 `metrics.json` 均已核对；各实际评测配置的 SHA 随证据保存。
-- [summary.json](summary.json)保存逐更新 RKL、逐 outer 长度和计时、全部 50 个 checkpoint 分数及原始输入 SHA256；不复制回答文本或权重。历史原始日志保持不动。
-- [gap-recovery.json](gap-recovery.json)保存两端基线、50 个对齐点及整体、同一步数、逐预算和最终步相关系数。两端基线来自 `runs/checkpoint-accuracy-20261129-bases-longitudinal-bsud-quicksilver-glrm-7/checkpoints/{base-r1-distill-qwen-1.5b,teacher-justrl-deepseek-1.5b}`；原始配置、题目文件、完成回执和分数文件的 SHA256 均已记录。
-- [分析与绘图源码](../../../../research/studies/rkl_optimizers/justrl_budget_report.py)从本地日志复算。仓库根执行 `.venv-vllm028/bin/python -m examples.mirroropd.research.studies.rkl_optimizers.justrl_budget_report`，无需 GPU。
+[MaxRL 论文核对](../../../literature/learning-signal/maxrl.md)说明成功条件归一化与当前 token 权重的联系和边界；[token 梯度筛选调研](../../../literature/learning-signal/token-gradient-selection.md)与[任意 token mask 推导](../../../theory/token-gradient-mask.md)承接进一步的选择算法。实现合同见[配对统计](../../../infra/architecture/prefix-statistics.md)与[前缀 / 软权重执行](../../../infra/architecture/prefix-execution.md)，系统计时见[工程性能](../../../infra/performance/prefix-execution.md)。

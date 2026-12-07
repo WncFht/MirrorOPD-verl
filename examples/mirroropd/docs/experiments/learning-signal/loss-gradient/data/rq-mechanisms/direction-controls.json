@@ -1,0 +1,20 @@
+{
+  "scope": "Analytic CPU FP64 controls only; no checkpoint, training, GPU or prevalence estimate",
+  "p": [
+    0.0556,
+    0.9418,
+    0.0026
+  ],
+  "q": [
+    0.000124,
+    0.011529,
+    0.988347
+  ],
+  "common_weights": {
+    "RKL": 0.5000000115968142,
+    "FKL": 0.0,
+    "TV": 0.4999999884031861
+  },
+  "worst_normalized_decrease": 0.6407782759011853,
+  "source_sha256": "79f71723c77d2fc5074fe83cf5168a549f094dbc8dca3367caca6dfa497ecc92"
+}

@@ -1,0 +1,16 @@
+test,verdict,boundary
+P1_token_pingpong,supported_at_observed_checkpoints,Sign flips reject purely monotone motion; sparse unequal checkpoint spacing cannot prove a limit cycle.
+P1_scalar_cancellation,supported,TV/KL metric reductions cancel across positions; these are not parameter gradient vectors.
+P1_reuse_reduction,supported_as_joint_intervention,"Same recorded u480 banks, fixed 160 updates; fresh rollout count/coverage changes with reuse. Not pure noise-radius isolation."
+P1_irreducible_manifold_floor,not_identified,"Positive online endpoint is a finite-budget residual, not a lower bound on achievable model KL."
+P1_long_batch_rebound,supported,Initial-bank best steps 96/13/8; teacher-bank best steps are different. Single historical branch per setting.
+P2_policy_bank_tradeoff,supported_for_observed_branch_switch,Teacher branch favors teacher bank; switching to student reverses the tradeoff. Does not identify asymptotic projections.
+P2_every_policy_own_bank_lowest,universal_claim_not_supported,Raw bank difficulty differs. On-policy student trajectories are not the fixed initial bank; no every-policy theorem.
+P2_cap,different_finite_budget_endpoints,"Same bank IDs/bootstrap/contract hashes; different panel hashes, baseline readouts, lengths, fresh token budgets, and samples."
+P2_realizability_dispersion,absolute_only_descriptive_support,"Qwen absolute ranges larger, but relative CVs smaller than JustRL; pairs differ and realizability is not independently manipulated."
+P2_family_feedback,no_universal_own_family_advantage,"RKL TV minimum is teacher family; FKL TV minimum is rkl family. Family means balance sources/questions, not raw tokens."
+P3a_entropy_tail,supported_descriptively,"RKL/FKL entropy split and A/C mass tradeoffs observed; on-policy training also changes mu, so this does not isolate loss."
+P3b_loss_winners,heterogeneous_tradeoff_supported,RKL wins overall TV more often; FKL wins many diffuse-teacher and confident-wrong states. Not strict mutually exclusive state support.
+P3c_realizable_vs_restricted,blocked_not_executed,SwanLab online initialization blocked by sandbox network; no optimization or offline fallback.
+P3c_same_mu_change_loss,blocked_not_executed,"No controlled endpoints, convergence claims, Best-25% harm, or causal loss ranking are available."
+P3c_same_loss_change_mu,blocked_not_executed,No controlled cross-mu optimum comparison available.

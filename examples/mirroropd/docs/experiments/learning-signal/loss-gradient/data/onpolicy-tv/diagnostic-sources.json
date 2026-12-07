@@ -1,0 +1,28 @@
+{
+  "plan_sha256": "83745f7b0a64c15096cdb1740e679aaf0acf14fb514c67b86f85b6ddf896b2b6",
+  "receipts": {
+    "rkl-u000": "3960496197280d73fd4edf6c95996defa53bff7e1bf865aad7eabb1d679be68c",
+    "rkl-u016": "3c3b99350094775bd613743f44f332d5eca71a265872dd6f38437b5e964e10d3",
+    "rkl-u048": "38755533bfd1bb7330a511d59c0a1d57194862ae9cb4007b78395530f0001845",
+    "rkl-u112": "887556863ab0c98f071359c436db7b88a87843dfef45b32751b057dccd0d9e27",
+    "rkl-u176": "6e4ee474489cdfe371a26f5bfa72cf2543e74ee50f682a2c516dd98e120d72eb",
+    "rkl-u304": "8e5fb48ffa9591fe0d7654b4c864a570e9dcc851d748e7309d74a6b76deb0e95",
+    "rkl-u464": "755439cafa6346f39d473211f0988b889f9df97a4c4a086de1c4230a5f1b10f9",
+    "rkl-u624": "dd4df60000888801d6d4c2ff4ba8ab0c2aced4f60afc5e788fd849a0f28cb198",
+    "rkl-u784": "c8168f980f213af88c353235ff054b20037957627d4472c91f1a35c773682803",
+    "rkl-u944": "1236703ae17d762b7f4cee1a5b4c7aef54e0632f02da19f8fbb72866ea71cf03",
+    "fkl-u000": "21bd4bfdb72c1d68c47bf2ce430e0648483e16a56038b8a198541755641a3022",
+    "fkl-u016": "bccb6a0b7ea3c9d2b892a5afc98d3c9f7583c21a8d3c0064bbbef3d052a04bba",
+    "fkl-u048": "c5f108fc8a17fedc26e29145160aa7ff47906f9a8b60a2372e66a7915856198d",
+    "fkl-u112": "7cd5f646b1fa0f34d47a7c15b9f4d34b9382cc6a2166f6ac65f37658def2ace3",
+    "fkl-u176": "339acea0c141ed5d6bee7c05ea52dab757660a8ec2f3d15320fcce2802d2dc10",
+    "fkl-u304": "d95e510666b3d2ec912f76b857d62559648fd5c23e965be1e11cda46ea56946a",
+    "fkl-u464": "eb6fca9d4884e28113e9c93dbee02d610b646b244f5dc5f27ac6684d8edf43b0",
+    "fkl-u624": "a823a943c96a8fcd6167389c76127b1db05c8a72fd3460ea79a62e7cf884fa6e",
+    "fkl-u784": "ede50cc1b352f60c0d3d4520ef30e57977adb57b118280cafff2a41b9d8de3ce",
+    "fkl-u944": "02721d8d7d528c7806f525d9e5ccd2c81085dc272d59a0ef11848cd8ac5f07a2"
+  },
+  "source_sha256": "f438efb6cf5f106073cf66ecde225969c589feaa5d596ab8727c189c0fd49aa9",
+  "confidence": "Probability of the actual sampled action; not entropy or maximum vocabulary probability",
+  "aggregation": "Each TV contribution uses all stage positions as its denominator"
+}

@@ -2,6 +2,8 @@
 
 当前实现从首次更新前的 full-vocab head 计算 teacher 熵、方差，以及 student/teacher 对正 excess 的期望。它复用训练的两个 logits 投影，保存每位置标量并输出少量合并指标；不额外采样 teacher，不做 CPU 模型回放。主线另支持完整生成后按 `training_prefix_budget` 裁剪训练 view，接线与成本见[执行架构](prefix-execution.md#完整生成后的训练-prefix)；在线 chunk rollout 尚未接入。后续资源取舍见 [设计记录](../../../.agents/notes/proposed/architecture/2026-11-29-Signal停止与Chunk资源边界.md)，公开源码比较见 [调研](../../literature/infra/signal-stopping.md)。
 
+诊断可另外设置 `full_vocab.prefix_statistics_topk: [8, 16, 32, 128]`，要求同时启用 `prefix_statistics`。它在同一组 logits 上保存各 k 的交集计数及 student/teacher 第 k 与 k+1 名是否同分，并启用逐位置 KL 落盘；不改变 loss、训练 mask 或生成停止。Top-K 只对统计视图的 student 应用生成非法 token mask，teacher 保留原生完整词表。并列按 `torch.topk` 选取；额外词表排序及交集计算会增加诊断用时。扩展字段随 Parquet 保存，manifest 列出 `extra_fields`；默认空列表保持原八列格式。实验比较见[同轨迹信号报告](../../experiments/reuse-budget/prefix-budget/signal-comparison.md#top-k-敏感性与适用边界)。
+
 ## 启用与适用范围
 
 配置 `distillation.distillation_loss.full_vocab.prefix_statistics=true`。当前只接受 CUDA FSDP/FSDP2、SP1、native 等宽词表、teacher-only reverse KL、`precompute` 或 `precompute_fused`、无 termination coarsening / future credit、完整连续 response 和一个全 batch optimizer minibatch。生成要求 temperature=1、top_p=1、无 top_k；不支持的组合直接报错，不自动换成近似统计。
@@ -35,6 +37,20 @@ Engine 只负责位置与 head 接线及 detached 观测发出；数值观测归
 越界 token 排除，$R_{i-1}+\rho_i\le B$ 才保留。状态记录 `retained_cost`、`retained_tokens`、`stopped`；触发后不会恢复。已评分但被丢弃位置仍可进入诊断曲线，不能混入训练成本。此接口可用于完整轨迹离线模拟及未来在线 checkpoint；观测开关本身不修改 loss mask；显式设置 `training_prefix_budget` 时，主线复用该状态选择固定的每 outer 训练 view。实验 scorer 与冻结批训练 mask 也共用该状态；新 benchmark plan 写入 `positive_expected_fp64_v1` 合同，独立 NumPy 参考保留用于验算。
 
 ## SwanLab 与本地产物
+
+### 全 batch 匹配的 Top-K 训练选择
+
+`training_prefix_signal: r` 保留原来的 R 预算选择。设置 `training_prefix_signal: topk_match_r`、`training_prefix_topk: 16`、`training_prefix_overlap: 0.7` 后，`training_prefix_budget: 512` 指本批回答上反事实 R512 的目标保留总量，不是 Top-K 的事件预算。每次 fresh rollout 只做一次只读 student forward：分块复用 student/teacher head logits 计算八列统计及 Top16 交集，不按候选阈值重复评分。Collector 的 Top-K 路径复用配对归约的数值健康检查，避免额外全词表检查与逐块 host 同步；没有训练后端的实测加速比例。
+
+Worker 为每条回答返回低重合事件的零基位置，并追加完整回答长度作为末候选；B 索引对应第 B+1 个事件之前的保留长度。另传各候选处的 FP64 累计 R，以保留成本审计。这些是 O(response tokens) 上界的紧凑数据，不传全词表 logits。Trainer 按全部真实 TQ keys 收齐候选，排除 synthetic padding，然后用一个共享整数 B 匹配 R 目标总量；不是 microbatch 或 DP rank 分别校准。CPU 扫描候选，不再次调用模型；同样接近目标时选择较小 B，不逐回答拟合或随机补删 token。
+
+H800、Torch 2.13/cu130、256 positions×151936 vocab 的独立测量中，已有 logits 上的 collector R 为 0.675 ms，R+Top16 为 1.969 ms，R+Top8/16/32/128 为 2.112 ms；额外峰值 workspace 分别约 2.014/2.018/4.804 MiB，不包含输入 logits、head 投影或 backbone。Top-K 排序仍有约 1.29 ms/256 positions 的额外成本，不能宣称免费；正式消融只启用所需的 Top16，reuse 后续更新不重复选择。GPU 21 项测试通过，collector 开关下已有 KL loss 和 hidden/head 梯度逐位相同；这不代表不同 prefix mask 的训练梯度相同。证据为 `runs/prefix-budget-followup-20261201/top16-match-priority/gpu-benchmark.json`，不外推为八卡端到端速度。
+
+`training_prefix_max_relative_residual: 0.01` 表示总量残差不得超过目标 token 数的 1%，目标为 0 时要求精确匹配。若不可达，选定长度写回 TQ 和 optimizer 更新之前即报错。成功后只写回实际样本的 `training_prefix_length/cost`，全部 reuse 更新继续使用同一个训练 view；完整 rollout、teacher hidden 与 heldout 不裁剪。`prefix-selections/outer-*.json` 同时记录 R 参考长度、Top-K 实际长度、共享 B、目标与残差；cost 字段仍为实际保留 prefix 上的 R nats，与事件次数区分。
+
+Actor bridge 的字段由 `training_prefix_fields` 统一声明：启用配对统计时必须传递 `rollout_log_probs`，即使未启用 prefix weighting。原生 jagged microbatch 传输、全局匹配、padding 排除、失败前不提交、字段完整性与 R 参考等价性由 `tests/trainer/distillation/test_topk_prefix_selection.py` 验证。GPU 数值与八卡端到端状态须另看具体运行；CPU 通过不能替代训练验收。
+
+复制已有实验配置后还需核对 Ray 的 `runtime_env.env_vars.PYTHONPATH`，仅改变 driver 工作目录或外层 `PYTHONPATH` 不会覆盖它。Top-K 实验准备入口使用 `bind_runtime_source` 将 Ray 路径绑定到当前源码，并保留 cluster_tools 等外部依赖；冻结执行快照后需再次绑定到该快照，并让 driver 工作目录一致。运行中通过 Ray 进程环境和实际模块日志核验，不能用提交命令的路径代替 worker 源码证据。已有 full baseline 可继续使用其原始源码，不把新源码绑定回历史运行。
 
 新增 producer 名称统一为 `distill/prefix_budget/`。已有 Observation 按真实 token 数跨 microbatch/rank 合并，终值分位数合并实际轨迹样本，不取 rank 分位数平均。
 
