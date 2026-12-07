@@ -151,6 +151,67 @@ def prefix_panels():
     ]
 
 
+def diagnostic_panels():
+    """Add observed dual-KL diagnostics without replacing the existing overview."""
+    quality = [
+        ("Heldout FKL · 两 bank · question mean", [f"heldout_fkl/{b}/all/question_mean" for b in BANKS]),
+        (
+            "Heldout FKL 降幅 · 相对固定 initial · %，负值为恶化",
+            [f"heldout_fkl/{b}/all/reduction_percent" for b in BANKS],
+        ),
+        ("训练 batch · RKL 与 FKL · token mean", ["distillation/full_kl", "distillation/full_forward_kl"]),
+        ("训练 batch · student / teacher entropy", ["distillation/student_entropy", "distillation/teacher_entropy"]),
+        ("训练 batch · total variation distance", ["distillation/tv"]),
+    ]
+    position = []
+    sources = []
+    for group, label in (("heldout", "RKL"), ("heldout_fkl", "FKL")):
+        for bank in BANKS:
+            position.append(
+                (
+                    f"{label} · {bank} · 前中后位置 · token mean",
+                    [f"{group}/{bank}/position/p{lo:02d}_{lo + 10:02d}/mean" for lo in (0, 10, 40, 90)],
+                )
+            )
+        for source in SOURCES:
+            sources.append(
+                (f"{source} · {label} · 两固定 bank", [f"{group}/{b}/dataset/{source}/question_mean" for b in BANKS])
+            )
+    return [
+        ("qualty", "01 学习效果 · 双 KL", quality),
+        ("klposn", "07 固定 heldout · 相对位置（十分位不等于 first10/100/5%）", position),
+        ("klsrcs", "08 固定 heldout · 按数据来源拆分", sources),
+        (
+            "health",
+            "03 训练健康与 heldout 覆盖",
+            [
+                ("FKL 有效 heldout · 应为 256 / 64", [f"heldout_fkl/{b}/all/valid_rows" for b in BANKS]),
+                ("FKL 无效 heldout · 应为 0", [f"heldout_fkl/{b}/all/invalid_rows" for b in BANKS]),
+                ("Outer 与 optimizer update 坐标", ["step/outer", "step/optimizer"]),
+                ("累计跳过更新数 · 应为 0", ["train/skipped_updates"]),
+            ],
+        ),
+        (
+            "rollot",
+            "05 完整生成",
+            [
+                ("每个 outer 实际生成 tokens · prefix 选择前", ["rollout/response_tokens"]),
+                ("生成长度分布 · p50 / p95 / p99", [f"rollout/response_length/{p}" for p in ("p50", "p95", "p99")]),
+            ],
+        ),
+    ]
+
+
+LABEL_CORRECTIONS = {
+    "Outer 总耗时与主阶段 · update 含 heldout": (
+        "Outer / rollout / actor · outer-only heldout 在 actor 外；旧 inner 模式在内"
+    ),
+    "每批实际响应数 · 应为 64": "每批实际响应数 · 以各实验 batch 配置为准",
+    "Heldout RKL 降幅 · %": "Heldout RKL 降幅 · 相对固定 initial · %，负值为恶化",
+    "训练前缀 · full-vocab KL": "训练前缀 · full-vocab RKL（FKL 训练目标另见双 KL 图）",
+}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project", default="wnc/MirrorOPD-verl")
@@ -158,10 +219,17 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--run-cuid", help="Show this run in the project comparison view")
     parser.add_argument("--metric-prefix", default="eval/rkl")
-    parser.add_argument("--layout", choices=("reuse", "prefix-longrun"), default="reuse")
+    parser.add_argument("--layout", choices=("reuse", "prefix-longrun", "prefix-diagnostics"), default="reuse")
+    parser.add_argument(
+        "--correct-labels", action="store_true", help="Correct known stale titles, preserving chart settings"
+    )
     parser.add_argument("--x-axis", default="step", help="System step or an uploaded numeric coordinate")
     args = parser.parse_args()
-    selected_panels = prefix_panels() if args.layout == "prefix-longrun" else panels()
+    selected_panels = {
+        "reuse": panels,
+        "prefix-longrun": prefix_panels,
+        "prefix-diagnostics": diagnostic_panels,
+    }[args.layout]()
     client = Api()._ctx.client
     base = f"/views/{args.project}/{args.view}"
     section_base = f"/sections/{args.project}/{args.view}"
@@ -177,6 +245,12 @@ def main():
     sections = client.get(section_base, params={"size": 100}).data
     save("before-sections", sections)
     by_index = {section["index"]: section for section in sections}
+    available = None
+    if args.layout == "prefix-diagnostics":
+        series = client.get(f"/projects/{args.project}/series", params={"type": "FLOAT", "size": 10000}).data
+        save("available-series", series)
+        available = {item["key"] for item in series}
+    required = {}
     for index, name, charts in selected_panels:
         charts = [
             (
@@ -192,7 +266,11 @@ def main():
         existing = client.get(f"{chart_base}/{index}", params={"size": 100}).data
         save(f"before-charts-{index}", existing)
         titles = {chart["title"] for chart in existing}
+        required[index] = {chart["title"] for chart in existing}
         for title, keys in charts:
+            if available is not None and not set(keys) <= available:
+                raise ValueError(f"Chart references unrecorded metrics: {set(keys) - available}")
+            required[index].add(title)
             if title in titles:
                 continue
             client.post(
@@ -213,7 +291,23 @@ def main():
             )
         client.put(f"{section_base}/{index}", data={"folded": False})
         print(f"{name}: {len(charts)} panels", flush=True)
-    order = [index for index, _, _ in selected_panels]
+    if args.correct_labels:
+        for section in sections:
+            index = section["index"]
+            existing = client.get(f"{chart_base}/{index}", params={"size": 100}).data
+            save(f"before-labels-{index}", existing)
+            for chart in existing:
+                title = LABEL_CORRECTIONS.get(chart["title"])
+                if title:
+                    client.put(
+                        f"{chart_base}/{index}/{chart['index']}",
+                        data={"type": chart["type"], "title": title, "config": chart["config"]},
+                    )
+                    if index in required:
+                        required[index].discard(chart["title"])
+                        required[index].add(title)
+    order = list(before.get("sectionIndex") or by_index)
+    order.extend(index for index, _, _ in selected_panels if index not in order)
     client.put(base, data={"sectionIndex": order})
     if args.run_cuid:
         client.post(f"{base}/state", data={"settings": {"hidden": args.layout != "prefix-longrun"}})
@@ -222,10 +316,19 @@ def main():
     save("after-sections", after)
     save("after-view", client.get(base).data)
     save("after-state", client.get(f"{base}/state").data)
-    expected = {index: len(charts) for index, _, charts in selected_panels}
     actual = {section["index"]: len(section["chartIndex"]) for section in after}
-    if actual != expected:
-        raise RuntimeError(f"Dashboard readback differs: {actual} != {expected}")
+    for section in after:
+        index = section["index"]
+        charts = client.get(f"{chart_base}/{index}", params={"size": 100}).data
+        save(f"after-charts-{index}", charts)
+        if not required.get(index, set()) <= {chart["title"] for chart in charts}:
+            raise RuntimeError(f"Dashboard readback missing panels in {index}")
+        original = {}
+        if index in required:
+            original = {c["index"]: c for c in json.loads((args.output / f"before-charts-{index}.json").read_text())}
+        for chart in charts:
+            if chart["index"] in original and chart["config"] != original[chart["index"]]["config"]:
+                raise RuntimeError(f"Existing chart settings changed: {chart['index']}")
     print(f"Verified {sum(actual.values())} charts in {args.view}", flush=True)
 
 

@@ -141,8 +141,15 @@ def test_sweep_eta_counts_only_selected_arms_and_includes_startup(tmp_path):
         )
         + "\n"
     )
+    for arm in ("active", "queued"):
+        (tmp_path / arm).mkdir(exist_ok=True)
+        (tmp_path / arm / "setting.json").write_text(json.dumps({"updates": 160}))
     eta = sweep_eta(tmp_path, [("done", 2), ("active", 2), ("queued", 2)], "active", 160)
-    assert eta["active_arm_remaining_seconds"] == 10
+    assert eta["active_arm_remaining_seconds"] == 1590
     assert eta["startup_seconds_per_queued_arm"] == 25
-    assert eta["selected_arm_remaining_seconds"] == {"active": 10, "queued": 45}
-    assert eta["campaign_remaining_seconds_projected"] == 55
+    assert eta["selected_arm_remaining_seconds"] == {"active": 1590, "queued": 1625}
+    assert eta["campaign_remaining_seconds_projected"] == 3215
+    with (tmp_path / "active/metrics.jsonl").open("a") as stream:
+        stream.write(json.dumps({"data": {"perf/timing/outer_step_seconds": 100}}) + "\n")
+    eta = sweep_eta(tmp_path, [("done", 2), ("active", 2), ("queued", 2)], "active", 160)
+    assert eta["active_arm_remaining_seconds"] == 159 * 50

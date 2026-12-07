@@ -60,6 +60,31 @@ def test_finished_generation_without_guardian_receipt_is_not_terminal(tmp_path, 
     assert not (tmp_path / "observation-final.json").exists()
 
 
+def test_training_dependency_gate_does_not_trigger_evaluation_hooks(tmp_path, monkeypatch):
+    observer.write(
+        tmp_path / "hq-job.json",
+        dict(tasks=[dict(id=0, phase="gate"), dict(id=1, phase="generate")]),
+    )
+    snapshot = dict(
+        server_uid="server",
+        job=124,
+        state="running",
+        tasks=[dict(id=0, state="running"), dict(id=1, state="waiting")],
+    )
+    observer.write(tmp_path / "inspection-latest.json", snapshot)
+    calls = []
+    monkeypatch.setattr(
+        observer.subprocess, "run", lambda *args, **kwargs: calls.append(args) or SimpleNamespace(stdout="", stderr="")
+    )
+    observer.notify(tmp_path, thread="thread", remote=None, now=0)
+    observer.notify(tmp_path, thread="thread", remote=None, now=2400)
+    assert not calls
+    snapshot["tasks"] = [dict(id=0, state="finished"), dict(id=1, state="running")]
+    observer.write(tmp_path / "inspection-latest.json", snapshot)
+    observer.notify(tmp_path, thread="thread", remote=None, now=2401)
+    assert len(calls) == 1
+
+
 def test_coverage_counts_completed_lines_and_handles_append_truncate_and_receipts(tmp_path):
     output = tmp_path / "results"
     output.mkdir()

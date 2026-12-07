@@ -4,6 +4,8 @@
 
 import argparse
 import json
+import math
+from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -26,9 +28,9 @@ def select_rows(frame, panel):
     return selected
 
 
-def weighted_means(metrics, prefix="eval/rkl"):
+def weighted_means(metrics, prefix="eval/rkl", banks=("public_initial", "public_teacher")):
     """Keep population source weights, despite the unequal sampling fractions."""
-    for bank in ("public_initial", "public_teacher"):
+    for bank in banks:
         keys = {source: f"{prefix}/{bank}/dataset/{source}/question_mean" for source in COUNTS}
         if not all(key in metrics for key in keys.values()):
             raise ValueError(f"Missing compact source summary for {bank}")
@@ -38,6 +40,37 @@ def weighted_means(metrics, prefix="eval/rkl"):
             if key in metrics:
                 metrics[f"{prefix}/{bank}/{domain}/sample_question_mean"] = metrics[key]
             metrics[key] = value
+    return metrics
+
+
+def weighted_forward_metrics(metrics, baselines):
+    """Match the compact RKL population weighting, including its fixed baseline."""
+    for bank in ("public_initial", "public_teacher"):
+        stems = [f"eval/fkl/{bank}/{domain}" for domain in ("all", "math")]
+        for stem in stems:
+            for suffix in ("absolute_reduction", "reduction_percent"):
+                metrics.pop(f"{stem}/{suffix}", None)
+        keys = [f"eval/fkl/{bank}/dataset/{source}/question_mean" for source in COUNTS]
+        if not all(key in metrics for key in keys):
+            continue
+        weighted_means(metrics, "eval/fkl", banks=(bank,))
+        original = baselines.get(bank) or []
+        if not original or any(
+            r.get("fkl_sum") is None or r["tokens"] <= 0 or not math.isfinite(r["fkl_sum"]) for r in original
+        ):
+            continue
+        groups = defaultdict(list)
+        for row in original:
+            groups[row["dataset"]].append(row["fkl_sum"] / row["tokens"])
+        if set(groups) != set(COUNTS):
+            continue
+        before = sum(COUNTS[source] * math.fsum(groups[source]) / len(groups[source]) for source in COUNTS)
+        before /= sum(COUNTS.values())
+        for stem in stems:
+            current = metrics[f"{stem}/question_mean"]
+            metrics[f"{stem}/absolute_reduction"] = before - current
+            if before > 0:
+                metrics[f"{stem}/reduction_percent"] = 100 * (1 - current / before)
     return metrics
 
 

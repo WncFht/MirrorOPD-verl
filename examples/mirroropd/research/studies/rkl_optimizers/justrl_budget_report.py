@@ -20,6 +20,8 @@ from pathlib import Path
 
 import matplotlib
 
+from examples.mirroropd.research.studies.rkl_optimizers.prefix_report_paths import evidence_directory
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -81,7 +83,7 @@ def gap_recovery(result, colors, save):
         scores[role]["macro_accuracy"] = sum(scores[role].values()) / len(DATASETS)
     for name in ("evaluation.json", "questions.json"):
         record(reference / name)
-    record(REPORT / "summary.json")
+    record(evidence_directory(REPORT) / "summary.json")
     outcomes = (*DATASETS, "macro_accuracy")
     gaps = {ds: scores["teacher"][ds] - scores["student"][ds] for ds in outcomes}
     assert all(gap > 0 for gap in gaps.values())
@@ -151,7 +153,9 @@ def gap_recovery(result, colors, save):
         "points": points,
         "correlations": statistics,
     }
-    (REPORT / "gap-recovery.json").write_text(json.dumps(evidence, indent=2, allow_nan=False) + "\n")
+    (evidence_directory(REPORT) / "gap-recovery.json").write_text(
+        json.dumps(evidence, indent=2, allow_nan=False) + "\n"
+    )
     fig, axes = plt.subplots(2, 4, figsize=(16, 7.5))
     for row, bank in zip(axes, BANKS, strict=True):
         for ax, ds in zip(row, outcomes, strict=True):
@@ -305,7 +309,7 @@ def main():
         }
     assert len(panel_hashes) == 1, "Heldout panels differ"
     assert all(p == protocols[0] for p in protocols), "Checkpoint evaluation protocols differ"
-    REPORT.joinpath("summary.json").write_text(
+    evidence_directory(REPORT).joinpath("summary.json").write_text(
         json.dumps({"heldout_selection_sha256": panel_hashes.pop(), "inputs": inputs, "arms": result}, indent=2) + "\n"
     )
     plt.rcParams.update({"font.size": 10, "axes.grid": True, "grid.alpha": 0.25, "figure.dpi": 150})

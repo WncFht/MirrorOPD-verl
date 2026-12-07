@@ -52,12 +52,16 @@ def atomic(path, value):
 
 
 class PerInnerReadout(EvaluationCoordinator):
-    """Score both fixed banks against the live actor after every update."""
+    """Fixed-bank readouts once per outer by default; inner diagnostics are explicit."""
 
-    requires_optimizer_update_readout = True
+    requires_optimizer_update_readout = False
 
     def __init__(self, *, config, options):
         options = dict(options)
+        self.heldout_cadence = options.pop("heldout_cadence", "outer")
+        if self.heldout_cadence not in {"outer", "inner"}:
+            raise ValueError("heldout_cadence must be outer or inner")
+        self.requires_optimizer_update_readout = self.heldout_cadence == "inner"
         self.branch_start_update = options.pop("branch_start_update", 480)
         panel_path = options.pop("compact_panel", None)
         self.compact_panel = json.loads(Path(panel_path).read_text()) if panel_path else None
@@ -91,7 +95,9 @@ class PerInnerReadout(EvaluationCoordinator):
         if not isinstance(trainer.logger, UpdateTracking):
             trainer.logger = UpdateTracking(trainer.logger)
         if self.compact_panel:
-            self.pending_outer = trainer.actor_optimizer_step
+            self.pending_outer = (
+                trainer.actor_optimizer_step if self.heldout_cadence == "inner" else trainer.global_steps
+            )
             if not self.replayed:
                 history = self.panel_root / "shared/heldout-256-64-history.jsonl"
                 is_parent = Path(self.config.trainer.default_local_dir).parent.name == "reuse8"
@@ -105,9 +111,11 @@ class PerInnerReadout(EvaluationCoordinator):
 
     def transform_metrics(self, metrics):
         if self.compact_panel and metrics:
-            from .reuse_panel import PREFIX, weighted_means
+            from .reuse_panel import PREFIX, weighted_forward_metrics, weighted_means
 
             weighted_means(metrics)
+            if any(key.startswith("eval/fkl/") for key in metrics):
+                weighted_forward_metrics(metrics, self.baselines)
             if "baseline" not in self.compact_panel:
                 # Fresh model pairs establish their own measured inner0 baseline.
                 self.compact_panel["baseline"] = {
@@ -124,15 +132,26 @@ class PerInnerReadout(EvaluationCoordinator):
             for key in list(metrics):
                 if key.startswith("eval/rkl/"):
                     metrics[key.replace("eval/rkl/", PREFIX + "/", 1)] = metrics.pop(key)
+                elif key.startswith("eval/fkl/"):
+                    metrics[key.replace("eval/fkl/", "eval/fkl_256_64/", 1)] = metrics.pop(key)
             metrics["eval/panel/initial_questions"] = 256
             metrics["eval/panel/teacher_questions"] = 64
             metrics["eval/panel/version"] = 2
         return metrics
 
     def on_before_weight_sync(self, trainer, batch, outer):
+        if self.heldout_cadence == "outer":
+            self.pending_outer = outer
+            self.before_sync = True
+            try:
+                return self.validate(trainer)
+            finally:
+                self.before_sync = False
         return {}
 
     def on_optimizer_update(self, trainer):
+        if not self.requires_optimizer_update_readout:
+            return {}
         step = trainer.actor_optimizer_step
         self.pending_outer = step
         self.before_sync = True
@@ -276,6 +295,7 @@ def prepare(root):
             "examples.mirroropd.research.studies.rkl_optimizers.reuse_compare.KeepRecentCheckpoints"
         )
         config.trainer.default_local_dir = str(run / "checkpoints")
+        config.trainer.rollout_data_dir = str(run / "rollouts")
         config.trainer.resume_mode = "disable"
         config.trainer.resume_from_path = None
         config.trainer.val_before_train = True
@@ -352,6 +372,7 @@ def bootstrap_config(config):
         return config
     options.pop("branch_start_update", None)
     options.pop("compact_panel", None)
+    options.pop("heldout_cadence", None)
     EvaluationConfig.parse(options)
     projected = OmegaConf.create(OmegaConf.to_container(config, resolve=True))
     projected.trainer.evaluation = {

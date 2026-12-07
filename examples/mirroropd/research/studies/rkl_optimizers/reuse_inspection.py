@@ -184,6 +184,7 @@ def sweep_eta(root, arms, active, now):
         if (run / "training-completed.json").exists():
             continue
         applied = set()
+        outer_times = []
         path = run / "metrics.jsonl"
         if path.exists():
             for line in path.read_text().splitlines():
@@ -193,7 +194,15 @@ def sweep_eta(root, arms, active, now):
                     continue  # A live logger may not have finished its last line.
                 if data.get("optim/actor/update_applied"):
                     applied.add(data["step/update"])
-        remaining[name] = max(0, reuse - len(applied)) * seconds + (0 if name == active else overhead)
+                if "perf/timing/outer_step_seconds" in data:
+                    outer_times.append(data["perf/timing/outer_step_seconds"])
+        setting_path = run / "setting.json"
+        if not setting_path.exists():
+            return {"status": "waiting_for_sweep_timing", "reason": f"Missing update budget for {name}"}
+        setting = json.loads(setting_path.read_text())
+        updates = setting.get("additional_updates", setting["updates"] - setting.get("branch_start_update", 0))
+        per_update = median(outer_times[-3:]) / reuse if outer_times else seconds
+        remaining[name] = max(0, updates - len(applied)) * per_update + (0 if name == active else overhead)
     total = sum(remaining.values())
     return {
         "status": "estimated",
@@ -203,6 +212,7 @@ def sweep_eta(root, arms, active, now):
         "selected_arm_remaining_seconds": remaining,
         "campaign_remaining_seconds_projected": total,
         "campaign_finish_projected": datetime.fromtimestamp(now + total).astimezone().isoformat(),
-        "basis": "Recent completed readout intervals and median observed loading/generation overhead; "
+        "basis": "Completed outer wall time per update where available, otherwise readout intervals; "
+        "median observed startup for queued arms; "
         "only selected arms; checkpoint duration and future I/O contention remain uncertain",
     }

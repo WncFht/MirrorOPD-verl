@@ -9,6 +9,8 @@ from pathlib import Path
 import matplotlib
 import numpy as np
 
+from examples.mirroropd.research.studies.rkl_optimizers.prefix_report_paths import evidence_directory
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
@@ -227,7 +229,9 @@ def main():
             for key in ids
         },
     }
-    (REPORT / "signal-comparison.json").write_text(json.dumps(evidence, indent=2, allow_nan=False) + "\n")
+    (evidence_directory(REPORT) / "signal-comparison.json").write_text(
+        json.dumps(evidence, indent=2, allow_nan=False) + "\n"
+    )
     print(json.dumps({"means": evidence["primitive_token_means"], "budgets": budgets}, indent=2))
 
 

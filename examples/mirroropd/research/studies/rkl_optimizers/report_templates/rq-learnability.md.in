@@ -1,0 +1,116 @@
+# RQ4｜有误差、有梯度，为什么仍未完整学会
+
+[研究入口](README.md) · [残差在哪里](token-composition.md) · [训练设计](controls.md)
+
+**“能学”至少有三种含义：自由输出能修复、多个位置能由同一变化共同修复、这次参数更新能在未优化历史上实现修复。** 本页用新控制实验区分前两项，再用历史真实参数实验界定第三项；不把经验方向空间当成全模型容量。
+
+## H1：是不是这些loss本身带有不可消除的误差
+
+固定teacher且p有完整支持时，三种直接目标的共同最优点都是p=q。取自由概率插值pα=(1−α)p+αq，TV精确缩小为(1−α)TV；由于KL(p‖q)和KL(q‖p)分别对p凸，两者都不增加。这个解析构造给出一个无平台的自由概率路径，却不提供可直接执行的参数更新。
+
+![自由概率空间的oracle路径](figures/rq-mechanisms/probability-oracle.png)
+
+横轴teacher混合系数α，纵轴各误差相对同一真实起点的比例。三个面板为initial、RKL u960、FKL u960；都使用四预定来源120历史、每历史8个预选位置，共960位置、完整151936词表。曲线来自真实保存分布的CPU FP64计算，不是神经网络续训。α=1直接设置p=q，是知道完整teacher的oracle，不是与梯度法等成本的算法排名。
+
+**结论：不能把直接Full FKL/RKL/TV的非零平台解释为“这个距离本来就无法拟合teacher”。** 中间frozen target则不同，目标本身可能不等于q；下方18目标控制给出其floor。若模型族不能同时表达所有q，三种距离在受限集合上的最优投影也可以不同，不能由自由分布的共同最优点推出真实训练终点相同。
+
+## H2：现有残差的局部下降方向是否已经失效
+
+新实验从initial、RKL u960、FKL u960三个真实起点，分别对每位置的完整词表logits做一次独立更新。RKL/FKL/TV使用各自精确logit梯度；LogRatio使用centered(log p−log q)，即teacher-directed logit修正方向。每个方向都固定L2步长0.3或1，不为各目标单独选最优步长，也不使用共享模型参数。
+
+![相同logit位移预算下的方向控制](figures/rq-mechanisms/local-directions.png)
+
+每行同一个起点，每列共同指标TV/RKL/FKL；纵轴是相对该起点的百分比降低，正值改善。图展示完整词表L2=1，L2=.3在数据表保留。LogRatio在极多尾部坐标上分配位移，因此单位全词表L2预算下可能几乎不改变主要质量；不能只看“绕开softmax”就宣布方向更好。零梯度位置不强行更新。
+
+{{LOCAL_RESULTS}}
+
+公式和新的TV梯度解析式由autograd校验。等幅控制主动补偿弱梯度，因此只能检验方向，不代表原训练Adam能够提供同样位移；原始梯度尺度和饱和仍由下方参考学习率实验单独检验。
+
+<a id="loss-direction-variational"></a>
+
+## H2补充：先隔离loss自身的盲区，再研究共享参数
+
+H2中的平均改善不能排除每种loss有自身难修复的候选。旧18目标实验已经确认：RKL、JS、TV、概率MSE在错误确信边界会弱化；Alpha0.5只减慢这种衰减。FKL补足teacher支持，却按绝对质量而非ratio分配信号。centered logits MSE消除一层softmax饱和，却把位移分给大量微小尾词；teacher加权centered版本在teacher近one-hot时又退化。完整逐目标表与推导见[各loss难修复的区域](../../../theory/distillation-geometry.md#7-每种几何难修复什么)。这意味着不能用“共享参数有冲突”替代对loss本身的分析。
+
+![各目标的错误确信饱和](figures/rq-mechanisms/direction-saturation.png)
+
+新解析压力测试固定teacher=(.001,.999)，student错误词margin从0到40；纵轴原始logit梯度L2、对数轴。它说明低p区域的衰减机制，不是新checkpoint测量；不同loss的任意常数尺度会改变曲线高度，不按高度排名算法。
+
+### 方向有三层含义
+
+沿logit方向d，真正的概率速度是ṗ=p⊙(d−E_p d)。因此logit符号正确、概率逐词朝teacher移动、整位置KL下降是三个不同条件。FKL的p−q只直接保证其自身充分小步下降，并不保证所有候选质量朝q移动；RKL居中项甚至可能继续强化某个已经高估的候选。
+
+新三候选反例为p=(.0556,.9418,.0026)，q=(.000124,.011529,.988347)。沿未归一化FKL负梯度，第一候选虽已高估，概率仍以+.04566上升；沿RKL负梯度，第二候选+.00819，teacher最支持的第三候选反而−.000073。两梯度cosine≈−.1783，互相损伤发生在同一prefix的自由logits上，还没有共享参数参与。
+
+![方向冲突与变分共同下降](figures/rq-mechanisms/direction-common-descent.png)
+
+左图每方向固定logit L2=1，柱是−∇D·d/‖∇D‖，正值表示一阶下降，绝非实际百分比降低；右图同一方向的概率速度，目标符号为(−,−,+)。CommonDescent通过3×3梯度Gram上的simplex二次规划，最大化RKL/FKL/TV的最差标准化下降。ProbabilityPath来自q/p−1，理论概率速度朝q；图中额外做了相同logit范数归一化。所有点都是同一三候选解析反例，不能当作真实模型总体比例。
+
+| 单位logit方向 | RKL标准化下降 | FKL标准化下降 | TV标准化下降 |
+| --- | --- | --- | --- |
+| RKL | +1.0000 | −.1783 | −.1788 |
+| FKL | −.1783 | +1.0000 | +1.0000 |
+| 固定SymKL | −.0951 | +.9965 | +.9964 |
+| 变分共同方向 | +.6408 | +.6412 | +.6408 |
+
+在此反例，最优权重约为标准化RKL和TV各.5、FKL为0，并不是固定RKL/FKL各半。步幅.1的真实重新softmax复算中，共同方向TV/RKL/FKL分别降低.0242%/.1616%/1.4929%；三个指标都改善，但这是以让渡FKL最陡方向收益换取共同下降。并不证明它在真实完整词表或任务上更好，也不保证更大步幅。
+
+### 用变分优化求方向，可以形成候选，但不是自动得到万能loss
+
+变分问题是max_{‖d‖≤1} min_j(−a_jᵀd)，a_j为各公共指标的单位梯度。它不依赖loss数值与正比例缩放，仍依赖我们选择的度量与保护指标。先求自适应非负权重，再将权重与梯度norm停止梯度，可得到在当前锚点实现该方向的局部标量surrogate。若直接对权重完整求导，方向会变。
+
+逐词都朝q移动的自由概率速度q−p也能解析实现，但需要logit方向q/p−1。极小p会带来极大ratio和位移，这是FKL自然梯度，不是没有代价的新loss。受限logit步幅下，稀缺分支的概率速度仍受p约束；截断和阻尼会改变原保证。上述变分共同方向只保证整位置指标的一阶兼容，不保证每词或每个prefix都改善。
+
+因此优先验证两项：真实保存词表上，哪些候选在实际概率速度中被继续推错；同一起点、同位移下，自适应共同方向是否比RKL/FKL/SymKL更少出现公共指标反向。再进入真实参数梯度与Adam位移控制。完整推导、TV折点、sampled估计和surrogate可积性见[变分方向理论](../../../theory/distillation-geometry.md#8-可以用变分优化找方向但必须先指定修复准则和代价)。
+
+[方向与有限步数据](data/rq-mechanisms/direction-counterexample.csv)、[逐候选概率速度](data/rq-mechanisms/direction-probability-motion.csv)、[饱和曲线数据](data/rq-mechanisms/direction-saturation.csv)、[配置与输入](data/rq-mechanisms/direction-controls.json)、[CPU代码](../../../../research/studies/rkl_optimizers/qwen_direction_controls.py)支持复算；该实验未训练模型。复算命令为`.venv-vllm028/bin/python -m examples.mirroropd.research.studies.rkl_optimizers.qwen_direction_controls`。
+
+## H3：局部可修复，是否意味着一个共同变化能同时实现
+
+把两个训练臂的initial→u128、u128→u400、u400→u960的log-prob变化记为六个方向Bₖ(h,v)。它们来自真实checkpoint，但线性组合不是模型权重的线性组合，也不是参数Jacobian列空间。
+
+对每个真实起点p，固定m=(p+q)/2，目标是centered log-ratio y=log q−log p−E_m(log q−log p)。方向也减去各自E_m，去掉softmax不可识别的常数。最小化
+
+$$
+E_{h,v\sim m}\left[y(h,v)-\sum_{k=1}^{6}c_k B_k(h,v)\right]^2.
+$$
+
+比较三种可实现集合：每位置独立c(h)、全位置共用c、按题目留出的共同c。使用固定相对ridge=1e−4×Gram平均特征值尺度，未按结果调参。每个benchmark按题目hash排序轮流分3折，同题的四来源和全部位置一起留出。方差解释率只针对这个固定m的log-ratio代理，不是KL解释率或teacher知识比例。
+
+这里留出的是回归系数拟合所用的题目，而非整个方向构造过程：留出题仍读取所有checkpoint在其prefix上的log-prob差分，方向本身包含后期模型信息。因此这是回顾性的经验空间可迁移性控制，不是只凭早期checkpoint预测未来，也不是完全未接触teacher的部署评估。三个起点采用各自的m，解释率分母随残差改变，不把跨起点百分比当成绝对知识量。
+
+![局部与共同经验方向的拟合差距](figures/rq-mechanisms/shared-learnability.png)
+
+左图是代理目标的方差解释率；右图把拟合修正真正加到原logits并重新softmax后，读取FKL变化，固定m加权RMS上限为1。共同系数的尺度仅从训练折估计，留出折不调参；逐位置oracle直接使用该位置teacher，历史内RMS限制，统计权限和约束不同。因此两者是诊断上界与共享控制，不能把差距当成神经网络容量差。
+
+{{SPAN_RESULTS}}
+
+**解释：共同更新需要修复方向在上下文间保持一定可共享结构。** 一个位置能借用某个checkpoint差分接近teacher，另一个位置却可能需要反向或不同幅度的组合。独立系数将这种协调问题取消，因而不是部署算法。留出题目进一步检验这种低维共同修正是否迁移，不能用训练集高拟合率替代。
+
+对FKL终点的低解释率，至少还存在经验方向空间太窄、残差方向与已走过路径不同、跨问题系数不一致三种解释。它不等于全模型无可学方向，也不证明RKL是更好的任务算法。完整参数可能存在此处六方向之外的有效更新；新实验的作用是证伪“只要在原方向上统一加大力度，就能修复每个位置”的过强直觉。
+
+## H4：真实共享输出head的下降，会同时伤到哪些位置
+
+复用已保存的直接输出投影梯度Gram矩阵：固定hidden，单位置Gᵢ=gᵢhᵢᵀ，Kᵢⱼ=⟨gᵢ,gⱼ⟩⟨hᵢ,hⱼ⟩。这是Qwen真实checkpoint的head直接分量，不是两参数toy，但不含decoder回传、tied embedding输入路径、Adam或有限步更新。
+
+输入来自原固定bank的8条历史，每bank4条、每条跨完整回答的10个decile各抽10位置，共800位置；另保留first100敏感性。题内长度校正权重不变，五状态为initial和两臂u160/u960。该样本与前面120历史的自由logits实验不同。
+
+对原bank目标的平均head梯度G=ΣwᵢGᵢ，沿−G/‖G‖F更新时，单位置一阶变化为−(Kw)ᵢ/‖G‖F；其为正就是该位置一阶受损。所有位置按原分母加总，验证平均导数精确等于−‖G‖F。这个方向保证原bank平均目标局部下降，却不保证每位置下降。
+
+![真实head共同方向的一阶损伤](figures/rq-mechanisms/head-first-order.png)
+
+横轴实际checkpoint更新坐标，左列为共同head下降方向上受损位置的加权质量，右列为这些位置承载的自身KL份额；上排RKL、下排FKL，每个目标在每个state都可计算，bank分开。受损定义局部梯度与共同梯度cosine<−1e−6。它不是正式Adam更新的损伤比例，也不是有限步后的实测loss。
+
+{{HEAD_RESULTS}}
+
+这个控制把“有共同下降方向却不能每位置同时下降”推进到了真实共享head。与此同时，受损位置虽多，承载的终点自身KL份额较小；因此不能把全部剩余loss都归为冲突。单组加权、共同方向、真实参数位移、未见历史迁移仍要分开验证。
+
+## 输出信号如何进入真正的参数学习
+
+对一个参数更新Δθ，位置h的预测变化为g_hᵀJ_hΔθ。若以普通梯度更新，位置间一阶影响包含g_iᵀJ_iJ_jᵀg_j；Adam、裁剪和有限步曲率又改变实际投影。实测输出梯度L1只看到g，经验方向实验看到函数变化的一个很小子空间，两者均未测完整J。
+
+已有真实head直接梯度实验确实看到部分组间负cosine，但它不含decoder回传或共享embedding输入路径。已存在定点拟合能修好某些坏位置，也观察到对照位置恶化；这些结果支持研究联合修复与迁移，不足以确认平台由一种机制主导。
+
+[新实验逐历史结果](data/rq-mechanisms/intervention-histories.csv)、[汇总与全部步幅](data/rq-mechanisms/intervention-summary.csv)、[按题留出拟合](data/rq-mechanisms/shared-span-fit.csv)、[位置代理残差](data/rq-mechanisms/position-geometry.csv)、[输入哈希](data/rq-mechanisms/sources.json)和[执行代码](../../../../research/studies/rkl_optimizers/qwen_rq_experiments.py)支持复算。下方保留历史目标几何控制，样本、坐标与新实验不同，不拼接数值。
+
+{{EVIDENCE}}

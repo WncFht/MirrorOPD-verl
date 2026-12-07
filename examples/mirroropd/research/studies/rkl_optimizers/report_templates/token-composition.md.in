@@ -1,0 +1,128 @@
+# Token 构成：原训练题序回放与 benchmark 回答
+
+[设置与测量方法](README.md) · [真实训练与固定历史](training.md) · [历史小样本与逐例对照](controls.md#固定历史的-log-ratio-对照)
+
+## 实际 setting 与比较对象
+
+学生为 Qwen3-1.7B，教师为 Qwen3-4B-Instruct-2507。两条训练均为完整词表 KL、DAPO 16919 题、batch256、reuse16、AdamW lr1e-6，共 60 outer／960 实际更新。RKL／FKL 表示原训练目标，图中的 RKL／FKL 读数则表示测量方向；每个 checkpoint 都同时测两个方向。
+
+| 数据来源           | 模型与题目                                                                                                                      | 回答与采样协议                                                                                                        | 能回答什么                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| 原训练题序回放     | 两臂各 10 阶段；原 outer1、2、4、8、12、20、30、40、50、60，每批 256 题；开始模型 u0、16、48、112、176、304、464、624、784、944 | 重新生成，n=1、temperature=1、top_p=1、top_k=-1、enable_thinking=False、cap16384；连续重复停止 16–128 token 模式 8 次 | 原批次题目上、当时开始模型会访问的条件分布；不同阶段题目与 prefix 均变化                     |
+| Benchmark 已存回答 | 两臂各 10 个 checkpoint，u96、192、…、960；每模型 MATH500 500 题、AMC23 40 题、AIME24 30 题                                     | 每题统一读 sample0，不按正确性或 loss 筛选；temperature=1、top_p=.95、cap24576，沿用原评测停止协议                    | 评测协议下访问历史的残差；不能拼成训练 on-policy 曲线                                        |
+| 固定历史小样本     | 两臂 u0／u160／u960；initial、teacher 各 4 条历史，每条 100 个抽样位置                                                          | CPU FP32 模型、FP64 概率归一化；历史和位置固定                                                                        | 同一位置的阶段迁移，见[历史对照](controls.md#固定历史的-log-ratio-对照)；不是总体 token 构成 |
+
+原题序经原 parquet 指纹、冻结 sampler、shuffle seed42 重建，并与两臂 terminal data.pt 核对 60 批／15360 题及随机状态。恢复了题目，不包含当时回答、随机调度、动态 mask 或早期 Adam 状态。第 t 批由 u=16(t−1) 生成，u=16t 已经训练过这批；本实验使用前者。新逐题 seed 由评测基础设施确定，不能保证复现原回答。
+
+两组 GPU forward 都在每条回答的全部有效 response_ids 上，以相同 prompt、相同 prefix 分别计算师生 next-token 分布。BF16 decoder 与输出投影、FP32 log-softmax 和归约；完整词表按 128 位置投影分块，不做 top-k 近似。长回答权重与题等权读数同时保留。原训练 mask 与参数更新没有被恢复，不能把这些局部读数称为历史 Adam 梯度。
+
+{{COVERAGE}}
+
+## 分类定义与图的分母
+
+令 p 为学生、q 为教师，历史中实际生成的 action 为 a，按论文[2609.33791v1](https://arxiv.org/html/2609.33791v1)定义 ell=log q(a|h)−log p(a|h)。A：ell>.8（教师相对更偏好该 action）；B：|ell|≤.8；C：ell<−.8（学生相对更偏好）。.8 对应概率比 exp(.8)≈2.23。B 只表示这一个 action 的比值接近，不能证明完整词表已对齐。
+
+R=Σp log(p/q)，F=Σq log(q/p)。解析 logit 梯度为 gR_v=p_v[log(p_v/q_v)−R]、gF_v=p_v−q_v。额外梯度轴 G 是整位置、自身训练目标的梯度 L1；G<.1 为 weak，其余 strong，因此共有 A/B/C×weak/strong 六类。颜色始终对应同一类别；这六类是本组扩展，不是论文对梯度的分类。
+
+| 图中量                     | 精确定义                                        | 不能当成什么                                      |
+| -------------------------- | ----------------------------------------------- | ------------------------------------------------- |
+| token_share                | 类内有效位置数／全部有效位置数                  | 题目比例；长回答会更重                            |
+| question_share             | 每题类内位置数／该题有效长度，再按题等权平均    | token-mean 训练权重                               |
+| own_loss_share／loss_share | 类内完整位置自身 KL 之和／全部自身 KL 之和      | 单 action 候选的 signed KL 项；跨目标统一优劣分数 |
+| gradient_share             | 类内整位置 logit 梯度 L1 之和／全部位置该量之和 | 参数梯度份额或 Adam 实际更新贡献                  |
+
+所有分类在每个 checkpoint 重新计算，份额分别加总 100%；这不是固定成员追踪。跨阶段生成 prefix 不同，不能把相同颜色当成同一批 token。双 KL 均值单位为 nats／有效 token，按实际 token 加权；没有除以训练开始值。
+
+## 原训练题序：阶段构成与残差
+
+{{REPLAY_RESULTS}}
+
+{{TV_RESULTS}}
+
+## Benchmark：在评测访问分布上看残差
+
+以下每图三行依次为 MATH500、AMC23、AIME24，两列为 RKL 与 FKL 训练轨迹；横轴为实际 optimizer updates，第一点 u96，最后 u960。折线图则每个 bench 一面板，两种颜色为训练轨迹。两臂各自生成的历史不同，跨臂差异同时包括条件模型与访问历史，不是相同 prefix 的纯目标干预。
+
+### 图 B1：按生成 token 计数的六类比例
+
+![Benchmark token 数量比例](figures/benchmark-logratio/token_share.png)
+
+纵轴为 token_share×100%，每根柱总和 100%。同一问题越长，对这张图的贡献越大。先看 B_weak 是否占多数，再与 B3 的 loss 份额对照；“很多 token 的梯度弱”不等于“多数残差的梯度弱”。
+
+### 图 B2：每道题等权后的六类比例
+
+![Benchmark 题等权比例](figures/benchmark-logratio/question_share.png)
+
+图的排列和颜色与 B1 完全相同，但每题权重相等。B1/B2 的差别反映长短回答对构成的影响；两图都不提供回答采样方差。当前每题只有 sample0 进入 forward，AMC23/AIME24 分别仅 40/30 题，不能把 token 数当作独立样本量。
+
+### 图 B3：各类位置承担多少完整 KL
+
+![Benchmark 完整自身 KL 份额](figures/benchmark-logratio/loss_share.png)
+
+纵轴是类内完整位置 KL 的份额。RKL 列分解 RKL，FKL 列分解 FKL，所以柱高和类别份额只能在相同度量内比较。一个 B_strong 位置即使历史 action 概率比接近，仍可能在其它词表候选上有大误差。
+
+### 图 B4：各类位置承担多少局部梯度预算
+
+![Benchmark logit 梯度 L1 份额](figures/benchmark-logratio/gradient_share.png)
+
+纵轴为 gradient_share×100%，分母是该模型、该 bench 全部位置的自身 logit 梯度 L1 之和。它描述若每个位置 logits 可独立修改，哪些位置有信号；经过共享 Jacobian 后信号可能增强或抵消，不能据图估算实际参数更新。
+
+{{BENCH_CATEGORIES}}
+
+### 图 B5–B6：两种公共 KL 是否同时改善
+
+![Benchmark 平均 RKL](figures/benchmark-logratio/mean_rkl.png)
+
+B5 纵轴固定为完整 RKL，单位 nats/token，两条线都用同一公式；比较相同 update 时才是匹配坐标。由于各 checkpoint 生成历史变化，下降既可能来自条件分布更接近，也可能来自访问了更容易对齐的状态。
+
+![Benchmark 平均 FKL](figures/benchmark-logratio/mean_fkl.png)
+
+B6 改用完整 FKL，其余设置与 B5 一致。这是在学生生成历史上测得的条件 FKL，不是对教师历史期望的序列 FKL。两图合看才能区分目标取舍，不能把 RKL 臂的 RKL 与 FKL 臂的 FKL 直接相减。
+
+{{BENCH_KL}}
+
+### 图 B7–B8：前 10% 位置还贡献多少残差与信号
+
+![Benchmark 前 10% 自身 KL 份额](figures/benchmark-logratio/early_loss_share.png)
+
+每条回答取 ceil(0.1×有效长度) 个起始位置，B7 纵轴为这些位置完整自身 KL 之和／整条回答集合的自身 KL 之和，图中 0.1 即 10%。RKL 臂与 FKL 臂分别用自身目标，不能把曲线高低当统一 KL 优劣。份额超过 10% 意味着前部平均误差密度更高，而不是前部占据了大部分 loss。
+
+![Benchmark 前 10%logit 梯度份额](figures/benchmark-logratio/early_gradient_share.png)
+
+B8 使用同一批位置，分子分母改为自身 logit 梯度 L1。两图中前 10% 是按每条回答的相对位置计算，不是固定前 10 个 token，也不是词表前 10%。份额上升还可能来自其它位置下降更快，须结合 B5/B6 绝对均值解释。
+
+{{BENCH_EARLY}}
+
+### 图 B9：平均回答长度是组成变化的必要对照
+
+![Benchmark 平均有效回答长度](figures/benchmark-logratio/mean_length.png)
+
+横轴仍为实际 updates，纵轴为每题 sample0 的有效 response token 数均值，包括实际保存的终止 token。长度变化会改变 token 等权和相对位置的分母；不是推理深度，也不是准确率。达到 cap 的数量另见覆盖表，不能将停止截断当正常 EOS。
+
+{{BENCH_LENGTH}}
+
+## 可以据此说什么，还缺什么
+
+这些图能定位哪些访问位置有分歧、哪些位置贡献残差、残差是否仍有局部信号。B 类占多数与 B 类仍有明显 loss 可以同时成立，因为 action 比值与完整分布不是同一量。前部有残差也不等于训练必须从左到右推进；固定历史的阶段归因见[训练动态](training.md)。
+
+要解释平台成因，还需在同一冻结批次上测参数梯度与真实更新投影∇θL_G·Δθ，再做单组／混合组、native／fresh Adam 和位移缩放干预。当前 logit 梯度不覆盖 decoder 回传，不能给覆盖不足、参数冲突、Adam 状态或容量限制分配因果比例。只看均值下降也不能证明每个位置都被修复。
+
+## 附录：阈值与梯度定义的敏感性
+
+主文固定论文 epsilon=.8 与额外 gamma=.1。附录列 epsilon=.2、.5、.8、1.5、3 与 gamma=.01、.1、.5；每张网格横向改变 epsilon、纵向改变 gamma，格内横轴为 updates，纵轴为六类 token 百分比。阈值改变的是分类边界，不能改变已测的完整 KL；只报告一个有利阈值会掩盖分歧幅度变化。
+
+{{THRESHOLDS}}
+
+## 数据、精度与复算
+
+[Benchmark 覆盖与 KL](data/benchmark-logratio/summary.csv) · [Benchmark 全部分类](data/benchmark-logratio/states.csv) · [Benchmark 输入指纹](data/benchmark-logratio/sources.json)。逐题统计为 data/benchmark-logratio/question-metrics.parquet；GPU 输出按回答分片提交，hash 与原回答绑定。原成功评测工件保持不变。
+
+{{REPLAY_SOURCES}}
+
+[Benchmark 编排](../../../../research/studies/rkl_optimizers/qwen_benchmark_groups.py) · [原题序回放编排](../../../../research/studies/rkl_optimizers/qwen_replayed_groups.py) · [双 KL 与梯度读数](../../../../research/studies/rkl_optimizers/qwen_onpolicy_groups.py) · [本报告生成器](../../../../research/studies/rkl_optimizers/qwen_loss_report.py)。CPU 固定历史的 FP32/FP64 读数单独保留，不与 BF16 GPU 结果拼成无精度差异的曲线。
+
+已有 CSV 和图时，仅刷新本页文字与表格：
+
+```bash
+.venv-vllm028/bin/python -m examples.mirroropd.research.studies.rkl_optimizers.qwen_loss_report
+```

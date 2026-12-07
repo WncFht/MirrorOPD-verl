@@ -81,7 +81,8 @@ def test_pin_model_snapshot_requires_saved_update_and_complete_nonempty_shards(t
         queue.pin(checkpoint, tmp_path / "inconsistent", 48)
 
 
-def test_native_graph_separates_gpu_and_cpu_and_resumes_saved_generation(tmp_path, monkeypatch):
+@pytest.mark.parametrize("gated", [False, True])
+def test_native_graph_separates_gpu_and_cpu_and_resumes_saved_generation(tmp_path, monkeypatch, gated):
     from gpu_guard import scheduler
 
     tasks = [dict(label=f"checkpoint-{i}", root=str(tmp_path / str(i))) for i in range(3)]
@@ -99,14 +100,25 @@ def test_native_graph_separates_gpu_and_cpu_and_resumes_saved_generation(tmp_pat
         return dict(job_id=7)
 
     monkeypatch.setattr(scheduler, "submit_graph", submit_graph)
-    assert queue.submit(tmp_path) == dict(job_id=7)
+    gate = dict(id=0, phase="gate", resources={"cpus": 1}) if gated else None
+    assert queue.submit(tmp_path, gate=gate, environment={"PYTHONPATH": "frozen-source:cluster-tools"}) == dict(
+        job_id=7
+    )
     graph = captured["tasks"]
+    offset = int(gated)
+    if gated:
+        assert graph[0] == gate
+        assert "gpus/nvidia" not in graph[0]["resources"]
+    graph = graph[offset:]
     assert [(t["label"], t["phase"]) for t in graph] == [
         ("checkpoint-1", "score"),
         ("checkpoint-2", "generate"),
         ("checkpoint-2", "score"),
     ]
-    assert graph[2]["deps"] == [1]
+    assert graph[0]["deps"] == ([0] if gated else [])
+    assert graph[1]["deps"] == ([0] if gated else [])
+    assert graph[2]["deps"] == [1 + offset]
+    assert captured["environment"]["PYTHONPATH"] == "frozen-source:cluster-tools"
     assert graph[1]["resources"]["gpus/nvidia"] == 1
     assert "gpus/nvidia" not in graph[0]["resources"]
     assert graph[0]["env"]["CUDA_VISIBLE_DEVICES"] == ""

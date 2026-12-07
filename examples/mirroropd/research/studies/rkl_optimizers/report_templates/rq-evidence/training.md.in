@@ -1,0 +1,647 @@
+# RKL 与 FKL 的学习动态：token loss、梯度与前缀对齐
+
+[Loss／gradient 专题](README.md) · [测量协议与 checkpoint 实验](README.md#测量协议与尚未完成的机制实验) · [历史对照、逐例诊断与实现核查](controls.md)
+
+更广泛的 loss 比较见[统一 loss 动力学](geometry.md)：将 weighted teacher 的目标构造、KL／logits MSE 的几何与共享参数更新分开；本文继续维护真实训练的 token 与前缀证据。
+
+原题序新回答与 benchmark 回答的论文 A/B/C 分类统一见[Token 构成](token-composition.md)；原 u0／u160／u960 固定位置分类、计数与迁移见[固定历史附录](controls.md#固定历史的-log-ratio-对照)。
+
+**RKL 下降、FKL 下降、师生前缀一致和数学答对，是四个不同的结果。** 在已完成的 Qwen 短跑中，RKL 主要降低固定历史上 student 相对 teacher 的分布偏差；FKL 更有效地修复一部分 student 几乎忽略的 teacher 分支，但也让一些原本对齐的位置退步。后期均值放缓是持续改善、顽固残差和新增误差的合成结果，不能统一解释成“高 KL token 都没有梯度”。现有证据尚未证明 FKL 比 RKL 更能延长连续一致前缀。
+
+本文先看当前长跑的整体下降、位置残差和梯度，再用历史短跑解释固定分组的改善、退步与短前缀变化。跨预算、JustRL、前 3k 边界与逐例候选词的完整历史证据保留在[对照与诊断](controls.md)，正文不再按补实验的日期堆叠。
+
+## 阅读定位与图的证据层级
+
+本页先报告当前 batch256 两臂完整长跑，再保留 batch64 历史短跑的分组归因；表中 u160 在两个设置下的含义分别核对，不能混作同一个模型。优先阅读[完整长跑](#完整-batch256-长跑位置构成与真实参数梯度)，需要解释分组或复核历史异常时再看短跑与逐例对照。
+
+本页图的公共记法：initial/teacher 是固定历史来源，RKL/FKL 是度量方向；updates 指实际 optimizer 更新。份额图各自归一化，绝对 KL 单位为 nats/token。固定历史的位置与回答长度不变，所以其跨阶段改善不是由新生成变短造成；但 heldout 信号未直接参与原训练更新。
+
+## 当前 batch256：完整长跑、位置残差与梯度
+
+<!-- longrun-plateau:complete -->
+
+### 完整 batch256 长跑：位置构成与真实参数梯度
+
+本节覆盖两臂各 60 outer／960 applied updates，补全旧 outer34 快照的进度限制。固定 initial256／teacher64 仅在初始与 outer 结束读取，训练梯度复用已记录的 1920 次更新。按保存的 reference_source_counts 做数据集 population 加权、题内先除实际 token 数；逐题×decile 的贡献精确加总回巡检的 question_mean，不与历史短跑的纯题目等权均值混用。
+
+![完整长跑双 KL](../../reuse-budget/prefix-budget/figures/prefix-alignment/qwen-b256-heldout-plateau.png)
+
+**读图与 setting。** 当前 batch256 两臂完整长跑；行是测量方向 RKL/FKL，列是固定 initial256/teacher64。横轴为初始与每个 outer 结束的实际 updates，纵轴为 population 加权 question-mean KL（nats/token）；每条线是一种训练目标，同格才共享度量与历史。曲线后期仍降，平台指下降速率变慢，不是严格零斜率。
+
+| 训练目标／bank      | 自身 KL：u0→u160→u480→u960  | 0→160 降低／每 100 updates | 480→960 降低／每 100 updates |
+| ------------------- | --------------------------- | -------------------------: | ---------------------------: |
+| RKL／public_initial | 0.3880→0.2679→0.2435→0.2287 |                     0.0750 |                       0.0031 |
+| RKL／public_teacher | 0.4053→0.3097→0.2687→0.2500 |                     0.0598 |                       0.0039 |
+| FKL／public_initial | 0.3832→0.1900→0.1673→0.1567 |                     0.1208 |                       0.0022 |
+| FKL／public_teacher | 0.2644→0.1991→0.1709→0.1553 |                     0.0408 |                       0.0033 |
+
+后期属于下降速度显著减慢，尚未完全不动。比较的是相同固定历史；当前 rollout 上的训练 loss 还会受每个 outer 换题、历史与长度变化影响，不能把跨 batch 的训练曲线视为同一经验目标的收敛曲线。
+
+![初期与后期的 loss 位置份额](../../reuse-budget/prefix-budget/figures/prefix-alignment/qwen-b256-loss-positions.png)
+
+**读图与 setting。** 当前 batch256 长跑；行按训练臂、列按固定历史库，横轴为每题相对位置 decile，纵轴为 u0/160/480/960。颜色和格内数字是该段占完整自身 KL 的百分比，每行十段总和 100%；RKL 臂用 RKL、FKL 臂用 FKL。色深是残差组成，不是绝对误差或梯度。
+
+位置为每条完整回答的相对 decile，不是绝对第 1–10 个 token。每格是该位置段占总体 loss 的比例；它没有把每题的前 10% 与后 10% 直接按长度池化。较高份额只说明 loss 集中，不等于该段产生同比例参数梯度。
+
+| 目标／bank／u960    | 前 30% loss 份额 | 后 30% loss 份额 | 最大 decile 与份额 |
+| ------------------- | ---------------: | ---------------: | ------------------ |
+| RKL／public_initial |           38.45% |           22.83% | 10–20%：14.85%     |
+| RKL／public_teacher |           36.54% |           25.63% | 10–20%：14.10%     |
+| FKL／public_initial |           35.49% |           24.90% | 10–20%：13.52%     |
+| FKL／public_teacher |           35.60% |           27.13% | 10–20%：12.82%     |
+
+逐题×decile 的后期改善与退步分别计量如下。分桶内部还可能继续抵消，所以这是该分辨率下的 gross gain/harm，不是逐 token 的全部改善／退步量。
+
+| 目标／bank（u480→960，自身 KL） |  改善量 |  退步量 |  净降低 |
+| ------------------------------- | ------: | ------: | ------: |
+| RKL／public_initial             | 0.02259 | 0.00779 | 0.01480 |
+| RKL／public_teacher             | 0.02627 | 0.00759 | 0.01868 |
+| FKL／public_initial             | 0.01251 | 0.00193 | 0.01058 |
+| FKL／public_teacher             | 0.01644 | 0.00080 | 0.01564 |
+
+![全部已记录的参数梯度范数](../../reuse-budget/prefix-budget/figures/prefix-alignment/qwen-b256-parameter-gradients.png)
+
+**读图与 setting。** 当前长跑每臂 960 次实际更新的 actor 参数梯度，不是 heldout 局部梯度。横轴 updates、纵轴裁剪前 L2 范数（对数轴）；浅线为逐步值、实线为 32 步滚动中位数，虚线为 clip=1。后期非零范数只能排除未执行更新/全局梯度普遍消失，不能给出更新对 heldout 的方向。
+
+| 方法／updates | 训练 loss 中位数 | 参数梯度 pre-clip L2 中位数 | 范数>1 比例 |
+| ------------- | ---------------: | --------------------------: | ----------: |
+| RKL／1–160    |           0.2901 |                      0.6225 |      32.50% |
+| RKL／161–480  |           0.2391 |                      0.3916 |       0.00% |
+| RKL／481–960  |           0.2202 |                      0.3830 |       0.00% |
+| FKL／1–160    |           0.2700 |                      0.3803 |      28.12% |
+| FKL／161–480  |           0.2119 |                      0.2215 |       0.00% |
+| FKL／481–960  |           0.1941 |                      0.2189 |       0.00% |
+
+学习率全程为 1e-6，grad_clip=1。日志记录的是实际参与更新的全 actor 参数梯度 pre-clip 范数，不是 heldout logits 梯度；两个目标尺度不同，不用范数大小给方法排名。后期范数仍非零、更新全部 applied，因此不能把平台统称为全网络梯度消失或没有执行更新。范数也没有方向信息，仍不能区分 Jacobian 抵消、Adam 预条件、训练与 heldout 覆盖不足，或有限容量。
+
+本节复算代码：[qwen_longrun_plateau.py](../../../../research/studies/rkl_optimizers/qwen_longrun_plateau.py)；[全部分位置贡献](../../reuse-budget/prefix-budget/data/prefix-alignment/longrun-plateau/positions.csv)、[逐题×decile 阶段变化](../../reuse-budget/prefix-budget/data/prefix-alignment/longrun-plateau/phase-changes.csv)、[实际参数梯度记录](../../reuse-budget/prefix-budget/data/prefix-alignment/longrun-plateau/updates.csv)。
+
+### 本次 checkpoint 的 token 与梯度审计
+
+本次独立 CPU 读数使用同一模型对、当前 batch256 的 u0／u160／u960 checkpoint 和原始固定历史。每库按 ID 选前 4 条长度至少 100 的历史，共 8 条：一组读完整 first100；另一组在每条完整回答的十个 decile 内，各无放回抽 10 个位置，随机种子由历史 ID 固定。两组各 800 个位置，所有模型比较完全相同的位置。全跨度样本按 bin 长度／样本数／回答长度加权，再对四题等权，不能外推为完整 initial256／teacher64 的 token 类型比例。
+
+模型为 CPU FP32；first100 用 eager attention，全跨度用 CPU SDPA，logits 在 FP64 重新归一化后计算双 KL 与解析梯度。完整词表保留，未训练、未生成、未新增 inner 评分。短前缀复用先前 CPU teacher 缓存前核对了模型路径、原始 prompt 与 response IDs；全跨度重新读 teacher。CPU 读数各自与同执行的 CPU initial 配对，不将其数值拼入 BF16 正式 heldout 曲线。
+
+初始固定分组沿用本页定义：优先 highR_weakR（R>1 且 reverse L1<.01），再分 aligned（R<.01）、confident_disagreement（top1 不同且 student max≥.99）、same_top1、ordinary_disagreement。这些组以 RKL 定义，即使统计 FKL 自身 loss 时也不改变成员；机械词类按保存历史的 action token 分类，它描述发生 loss 的上下文，不等同于只有该词表候选贡献了 loss。
+
+![当前长跑终态的局部梯度与 loss 分组](../../reuse-budget/prefix-budget/figures/prefix-alignment/qwen-b256-token-gradients.png)
+
+**读图与 setting。** CPU 全跨度固定历史小样本，各 bank4 条历史、每题每 decile10 个抽样位置；两行训练臂、两列历史库，均为 u960。三柱分别是位置权重、自身完整 KL 和自身 logit 梯度 L1 份额，颜色为固定初始分类。样本按 bin 长度校正后题等权；不能外推 initial256/teacher64 总体比例。
+
+| 范围／目标／bank              | 自身 KL：初始→u160→u960 | 自身 logit L1：初始→u160→u960 | u960 当前高 R 弱 R 的 RKL 份额 |
+| ----------------------------- | ----------------------- | ----------------------------- | -----------------------------: |
+| first100／RKL／public_initial | 0.3970→0.2586→0.2320    | 0.3703→0.2144→0.2067          |                          1.37% |
+| first100／RKL／public_teacher | 0.4567→0.2914→0.2263    | 0.5234→0.2701→0.1932          |                          0.00% |
+| first100／FKL／public_initial | 0.4221→0.2207→0.1823    | 0.2682→0.2817→0.2565          |                          0.00% |
+| first100／FKL／public_teacher | 0.2540→0.2092→0.1758    | 0.2488→0.2778→0.2412          |                          0.00% |
+| span／RKL／public_initial     | 0.4669→0.3104→0.2897    | 0.4019→0.2623→0.2274          |                          0.00% |
+| span／RKL／public_teacher     | 0.4038→0.2727→0.2259    | 0.4043→0.2514→0.1984          |                          0.00% |
+| span／FKL／public_initial     | 0.4260→0.2648→0.2077    | 0.3226→0.3158→0.2760          |                          0.00% |
+| span／FKL／public_teacher     | 0.2607→0.1860→0.1675    | 0.2282→0.2398→0.2148          |                          0.00% |
+
+这直接检查了当前状态仍有多少局部修复信号；不是只用高 loss 猜测弱梯度。highR_weakR 是一个描述阈值区域，不是所有优化困难的定义；小样本中未检出也不证明总体不存在。
+
+| 全跨度终态／目标／bank | 初始位置组             | 位置权重 | 自身 loss 份额 | 自身 logit L1 份额 |
+| ---------------------- | ---------------------- | -------: | -------------: | -----------------: |
+| RKL／public_initial    | aligned                |   48.00% |          0.23% |              1.01% |
+| RKL／public_initial    | same_top1              |   36.51% |         37.69% |             45.72% |
+| RKL／public_initial    | ordinary_disagreement  |   14.74% |         55.92% |             51.09% |
+| RKL／public_initial    | confident_disagreement |    0.50% |          4.54% |              2.17% |
+| RKL／public_initial    | highR_weakR            |    0.25% |          1.62% |              0.02% |
+| RKL／public_teacher    | aligned                |   58.22% |          0.31% |              0.74% |
+| RKL／public_teacher    | same_top1              |   30.29% |         30.17% |             45.17% |
+| RKL／public_teacher    | ordinary_disagreement  |   11.24% |         68.43% |             53.66% |
+| RKL／public_teacher    | confident_disagreement |    0.25% |          1.09% |              0.43% |
+| RKL／public_teacher    | highR_weakR            |    0.00% |          0.00% |              0.00% |
+| FKL／public_initial    | aligned                |   48.00% |          1.58% |              2.75% |
+| FKL／public_initial    | same_top1              |   36.51% |         36.07% |             45.80% |
+| FKL／public_initial    | ordinary_disagreement  |   14.74% |         56.43% |             47.49% |
+| FKL／public_initial    | confident_disagreement |    0.50% |          3.69% |              2.64% |
+| FKL／public_initial    | highR_weakR            |    0.25% |          2.24% |              1.31% |
+| FKL／public_teacher    | aligned                |   58.22% |          1.95% |              3.27% |
+| FKL／public_teacher    | same_top1              |   30.29% |         38.96% |             49.36% |
+| FKL／public_teacher    | ordinary_disagreement  |   11.24% |         57.82% |             46.05% |
+| FKL／public_teacher    | confident_disagreement |    0.25% |          1.27% |              1.32% |
+| FKL／public_teacher    | highR_weakR            |    0.00% |          0.00% |              0.00% |
+
+| 全跨度终态／目标／bank | 历史 action 机械词类 | 位置权重 | 自身 loss 份额 | 自身 logit L1 份额 |
+| ---------------------- | -------------------- | -------: | -------------: | -----------------: |
+| RKL／public_initial    | math_or_structure    |   19.50% |         10.04% |             11.31% |
+| RKL／public_initial    | number               |   17.50% |         30.27% |             12.45% |
+| RKL／public_initial    | punctuation          |    7.75% |          2.78% |              5.46% |
+| RKL／public_initial    | space                |    8.01% |          1.92% |              3.81% |
+| RKL／public_initial    | text                 |   47.24% |         54.99% |             66.97% |
+| RKL／public_teacher    | math_or_structure    |   17.26% |         12.61% |             14.77% |
+| RKL／public_teacher    | number               |   22.72% |          1.60% |              2.97% |
+| RKL／public_teacher    | punctuation          |   16.29% |         10.53% |             15.70% |
+| RKL／public_teacher    | space                |    7.24% |          0.52% |              1.37% |
+| RKL／public_teacher    | text                 |   36.50% |         74.74% |             65.18% |
+| FKL／public_initial    | math_or_structure    |   19.50% |         11.64% |             12.82% |
+| FKL／public_initial    | number               |   17.50% |         15.75% |             14.39% |
+| FKL／public_initial    | punctuation          |    7.75% |          4.28% |              6.05% |
+| FKL／public_initial    | space                |    8.01% |          2.43% |              3.81% |
+| FKL／public_initial    | text                 |   47.24% |         65.90% |             62.93% |
+| FKL／public_teacher    | math_or_structure    |   17.26% |         10.49% |             11.18% |
+| FKL／public_teacher    | number               |   22.72% |          6.90% |              8.00% |
+| FKL／public_teacher    | punctuation          |   16.29% |         10.31% |             15.08% |
+| FKL／public_teacher    | space                |    7.24% |          1.54% |              2.52% |
+| FKL／public_teacher    | text                 |   36.50% |         70.76% |             63.21% |
+
+| 全跨度／目标／bank／历史 action 类别   | 自身 loss 份额：初始→u160→u960 |
+| -------------------------------------- | ------------------------------ |
+| RKL／public_initial／text              | 57.97%→57.25%→54.99%           |
+| RKL／public_initial／number            | 16.16%→24.51%→30.27%           |
+| RKL／public_initial／math_or_structure | 15.38%→10.54%→10.04%           |
+| RKL／public_teacher／text              | 60.24%→71.39%→74.74%           |
+| RKL／public_teacher／number            | 10.47%→3.39%→1.60%             |
+| RKL／public_teacher／math_or_structure | 11.67%→14.73%→12.61%           |
+| FKL／public_initial／text              | 59.45%→66.52%→65.90%           |
+| FKL／public_initial／number            | 17.83%→13.87%→15.75%           |
+| FKL／public_initial／math_or_structure | 15.09%→11.47%→11.64%           |
+| FKL／public_teacher／text              | 70.28%→69.73%→70.76%           |
+| FKL／public_teacher／number            | 6.86%→5.67%→6.90%              |
+| FKL／public_teacher／math_or_structure | 9.55%→12.69%→10.49%            |
+
+上述是残差组成的变化，不是同类别绝对 loss 的变化：份额上升也可能只是其他类别下降更快。text 是宽泛字符串分类，不能据此把推理能力下降归因于自然语言 token。
+
+### 词表尾部与候选词：区分净 loss 和梯度预算
+
+| 全跨度终态／目标／bank | teacher 概率桶 | 自身 signed loss | 自身 logit L1 份额 |
+| ---------------------- | -------------- | ---------------: | -----------------: |
+| RKL／public_initial    | [0.1, 1.01)    |          0.03922 |             54.07% |
+| RKL／public_initial    | [0.01, 0.1)    |          0.10908 |             22.42% |
+| RKL／public_initial    | [0.0001, 0.01) |          0.09244 |             20.64% |
+| RKL／public_initial    | [0, 0.0001)    |          0.04895 |              2.87% |
+| RKL／public_teacher    | [0.1, 1.01)    |          0.01556 |             50.07% |
+| RKL／public_teacher    | [0.01, 0.1)    |          0.06338 |             18.42% |
+| RKL／public_teacher    | [0.0001, 0.01) |          0.09106 |             21.80% |
+| RKL／public_teacher    | [0, 0.0001)    |          0.05587 |              9.72% |
+| FKL／public_initial    | [0.1, 1.01)    |          0.20061 |             54.13% |
+| FKL／public_initial    | [0.01, 0.1)    |          0.00985 |             23.18% |
+| FKL／public_initial    | [0.0001, 0.01) |         -0.00220 |             16.28% |
+| FKL／public_initial    | [0, 0.0001)    |         -0.00054 |              6.41% |
+| FKL／public_teacher    | [0.1, 1.01)    |          0.17064 |             56.01% |
+| FKL／public_teacher    | [0.01, 0.1)    |         -0.00037 |             16.70% |
+| FKL／public_teacher    | [0.0001, 0.01) |         -0.00245 |             16.79% |
+| FKL／public_teacher    | [0, 0.0001)    |         -0.00029 |             10.50% |
+
+单候选的 p log(p/q) 或 q log(q/p) 可以为负，上表按 signed 项精确求和；绝对梯度份额为另一个量，不能将候选绝对 loss 当成净 KL。每位置候选通过 softmax 耦合，完整词表的 logit 梯度和为零也不代表梯度向量为零。
+
+在此全跨度小样本中，RKL 终态 teacher 概率低于 1e-4 的候选贡献约 17%／25% 的净 loss，却只占约 3%／10% 的 logit L1（initial／teacher 库）。这支持部分尾部残差的 loss 与梯度不成比例，但不足以解释全部平台。FKL 的主要正项则来自 teacher 概率至少 0.1 的候选，约为净 loss 的 97%／102%；超过 100% 是其他桶有负项。FKL 的残差主要体现为学生未跟上教师高概率候选，而非词表尾部主导。
+
+下面展示每库终态自身 KL 最大的两个已抽样位置，属于事后案例，不是随机样本比例。“候选”是该位置 signed KL 正项最大的词表 token；它可以不同于历史实际 action。完整 ID、初始 loss 与梯度见 CSV。
+
+| 目标／bank／绝对位置      | 历史 action | 初始→终态自身 KL | 初始→终态 logit L1 | 主要候选／student p／teacher q／候选梯度 |
+| ------------------------- | ----------- | ---------------: | -----------------: | ---------------------------------------- |
+| RKL／public_initial／451  | "1"         |     4.117→16.645 |         6.26→0.758 | "7"／0.979／3.93e-08／+0.379             |
+| RKL／public_initial／1388 | "8"         |      8.457→6.813 |          3.07→0.62 | "8"／0.945／0.000799／+0.248             |
+| RKL／public_teacher／239  | "And"       |    13.659→12.089 |         0.664→1.56 | "Now"／0.594／1.05e-06／+0.685           |
+| RKL／public_teacher／6925 | " above"    |      4.040→4.967 |         2.79→0.817 | " cyclic"／0.297／0.00105／+0.201        |
+| FKL／public_initial／392  | "only"      |      6.923→4.336 |          1.91→1.83 | "can"／0.00181／0.455／-0.453            |
+| FKL／public_initial／1259 | " MM"       |      0.827→4.061 |          1.04→1.74 | " MM"／0.00104／0.358／-0.357            |
+| FKL／public_teacher／6925 | " above"    |      1.958→5.801 |           1.6→1.94 | " example"／0.000639／0.462／-0.462      |
+| FKL／public_teacher／5604 | " can"      |      2.758→2.965 |           1.49→1.3 | " saw"／0.00185／0.412／-0.41            |
+
+### 共享输出投影后，位置梯度是否抵消？
+
+这次额外测了真实 checkpoint 输出投影的直接梯度分量，而不是只停在 logits：固定隐藏向量 hᵢ，Gᵢ=gᵢhᵢᵀ；其 Gram 元素精确为 ⟨gᵢ,gⱼ⟩⟨hᵢ,hⱼ⟩。定义 C=‖ΣᵢwᵢGᵢ‖F／Σᵢwᵢ‖Gᵢ‖F，0≤C≤1；较小表示这些不同位置的直接输出梯度在向量求和时保留较少范数。它不是 Adam 更新比例，不包含 decoder 回传或共享 embedding 的输入路径，也不是全模型 Jacobian。
+
+| 全跨度／目标／bank  | C：初始→u160→u960    |
+| ------------------- | -------------------- |
+| RKL／public_initial | 0.1186→0.1255→0.1029 |
+| RKL／public_teacher | 0.1239→0.1631→0.1418 |
+| FKL／public_initial | 0.1068→0.0877→0.0870 |
+| FKL／public_teacher | 0.1182→0.0976→0.1059 |
+
+C 小可以来自不同上下文梯度近乎正交，也可以来自负向冲突，不能一律称为有害抵消。[固定组的直接输出梯度 cosine](../../reuse-budget/prefix-budget/data/prefix-alignment/longrun-plateau/head-group-cosines.csv)另保存组间方向，但它们都来自 heldout CPU 小样本，未参与正式更新。因此本次能排查局部信号不足和直接输出分量的方向关系，尚不能证明全模型平台由参数冲突主导。
+
+| 全跨度／目标／bank  | same_top1 与 ordinary_disagreement 直接输出梯度 cosine：初始→u160→u960 |
+| ------------------- | ---------------------------------------------------------------------- |
+| RKL／public_initial | +0.0641→-0.0965→-0.1672                                                |
+| RKL／public_teacher | -0.1316→-0.0166→-0.0784                                                |
+| FKL／public_initial | +0.1265→-0.1005→-0.0992                                                |
+| FKL／public_teacher | -0.0195→-0.0662→-0.0444                                                |
+
+终态这两个主要残差组在两库、两个目标下的直接输出分量均呈负 cosine；因此这里确实测到了组间方向冲突，不能只用正交解释。不过 C 没有跨所有条件持续下降，组间负角也不能量化全网络或 Adam 的有效下降量。
+
+本次平台更应按三层理解：完整固定 panel 上仍有缓慢净改善；部分逐题位置段退步抵消改善；局部可修复信号经过共享参数与当前训练历史后，未必转化为相同 heldout 位置的改善。具体是覆盖不足、全网络干扰还是优化器状态主导，仍需要真实训练 batch 的逐组完整参数梯度与更新投影，现有范数和输出分量测量不能唯一识别。
+
+复算：[CPU 读数代码](../../../../research/studies/rkl_optimizers/qwen_plateau_tokens.py)、[配对归因与梯度报告](../../../../research/studies/rkl_optimizers/qwen_plateau_token_report.py)；[token 状态](../../reuse-budget/prefix-budget/data/prefix-alignment/longrun-plateau/token-states.csv)、[固定组归因](../../reuse-budget/prefix-budget/data/prefix-alignment/longrun-plateau/token-groups.csv)、[候选案例](../../reuse-budget/prefix-budget/data/prefix-alignment/longrun-plateau/token-examples.csv)。
+
+### 前 10% 是否仍难对齐：绝对误差与密度
+
+以下仍为完整 320 条固定历史的正式 population 加权统计。段内 KL 是该段贡献除以 token 权重；它与全回答均值的比值等于 loss 份额除以 token 份额，能区分‘占了约十分之一’与‘密度特别高’。
+
+| 目标／bank          | 前 10% 贡献：u0→u160→u960 | u960 loss 份额／相对全回答密度 | 初始→终态绝对降低 |
+| ------------------- | ------------------------- | ------------------------------ | ----------------: |
+| RKL／public_initial | 0.04445→0.03121→0.02460   | 10.76%／1.08 倍                |            44.65% |
+| RKL／public_teacher | 0.05204→0.03551→0.02640   | 10.56%／1.06 倍                |            49.27% |
+| FKL／public_initial | 0.02960→0.01958→0.01583   | 10.10%／1.01 倍                |            46.54% |
+| FKL／public_teacher | 0.03081→0.02327→0.01799   | 11.59%／1.16 倍                |            41.62% |
+
+前 10% 仍未完全对齐，但终态密度约为全回答的 1.01–1.16 倍，不能说大部分平台集中在那里。最高密度仍在 10%–20%。另外，teacher 库 FKL 前 10% 的份额接近不变，绝对误差仍明显下降，说明组成比例不能替代学习进度。
+
+### 按自身 loss 与梯度交叉分类：成员变化和固定组变化
+
+本节复用前述 CPU 全跨度小样本，不增加模型前向或正式评分。每个目标独立按自身 KL 和自身 logit 梯度 L1 分组：aligned 为 KL<.01；其余按梯度 <.01、.01–.1、≥.1 分为 weak／medium／strong。这些是便于复算的绝对描述阈值，不是收敛定理或跨目标等价尺度。完整 4×4 网格和多阈值敏感性表一并保留。
+
+![逐阶段 loss 与梯度组成](../../reuse-budget/prefix-budget/figures/prefix-alignment/qwen-b256-loss-gradient-components.png)
+
+**读图与 setting。** CPU 同一全跨度小样本，两臂 u0/160/960、每 bank400 位置；颜色为当前自身 KL×当前梯度类别，位置与 loss/梯度份额各有自己的分母。与前图固定初始组不同，本图每阶段重新分类；成员变化与固定成员退步须由后续迁移/gain-harm 表分开解释。
+
+| 目标／bank／当前组                   | loss 份额：u0→u160→u960 | u960 位置权重／梯度 L1 份额 |
+| ------------------------------------ | ----------------------- | --------------------------- |
+| RKL／public_initial／aligned         | 0.05%→0.12%→0.12%       | 53.75%／0.51%               |
+| RKL／public_initial／residual_weak   | 1.19%→4.76%→0.59%       | 2.76%／0.05%                |
+| RKL／public_initial／residual_medium | 2.46%→1.30%→3.62%       | 7.75%／1.67%                |
+| RKL／public_initial／residual_strong | 96.29%→93.82%→95.67%    | 35.74%／97.77%              |
+| RKL／public_teacher／aligned         | 0.10%→0.15%→0.18%       | 68.75%／0.76%               |
+| RKL／public_teacher／residual_weak   | 0.03%→0.11%→0.35%       | 1.50%／0.03%                |
+| RKL／public_teacher／residual_medium | 1.78%→5.17%→3.58%       | 5.24%／1.43%                |
+| RKL／public_teacher／residual_strong | 98.09%→94.57%→95.88%    | 24.51%／97.78%              |
+| FKL／public_initial／aligned         | 0.05%→0.17%→0.28%       | 45.50%／0.57%               |
+| FKL／public_initial／residual_weak   | 0.03%→0.00%→0.00%       | 0.00%／0.00%                |
+| FKL／public_initial／residual_medium | 1.12%→0.77%→1.40%       | 9.51%／2.29%                |
+| FKL／public_initial／residual_strong | 98.81%→99.06%→98.32%    | 44.99%／97.14%              |
+| FKL／public_teacher／aligned         | 0.18%→0.28%→0.34%       | 57.98%／0.89%               |
+| FKL／public_teacher／residual_weak   | 0.01%→0.00%→0.00%       | 0.00%／0.00%                |
+| FKL／public_teacher／residual_medium | 0.89%→0.86%→1.13%       | 8.76%／2.18%                |
+| FKL／public_teacher／residual_strong | 98.93%→98.86%→98.53%    | 33.26%／96.93%              |
+
+在这批样本与上述阈值下，终态残差中仍有强局部梯度的组占 RKL loss 的 95.7%／95.9%，FKL 的 98.3%／98.5%（initial／teacher）；弱梯度残差仅占 RKL 的 0.59%／0.35%，FKL 未检出。因此‘平台主要剩下高 loss 但 logit 梯度很弱的位置’不符合本次样本读数。
+
+| 目标／bank          | KL≥1 的位置权重：u0→u160→u960 | 该组 loss 份额：u0→u160→u960 | u960 梯度 L1 份额 |
+| ------------------- | ----------------------------- | ---------------------------- | ----------------: |
+| FKL／public_initial | 13.99%→7.50%→5.50%            | 78.04%→53.44%→45.00%         |            27.46% |
+| FKL／public_teacher | 8.49%→4.50%→4.76%             | 75.19%→44.34%→50.15%         |            30.99% |
+| RKL／public_initial | 14.50%→8.25%→7.50%            | 80.66%→67.46%→67.96%         |            37.17% |
+| RKL／public_teacher | 12.00%→8.01%→6.51%            | 79.46%→77.25%→74.49%         |            52.37% |
+
+大误差位置明显减少，但 RKL 终态约 6.5%–7.5% 的位置仍贡献约 68%–74% 的 loss，也贡献约 37%–52% 的 logit L1；其集中不能等同于梯度消失。FKL 的大误差组终态占约 4.8%–5.5% 位置、45%–50% loss；其余 loss 更多落在中等误差位置。
+
+| 目标／bank          | KL<.01 的位置权重：u0→u160→u960 |
+| ------------------- | ------------------------------- |
+| FKL／public_initial | 48.50%→43.25%→45.50%            |
+| FKL／public_teacher | 63.23%→55.23%→57.98%            |
+| RKL／public_initial | 48.00%→53.50%→53.75%            |
+| RKL／public_teacher | 58.22%→66.49%→68.75%            |
+
+RKL 小误差位置占比增加，但后期增幅减小；FKL 平均 loss 下降时，KL<.01 的位置占比却可低于初始。这说明其改善并非所有位置一起向零收缩：修复大误差的同时，一部分原本接近对齐的位置也出现小幅失配。不能把误差均值降低直接解释为处处更接近。
+
+下一表固定各阶段起点的组成员，gain=Σw max(L 起−L 终，0)，harm=Σw max(L 终−L 起，0)。该样本测到了逐 token 的改善与退步；不同于完整 panel 的逐题×decile 统计，不能混加或外推。
+
+| 目标／bank／阶段／起点组                      | 起点→终点 loss 贡献 | gain／harm／净降低         |
+| --------------------------------------------- | ------------------- | -------------------------- |
+| RKL／public_initial／0→160／aligned           | 0.00025→0.00058     | 0.00011／0.00045／-0.00034 |
+| RKL／public_initial／0→160／residual_weak     | 0.00557→0.00591     | 0.00002／0.00035／-0.00033 |
+| RKL／public_initial／0→160／residual_medium   | 0.01149→0.01218     | 0.00059／0.00127／-0.00069 |
+| RKL／public_initial／0→160／residual_strong   | 0.44959→0.29169     | 0.21975／0.06185／+0.15790 |
+| RKL／public_initial／160→960／aligned         | 0.00038→0.00220     | 0.00012／0.00194／-0.00182 |
+| RKL／public_initial／160→960／residual_weak   | 0.01477→0.01444     | 0.00034／0.00001／+0.00033 |
+| RKL／public_initial／160→960／residual_medium | 0.00402→0.00521     | 0.00049／0.00169／-0.00119 |
+| RKL／public_initial／160→960／residual_strong | 0.29119→0.26785     | 0.05473／0.03139／+0.02335 |
+| RKL／public_teacher／0→160／aligned           | 0.00041→0.00117     | 0.00029／0.00104／-0.00075 |
+| RKL／public_teacher／0→160／residual_weak     | 0.00012→0.00012     | 0.00000／0.00000／-0.00000 |
+| RKL／public_teacher／0→160／residual_medium   | 0.00717→0.00758     | 0.00093／0.00134／-0.00041 |
+| RKL／public_teacher／0→160／residual_strong   | 0.39611→0.26385     | 0.19508／0.06282／+0.13226 |
+| RKL／public_teacher／160→960／aligned         | 0.00041→0.00085     | 0.00015／0.00059／-0.00043 |
+| RKL／public_teacher／160→960／residual_weak   | 0.00030→0.00025     | 0.00005／0.00000／+0.00005 |
+| RKL／public_teacher／160→960／residual_medium | 0.01409→0.01449     | 0.00109／0.00149／-0.00040 |
+| RKL／public_teacher／160→960／residual_strong | 0.25792→0.21028     | 0.07810／0.03046／+0.04764 |
+| FKL／public_initial／0→160／aligned           | 0.00023→0.00364     | 0.00006／0.00347／-0.00341 |
+| FKL／public_initial／0→160／residual_weak     | 0.00011→0.00017     | 0.00006／0.00012／-0.00006 |
+| FKL／public_initial／0→160／residual_medium   | 0.00475→0.00923     | 0.00154／0.00602／-0.00448 |
+| FKL／public_initial／0→160／residual_strong   | 0.42093→0.25177     | 0.21161／0.04245／+0.16916 |
+| FKL／public_initial／160→960／aligned         | 0.00044→0.00051     | 0.00013／0.00020／-0.00007 |
+| FKL／public_initial／160→960／residual_weak   | 0.00000→0.00000     | 0.00000／0.00000／+0.00000 |
+| FKL／public_initial／160→960／residual_medium | 0.00204→0.00228     | 0.00048／0.00072／-0.00024 |
+| FKL／public_initial／160→960／residual_strong | 0.26232→0.20493     | 0.06590／0.00850／+0.05739 |
+| FKL／public_teacher／0→160／aligned           | 0.00046→0.00723     | 0.00004／0.00681／-0.00678 |
+| FKL／public_teacher／0→160／residual_weak     | 0.00003→0.00001     | 0.00002／0.00000／+0.00002 |
+| FKL／public_teacher／0→160／residual_medium   | 0.00231→0.00615     | 0.00086／0.00470／-0.00384 |
+| FKL／public_teacher／0→160／residual_strong   | 0.25790→0.17262     | 0.12197／0.03669／+0.08528 |
+| FKL／public_teacher／160→960／aligned         | 0.00053→0.00049     | 0.00021／0.00017／+0.00004 |
+| FKL／public_teacher／160→960／residual_weak   | 0.00000→0.00000     | 0.00000／0.00000／+0.00000 |
+| FKL／public_teacher／160→960／residual_medium | 0.00159→0.00230     | 0.00052／0.00123／-0.00071 |
+| FKL／public_teacher／160→960／residual_strong | 0.18389→0.16473     | 0.03587／0.01671／+0.01916 |
+
+| 目标／bank／阶段             | 全位置 gain／harm | 退步量占改善量 | 净降低／100updates |
+| ---------------------------- | ----------------- | -------------: | -----------------: |
+| FKL／public_initial／0→160   | 0.21327／0.05205  |         24.41% |            0.10076 |
+| FKL／public_initial／160→960 | 0.06651／0.00942  |         14.17% |            0.00714 |
+| FKL／public_teacher／0→160   | 0.12289／0.04820  |         39.22% |            0.04668 |
+| FKL／public_teacher／160→960 | 0.03660／0.01810  |         49.47% |            0.00231 |
+| RKL／public_initial／0→160   | 0.22046／0.06392  |         28.99% |            0.09784 |
+| RKL／public_initial／160→960 | 0.05568／0.03502  |         62.89% |            0.00258 |
+| RKL／public_teacher／0→160   | 0.19630／0.06520  |         33.22% |            0.08194 |
+| RKL／public_teacher／160→960 | 0.07939／0.03254  |         40.99% |            0.00586 |
+
+| u160 起点强梯度残差组／目标／bank | u960 仍为强梯度残差的位置占原组比例 | loss 退步的位置占原组比例 |
+| --------------------------------- | ----------------------------------: | ------------------------: |
+| RKL／public_initial               |                              94.39% |                    37.06% |
+| RKL／public_teacher               |                              85.40% |                    31.06% |
+| FKL／public_initial               |                              88.77% |                    27.05% |
+| FKL／public_teacher               |                              87.25% |                    32.85% |
+
+本次每个 outer 更换 rollout 批次，再执行 16 次更新；固定 heldout 是泛化读数，并不是把这 320 条历史逐 token 反复拟合。训练使用 token-mean，正式 heldout 是 population 加权的 question-mean，位置与长度的权重也不同。因此‘一直训练’不保证这个固定 panel 每个位置单调下降。
+
+局部梯度强只表示允许独立修改该位置 logits 时有修复方向。模型实际执行的是共享参数上的训练 batch 更新：ΔLᵢ≈∇θLᵢ·Δθ，而非 −η‖∇zLᵢ‖²。heldout 历史没有被逐条直接训练，参数共享、训练分布覆盖和 Adam 状态都可能令上述内积接近零或为正。已有输出投影组间负 cosine 是其中一部分的直接证据；尚缺训练 batch 的全参数梯度与实际 Adam 步投影，不能把 weak 组等同于平台全部来源，也不能由 strong 组持久存在推出模型容量已到极限。
+
+这次分类支持的定位是：大误差位置的数量减少，剩余 loss 仍集中于有明显局部信号的难位置，而非大量位置进入局部导数为零的区域。后期新改善变慢，同时部分位置回退；共享参数下的方向关系和实际训练覆盖比‘loss 高所以一定没梯度’更值得继续测量。要区分覆盖不足、参数冲突和 Adam 状态，需要记录同一次真实训练步中各组全参数梯度及其与实际参数改变量的内积；当前输出投影和范数不足以给这三种原因分配因果比例。
+
+复算：[分类代码](../../../../research/studies/rkl_optimizers/qwen_plateau_components.py)、[完整 loss/梯度网格](../../reuse-budget/prefix-budget/data/prefix-alignment/longrun-plateau/component-grid.csv)、[固定组阶段归因](../../reuse-budget/prefix-budget/data/prefix-alignment/longrun-plateau/component-phases.csv)、[阈值敏感性](../../reuse-budget/prefix-budget/data/prefix-alignment/longrun-plateau/component-sensitivity.csv)。
+
+<!-- /longrun-plateau:complete -->
+
+### 历史进度快照：仅 RKL outer34
+
+<!-- synthesis:snapshot -->
+
+以下保留早先 RKL outer34（544 次更新）的历史快照；完整两臂 outer60 结果见本节前面的终态分析。
+
+<!-- /synthesis:snapshot -->
+
+![batch256 RKL 长跑各位置段的双 KL 剩余比例](../../reuse-budget/prefix-budget/figures/prefix-alignment/synthesis-longrun.png)
+
+**读图与 setting。** 当前 batch256 RKL 臂的旧 outer34 快照，不含完整终态；横轴已完成 outer，纵轴相对位置 decile，颜色当前 KL/该段同库 initial KL。两列测量方向不同，色阶 1 是不变；完整 outer60 终态由本节前面的图替代进度限制。
+
+图 7：每格为该位置 decile 相对**自身固定 initial**的剩余 KL 比例；红色大于 1 表示恶化。两库分开，同一色阶用于比例，不能从颜色读绝对损失。位置先按每题实际长度分桶，再对问题等权；它不等于把不同长度位置直接池化。
+
+这个快照中，initial bank 的第二 decile 是较大的残差来源，约占 15%，最后 decile 约占 8%；残差并非只在尾部，也不是仅前 10 token。旧 first100 的组构成只代表历史短跑，不能直接拿来解释长跑 outer60。本节前面已补充完整终态位置统计，以及相同历史、跨位置抽样的双 KL 与梯度读数；完整 320 条历史每个 token 的参数梯度仍未记录。
+
+历史跨模型对也反对一个统一的“先学前面、再学后面”阶段图景：JustRL Full 的前后相对位置桶同时显著改善，前 3k 在 u160 约降低 90%–94%，独立长训练到 u480 继续降低；Qwen 也前后同时学，但前 3k 残差大。仅有 decile 的绝对 3k 窗口用严格上下界，不做均匀插值；Qwen 长回答子集很小，不能把它当成全 bank。完整推导与 19 条轨迹／242 时点条件见[前 3k 对照](controls.md#怎样从已有日志严格量化前-3k)。
+
+固定历史累计 KL 不是当前 student 路径 KL。路径链式法则需要当前 student 历史的期望；即使单位置平均变小，累计到长路径也未必给出有用的分布接近保证。这解释前缀为何值得测，却不能证明它是准确率的唯一因果瓶颈。
+
+## 历史 batch64：证据范围：哪些可以配对，哪些不能混在一起
+
+| 证据                  | 实际条件与覆盖                                                                                                                          | 用途与边界                                                                               |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Qwen 历史 Full 双目标 | Qwen3-1.7B → Qwen3-4B-Instruct-2507；batch64、reuse16、lr1e-6、cap16384、160 updates                                                    | 同一固定历史下比较；两次训练的 rollout 与源码版本存在差异，不是冻结同一 batch 的因果对照 |
+| 精确短前缀            | initial256、teacher64；first100 固定长度合格子集为 255+62 题、31700 位置；RKL u0/80/160，FKL 每 16 updates 的窗口值、u80/160 的梯度审计 | 两个 bank 分开、问题等权；first100 等长，因此位置总和份额与问题等权份额一致              |
+| 独立 CPU 双 KL        | 每库按 ID 取前 8 题，共 16 题×100 位置；FP32 模型、eager attention，配对自己的 CPU initial                                              | 验证双 KL、TV、词表质量变化；不替代完整 panel 的数值或总体估计                           |
+| 新 batch64 学习率对照 | FKL1e-6、FKL3e-7、RKL1e-6；各 160 updates，初始与 outer 结束记录双 KL                                                                   | 同一协议的实际训练比较；逐 inner 曲线只复用已记录的训练 loss，不增加 inner heldout 评分  |
+| batch256 长跑         | reuse16、lr1e-6、cap16384，已完成每目标 60 outer／960 updates                                                                           | 位置分桶只描述已完成 outer；不能用旧短跑的 token 分类断言长跑终态构成                    |
+
+initial／teacher 指**固定历史的来源**，不是 KL 的方向。两个 bank 都可以测 RKL 和 FKL。正文的窗口与位置分桶先在每题内平均，再对题目等权；巡检用的原 population 权重读数另有定义，不混接成一条曲线。固定历史上的条件分布也不同于当前 student 自由生成所访问的历史。
+
+旧完整 first100 审计保存了 RKL 和两个方向的梯度范数，**没有保存每位置 FKL loss**。因此下面的大 panel loss 归因明确是 RKL；FKL 自身的归因仅在独立 CPU 小样本上报告。历史未记录的量保持缺失。
+
+## 历史 batch64：先分清 loss、局部梯度与真实参数更新
+
+令一个 response 位置的 student 分布为 $p=\operatorname{softmax}(z)$，teacher 分布为 $q$，全词表目标为
+
+$$
+R=\sum_v p_v\log\frac{p_v}{q_v},\qquad
+F=\sum_v q_v\log\frac{q_v}{p_v}.
+$$
+
+对应的 student logit 梯度为
+
+$$
+g^R_v=p_v\left(\log\frac{p_v}{q_v}-R\right),\qquad
+g^F_v=p_v-q_v.
+$$
+
+RKL 更重罚 student 已分配质量、teacher 极不支持的候选；FKL 对 teacher 支持而 student 几乎拒绝的分支有直接纠正信号。当 student 几乎确信一个 teacher 不接受的词时，RKL 可以很大，但括号抵消、其余 $p_v$ 又很小，reverse 梯度会饱和。FKL 此时仍可能有接近 2 的 L1 梯度。反过来，给 teacher 极低概率候选增加少量质量，对 RKL 的代价可以远大于对 FKL 的代价。
+
+这里的“token”有两层：**response 位置**是一个完整 next-token 分布；该位置内部还有 151936 个**词表候选**。先按 response 位置归因，再在第 5 节按 teacher 概率拆词表。单位置 KL 非负；单词表项 $p_v\log(p_v/q_v)$ 可以为负，两者不能混用。
+
+对于固定位置组 $G$，本文比较三个量：位置占比；$\sum_{t\in G}R_t/\sum_tR_t$ 的 loss 份额；$\sum_{t\in G}\|g_t\|_1/\sum_t\|g_t\|_1$ 的局部梯度 L1 份额。最后一个是把各位置 logits 视为独立坐标时的可加总量。CSV 同时保留 reverse L2 平方份额，避免把中位数误称为总贡献。
+
+**这些份额不是训练参数梯度的份额。** 对 token-mean 训练目标，真实梯度为
+
+$$
+\nabla_\theta L=\frac1N\sum_t J_t^\top g_t,\qquad
+J_t=\frac{\partial z_t}{\partial\theta}.
+$$
+
+不同位置经 $J_t$ 映射后可能增强或抵消，再经过全局裁剪和 AdamW；heldout 梯度也没有参与正式更新。单位置 loss 对一次真实参数移动的变化近似为 $\nabla_\theta L_t^\top\Delta\theta$，现有审计没有保存这个投影。本文据此讨论“哪里仍有局部信号”，不把它写成“哪类 token 实际驱动了多少 Adam 更新”。
+
+## 历史 batch64：谁贡献 loss，谁贡献梯度
+
+### 固定初始分组，避免训练后换人
+
+按以下优先级对 initial 时的同一 31700 个位置建立互斥分组，后续 membership 不变：
+
+| 组              | initial 时的条件                               | 要检验的问题                    |
+| --------------- | ---------------------------------------------- | ------------------------------- |
+| 高 R／弱 R 梯度 | RKL>1 且 reverse logit L1<0.01                 | 是否被 reverse 饱和卡住         |
+| 已对齐          | RKL<0.01，且不属上一组                         | 训练是否保住原有对齐            |
+| 自信分歧        | top1 不同、student 最大概率≥0.99，且不属前两组 | 高置信错误的纠正与代价          |
+| 同 top1         | top1 相同，且不属以上各组                      | argmax 相同后的置信度与尾部分布 |
+| 普通分歧        | 剩余 top1 不同位置                             | 大量非极端分歧能否迁移改善      |
+
+“自信分歧”不等于数学答案错误，“同 top1”也不等于完整概率分布已对齐。分类阈值是描述工具，不是训练门槛。
+
+![同一固定分组的位置、loss 与两个方向局部梯度份额](../../reuse-budget/prefix-budget/figures/prefix-alignment/synthesis-contributions.png)
+
+**读图与 setting。** 历史 batch64 同一 31700 个 first100 位置；每行 bank、每列 initial/RKL u160/FKL u160，横轴四柱分别为位置、完整 RKL 和双方向 logit L1，纵轴为各自百分比。颜色成员按 initial 固定；FKL 训练列的 loss 柱仍是 RKL 度量。
+
+图 1：每行一个 bank，每列一个模型状态。四根柱分别独立归一化到 100%；颜色始终表示相同的 initial 位置组。R logit L1 与 F logit L1 是对当前模型状态分别计算的两个方向，不能相加成一个训练梯度。
+
+<!-- synthesis:contributions -->
+
+| 训练目标 | Bank    | 固定初始组         | 位置 % | RKL loss % | R logit L1 % | F logit L1 % |
+| :------- | :------ | :----------------- | -----: | ---------: | -----------: | -----------: |
+| RKL      | initial | already_aligned    | 59.918 |      0.623 |        1.437 |        1.228 |
+| RKL      | initial | confident_wrong    |  0.447 |      4.211 |        0.347 |        3.575 |
+| RKL      | initial | highKL_weakR       |  0.157 |      1.927 |        0.062 |        1.399 |
+| RKL      | initial | other_disagreement |  9.898 |     63.209 |       47.548 |       59.062 |
+| RKL      | initial | same_top1          | 29.580 |     30.030 |       50.605 |       34.736 |
+| RKL      | teacher | already_aligned    | 60.323 |      0.655 |        1.384 |        1.590 |
+| RKL      | teacher | confident_wrong    |  0.306 |      3.363 |        0.110 |        2.769 |
+| RKL      | teacher | highKL_weakR       |  0.129 |      2.541 |        0.014 |        1.386 |
+| RKL      | teacher | other_disagreement |  9.048 |     62.690 |       45.450 |       59.601 |
+| RKL      | teacher | same_top1          | 30.194 |     30.751 |       53.041 |       34.654 |
+| FKL      | initial | already_aligned    | 59.918 |      5.779 |        8.617 |        3.935 |
+| FKL      | initial | confident_wrong    |  0.447 |      2.392 |        0.650 |        2.701 |
+| FKL      | initial | highKL_weakR       |  0.157 |      1.099 |        0.168 |        1.058 |
+| FKL      | initial | other_disagreement |  9.898 |     40.573 |       28.103 |       46.046 |
+| FKL      | initial | same_top1          | 29.580 |     50.156 |       62.462 |       46.260 |
+| FKL      | teacher | already_aligned    | 60.323 |      5.649 |        8.924 |        4.149 |
+| FKL      | teacher | confident_wrong    |  0.306 |      1.794 |        0.488 |        2.030 |
+| FKL      | teacher | highKL_weakR       |  0.129 |      1.384 |        0.116 |        1.051 |
+| FKL      | teacher | other_disagreement |  9.048 |     39.576 |       26.223 |       45.395 |
+| FKL      | teacher | same_top1          | 30.194 |     51.598 |       64.249 |       47.375 |
+
+<!-- /synthesis:contributions -->
+
+RKL u160 的 RKL 残差约 63% 来自初始普通分歧，约 30–31% 来自初始同 top1、但分布未对齐的位置。初始高 R／弱 R 梯度组只有 40／8 个位置，承担约 1.9–2.5% 的终点残差。**极端饱和真实存在，却不是整个平台的主要 loss 来源。**
+
+梯度总量的重心并不等于 loss 重心：RKL u160 的普通分歧组贡献 45–48% 的 reverse L1，而同 top1 组贡献 51–53%；改用 reverse L2 平方份额，两者约为 45–47% 与 52–54%，定性顺序保持。FKL u160 的同 top1 组贡献 62–64% 的 reverse L1，却只占 46–47% 的 forward L1；同一模型状态在不同目标下仍有不同的局部信号分配。固定初始高 R／弱梯度组在 RKL u160 只占约 0.014–0.062% 的 reverse L1，却占约 1.4% 的 forward L1，这正是大 loss 与弱 reverse 信号的局部脱钩。
+
+FKL u160 的构成不同：约 50–52% 的 RKL 残差来自初始同 top1 组，约 40% 来自普通分歧组，另有约 5.7% 来自原本已对齐组。initial 库的已对齐 15279 个位置，平均 RKL 从 0.000678 变成 0.05156；RKL 训练后仅为 0.00338。teacher 库 3740 个位置对应 0.000703→0.05532，RKL 后为 0.00362。微小的逐位置退步乘上很大的位置数，可以成为可见的 loss。
+
+固定高 R／弱梯度组在 FKL 后的 reverse 梯度明显恢复，但平均 RKL 仍为 3.747／6.335，初始为 4.093／6.582；RKL 后为 3.993／6.569。**解除饱和与完成对齐是两个阶段。** 不能只看终点重新筛选的弱梯度位置数减少，就认定原来的坏位置已全部解决。
+
+### 梯度的绝对量：后期并没有普遍归零
+
+份额变化也可能只是分母变化，因此另外检查完整 first100 的逐位置平均范数。initial bank 的 reverse L1 在 RKL 训练中为 0.377→0.244→0.225（u0／80／160），teacher bank 为 0.397→0.244→0.230；FKL 训练中分别为 0.377→0.689→0.658 和 0.397→0.756→0.725。RKL 后半程的局部信号缩小，但远没有全部归零；FKL 后仍有比初始更大的 reverse 纠正信号。
+
+forward L1 还有直接的分布含义：$\|p-q\|_1=2\mathrm{TV}(p,q)$。同一完整 cohort 的 initial bank 平均 TV 从 0.1075 变成 RKL u160 的 0.0945、FKL u160 的 0.1155；teacher bank 从 0.0996 变成 0.0881、0.1123。因此 FKL 后固定短前缀的距离退化不只是 RKL 对尾部敏感，在完整 panel 的 TV 上也存在。这里通过已保存的完整词表 forward 梯度范数复算 TV，不据此补造未记录的 FKL loss。两方向和全部时点见[梯度绝对量与 TV](../../reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/gradient-state-summary.csv)。
+
+### 高 loss 与弱梯度的对应关系
+
+![逐位置 RKL 与 reverse logit 梯度的联合分布](../../reuse-budget/prefix-budget/figures/prefix-alignment/synthesis-loss-gradient.png)
+
+**读图与 setting。** 历史 batch64 固定 first100、两库分别读；列为 initial/RKL u160/FKL u160，横轴位置 RKL、纵轴 reverse logit 梯度 L1，双轴对数，颜色为六边形位置计数（对数）。虚线 RKL=1、L1=.01 划出高误差弱信号区，不是优化器阈值。
+
+图 2：完整 first100 固定 cohort 的密度图；两个轴均为对数尺度，颜色表示格内位置数。虚线交叉右下方是 RKL>1、reverse L1<0.01 的区域；极小值仅为显示设置下限，不改变归因计算。图展示**当前状态**的关系，固定组表则追踪**initial 时同一批位置**。
+
+按**终点当前状态**重新筛选，RKL u160 的高 R／弱 reverse 位置为 79／16 个，贡献 3.86%／4.10% 的 RKL；FKL u160 为 3／1 个，贡献 0.22%／0.35%。因此不仅初始固定组很小，当前饱和区域也没有主导总体残差。这个当前状态统计用于解释平台构成，不用于声称两种训练修复了完全相同的位置。[当前梯度区域数据](../../reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/current-gradient-regimes.csv)保留计数、loss 与梯度份额。
+
+这两种视角回答不同问题：当前是否还有大 loss／弱梯度区域，以及最初的难点后来去了哪里。只有后者能防止“旧难点被换成新难点”掩盖在计数下降中。高 RKL 且梯度仍大的普通分歧也大量存在；它们在 heldout 上持续，并不证明优化器没有工作，因为正式训练未直接见过这些历史。
+
+## 历史 batch64：前期与后期：改善和退步如何抵消
+
+这里把历史短跑分成 0→80 与 80→160 两个**已观测阶段**，不是宣称所有运行都在第 80 步发生机制切换。每个位置的 $\Delta R=R_{\rm end}-R_{\rm start}$，分别累计 $\max(-\Delta R,0)$ 的改善量和 $\max(\Delta R,0)$ 的退步量，再除以该 bank 总位置数。两者之差才是均值净下降。
+
+![各固定组在前半程与后半程的改善、退步和净变化](../../reuse-budget/prefix-budget/figures/prefix-alignment/synthesis-phases.png)
+
+**读图与 setting。** 历史 batch64 同一固定初始位置组；横轴五类初始组，纵轴为对全体平均 RKL 降低的贡献（nats/token）。绿色 gain、负向红色 harm，黑标记为净降低；深浅分别 0–80 与 80–160，不能把组内分母改成各组大小。
+
+图 3：向上为降低 RKL 的贡献，向下为增加 RKL 的贡献；黑色短线是净下降。深色是 0→80，浅色是 80→160。每一阶段先逐位置分正负，避免组内抵消后误报“没有学习”。
+
+<!-- synthesis:phases -->
+
+| 目标 | Bank    | 阶段   | 改善量 | 退步量 | 净下降 |
+| :--- | :------ | :----- | -----: | -----: | -----: |
+| FKL  | initial | 0→80   |  0.084 |  0.232 | -0.148 |
+| FKL  | teacher | 0→80   |  0.074 |  0.271 | -0.197 |
+| FKL  | initial | 80→160 |  0.073 |  0.036 |  0.037 |
+| FKL  | teacher | 80→160 |  0.081 |  0.040 |  0.042 |
+| RKL  | initial | 0→80   |  0.151 |  0.071 |  0.080 |
+| RKL  | teacher | 0→80   |  0.160 |  0.069 |  0.091 |
+| RKL  | initial | 80→160 |  0.050 |  0.031 |  0.018 |
+| RKL  | teacher | 80→160 |  0.046 |  0.035 |  0.011 |
+
+<!-- /synthesis:phases -->
+
+**RKL 前期**：较大的净收益来自普通分歧与同 top1 组，既有决策改变，也有不改变 argmax 的概率形状改善。它不只是“把开头学好”，位置曲线显示前后段同时降低。**RKL 后半程**：这些组仍有改善，但幅度缩小；持续分歧、新增分歧和少量饱和位置构成残差。按每个 checkpoint 自己的 loss 排序，u160 最大 10% 的位置贡献约 88–90% 的 RKL，最大 1% 贡献约 28–30%。这是集中度，不是固定处理组。
+
+**FKL 前期**：自身目标能显著下降，同时 fixed-history RKL 上升。独立 CPU 的固定 initial-FKL 最高 5% 位置，到 u64 在 initial bank 降低 FKL 总和 88.48，其余 95% 位置却增加 2.90；teacher bank 分别降低 27.69、增加 21.76。均值改善可以依赖少数大收益，而不代表多数位置都变好。
+
+**FKL 后半程**：按固定初始组，普通分歧与同 top1 的 RKL 也开始回落，已对齐组仍可能退步。因此前期分布扩张后的清理与持续损伤可以并存；不能概括为“后期只剩饱和”或“FKL 后期完全不学”。FKL u160 的最大 10% 位置承担约 67% 的 RKL，残差比 RKL 训练后更分散。
+
+这仍是 heldout 迁移动态。旧训练仅抽取 10 个新 batch×64 题；16919 条 DAPO 训练题与 320 条固定 heldout 轨迹按 user 文本核对无重叠。Full 与 R512 均有 160 次 applied update、无 skipped／非有限梯度。前 100 个位置末轮在 Full token-mean 中仅约占 1.74%；这解释监督份额，不能直接解释参数梯度份额。
+
+## 历史 batch64：FKL 到底改善了什么，又在哪里付出代价
+
+### 同一 rollout 内也能出现两个 KL 反向变化
+
+![新学习率对照的双 KL 与同批 reuse 动态](../../reuse-budget/prefix-budget/figures/prefix-alignment/synthesis-objectives.png)
+
+**读图与 setting。** 前两图是新 batch64 学习率对照的固定历史双 KL，横轴 actual updates，纵轴题等权 nats/token；颜色为目标/学习率，深浅区分 bank。右图只读 FKL1e-6 既有 outer2/10 训练日志，横轴是同批 reuse 的 inner 更新前序号、纵轴训练 token-mean KL；不是新增 inner heldout。
+
+图 4：左／中为 batch64 对照的两库双 KL，深浅区分 bank，采用问题等权；右为 FKL1e-6 同一训练 batch 的 pre-update token-mean。
+
+新 FKL1e-6 对照的第二 outer，pre-update u17→u32 之间实际发生 15 次更新：训练 RKL 0.4587→0.5036，FKL 0.3486→0.2914，student 熵 0.6399→0.8162，teacher 熵固定 0.4696。这不是换了 rollout 后才出现的分布差异。第十 outer 的 u145→u160 则双降：RKL 0.3712→0.3351，FKL 0.2389→0.2142，student 熵 0.6812→0.6721。**熵上升不是 FKL 的必然结果，训练阶段与具体状态都重要。**
+
+### 词表内部：teacher 低概率候选承担新增 RKL
+
+在独立 CPU 的 16 题×100 位置上，以 teacher 的固定 $q_v<10^{-4}$ 分候选，FKL u32 时 student 质量在 initial／teacher bank 从 1.155%／1.313% 增至 3.137%／3.611%。该候选组承担全部 RKL 增量的约 100.06%／99.64%；略超 100% 来自其他组的负向抵消。这个阈值不是训练截断，也不表示 teacher 概率为零。
+
+另在同 16 题的位置 1／10／100、48 个完整词表状态上复算，低概率组的 student 质量合并均值从 0.189% 增至 FKL u32 的 0.859%，RKL u32 则压到约 0.0045%；对应 RKL 贡献从 0.0130 增至 0.0808。它与前一个 1600 位置 cohort 不同，不能混用分母。[词表分桶 CSV](../../reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/vocabulary-attribution.csv)保留每个正负项。
+
+这符合两个目标的权重差异，**不意味着 FKL 梯度主动要求给错误尾部加质量**。例如 $q=(1-10^{-9},10^{-9})$、$p=(0.99,0.01)$ 时，FKL 约 0.0101，RKL 约 0.1512。真实参数共享使一个位置的更新改变其他位置；但尚未测量参数梯度冲突，不能把共享干涉认定为唯一根因。
+
+FKL 自身剩余 loss 的分类只能在这 16 题上直接回答：u64 约 51–52% 来自初始普通分歧，约 41–44% 来自初始同 top1、但分布未对齐组，初始已对齐组只占约 1–2%。因此这份小样本的 FKL 平台也不只是极少数饱和位置；不能将其比例外推成 317 题总体。
+
+### 语义类别：不能把高 loss 都叫作推理错误
+
+按 teacher-top token 的机械词类，u160 约 61% 的 RKL 残差来自字母词，30–31% 来自标点／混合词，数字类约 2–3%。字母词也包含推理操作，混合词也含数学符号；这只是词形统计，不能当成“风格无用、数字有用”的语义归因。
+
+逐例走读能区分不同情况：列式缩进与空格可产生约 20 nats RKL；`we simply` 与 `we divide` 的继续方式也能被尖锐 teacher 强罚；`x =` 后从偏好 2 变为偏好 1 则涉及数学内容。CPU 还发现 `We are given` 后 teacher 偏好的 `␠that`（␠表示空格）概率下降、两个 KL 同时恶化，说明并非所有退步都是局部 RKL／FKL 取舍。完整前缀、候选概率与梯度见[交互式走读](../../reuse-budget/prefix-budget/data/prefix-alignment/qwen-token-cases.html)和[历史案例](controls.md#逐例看候选词格式分歧表述分歧和内容分歧都有)。
+
+## 历史 batch64：FKL 是否让前 10／100 个 token 更对齐，连续一致更长
+
+“更对齐”至少需要分别回答完整分布、argmax 和连续前缀三个问题。连续一致长度定义为：沿**同一固定历史**从首 response 位置比较师生 argmax，首次不同前的位置数；窗口全一致时按窗口上限截断。它不是两模型自由生成的最长公共前缀。
+
+![精确 first10／first100 的 RKL 与连续一致长度](../../reuse-budget/prefix-budget/figures/prefix-alignment/synthesis-prefix.png)
+
+**读图与 setting。** 历史 batch64 固定 bank，横轴 actual updates；前两列纵轴为精确 first10/first100 的题等权 RKL，第三列是 teacher-forced 历史上连续 argmax 一致长度（token）。该长度不等于自由生成回答的正确前缀，也不是低 KL 位置总数。
+
+图 5：RKL 只有实际观测的 u0/80/160，不将中间连线当作额外测量；FKL 有每 16 updates 的窗口读数。两个目标都略微延长 teacher-forced 一致前缀，但 FKL 的完整分布 RKL 更差。
+
+<!-- synthesis:prefix -->
+
+| 目标 | 更新 | Bank    |   RKL | Top1 一致 % | 连续前缀均值 | 中位数 |
+| :--- | ---: | :------ | ----: | ----------: | -----------: | -----: |
+| FKL  |  160 | initial | 0.535 |      90.302 |       15.780 |  6.000 |
+| FKL  |  160 | teacher | 0.591 |      90.839 |       15.468 |  6.000 |
+| RKL  |    0 | initial | 0.423 |      89.506 |       13.325 |  5.000 |
+| RKL  |    0 | teacher | 0.436 |      90.484 |       13.177 |  5.000 |
+| RKL  |  160 | initial | 0.325 |      90.600 |       15.408 |  7.000 |
+| RKL  |  160 | teacher | 0.334 |      91.177 |       15.581 |  7.000 |
+
+<!-- /synthesis:prefix -->
+
+first10 的 RKL：initial bank 为 0.5002→RKL 0.3286／FKL 0.6175，teacher bank 为 0.5533→RKL 0.3515／FKL 0.6793。精确前 5% 的结论同样不支持 FKL 更好：initial 0.4502→0.3143／0.5461，teacher 0.5514→0.4069／0.7166。前 5% 按历史 midpoint 规则选 token，不由 decile 插值，且与 first100 的样本及窗口长度不同。
+
+u160 的 FKL−RKL 连续一致长度差值为 initial +0.373 tokens（按题配对、按数据集分层 bootstrap 95% 区间−1.035 至 1.820），teacher −0.113（−3.887 至 4.081）。两个区间都跨零，只反映 heldout 题目不确定性，不含训练 seed 误差。前 10 全窗口 top1 一致的比例，FKL 为 40.63%／39.06%，RKL 为 41.02%／40.63%。**现有证据支持两者相对初始略有改善，不支持 FKL 比 RKL 更能延长一致前缀。**
+
+把 first100 再按 1–10／11–30／31–100 拆开，位置数分别占 10%／20%／70%。RKL u160 的前 10 贡献约 9.9–10.0% 的 RKL、11.0–11.2% 的 reverse L1；FKL u160 前 10 贡献 11.0–11.5% 的 RKL、11.5–12.1% 的 forward L1。在这个短窗口内部，前 10 并没有因局部信号总量极低而被忽略；但这不是其在完整长序列训练中的权重。后者有数千个后部位置，而且训练与 heldout 不是同一批历史。
+
+任务评分与生成行为见[准确率专题](../../reuse-budget/checkpoint-accuracy/README.md)，本报告只归因条件分布误差与更新。
+
+## 历史 batch64：两层小实验：局部能修复，为什么正式训练还留残差
+
+### 真实模型的选中位置拟合：饱和是局部原因
+
+从 R512 u160 另起隔离诊断，选 8 个前 30 位置，另取 8 个不同问题作未拟合对照。相同 checkpoint、新 AdamW、全参数更新 32 步，仅对指定位置评分；不是正式 heldout 迁移或 benchmark，不导出模型回正式训练。
+
+| 位置组                 | 初始 RKL | RKL lr1e-6 | RKL lr1e-5 | FKL lr1e-6 |
+| ---------------------- | -------- | ---------- | ---------- | ---------- |
+| 4 个饱和位置           | 15.2029  | 11.4058    | 2.4030     | 0.00889    |
+| 2 个退步但有梯度的位置 | 20.6281  | <1e-8      | <1e-8      | 0.0000083  |
+| 2 个中等残差位置       | 1.1603   | 0.00124    | 0.07348    | 0.00296    |
+| 8 个未拟合对照         | 2.1615   | 2.2153     | 4.1837     | 2.1506     |
+
+FKL 修复了 4 个饱和位置的 top1；原学习率 RKL 只修复 1 个。提高 RKL 学习率能多修复选中对象，却明显损伤未拟合对照。这排除了“这些具体状态绝对超出 student 容量”的解释，也说明**直接可拟合与跨状态迁移不足必须分开**。事后挑选 8 个坏位置的结果不能外推成总体方法优劣。[完整设置、模板和精度核查](controls.md#定点拟合同样的坏位置直接给信号能不能学会)保留了选择规则和负结果。
+
+### 等幅独立 logit 更新：把方向与梯度大小分开
+
+![真实保存分布上的独立 logit 干预](../../reuse-budget/prefix-budget/figures/prefix-alignment/synthesis-interventions.png)
+
+**读图与 setting。** 历史保存的 Initial、FKL u32、RKL u32 条件分布，各 48 位置；横轴独立 logit 更新步，行分别完整 RKL/FKL 均值。颜色是干预目标，实/虚线是 L2=.05/.5 等幅步；每位置可独立移动，不是神经网络 16 次真实更新。
+
+图 6：初始、FKL u32、RKL u32 三个模型状态，各 16 题的位置 1／10／100，共 144 个上下文。对每个上下文独立更新完整词表 logits；每方向分别取单步 L2 移动量 0.05／0.5、16 步，共 576 条轨迹。完整 FP32 log-prob fixture 先以 FP64 log_softmax 重新归一化；此处固定的是**logit 移动量**，不是网络参数步长或 Adam 学习率。
+
+在单步 0.05 下，初始 48 个位置的平均 RKL／FKL 为 0.3065／0.3777；16 步 FKL 变成 0.2064／0.2865，RKL 变成 0.1929／0.3274。对 FKL u32 状态继续做独立 FKL 更新，两个均值从 0.3442／0.2460 降至 0.2408／0.1626。局部目标方向能有效拟合，部分单位置的交叉 KL 仍可能上升。大移动量的轨迹单独画出，不把有限步长非单调误称为公式失效。
+
+这个实验说明，正式模型中观察到的 heldout 退化不是“FKL 在这些分布上数学上无法降低 loss”。它没有包含共享参数、训练历史覆盖与 Adam 状态，不能分离三者的作用。解析梯度与 FP64 autograd 的最大误差分别约 1.95e-13／2.69e-14；真实 fused GPU loss／VJP 与模板检查的详细证据见[实现核查](controls.md#优化过程的解释边界)。没有发现可解释大幅退化的核心公式错误，但这仍不等于完整 FSDP／Adam 逐步重放。
+
+## 从现有归因走向机制检验
+
+已有结果定位了固定历史的残差组成，但真实训练位置、当前访问历史、完整参数梯度与 Adam 步之间的关系尚未完整测量。后续以[测量协议与分阶段 checkpoint 实验](README.md#测量协议与尚未完成的机制实验)为唯一实验设计入口：分别核对 prefix、状态分布、同批拟合和真实参数更新，标明已有 optimizer 状态能支持什么；计划不算已执行结果。
+
+## 复算与证据入口
+
+在仓库根目录，以已有本地数据重建分析；不调用训练或占用 GPU：
+
+```bash
+PYTHONPATH=. CUDA_VISIBLE_DEVICES='' OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=4 \
+.venv-vllm028/bin/python -m examples.mirroropd.research.studies.rkl_optimizers.qwen_learning_dynamics
+```
+
+只重画历史batch64配对分析的七张图与表格（读取已生成 CSV，不重做干预）：
+
+```bash
+PYTHONPATH=. CUDA_VISIBLE_DEVICES='' \
+.venv-vllm028/bin/python -m examples.mirroropd.research.studies.rkl_optimizers.qwen_alignment_synthesis
+```
+
+[分析与小实验代码](../../../../research/studies/rkl_optimizers/qwen_learning_dynamics.py) · [历史配对图表生成器](../../../../research/studies/rkl_optimizers/qwen_alignment_synthesis.py) · [原始输入哈希](../../reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/sources.json) · [历史配对输入与检查](../../reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/synthesis-sources.json)。PNG 配有同名 SVG 用于放大导出；图表只消费观测值，缺失时不插值补数。
+
+| 需要复核的结果                             | 数据                                                                                                                                                                                                                                                                                                                                          |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 固定组／位置段／机械词类的 loss 与梯度份额 | [token-attribution.csv](../../reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/token-attribution.csv)                                                                                                                                                                                                                       |
+| 最大 1%／10% 位置的 loss 集中度            | [loss-concentration.csv](../../reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/loss-concentration.csv)                                                                                                                                                                                                                     |
+| 每题精确窗口与连续前缀                     | [prefix-question.csv](../../reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/prefix-question.csv)、[配对区间](../../reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/paired-prefix-ci.csv)、[历史短窗口降幅区间](../../reuse-budget/prefix-budget/data/prefix-alignment/qwen-forward-full-comparison.csv) |
+| CPU 完整 first100 的双 KL 分类             | [independent-cpu-groups.csv](../../reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/independent-cpu-groups.csv)、[原独立复算汇总](../../reuse-budget/prefix-budget/data/prefix-alignment/qwen-forward-forensics-summary.csv)                                                                                                |
+| 同一训练 batch 的 reuse 变化               | [training-batches.csv](../../reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/training-batches.csv)                                                                                                                                                                                                                         |
+| 独立 logit 小实验逐位置轨迹                | [logit-interventions.csv](../../reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/logit-interventions.csv)                                                                                                                                                                                                                   |
+| 已完成 outer 的位置结构                    | [outer-deciles.csv](../../reuse-budget/prefix-budget/data/prefix-alignment/learning-dynamics/outer-deciles.csv)                                                                                                                                                                                                                               |
+
+[在线诊断记录](https://swanlab.cn/@wnc/MirrorOPD-prefix-longrun/runs/qwenlearningdynamics20261204)记录已有分析；当前文档与本地可复算数据为本页结论的直接来源。历史条件、失败、精度与模板检查分别见[可修复性与参数控制](geometry.md)和[训练干预](controls.md)。
