@@ -2,7 +2,7 @@
 
 本专题维护 full-vocab KL、MDPO/BPO 和 `robust_prox` 的计算、显存和训练成本证据。性能结论按实际测量配置解释；运行配置见[运行指南](../../training/runtime.md)，科学预算见[训练配方](../../../settings/训练设置.md)，数学与实现见[代码走读](../../architecture/代码走读.md)。
 
-标准训练推荐原生 `FLASH_ATTN`（`forward_implementation=native`）、`routing_policy=least_inflight`、`precompute_fused`；`robust_prox` 使用 Triton FP32、词表块 `B=4096`。TII 只作为明确需要逐位执行对齐的历史／诊断选项。最新 head 与 attention 数据见[2026-12-07 算子测量](operators.md#2026-12-07h800-robust_prox-与-vllm_aligned-实测)，完整 outer 以[Jobs 215–217 配对](training.md#paired-outer-20261207)为当前参考；离线生成与判分成本见[checkpoint 评测](../checkpoint-evaluation/README.md)。
+标准训练推荐原生 `FLASH_ATTN`（`forward_implementation=native`）、`routing_policy=least_inflight`、`precompute_fused`；`robust_prox` 使用 Triton FP32、词表块 `B=4096`。TII 只作为明确需要逐位执行对齐的历史／诊断选项。最新 head 与 attention 数据见[2026-12-07 算子测量](operators.md#2026-12-07h800-robust_prox-与-vllm_aligned-实测)，完整 outer 以[五组八卡 outer 对照](training.md#paired-outer-20261207)为当前参考；离线生成与判分成本见[checkpoint 评测](../checkpoint-evaluation/README.md)。
 
 2026-11-04 的[聚合与未来信用复测](operators.md#聚合与未来信用复测2026-11-04)已完成六种分块 backend、72 组 future/遍历控制及真实 FSDP2 验收，保留 dense 容量边界与混合精度参数对比失败。回答内短块与 trajectory 通用计算会增加 head 成本；对应完整 actor 配对已记录在[训练性能](training.md)。这些历史结果不代表所有 precompute 路径都慢。
 
@@ -35,7 +35,7 @@
 
 [EOS 补偿融合实现与训练验收](2026-11-01-EOS融合实现与训练验收.md)维护 EOS 路径的已实现合同与 actor 对照；[接入前精度／速度候选](2026-11-01-EOS精度与速度权衡.md)和[E55–E57 耗时诊断](2026-10-31-MDPO长程训练与验证耗时诊断.md)保留历史边界，不作为当前 backend 选择建议。
 
-当前优先补齐 Jobs 215–217 的 optimized 配对结果；下表是其余可研究变量。
+五组八卡配对均已完成，完整计时、回答 token 数与配置差异见[训练性能](training.md#paired-outer-20261207)。下表是其余可研究变量。
 
 以相同真实前缀、冻结监督、student/optimizer 初态为输入，在同一设备上比较参数变动；通过 loss/VJP 检查后再回到自然生成流程。
 

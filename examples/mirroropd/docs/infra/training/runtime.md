@@ -25,7 +25,7 @@ actor_rollout_ref:
           backend: FLASH_ATTN
 ```
 
-Head-loss 的具体 backend 与 token chunk 按目标配置，普通 `precompute`、`precompute_fused` 和 legacy streaming 分开解释。最新 `robust_prox` 融合与 native/aligned attention 成本见[算子测量](../performance/full-vocab/operators.md)，完整训练参考见[Jobs 215–217](../performance/full-vocab/training.md#paired-outer-20261207)。微基准的加速比不直接换算为 outer 加速。
+Head-loss 的具体 backend 与 token chunk 按目标配置，普通 `precompute`、`precompute_fused` 和 legacy streaming 分开解释。最新 `robust_prox` 融合与 native/aligned attention 成本见[算子测量](../performance/full-vocab/operators.md)，完整训练参考见[五组八卡 outer 对照](../performance/full-vocab/training.md#paired-outer-20261207)。微基准的加速比不直接换算为 outer 加速。
 
 ## 学生与 vLLM 的执行对齐
 

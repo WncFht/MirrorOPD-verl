@@ -4,19 +4,51 @@
 
 <a id="paired-outer-20261207"></a>
 
-## 当前参考：Jobs 215–217 八卡配对 outer（2026-12-07）
+## 当前参考：五组八卡配对 outer（2026-12-07）
 
-当前完整训练性能参考为 8×H800 的三个 profile：`rprox_legacy_tii`、`rprox_opt_tii`、`rprox_opt_native`。入口为独立 [benchmark_training_outer_8gpu.py](../../../../benchmarks/full_vocab/benchmark_training_outer_8gpu.py)，输出 `console` 与本地 JSON，不上传 SwanLab。原始日志位于仓库 `runs/infra-bench-20261207/training-8gpu/<profile>/trainer.log`。
+五组均在 8×H800 上完成 2 outer，`batch_size=256`、`reuse=16`、`lr=1e-6`，各执行 32 次更新。2026-12-08 核对五份 `benchmark-summary.json`：均为 `complete: true`、`returncode: 0`；每个 outer 的计时与同目录 `trainer.log` 一致，回答 token 数直接读取日志的 `rollout/response_tokens`。证据目录为仓库 `runs/infra-bench-20261207/training-8gpu/<profile>/`，实际配置保存在各自的 `launch.json`。
 
-| Job | Profile            | Outer 1（s） | Outer 2（s） | 已核验状态                                               |
-| --- | ------------------ | -----------: | -----------: | -------------------------------------------------------- |
-| 215 | `rprox_legacy_tii` |       386.97 |       758.18 | 已完成；读取 trainer 的 `perf/timing/outer_step_seconds` |
-| 216 | `rprox_opt_tii`    |            — |            — | 尚无可发布的完成结果                                     |
-| 217 | `rprox_opt_native` |            — |            — | 尚无可发布的完成结果                                     |
+入口为独立 [benchmark_training_outer_8gpu.py](../../../../benchmarks/full_vocab/benchmark_training_outer_8gpu.py)，输出 `console` 与本地 JSON，不上传 SwanLab。前三组对应 Jobs 215–217；后续两组补充融合 backend 和 Forward KL。以下 backend 均指 full-vocab head-loss，budget 指每卡 actor micro-token 预算；native 组不启用 TII，使用 `forward_implementation=native` 与原生 `FLASH_ATTN`。
 
-Legacy 两轮回答工作量不同，不能用 Outer 1/2 的比值推断优化收益。必须等待 optimized 两组完整输出，并核对实际 token 数、初态、backend、token budget 与缓存后再报告配对差异；不依据 head 微基准预测 outer 时间。当前脚本中这两个 `rprox_opt_*` profile 使用普通 `precompute`，不能把它们改称 `precompute_fused` 的端到端验收。
+| Profile                 | 目标                                   | Backend / token chunk    | 执行              | Budget | Routing          |
+| ----------------------- | -------------------------------------- | ------------------------ | ----------------- | -----: | ---------------- |
+| `rprox_legacy_tii`      | `rprox_renyi`                          | `streaming` / 256        | TII               |  32768 | `auto`           |
+| `rprox_opt_tii`         | `rprox_renyi`                          | `precompute` / 256       | TII               |  32768 | `least_inflight` |
+| `rprox_opt_native`      | `rprox_renyi`                          | `precompute` / 256       | native FLASH_ATTN |  65536 | `least_inflight` |
+| `rprox_opt_native_fast` | `rprox_renyi`                          | `precompute_fused` / 512 | native FLASH_ATTN |  65536 | `least_inflight` |
+| `fkl_opt_native`        | Forward KL（配置值 `full_forward_kl`） | `precompute_fused` / 512 | native FLASH_ATTN |  65536 | `least_inflight` |
 
-新运行推荐原生 `FLASH_ATTN`（`forward_implementation=native`）、`routing_policy=least_inflight` 和 `precompute_fused`（`robust_prox` Triton FP32、词表块 `B=4096`）；这项建议与上述冻结 profile 的实际配置分开记录。最新算子证据见[operators](operators.md)，离线生成／判分成本见[checkpoint 评测](../checkpoint-evaluation/README.md)。以下各节是不同日期、模型与负载的历史证据，不覆盖本组尚缺的结果。
+### Outer 1 / Outer 2 实测
+
+计时单位为秒，保留两位小数；原始精度见 summary。`rollout_batch`、`update_actor`、`outer_step` 分别对应 `perf/timing/rollout_batch_seconds`、`perf/timing/update_actor_seconds`、`perf/timing/outer_step_seconds`。这些 timer 边界不同，表中列不作为可相加的完整阶段分解。
+
+| Profile                 | Outer | Response tokens | rollout_batch（s） | update_actor（s） | outer_step（s） |
+| ----------------------- | ----: | --------------: | -----------------: | ----------------: | --------------: |
+| `rprox_legacy_tii`      |     1 |         438,175 |             246.34 |            131.76 |          386.97 |
+| `rprox_legacy_tii`      |     2 |       1,336,189 |             282.17 |            436.02 |          758.18 |
+| `rprox_opt_tii`         |     1 |         460,394 |             242.85 |            106.75 |          358.71 |
+| `rprox_opt_tii`         |     2 |       1,429,709 |             278.93 |            343.64 |          663.83 |
+| `rprox_opt_native`      |     1 |         437,090 |             143.76 |             83.54 |          236.31 |
+| `rprox_opt_native`      |     2 |       1,390,848 |              78.51 |            229.13 |          348.88 |
+| `rprox_opt_native_fast` |     1 |         430,492 |             150.61 |             79.72 |          237.75 |
+| `rprox_opt_native_fast` |     2 |       1,308,992 |              77.55 |            208.58 |          326.06 |
+| `fkl_opt_native`        |     1 |         461,220 |             176.79 |             83.31 |          291.44 |
+| `fkl_opt_native`        |     2 |       1,757,290 |             112.80 |            245.21 |          401.27 |
+
+### 相对 legacy TII 的观察
+
+- `rprox_opt_tii` 的 Outer-2 `update_actor` 从 **436.02s 降至 343.64s（1.27×）**，且回答 token 数为 **1,429,709 对 1,336,189，多 7.0%**。这验证了保留 TII 时优化 profile 的实际收益。
+- `rprox_opt_native` 的 Outer-1 `outer_step` 为 **386.97s → 236.31s（1.64×）**；Outer-2 为 **758.18s → 348.88s（2.17×）**，其中 `rollout_batch` 为 **282.17s → 78.51s（3.59×）**，`update_actor` 为 **436.02s → 229.13s（1.90×）**。该 profile 同时切换 native FLASH_ATTN、budget=65536 和 `least_inflight`，仍使用普通 `precompute`。
+- `rprox_opt_native_fast` 使用 `precompute_fused`、`token_chunk_size=512`、native 和 budget=65536，Outer-2 `update_actor` 为 **208.58s（相对 legacy 2.09×）**，`outer_step` 为 **326.06s（2.33×）**。
+- `fkl_opt_native` 使用 Forward KL、`precompute_fused`、native 和 budget=65536，Outer-1 `outer_step` 为 **291.44s**，回答 **461,220 token**，actor **83.31s**；Outer-2 为 **401.27s**、**1,757,290 token**、actor **245.21s**。Outer-2 比 legacy 多 **31.5%** 回答 token，actor 原始耗时仍快 **1.78×**；按 `actor 秒数 / response tokens` 归一化约快 **2.34×**。两者目标不同，此处比较执行成本，不构成同目标或等质量训练对照。
+
+以上倍率由未舍入计时计算，为各 profile 的实际观测。自然生成的回答不同，且 backend、routing、budget、缓存和执行路径存在组合变化；不能将倍率全部归因于某一个算子，也不能把每 token 归一化当作固定输入配对。每组只有两个 outer，没有运行间重复或置信区间；首次 outer 与后续 outer 的差异不作为优化收益。
+
+### FSDP2 full-vocab 兼容性
+
+五组的 `actor_rollout_ref.model.use_fused_kernels` 和 `actor_rollout_ref.actor.use_torch_compile` 均显式保持 `False`。前者为 Qwen3 fused PPO forward 开关，会直接读取 `lm_head.weight`、绕过 head callback／FSDP hooks，因此被 FSDP2 full-vocab 和 `vllm_aligned` 拒绝；它与已经启用的 head-loss `precompute_fused` 是不同入口。后者在 verl 的此 FSDP engine 中仅编译 `compute_entropy_from_logits` helper，full-vocab callback 不经过它，不能用它加速本路径。实现边界见 [FSDP transformer engine](../../../../../../verl/workers/engine/fsdp/transformer_impl.py)与 [aligned adapter](../../../../../../verl/models/transformers/vllm_aligned.py)。
+
+新运行推荐原生 `FLASH_ATTN`（`forward_implementation=native`）、`routing_policy=least_inflight` 和 `precompute_fused`（`robust_prox` Triton FP32、词表块 `B=4096`）；上述各 profile 仍按实际冻结配置解释。最新算子证据见[算子性能](operators.md)，离线生成／判分成本见[checkpoint 评测](../checkpoint-evaluation/README.md)。以下各节保留不同日期、模型与负载的历史证据。
 
 ## 共享八卡的阶段与生成长尾（2026-11-29）
 

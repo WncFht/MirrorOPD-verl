@@ -2,7 +2,7 @@
 
 相同目标与工作量下比较执行成本，区分固定前缀算子测量、自然生成完整批和整轮训练；周期 GPU 观测不替代连续 trace。
 
-标准训练推荐原生 `FLASH_ATTN`（`forward_implementation=native`）、`routing_policy=least_inflight` 和 `precompute_fused`；`robust_prox` 使用 Triton FP32、词表块 `B=4096`。TII（`vllm_aligned` / `TRITON_ATTN` / `head_dtype=float32`）仅用于明确要求训练与推理逐位一致的历史复现或诊断。配置入口见[运行指南](../training/runtime.md)，算子证据见[当前算子测量](full-vocab/operators.md)，完整 outer 参考见[Jobs 215–217](full-vocab/training.md#paired-outer-20261207)。
+标准训练推荐原生 `FLASH_ATTN`（`forward_implementation=native`）、`routing_policy=least_inflight` 和 `precompute_fused`；`robust_prox` 使用 Triton FP32、词表块 `B=4096`。TII（`vllm_aligned` / `TRITON_ATTN` / `head_dtype=float32`）仅用于明确要求训练与推理逐位一致的历史复现或诊断。配置入口见[运行指南](../training/runtime.md)，算子证据见[当前算子测量](full-vocab/operators.md)，完整 outer 参考见[五组八卡 outer 对照](full-vocab/training.md#paired-outer-20261207)。
 
 Infra 性能基准使用独立 `torchrun`／launcher 脚本和 `console`／本地 JSON，不上传 SwanLab。正式科研训练的 tracking 规则见[运行指南](../training/runtime.md#通用运行合同)。
 
