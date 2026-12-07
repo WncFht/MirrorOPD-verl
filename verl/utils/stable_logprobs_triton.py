@@ -15,7 +15,8 @@ def _softplus(x):
 
 @triton.jit
 def _partial(X, Y, PART, V: tl.constexpr, P: tl.constexpr, B: tl.constexpr):
-    row, part = tl.program_id(0), tl.program_id(1)
+    row = tl.program_id(0).to(tl.int64)
+    part = tl.program_id(1).to(tl.int64)
     c = part * B + tl.arange(0, B)
     label = tl.load(Y + row)
     z = tl.load(X + row * V + c, c < V, -float("inf")).to(tl.float32)
@@ -30,7 +31,7 @@ def _partial(X, Y, PART, V: tl.constexpr, P: tl.constexpr, B: tl.constexpr):
 
 @triton.jit
 def _reduce(X, Y, PART, STATS, OUT, V: tl.constexpr, P: tl.constexpr, B: tl.constexpr):
-    row = tl.program_id(0)
+    row = tl.program_id(0).to(tl.int64)
     j = tl.arange(0, B)
     ix = (row * P + j) * 2
     m = tl.load(PART + ix, j < P, -float("inf"))
@@ -54,7 +55,8 @@ def _reduce(X, Y, PART, STATS, OUT, V: tl.constexpr, P: tl.constexpr, B: tl.cons
 
 @triton.jit
 def _backward(X, Y, STATS, UP, DX, SUM, V: tl.constexpr, P: tl.constexpr, B: tl.constexpr):
-    row, part = tl.program_id(0), tl.program_id(1)
+    row = tl.program_id(0).to(tl.int64)
+    part = tl.program_id(1).to(tl.int64)
     c = part * B + tl.arange(0, B)
     z = tl.load(X + row * V + c, c < V, -float("inf")).to(tl.float32)
     maximum = tl.load(STATS + row * 3)
@@ -73,7 +75,7 @@ def _backward(X, Y, STATS, UP, DX, SUM, V: tl.constexpr, P: tl.constexpr, B: tl.
 
 @triton.jit
 def _target(Y, SUM, DX, V: tl.constexpr, P: tl.constexpr, B: tl.constexpr):
-    row = tl.program_id(0)
+    row = tl.program_id(0).to(tl.int64)
     j = tl.arange(0, B)
     label = tl.load(Y + row)
     gradient = -tl.sum(tl.load(SUM + row * P + j, j < P, 0), 0)
