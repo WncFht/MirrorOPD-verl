@@ -552,6 +552,10 @@ def _select_fsdp2_wrap_targets(model, fsdp_transformer_layer_cls_to_wrap):
     modules = []
     for name, module in model.named_modules():
         leaf_name = name.rsplit(".", 1)[-1] if "." in name else name
+        if leaf_name == "lm_head" and getattr(model, "_verl_fused_head_uses_weight", False):
+            # Fused dense forwards never invoke this module. Its own FSDP2
+            # hooks would not gather/cast its weight; the root owns it instead.
+            continue
         if (
             module.__class__.__name__ in fsdp_transformer_layer_cls_to_wrap
             or (isinstance(module, nn.Embedding) and not _tie)

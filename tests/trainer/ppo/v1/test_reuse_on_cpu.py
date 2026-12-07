@@ -130,6 +130,20 @@ def test_missing_loss_is_a_protocol_error():
         controller.observe([{"applied": True, "metrics": {}}] * 16, used=16, completed=16)
 
 
+def test_sampled_fixed_reuse_counts_updates_without_inventing_rkl():
+    events = [{"applied": True, "metrics": {"distillation/mdpo/objective": -0.2}} for _ in range(16)]
+    fixed = ReuseController(16, ReuseOptions(mode="fixed"))
+    result = fixed.observe(events, used=16, completed=16, require_rkl=False)
+    assert result["reuse/used"] == result["reuse/next"] == 16
+    assert result["reuse/valid"] == 0 and "reuse/first_rkl" not in result
+    adaptive = ReuseController(16, ReuseOptions())
+    with pytest.raises(ValueError, match="Adaptive"):
+        adaptive.observe(events, used=16, completed=16, require_rkl=False)
+    events[-1]["applied"] = False
+    with pytest.raises(RuntimeError, match="successful"):
+        fixed.observe(events, used=16, completed=16, require_rkl=False)
+
+
 def test_exact_budget_including_nondivisible_eval_save_and_terminal_boundaries():
     budget = UpdateBudget(total=37, eval_every=10, save_every=13)
     completed, evaluations, saves, epochs = 0, [], [], []
@@ -210,6 +224,23 @@ def config():
             ),
         )
     )
+
+
+def test_sampled_mdpo_budget_requires_fixed_reuse_and_behavior():
+    cfg = config()
+    cfg.trainer.reuse_control = {"mode": "fixed"}
+    cfg.distillation.distillation_loss.mirror.estimator = "sampled"
+    cfg.distillation.distillation_loss.use_policy_gradient = True
+    cfg.distillation.distillation_loss.policy_loss_mode = "token_is"
+    cfg.actor_rollout_ref.rollout.calculate_log_probs = True
+    assert build_training_control(cfg)[1].current == 16
+    cfg.actor_rollout_ref.rollout.calculate_log_probs = False
+    with pytest.raises(ValueError, match="fixed sampled MDPO"):
+        build_training_control(cfg)
+    cfg.actor_rollout_ref.rollout.calculate_log_probs = True
+    cfg.trainer.reuse_control.mode = "adaptive"
+    with pytest.raises(ValueError, match="fixed sampled MDPO"):
+        build_training_control(cfg)
 
 
 @pytest.mark.parametrize(

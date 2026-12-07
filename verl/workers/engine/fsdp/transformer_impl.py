@@ -855,15 +855,20 @@ class FSDPEngine(BaseEngine):
                         rank=self.get_data_parallel_rank(),
                     ),
                 ):
-                    loss, meta_info = self.forward_step(
-                        micro_batch, loss_function=loss_function, forward_only=forward_only
-                    )
+                    with (
+                        span("engine/forward", forward_only=forward_only),
+                        torch.profiler.record_function("engine/forward"),
+                    ):
+                        loss, meta_info = self.forward_step(
+                            micro_batch, loss_function=loss_function, forward_only=forward_only
+                        )
 
                     if not forward_only:
-                        if scaler is not None:
-                            scaler.scale(loss).backward()
-                        else:
-                            loss.backward()
+                        with span("engine/backward"), torch.profiler.record_function("engine/backward"):
+                            if scaler is not None:
+                                scaler.scale(loss).backward()
+                            else:
+                                loss.backward()
                         if not return_model_output:
                             # Standard training discards model_output (train_batch pops it); keeping it accumulates
                             # full-length nested tensors across the mini-batch (∝ ppo_mini_batch * rollout_n) → OOM.

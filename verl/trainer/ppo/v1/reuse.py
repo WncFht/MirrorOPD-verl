@@ -87,11 +87,15 @@ class ReuseController:
         self.gaps.clear()
         self.high_windows = 0
 
-    def observe(self, records, *, used, completed):
+    def observe(self, records, *, used, completed, require_rkl=True):
         """Consume one complete batch; partial boundary batches never drive control."""
         if len(records) != used or any(record["applied"] is not True for record in records):
             raise RuntimeError("Matched-update reuse requires one known successful update per record")
         result = {"reuse/used": used, "reuse/next": self.current, "reuse/switched": 0, "reuse/valid": 0}
+        if not require_rkl:
+            if self.options.mode != "fixed":
+                raise ValueError("Adaptive reuse requires native RKL observations")
+            return result
         losses = [record["metrics"].get("distill/teacher_rkl") for record in records]
         if any(value is None for value in losses):
             raise ValueError("Reuse observations require native distill/teacher_rkl update records")
@@ -214,21 +218,35 @@ def build_training_control(config):
             and distillation.mirror.objective in {"mdpo", "bpo"}
         )
     )
+    # Fixed reuse needs optimizer-step accounting, not the full-vocabulary KL
+    # readout required by the adaptive controller. Admit the validated sampled
+    # MDPO estimator without changing the adaptive/full-vocabulary contract.
+    fixed_sampled = (
+        options.get("mode", "adaptive") == "fixed"
+        and distillation.loss_mode == "mirror"
+        and distillation.mirror.estimator == "sampled"
+        and distillation.mirror.objective == "mdpo"
+        and distillation.get("use_policy_gradient", False)
+        and distillation.get("policy_loss_mode") == "token_is"
+        and config.actor_rollout_ref.rollout.get("calculate_log_probs", False)
+        and actor.strategy == "fsdp2"
+    )
     if (
         config.trainer.v1.trainer_mode != "sync"
         or config.trainer.v1.sync.get("parameter_sync_step", 1) != 1
         or config.data.train_batch_size != actor.ppo_mini_batch_size
         or config.actor_rollout_ref.rollout.n != 1
         or distillation.get("use_task_rewards", False)
-        or distillation.get("use_policy_gradient", False)
+        or (distillation.get("use_policy_gradient", False) and not fixed_sampled)
         or not config.distillation.enabled
-        or not (reverse_full or fixed_full_vocab)
+        or not (reverse_full or fixed_full_vocab or fixed_sampled)
         or actor.strategy not in {"fsdp", "fsdp2", "fsdp_turbo"}
         or actor.optim.lr_scheduler_type != "constant"
         or actor.checkpoint.get("async_save", False)
     ):
         raise ValueError(
-            "Reuse control requires synchronous full-batch full-vocab OPD, constant LR and synchronous saves"
+            "Reuse control requires synchronous full-batch full-vocab OPD or fixed sampled MDPO, "
+            "constant LR and synchronous saves"
         )
     no_checkpoints = (
         options.get("mode", "adaptive") == "fixed"

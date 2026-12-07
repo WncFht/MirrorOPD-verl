@@ -2555,7 +2555,11 @@ class PPOTrainer(ABC):
             self._accumulate_actor_optimizer_steps(output)
             rpc_metrics = [output["metrics"]]
         if budget is not None:
-            metrics.update(self.reuse_controller.observe(records, used=epochs, completed=self.actor_optimizer_step))
+            metrics.update(
+                self.reuse_controller.observe(
+                    records, used=epochs, completed=self.actor_optimizer_step, require_rkl=self._uses_full_vocab()
+                )
+            )
         if records and getattr(self, "logger", None) is not None and not update_readout:
             self._log_update_records(records, attempts_before, steps_before)
         # Reduce once over every RPC's worker observations, matching the unsplit path.

@@ -710,7 +710,6 @@ class DistillationConfig(BaseConfig):
             "actor_rollout_ref.actor.fsdp_config.ulysses_sequence_parallel_size": 1,
             "actor_rollout_ref.actor.ulysses_sequence_parallel_size": 1,
             "actor_rollout_ref.model.use_remove_padding": True,
-            "actor_rollout_ref.model.use_fused_kernels": False,
             "actor_rollout_ref.rollout.name": "vllm",
             "actor_rollout_ref.rollout.free_cache_engine": True,
             "actor_rollout_ref.rollout.tensor_model_parallel_size": 1,
@@ -718,6 +717,10 @@ class DistillationConfig(BaseConfig):
             "actor_rollout_ref.rollout.pipeline_model_parallel_size": 1,
             "actor_rollout_ref.rollout.agent.default_agent_loop": "single_turn_agent",
         }
+        if self.distillation_loss.loss_settings.payload_kind != "sampled":
+            # Hidden/full-vocabulary adapters need the ordinary head callback.
+            # Sampled dense fused forwards keep their head in the FSDP2 root.
+            required["actor_rollout_ref.model.use_fused_kernels"] = False
         for path, expected in required.items():
             if OmegaConf.select(config, path, default=expected) != expected:
                 raise ValueError(f"shared_sync requires {path}={expected}")

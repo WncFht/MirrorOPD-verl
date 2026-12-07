@@ -279,6 +279,11 @@ def patch_forward_with_backends(
         forward_with_triton_backend_function = forward_with_triton_backend
 
     model._verl_fused_kernels_backend = fused_kernels_backend
+    # dense_common consumes lm_head.weight directly. FSDP2 must leave that
+    # parameter in the root unit, whose forward/backward hooks actually run.
+    model._verl_fused_head_uses_weight = (
+        forward_with_torch_backend_function.__module__ == "verl.models.transformers.dense_common"
+    )
     if fused_kernels_backend == "triton":
         model.__class__.forward = forward_with_triton_backend_function
         print(f"Using Triton backend for fused kernels in {model.__class__.__name__}")

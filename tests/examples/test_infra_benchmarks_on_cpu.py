@@ -26,6 +26,9 @@ EXPECTED = [
     ("rprox_opt_native_fast", "rprox_renyi", "precompute_fused", "native", False, "least_inflight", 4294967296, 65536),
     ("rkl_opt_native_fast", "mirror", "precompute_fused", "native", False, "least_inflight", 4294967296, 65536),
     ("fkl_opt_native", "full_forward_kl", "precompute_fused", "native", False, "least_inflight", 4294967296, 65536),
+    ("sampled_opt_native", "mirror", "streaming", "native", False, "least_inflight", 0, 65536),
+    ("sampled_opt_behavior", "mirror", "streaming", "native", False, "least_inflight", 0, 65536),
+    ("sampled_opt_anchor", "mirror", "streaming", "native", False, "least_inflight", 0, 65536),
 ]
 
 
@@ -66,6 +69,7 @@ def test_training_dry_run(tmp_path, profile, loss, backend, forward, determinist
     assert overrides["actor_rollout_ref.actor.ppo_max_token_len_per_gpu"] == budget
     assert overrides["actor_rollout_ref.model.use_fused_kernels"] is False
     assert overrides["actor_rollout_ref.actor.use_torch_compile"] is False
+    assert overrides["actor_rollout_ref.actor.fsdp_config.use_torch_compile"] is False
     assert overrides["distillation.distillation_loss.full_vocab.token_chunk_size"] == (
         512 if profile in {"rprox_opt_native_fast", "rkl_opt_native_fast", "fkl_opt_native"} else 256
     )
@@ -86,15 +90,18 @@ def test_training_dry_run(tmp_path, profile, loss, backend, forward, determinist
     if loss == "mirror":
         assert overrides["distillation.distillation_loss.mirror"] == dict(
             objective="mdpo",
-            estimator="full_vocab",
+            estimator="sampled" if profile.startswith("sampled_") else "full_vocab",
             kappa=0.0,
-            eta=1.0,
+            eta=0.3 if profile == "sampled_opt_anchor" else 1.0,
             diagnostics=False,
         )
     # Compose the actual launch arguments on CPU; catches malformed Hydra mappings and missing schemas.
     with initialize_config_dir(config_dir=str(training.REPOSITORY / "verl/trainer/config"), version_base=None):
         config = compose(config_name="ppo_trainer", overrides=plan["command"][3:])
     from verl.trainer.ppo.v1.reuse import build_training_control
+    from verl.utils.config import validate_sampled_token_distillation
+
+    validate_sampled_token_distillation(config)
 
     update_budget, controller = build_training_control(config)
     assert update_budget.total == 32
@@ -104,6 +111,62 @@ def test_training_dry_run(tmp_path, profile, loss, backend, forward, determinist
     config.trainer.resume_mode = "auto"
     with pytest.raises(ValueError, match="resumable checkpoints"):
         build_training_control(config)
+
+
+@pytest.mark.parametrize("backend", ["none", "torch", "triton", "liger"])
+def test_sampled_profiling_and_fused_plan(tmp_path, backend):
+    from verl.utils import omega_conf_to_dataclass
+    from verl.utils.config import validate_sampled_token_distillation
+
+    args = training.parser().parse_args(
+        [
+            "--profile",
+            "sampled_opt_anchor",
+            "--output",
+            str(tmp_path / backend),
+            "--token-budget",
+            "98304",
+            "--fused-backend",
+            backend,
+            "--use-liger",
+            "--torch-compile",
+            "--timeline",
+            "--torch-profile",
+        ]
+    )
+    plan = training.build_plan(args)
+    with initialize_config_dir(config_dir=str(training.REPOSITORY / "verl/trainer/config"), version_base=None):
+        config = compose(config_name="ppo_trainer", overrides=plan["command"][3:])
+    validate_sampled_token_distillation(config)
+    distillation = omega_conf_to_dataclass(config.distillation)
+    distillation.validate_shared_sync(config)
+    assert distillation.distillation_loss.loss_settings.anchor_payload == "scalar"
+    actor = omega_conf_to_dataclass(config.actor_rollout_ref.actor)
+    assert actor.engine.use_torch_compile is True
+    assert config.actor_rollout_ref.actor.ppo_max_token_len_per_gpu == 98304
+    assert config.actor_rollout_ref.model.use_fused_kernels == (backend != "none")
+    assert config.actor_rollout_ref.model.use_liger is True
+    assert config.actor_rollout_ref.rollout.calculate_log_probs is True
+    assert config.actor_rollout_ref.rollout.engine_kwargs.vllm.attention_config.backend == "FLASH_ATTN"
+    assert plan["env"]["VERL_E2E_TIMELINE_DIR"] == str(tmp_path / backend / "timeline")
+    profiler = omega_conf_to_dataclass(config.actor_rollout_ref.actor.profiler)
+    assert profiler.enable and profiler.ranks == [0]
+    assert profiler.tool_config["torch"].schedule.active == 1
+
+
+@pytest.mark.parametrize(
+    "profile,extra,message",
+    [
+        ("sampled_opt_native", ["--no-behavior-logprob"], "behavior"),
+        ("rkl_opt_native_fast", ["--fused-backend", "triton"], "sampled"),
+        ("sampled_opt_native", ["--token-budget", "0"], "positive"),
+        ("sampled_opt_anchor", ["--mirror-eta", "0"], "eta"),
+    ],
+)
+def test_training_rejects_invalid_sampled_variants(tmp_path, profile, extra, message):
+    args = training.parser().parse_args(["--profile", profile, "--output", str(tmp_path / "invalid"), *extra])
+    with pytest.raises(ValueError, match=message):
+        training.build_plan(args)
 
 
 def test_training_custom_budgets_and_archiving(tmp_path):
@@ -163,6 +226,19 @@ def test_training_reward_loop(tmp_path, monkeypatch, answer, expected_score):
     )
 
     async def score():
+        # This contract exercises routing/loading/scoring, not thread scheduling.
+        # Keep it independent of executor wakeup sockets in restricted runners.
+        loop = asyncio.get_running_loop()
+
+        def inline_executor(executor, function, *args):
+            result = loop.create_future()
+            try:
+                result.set_result(function(*args))
+            except Exception as error:
+                result.set_exception(error)
+            return result
+
+        monkeypatch.setattr(loop, "run_in_executor", inline_executor)
         worker = reward_loop.RewardLoopWorker(config)
         return await worker.compute_score(data)
 

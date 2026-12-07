@@ -1,6 +1,38 @@
 # Copyright 2026 MirrorOPD-verl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Standalone shared-pool outer-loop timing; dry runs never start the trainer."""
+"""Standalone shared-pool outer-loop timing; dry runs never start the trainer.
+
+Sampled audit (Qwen3, native FSDP2, no TII):
+* MDPO/token_is needs rollout_log_probs even at eta=1. The native and behavior
+  sampled profiles intentionally alias the same valid baseline; disabling the
+  denominator changes the estimator. Legacy k1 additionally runs old-log-prob
+  and advantage passes; mirror skips these. Shared teacher emits scalar scores.
+  Fixed update budgets admit sampled MDPO and count applied optimizer updates;
+  sampled surrogates are not passed off as adaptive native-RKL observations.
+* eta<1 captures a scalar proximal anchor once before all inner updates via
+  anchor_scope, not a fixed reference model. use_reference_policy is unrelated
+  and remains off. --mirror-eta/--mirror-kappa also allow matched full-vocab RKL.
+  Robust-prox profiles use --rprox-lambda=0 to remove their anchor (default 1).
+  Full-forward-KL has no proximal anchor in this implementation.
+* Fused dense forwards read head weights directly. FSDP2 now keeps that head in
+  the root shard unit to preserve gather/cast/backward hooks. --fused-backend is
+  opt-in until an actual multi-GPU forward/backward parity and memory run passes.
+  use_liger patches RMSNorm/RoPE/SwiGLU independently of fused backend selection.
+  Liger fused PPO may fall back to torch if the installed Liger op is absent.
+* Fused PPO supports entropy, but still computes it when metrics are disabled;
+  sum_pi_squared and score_centering require dense logits and must be false.
+  use_torch_compile compiles only the unfused entropy helper, not the model/loss;
+  it provides no benefit with entropy disabled or the fused forward enabled.
+  V1 reads fsdp_config.use_torch_compile; pin both it and the legacy actor flag.
+* 65536 is a candidate packed-input budget, not a measured H800 safe limit.
+  Unfused sampled still materializes [tokens,vocab] logits (about 18.5 GiB bf16
+  at 65536 x 151936, before fp32 reductions/activations). 98304 needs measurement;
+  sweep --token-budget with identical data/reuse and compare peak memory + OOMs.
+  Teacher scoring retains a separate 32768-token cap and still evaluates a head.
+* --timeline writes unsynchronized host spans, not CUDA execution durations.
+  --torch-profile captures rank 0 CUDA/CPU with forward/backward/optimizer ranges;
+  profiling runs must be compared separately from unprofiled throughput runs.
+"""
 
 from __future__ import annotations
 
@@ -26,13 +58,15 @@ PROFILES = {
     "rprox_opt_native_fast": ("rprox_renyi", "precompute_fused", "native", False, "least_inflight", 4294967296, 65536),
     "rkl_opt_native_fast": ("mirror", "precompute_fused", "native", False, "least_inflight", 4294967296, 65536),
     "fkl_opt_native": ("full_forward_kl", "precompute_fused", "native", False, "least_inflight", 4294967296, 65536),
+    "sampled_opt_native": ("mirror", "streaming", "native", False, "least_inflight", 0, 65536),
+    "sampled_opt_behavior": ("mirror", "streaming", "native", False, "least_inflight", 0, 65536),
+    "sampled_opt_anchor": ("mirror", "streaming", "native", False, "least_inflight", 0, 65536),
 }
 NATIVE_FAST_PROFILES = frozenset(("rprox_opt_native_fast", "rkl_opt_native_fast", "fkl_opt_native"))
 
-# FSDP2 full-vocab setup rejects use_fused_kernels: Qwen3's dense_common fused
-# PPO forward reads lm_head.weight directly, bypassing the head module hooks.
-# The full-vocab adapter instead calls the backbone and head callback, preserving
-# FSDP hooks; hidden_io caches frozen teacher/anchor rows across inner updates.
+# Full-vocab setup rejects the PPO fused forward: it needs the backbone and
+# head callback protocol instead of scalar action log-probs/entropy outputs.
+# hidden_io caches frozen teacher/anchor rows across inner updates.
 # use_torch_compile only compiles compute_entropy_from_logits(dynamic=True).
 # Full-vocab callbacks bypass that helper, so it cannot speed up this path.
 
@@ -56,6 +90,20 @@ def parser():
     p.add_argument("--disable-heldout", action="store_true", default=True)
     p.add_argument("--archive-rollout", action="store_true")
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument(
+        "--token-budget", type=int, help="Candidate actor/inference packing cap; requires GPU memory validation"
+    )
+    p.add_argument("--behavior-logprob", action=argparse.BooleanOptionalAction, default=None)
+    p.add_argument("--mirror-eta", type=float, help="MDPO eta; below one prepares a proximal anchor")
+    p.add_argument("--mirror-kappa", type=float, default=0.0)
+    p.add_argument(
+        "--rprox-lambda", type=float, default=None, help="Robust-prox anchor coefficient; zero disables anchor"
+    )
+    p.add_argument("--fused-backend", choices=("none", "torch", "triton", "liger"), default="none")
+    p.add_argument("--use-liger", action="store_true", help="Independent transformer operator patches")
+    p.add_argument("--torch-compile", action="store_true", help="Compile unfused entropy helper only")
+    p.add_argument("--timeline", action="store_true", help="Local JSONL host spans; no CUDA synchronization")
+    p.add_argument("--torch-profile", action="store_true", help="Rank 0 CUDA trace of first outer")
     return p
 
 
@@ -74,6 +122,29 @@ def build_plan(args):
     from examples.mirroropd.assets.paths import registered_model
 
     loss, backend, forward, deterministic, routing, cache, token_budget = PROFILES[args.profile]
+    sampled = args.profile.startswith("sampled_")
+    token_budget = args.token_budget if args.token_budget is not None else token_budget
+    eta = args.mirror_eta if args.mirror_eta is not None else (0.3 if args.profile == "sampled_opt_anchor" else 1.0)
+    behavior = args.behavior_logprob if args.behavior_logprob is not None else (sampled or deterministic)
+    if token_budget < 1:
+        raise ValueError("Token budget must be positive")
+    if (
+        not math.isfinite(eta)
+        or not 0 < eta <= 1
+        or not math.isfinite(args.mirror_kappa)
+        or not 0 <= args.mirror_kappa <= 1
+    ):
+        raise ValueError("Mirror requires eta in (0,1] and kappa in [0,1]")
+    if loss != "mirror" and (args.mirror_eta is not None or args.mirror_kappa != 0):
+        raise ValueError("Mirror controls require an MDPO profile")
+    if sampled and not behavior:
+        raise ValueError("Sampled MDPO/token_is requires generation-time behavior log-probabilities")
+    if args.fused_backend != "none" and not sampled:
+        raise ValueError("Fused PPO forward is only supported by sampled benchmark profiles")
+    if args.rprox_lambda is not None and (
+        loss != "rprox_renyi" or not math.isfinite(args.rprox_lambda) or args.rprox_lambda < 0
+    ):
+        raise ValueError("rprox-lambda requires a robust-prox profile and a finite nonnegative value")
     output = safe_output(args.output)
     python = str(REPOSITORY / ".venv-vllm028/bin/python")
     ray_dir = f"/dev/shm/ray-bench-{args.profile}"
@@ -109,6 +180,8 @@ def build_plan(args):
             ]
         ).rstrip(":"),
     }
+    if args.timeline:
+        env["VERL_E2E_TIMELINE_DIR"] = str(output / "timeline")
     overrides = {
         "data.train_files": [str(REPOSITORY / "runs/tim-aligned-full-vocab-50outer-20261122/questions/train.parquet")],
         "data.val_files": [str(REPOSITORY.parent / "data/math/MATH-500/test.parquet")],
@@ -126,10 +199,18 @@ def build_plan(args):
         "data.cache_dir": str(output / "cache/data"),
         "actor_rollout_ref.model.path": str(registered_model("Qwen3-1.7B")),
         "actor_rollout_ref.model.use_remove_padding": True,
-        "actor_rollout_ref.model.use_fused_kernels": False,
+        "actor_rollout_ref.model.use_fused_kernels": args.fused_backend != "none",
+        "actor_rollout_ref.model.fused_kernel_options.impl_backend": (
+            args.fused_backend if args.fused_backend != "none" else "triton"
+        ),
+        "actor_rollout_ref.model.use_liger": args.use_liger,
         "actor_rollout_ref.model.enable_gradient_checkpointing": True,
         "actor_rollout_ref.actor.strategy": "fsdp2",
-        "actor_rollout_ref.actor.use_torch_compile": False,
+        "actor_rollout_ref.actor.use_torch_compile": args.torch_compile,
+        "actor_rollout_ref.actor.fsdp_config.use_torch_compile": args.torch_compile,
+        "actor_rollout_ref.actor.calculate_entropy": False,
+        "actor_rollout_ref.actor.calculate_sum_pi_squared": False,
+        "actor_rollout_ref.actor.policy_loss.rollout_correction.score_centering": False,
         "actor_rollout_ref.actor.use_dynamic_bsz": True,
         "actor_rollout_ref.actor.ppo_micro_batch_size_per_gpu": 1,
         "actor_rollout_ref.actor.ppo_max_token_len_per_gpu": token_budget,
@@ -169,7 +250,7 @@ def build_plan(args):
             "max_pattern_size": 128,
             "min_count": 8,
         },
-        "actor_rollout_ref.rollout.calculate_log_probs": deterministic,
+        "actor_rollout_ref.rollout.calculate_log_probs": behavior,
         "actor_rollout_ref.rollout.log_prob_use_dynamic_bsz": True,
         "actor_rollout_ref.rollout.log_prob_max_token_len_per_gpu": token_budget,
         "actor_rollout_ref.rollout.engine_kwargs.vllm": (
@@ -194,7 +275,13 @@ def build_plan(args):
         "distillation.shared_teacher.mixed_precision": {"param_dtype": "bfloat16", "reduce_dtype": "float32"},
         "distillation.distillation_loss.loss_mode": loss,
         "distillation.distillation_loss.mirror": (
-            dict(objective="mdpo", estimator="full_vocab", kappa=0.0, eta=1.0, diagnostics=False)
+            dict(
+                objective="mdpo",
+                estimator="sampled" if sampled else "full_vocab",
+                kappa=args.mirror_kappa,
+                eta=eta,
+                diagnostics=False,
+            )
             if loss == "mirror"
             else None
         ),
@@ -206,12 +293,13 @@ def build_plan(args):
         "distillation.distillation_loss.full_vocab.async_write": True,
         "distillation.distillation_loss.full_vocab.prefetch": True,
         "distillation.distillation_loss.rprox_alpha": 0.5,
-        "distillation.distillation_loss.rprox_lambda": 1.0,
+        "distillation.distillation_loss.rprox_lambda": args.rprox_lambda if args.rprox_lambda is not None else 1.0,
         "distillation.distillation_loss.rprox_power": 1.0,
         "distillation.distillation_loss.rprox_eps": 0.1,
         "distillation.distillation_loss.rprox_decoupled": False,
         "distillation.distillation_loss.use_task_rewards": False,
-        "distillation.distillation_loss.use_policy_gradient": False,
+        "distillation.distillation_loss.use_policy_gradient": sampled,
+        "distillation.distillation_loss.policy_loss_mode": "token_is" if sampled else "vanilla",
         "algorithm.adv_estimator": "grpo",
         "algorithm.use_kl_in_reward": False,
         "algorithm.rollout_correction.bypass_mode": False,
@@ -255,6 +343,19 @@ def build_plan(args):
         "ray_kwargs.ray_init.runtime_env.py_executable": python,
         "ray_kwargs.ray_init.runtime_env.env_vars": env,
     }
+    if args.torch_profile:
+        overrides.update(
+            {
+                "global_profiler.tool": "torch",
+                "global_profiler.steps": [1],
+                "actor_rollout_ref.actor.profiler.enable": True,
+                "actor_rollout_ref.actor.profiler.tool": "torch",
+                "actor_rollout_ref.actor.profiler.ranks": [0],
+                "actor_rollout_ref.actor.profiler.save_path": str(output / "torch-profile"),
+                "actor_rollout_ref.actor.profiler.tool_config.torch.contents": ["cpu", "cuda"],
+                "actor_rollout_ref.actor.profiler.tool_config.torch.schedule.active": 1,
+            }
+        )
     if forward == "vllm_aligned":
         # Pin the full aligned execution contract instead of inheriting Hydra defaults.
         overrides.update(

@@ -86,6 +86,24 @@ class TestFSDP2PeftWrapping(unittest.TestCase):
         self.assertTrue(any("layers.0" in n for n in names))
         self.assertTrue(any("layers.1" in n for n in names))
 
+    def test_fused_dense_head_is_owned_by_root(self):
+        from verl.models.transformers.monkey_patch import patch_forward_with_backends
+
+        for backend in ("torch", "triton", "liger"):
+            # A fresh class avoids leaking the class-level forward patch.
+            class FusedModel(MockCausalLM):
+                pass
+
+            model = FusedModel()
+            model.config.model_type = "qwen3"
+            patch_forward_with_backends(model, use_fused_kernels=True, fused_kernels_backend=backend)
+            names = self._get_wrapped_names(model, ["MockDecoderLayer"])
+            self.assertNotIn("lm_head", names)
+            self.assertIn("model.embed_tokens", names)
+            self.assertIn("model.layers.0", names)
+            # Parameters are still present for root FSDP2/optimizer ownership.
+            self.assertIs(dict(model.named_parameters())["lm_head.weight"], model.lm_head.weight)
+
     def test_peft_wrapped_model_wraps_embed_tokens_by_name(self):
         """peft-wrapped model: embed_tokens fails isinstance but is matched by name."""
         model = MockCausalLM(tie_word_embeddings=False)
