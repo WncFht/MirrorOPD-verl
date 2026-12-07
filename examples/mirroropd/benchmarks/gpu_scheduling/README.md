@@ -64,7 +64,7 @@
 
 `actor_count<8` 要求 resident handoff（`retain` 或 `teacher_resident`）、actor 与 teacher 卡数之和为八，以及 batch 可被 actor 卡数整除。此时在 rollout 卡上启动一个有界 actor 进程组，teacher 保留在其余卡；启动时间另记在 `actor-exit.json`，更新时间在 `actor/summary.json`。比较 7 卡和 8 卡可用 batch56，比较 4、6、8 卡可用 batch48；不同 batch cohort 不直接比较速度。`analyze.py` 汇总预热后统计开关各自的更新时间范围、逐次更新显存与全部八卡利用率，后者包含专用 teacher 卡的空闲。`report.py --cache <run> --actor <run> --analysis <analysis> --output <report>` 汇总已有读数；`--pair-analysis <analysis>` 生成同 pair 的放置对照和 chunk/预算曲线，排除 CPU 镜像等不同交接策略，避免混合柱状图；reuse16 周期估计明确采用 activation+collection+ 一次预热统计开启更新 + 十五次预热统计关闭更新，另加 block 的一次 actor/optimizer 恢复与卸载，不包含首次 actor 构造或未测的生产 weight sync，不能标成已完成的生产 outer 时间。
 
-跨 pair 的对照与优化结果归[调度实验](../../docs/experiments/rollout-policy/gpu-scheduling.md)，原生训练性能记录归[工程性能](../../docs/infra/performance/README.md)。生产主线已有的两轮真实更新和自然生成长尾记录见[训练性能](../../docs/infra/performance/full-vocab/training.md#共享八卡的阶段与生成长尾2026-11-29)。
+跨 pair 的对照与优化结果归[调度实验](../../docs/experiments/rollout-policy/gpu-scheduling.md)，原生训练性能记录归[工程性能](../../docs/infra/performance/README.md)。生产主线已有的两轮真实更新和自然生成长尾记录见[训练性能](../../docs/infra/performance/full-vocab/training.md#共享八卡的阶段与生成长尾reuse12026-11-29)。
 
 新运行另存 `device-memory.json`，记录 scorer 进程 PyTorch allocator 的 allocated/reserved 峰值；vLLM 在独立进程，其显存由逐设备 NVML 统计。NVML 峰值受采样间隔影响，两者不能混称或简单相加为同时峰值。
 

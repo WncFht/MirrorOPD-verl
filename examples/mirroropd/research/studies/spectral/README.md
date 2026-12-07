@@ -47,7 +47,7 @@ python -m examples.mirroropd.research.studies.absorption_dynamics.spectral run \
 
 GPU 分析在既有 broker／guard 已分配的四卡内运行，改用 `--devices cuda:0 cuda:1 cuda:2 cuda:3 --workers 1`；编号为 guard 映射后的逻辑设备。每卡一个进程，精确 FP64；命令本身不申请或抢占 GPU。先验收一张卡上的窄矩阵与 CPU 数值一致性，再运行全量。CPU 方阵与矩形矩阵已与历史 frame 指标、直接 SVD 和参数残差恒等式对照；E94 的实际 k_proj 九阶段数据已通过 CPU/GPU 对照。全量 GPU 测量正在执行，吞吐按实际完成矩阵计时，窄矩阵的速度不外推到 MLP。
 
-执行策略由 `--driver gesvd|gesvdj` 显式选择；省略时沿用 PyTorch 默认。solver 与引擎版本保存在 `execution.json` 和新测量记录的 `execution` 中，科学 manifest 保持不变。切换 solver 前先按实际形状核对完整奇异值、谱标量、主角分布和捕获能量，性能验收见[全层谱计算加速](../../../docs/infra/performance/spectral/2026-11-12-全层谱计算加速调研.md)。
+执行策略由 `--driver gesvd|gesvdj` 显式选择；省略时沿用 PyTorch 默认。solver 与引擎版本保存在 `execution.json` 和新测量记录的 `execution` 中，科学 manifest 保持不变。切换 solver 前先按实际形状核对完整奇异值、谱标量、主角分布和捕获能量，性能验收见[全层谱计算加速](../../../docs/archive/engineering/performance/2026-11-12-全层谱计算加速调研.md)。
 
 调度按设备空闲顺序领取下一个矩阵，每卡最多一个在途任务；CPU 的 `--workers` 控制在途任务数。在输出目录创建 `STOP` 后，活跃矩阵完成并落盘，停止领取新任务；`exit.json` 记录 `stopped=true`、`exit_code=2`，CLI 非零退出。后续新建输出目录并通过 `--resume-from` 续接。这个文件只控制指标测量，不能用于训练队列。rank 投影统一计算最大 rank，再以列能量前缀和生成各 rank 的结果；不同 rank 的交叉 Gram 矩阵也共享一次乘法。
 

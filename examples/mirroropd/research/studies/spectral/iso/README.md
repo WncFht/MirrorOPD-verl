@@ -62,7 +62,7 @@ python -m examples.mirroropd.research.studies.spectral.iso.merger --help
 
 ## 可选回缩加速
 
-`training --retraction newton` 使用经过邻域与完整正交检查的 FP64 Newton–Schulz 极分解；不收敛时回退精确 SVD，默认仍为 `svd`。每步记录调用、成功与回退计数。仅谱梯度使用对角收缩，避免构造完整 UᵀGV。真实形状、四步优化器与 DAPO 两步读出结果见[性能验收](../../../../docs/infra/performance/spectral/固定谱优化器加速.md)。
+`training --retraction newton` 使用经过邻域与完整正交检查的 FP64 Newton–Schulz 极分解；不收敛时回退精确 SVD，默认仍为 `svd`。每步记录调用、成功与回退计数。仅谱梯度使用对角收缩，避免构造完整 UᵀGV。真实形状、四步优化器与 DAPO 两步读出结果见[性能验收](../../../../docs/infra/performance/spectral-optimizer.md)。
 
 ## DAPO 完整参数化队列
 

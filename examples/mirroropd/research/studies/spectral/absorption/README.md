@@ -74,7 +74,7 @@ CUDA_VISIBLE_DEVICES='' python -m pytest -q \
 | Qwen SFT       |          39.34 |      14.62 |         2.05 |       3.35e-12 |
 | Llama CoReward |          80.33 |      34.24 |         4.96 |       6.34e-12 |
 
-完整测量与占用恢复回执见[基准数据](../../../../docs/infra/performance/data/spectral-projection-20261110/summary.json)。这些值包含梯度回传，不包含组 tensor 写盘、模型加载或整轮采样。首次读取未缓存的方向文件还受共享文件系统吞吐影响；生产任务另外保存逐位置 `timings.json`。
+完整测量与占用恢复回执见[基准数据](../../../../docs/archive/engineering/performance/spectral-projection-20261110/summary.json)。这些值包含梯度回传，不包含组 tensor 写盘、模型加载或整轮采样。首次读取未缓存的方向文件还受共享文件系统吞吐影响；生产任务另外保存逐位置 `timings.json`。
 
 持续 CPU 巡检使用 `spectral.absorption.monitor --run-root ...`。接续运行会等新旧队列均退出后汇总，统计数据始终保留逐题配对；未知或缺分片的模型保留缺项，不能计入完成数。停止信号保留在所属 run 内，长期接口和优化实现在本包维护。
 
