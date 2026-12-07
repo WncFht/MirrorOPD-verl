@@ -1483,3 +1483,27 @@ def test_topd_eight_gpu_ablation_presets_disable_checkpoints(tmp_path, preset, f
         assert all("math4-rest16" not in path for path in cfg.data.val_files)
     else:
         assert cfg.data.val_files[0].endswith("math4-rest16/MATH-500/test.parquet")
+
+
+@pytest.mark.parametrize("method", ["full_sym_kl", "full_deadzone_smooth"])
+def test_directional_method_shell_hydra_roundtrip(tmp_path, method):
+    cfg = _config(
+        tmp_path,
+        command=[
+            "bash",
+            str(SCRIPT),
+            "custom",
+            "--method",
+            method,
+            "distillation.distillation_loss.full_vocab.row_grad_norm_mode=power",
+        ],
+    )
+    OmegaConf.resolve(cfg)
+    validate_config(cfg, use_reference_policy=False, use_critic=False)
+    parsed = omega_conf_to_dataclass(cfg.distillation).distillation_loss
+    assert parsed.loss_mode == method
+    assert parsed.loss_settings.objective == method.removeprefix("full_")
+    assert parsed.loss_settings.anchor_payload is None
+    assert parsed.full_vocab.row_grad_norm_mode == "power"
+    assert parsed.full_vocab.backend == "precompute"
+    assert not parsed.use_policy_gradient and not parsed.use_task_rewards

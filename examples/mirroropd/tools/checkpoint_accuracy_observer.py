@@ -116,7 +116,9 @@ def notify(root, *, thread, remote, now, interval=1200):
         saved = dict(identity=identity_key, last_hook=now, terminal_delivered=False)
         write(root / "inspection-hook.json", saved)
     terminal = snapshot["state"] == "terminal"
-    running = any(row["state"] == "running" for row in snapshot["tasks"])
+    receipt = read(root / "hq-job.json", {})
+    gates = {task["id"] for task in receipt.get("tasks", []) if task.get("phase") == "gate"}
+    running = any(row["state"] == "running" and row.get("id") not in gates for row in snapshot["tasks"])
     if saved["terminal_delivered"] or (not terminal and (not running or now - saved["last_hook"] < interval)):
         return
     reason = "terminal" if terminal else "periodic"
@@ -129,6 +131,9 @@ def notify(root, *, thread, remote, now, interval=1200):
         "Diagnose owned failures. Stay silent while queued; do not restart terminal monitoring."
     )
     command = ["codex", "queue", "--thread", thread]
+    policy = root / "automation-policy.json"
+    if policy.exists():
+        message += f" Read {policy}; explicit user authorization: " + read(policy)["instructions"]
     if remote:
         command += ["--remote", remote]
     result = subprocess.run(
@@ -172,11 +177,15 @@ def watch(roots, seconds, *, thread=None, remote=None):
                 command = [sys.executable, str(report)]
                 for root in roots:
                     command.extend(["--root", str(root)])
-                result = subprocess.run(command, capture_output=True, text=True, timeout=180)
+                try:
+                    result = subprocess.run(command, capture_output=True, text=True, timeout=180)
+                    report_status = dict(returncode=result.returncode, error=result.stderr[-2000:])
+                except subprocess.TimeoutExpired as error:
+                    report_status = dict(returncode=None, error=str(error))
                 for root in roots:
                     write(
                         root / "report-update-latest.json",
-                        dict(time=time.time(), returncode=result.returncode, error=result.stderr[-2000:]),
+                        dict(time=time.time(), **report_status),
                     )
                 last_report = time.monotonic()
             if all(completed):

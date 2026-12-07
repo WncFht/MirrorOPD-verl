@@ -111,6 +111,16 @@ def main():
     torch.testing.assert_close(rkl.double(), (lp.exp() * (lp - lq)).sum(-1), rtol=2e-5, atol=2e-7)
     assert not health.any()
     results["timing"]["paired_with_fused_rkl"] = time_cuda(lambda: paired_rows(p, q, actions, return_rkl=True))
+    from verl.trainer.distillation.prefix_statistics import PrefixStatisticsCollector
+
+    def collected(sizes):
+        collector = PrefixStatisticsCollector(actions, topk_sizes=sizes)
+        collector.observe(p, q)
+        collector.finish()
+
+    results["timing"]["collector_r"] = time_cuda(lambda: collected(()))
+    results["timing"]["collector_r_top16"] = time_cuda(lambda: collected((16,)))
+    results["timing"]["collector_r_top8_16_32_128"] = time_cuda(lambda: collected((8, 16, 32, 128)))
     results["fused_rkl_reference_checked"] = True
     # Representative Qwen3-1.7B / 4B head dimensions. No transformer replay.
     hs = torch.randn(args.rows, 2048, device="cuda", dtype=torch.bfloat16)
@@ -127,7 +137,6 @@ def main():
         head_kl=time_cuda(lambda: head(False), repeat=5), head_kl_and_paired=time_cuda(lambda: head(True), repeat=5)
     )
     # Exercise the *actual* precomputed autograd path with diagnostics enabled.
-    from verl.trainer.distillation.prefix_statistics import PrefixStatisticsCollector
     from verl.trainer.distillation.reverse_vocab import full_reverse_kl_result
 
     sh = hs[:7].detach().clone().requires_grad_()

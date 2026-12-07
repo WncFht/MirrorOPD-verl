@@ -424,7 +424,10 @@ def parser() -> argparse.ArgumentParser:
         choices=("bf16", "fp16", "fp32", "bf16_fp32"),
         help="actor/anchor execution profile; teacher and rollout keep their own precision",
     )
-    result.add_argument("--method", choices=("sampled", "full_kl", "full", "full_forward_kl", "mdpo", "bpo"))
+    result.add_argument(
+        "--method",
+        choices=("sampled", "full_kl", "full", "full_forward_kl", "full_sym_kl", "full_deadzone_smooth", "mdpo", "bpo"),
+    )
     result.add_argument("--estimator", choices=("sampled", "full_vocab"))
     result.add_argument("--kappa", help="MDPO/BPO target shape (preset default, otherwise 0.5)")
     result.add_argument("--eta", help="MDPO/BPO strength (preset default, otherwise 0.3); full_kl fixes eta=1")
@@ -541,7 +544,7 @@ def budget_overrides(env: dict[str, str], budget: Budget) -> list[str]:
 def method_options(args, env: dict[str, str], default_method: str) -> tuple[str, str, str]:
     method = args.method or env.get("EXPERIMENT_METHOD") or default_method
     method = "full_kl" if method == "full" else method
-    if method not in ("sampled", "full_kl", "full_forward_kl", "mdpo", "bpo"):
+    if method not in ("sampled", "full_kl", "full_forward_kl", "full_sym_kl", "full_deadzone_smooth", "mdpo", "bpo"):
         raise ValueError(f"Unknown method: {method}")
     mirror = method in ("mdpo", "bpo")
     if not mirror and (args.kappa is not None or args.eta is not None):
@@ -567,6 +570,8 @@ def method_options(args, env: dict[str, str], default_method: str) -> tuple[str,
         "sampled": ("sampled",),
         "full_kl": ("full_vocab",),
         "full_forward_kl": ("full_vocab",),
+        "full_sym_kl": ("full_vocab",),
+        "full_deadzone_smooth": ("full_vocab",),
         "mdpo": ("sampled", "full_vocab"),
         "bpo": ("full_vocab",),
     }

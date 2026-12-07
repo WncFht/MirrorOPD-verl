@@ -391,6 +391,7 @@ TRAINER_ARGS=(
     'trainer.logger=[console,wandb]'
     "trainer.default_local_dir='$CHECKPOINT_DIR'"
     "trainer.validation_data_dir='$RUN_DIR/validation'"
+    "trainer.rollout_data_dir='$RUN_DIR/rollouts'"
     "hydra.run.dir='$RUN_DIR/hydra'"
 )
 
