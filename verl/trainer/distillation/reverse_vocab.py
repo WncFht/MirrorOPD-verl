@@ -193,12 +193,20 @@ def full_reverse_kl_result(
     termination_token_ids=(),
     row_weights=None,
     statistics=None,
+    row_grad_norm=None,
+    norm_diagnostics=None,
 ) -> FullKLResult:
     """Compute the loss and reuse detached token rows when the backend exposes them.
 
     Kernel capability is represented by token_kl=None, not by engine-side backend
     checks. Diagnostics never contribute gradients or trigger extra projections.
     """
+    if (
+        row_grad_norm is not None
+        and row_grad_norm.row_grad_norm_mode != "none"
+        and backend not in ("precompute", "precompute_fused")
+    ):
+        raise ValueError("row_grad_norm requires precompute/precompute_fused")
     if statistics is not None and (
         backend not in ("precompute", "precompute_fused") or termination_token_ids or len(ws) != len(wt)
     ):
@@ -229,6 +237,8 @@ def full_reverse_kl_result(
             token_chunk=token_chunk,
             vocab_chunk=vocab_chunk,
             row_weights=row_weights,
+            row_grad_norm=row_grad_norm,
+            norm_diagnostics=norm_diagnostics,
         )
         rows = None if result.token_kl is None else correction.token_kl + result.token_kl
         correction_sum = correction.loss_sum if row_weights is None else (correction.token_kl * row_weights).sum()
@@ -256,7 +266,15 @@ def full_reverse_kl_result(
         if statistics is not None:
             row_kernel = partial(row_kernel, statistics=statistics)
         total, raw, objective_rows, _, _, _ = precompute_rows(
-            hs, ws, ht, wt, token_chunk, partial(prepare_reverse, row_kernel=row_kernel), row_weights=row_weights
+            hs,
+            ws,
+            ht,
+            wt,
+            token_chunk,
+            partial(prepare_reverse, row_kernel=row_kernel),
+            row_weights=row_weights,
+            row_grad_norm=row_grad_norm,
+            norm_diagnostics=norm_diagnostics,
         )
         return FullKLResult(total, raw, objective_rows)
     if backend == "cached":

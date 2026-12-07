@@ -751,7 +751,10 @@ class PPOTrainer(ABC):
         # 3. balance batch across data parallel groups
         batch = self._balance_batch(batch, metrics=metrics)
         if self._uses_shared_teacher():
-            batch = self._compute_shared_teacher_log_probs(batch, timing_raw)
+            if self.distillation_config.distillation_loss.full_vocab.teacher_excess_budget is not None:
+                batch = self._compute_shared_teacher_log_probs(batch, timing_raw, freeze_excess_weights=True)
+            else:
+                batch = self._compute_shared_teacher_log_probs(batch, timing_raw)
 
         # 4. compute old_log_prob
         if not self._uses_mirror():
@@ -1789,9 +1792,17 @@ class PPOTrainer(ABC):
         metrics.update(global_balance_stats)
         return batch
 
-    def _compute_shared_teacher_log_probs(self, batch: KVBatchMeta, timing_raw: dict) -> KVBatchMeta:
+    def _compute_shared_teacher_log_probs(
+        self, batch: KVBatchMeta, timing_raw: dict, *, freeze_excess_weights=False
+    ) -> KVBatchMeta:
         from verl.trainer.distillation.shared_teacher import SharedTeacherScorer
 
+        full = self.distillation_config.distillation_loss.full_vocab
+        excess = (
+            {"budget": full.teacher_excess_budget, "token_chunk": full.token_chunk_size}
+            if freeze_excess_weights and full.teacher_excess_budget is not None and full.teacher_excess_signal == "p"
+            else None
+        )
         scorer = SharedTeacherScorer(
             self.shared_teacher_wg,
             payload_kind="hidden" if self._uses_full_vocab() else "sampled",
@@ -1801,6 +1812,7 @@ class PPOTrainer(ABC):
             get=tq.kv_batch_get,
             put=tq.kv_batch_put,
             wait=ray.get,
+            excess_weighting=excess,
             input_tokenizer=self.config.actor_rollout_ref.model.path
             if OmegaConf.select(
                 self.config, "distillation.distillation_loss.full_vocab.input_id_mapping", default="identity"
@@ -2046,11 +2058,127 @@ class PPOTrainer(ABC):
 
         return batch
 
+    def _freeze_expected_excess_weights(self, batch: KVBatchMeta, metrics: dict):
+        """Reconstruct the fresh behavior distribution once; preserve full histories."""
+        if not self._uses_full_vocab():
+            return
+        full = self.distillation_config.distillation_loss.full_vocab
+        if full.teacher_excess_budget is None or full.teacher_excess_signal not in ("r", "s_match_r"):
+            return
+        started = time.monotonic()
+        request = replace(
+            batch,
+            fields=[
+                "input_ids",
+                "position_ids",
+                "loss_mask",
+                "response_mask",
+                "prompts",
+                "responses",
+                "rollout_log_probs",
+            ],
+            extra_info=dict(
+                temperature=1.0,
+                compute_loss=False,
+                calculate_entropy=False,
+                full_vocab_score=True,
+                retain_sample_identity=True,
+                full_vocab_prefetch=True,
+                global_token_num=None,
+                freeze_expected_excess_budget=full.teacher_excess_budget,
+            ),
+        )
+        self.actor_rollout_wg.begin_rkl_readout()
+        self.actor_rollout_wg.score_full_vocab(request)
+        self.actor_rollout_wg.end_rkl_readout()
+        keys = [key for key, tag in zip(batch.keys, batch.tags, strict=True) if not tag.get("is_padding", False)]
+        fields = ["teacher_excess_weights", "teacher_excess_full_cost", "teacher_excess_logprob_error"]
+        matching = full.teacher_excess_signal == "s_match_r"
+        if matching:
+            fields.append("teacher_excess_nll")
+        values = tq.kv_batch_get(keys=keys, partition_id=batch.partition_id, select_fields=fields)
+        matching_record = {}
+        if matching:
+            from tensordict import TensorDict
+
+            from verl.trainer.distillation.surprisal_matching import match_surprisal
+
+            target = float(values["teacher_excess_weights"].values().double().sum())
+            rows, matching_record = match_surprisal(
+                values["teacher_excess_nll"].unbind(),
+                target,
+                soft=True,
+                max_relative_residual=full.training_prefix_max_relative_residual,
+            )
+            values["teacher_excess_weights"] = torch.nested.as_nested_tensor(rows, layout=torch.jagged)
+            tq.kv_batch_put(
+                keys=keys,
+                partition_id=batch.partition_id,
+                fields=TensorDict({"teacher_excess_weights": values["teacher_excess_weights"]}, batch_size=[len(keys)]),
+            )
+        weights = values["teacher_excess_weights"].values()
+        errors = values["teacher_excess_logprob_error"].values()
+        from verl.trainer.distillation.prefix_selection import sample_scalars
+
+        costs = sample_scalars(values["teacher_excess_full_cost"])
+        record = dict(
+            outer=self.global_steps,
+            optimizer_step_before=self.actor_optimizer_step,
+            signal="S" if matching else "R",
+            budget=matching_record.get("budget") if matching else float(full.teacher_excess_budget),
+            matching=matching_record,
+            reference_budget=float(full.teacher_excess_budget),
+            exclusive=True,
+            frozen_across_reuse=True,
+            normalization=full.prefix_normalization,
+            denominator=(
+                "global optimizer-batch weight mass"
+                if full.prefix_normalization == "batch_mean"
+                else "original valid response tokens"
+            ),
+            distribution_role="current_pre_update_recomputed",
+            forward_implementation=self.config.actor_rollout_ref.actor.fsdp_config.forward_implementation,
+            behavior_verified=False,
+            sampling=dict(temperature=1, top_p=1, top_k=-1, min_p=0, repetition_penalty=1),
+            keys=keys,
+            lengths=[len(row) for row in values["teacher_excess_weights"].unbind()],
+            full_costs=(
+                [float(row.double().sum()) for row in values["teacher_excess_nll"].unbind()]
+                if matching
+                else costs.tolist()
+            ),
+            reference_r_full_costs=costs.tolist(),
+            terminal_weights=[float(row[-1]) for row in values["teacher_excess_weights"].unbind()],
+            weight_mass_fraction=float(weights.double().mean()),
+            recomputed_action_logprob_mae=float(errors.double().mean()),
+            recomputed_action_logprob_max_error=float(errors.max()),
+        )
+        directory = os.path.join(self.config.trainer.default_local_dir, "excess-weights")
+        os.makedirs(directory, exist_ok=True)
+        path = os.path.join(directory, f"outer-{self.global_steps:05d}.json")
+        with open(path + ".tmp", "w") as stream:
+            json.dump(record, stream)
+        os.replace(path + ".tmp", path)
+        metrics.update(
+            {
+                "timing_s/excess_weight_capture": time.monotonic() - started,
+                "distill/teacher_excess/capture_weight_mass_fraction": record["weight_mass_fraction"],
+                "distill/teacher_excess/recomputed_action_logprob_mae": record["recomputed_action_logprob_mae"],
+                "distill/teacher_excess/recomputed_action_logprob_max_error": record[
+                    "recomputed_action_logprob_max_error"
+                ],
+            }
+        )
+
     def _select_training_prefix(self, batch: KVBatchMeta, metrics: dict):
         """Freeze a compact training view once; leave full rollout and heldout intact."""
         budget = OmegaConf.select(self.config, "distillation.distillation_loss.full_vocab.training_prefix_budget")
         if budget is None:
             return
+        selection = self.distillation_config.distillation_loss.full_vocab
+        matching = selection.training_prefix_signal == "topk_match_r"
+        nll_matching = selection.training_prefix_signal == "s_match_r"
+        fixed_matching = selection.training_prefix_signal == "fixed_match_r"
         sampling = self.config.actor_rollout_ref.rollout
         if (
             not self._uses_full_vocab()
@@ -2081,16 +2209,141 @@ class PPOTrainer(ABC):
         self.actor_rollout_wg.score_full_vocab(request)
         self.actor_rollout_wg.end_rkl_readout()
         keys = [key for key, tag in zip(batch.keys, batch.tags, strict=True) if not tag.get("is_padding", False)]
+        scalar_fields = ["training_prefix_length", "training_prefix_cost", "training_prefix_full_cost"]
         values = tq.kv_batch_get(
             keys=keys,
             partition_id=batch.partition_id,
-            select_fields=["training_prefix_length", "training_prefix_cost", "training_prefix_full_cost"],
+            select_fields=scalar_fields
+            + (["training_prefix_topk_candidates", "training_prefix_topk_r_costs"] if matching else [])
+            + (["training_prefix_nll"] if nll_matching else [])
+            + (["training_prefix_r_increments"] if fixed_matching else []),
         )
         from verl.trainer.distillation.prefix_selection import sample_scalars
 
-        values = {name: sample_scalars(value) for name, value in values.items()}
-        retained = values["training_prefix_length"].double()
+        scalar_values = {name: sample_scalars(values[name]) for name in scalar_fields}
         generated = torch.tensor([tag["response_len"] for tag in batch.tags if not tag.get("is_padding", False)])
+        matching_record = {}
+        if matching:
+            from tensordict import TensorDict
+
+            from verl.trainer.distillation.prefix_selection import match_topk_batch
+
+            reference_lengths = scalar_values["training_prefix_length"].long()
+            retained_lengths, match = match_topk_batch(
+                values["training_prefix_topk_candidates"].unbind(),
+                generated,
+                int(reference_lengths.sum()),
+                max_relative_residual=selection.training_prefix_max_relative_residual,
+            )
+            event_budget = match["topk_budget"]
+            reference_costs = scalar_values["training_prefix_cost"]
+            # Scalar costs remain R nats on the selected prefix, never event counts.
+            selected_costs = torch.stack(
+                [row[min(event_budget, len(row) - 1)] for row in values["training_prefix_topk_r_costs"].unbind()]
+            )
+            scalar_values["training_prefix_length"] = retained_lengths
+            scalar_values["training_prefix_cost"] = selected_costs
+            # Commit only actual rows; synthetic padding must keep its zero loss.
+            tq.kv_batch_put(
+                keys=keys,
+                partition_id=batch.partition_id,
+                fields=TensorDict(
+                    {name: scalar_values[name][:, None] for name in ("training_prefix_length", "training_prefix_cost")},
+                    batch_size=[len(keys)],
+                ),
+            )
+            matching_record = dict(
+                **match,
+                topk=selection.training_prefix_topk,
+                overlap=selection.training_prefix_overlap,
+                max_relative_residual=selection.training_prefix_max_relative_residual,
+                reference_rule="positive_expected_fp64_v1",
+                reference_budget=float(budget),
+                reference_lengths=reference_lengths.tolist(),
+                reference_retained_costs=reference_costs.tolist(),
+                cost_unit="R_nats_on_selected_prefix",
+            )
+            metrics.update(
+                {
+                    f"distill/prefix_selection/{name}": match[name]
+                    for name in ("topk_budget", "target_tokens", "residual_tokens", "relative_residual")
+                }
+            )
+        if fixed_matching:
+            from tensordict import TensorDict
+
+            from verl.trainer.distillation.prefix_selection import match_fixed_cap_batch
+
+            reference_lengths = scalar_values["training_prefix_length"].long()
+            reference_costs = scalar_values["training_prefix_cost"]
+            retained_lengths, matching_record = match_fixed_cap_batch(
+                generated,
+                int(reference_lengths.sum()),
+                max_relative_residual=selection.training_prefix_max_relative_residual,
+            )
+            scalar_values["training_prefix_length"] = retained_lengths
+            scalar_values["training_prefix_cost"] = torch.stack(
+                [
+                    row[: int(length)].double().sum()
+                    for row, length in zip(
+                        values["training_prefix_r_increments"].unbind(), retained_lengths, strict=True
+                    )
+                ]
+            )
+            tq.kv_batch_put(
+                keys=keys,
+                partition_id=batch.partition_id,
+                fields=TensorDict(
+                    {name: scalar_values[name][:, None] for name in ("training_prefix_length", "training_prefix_cost")},
+                    batch_size=[len(keys)],
+                ),
+            )
+            matching_record.update(
+                reference_rule="positive_expected_fp64_v1",
+                reference_budget=float(budget),
+                reference_lengths=reference_lengths.tolist(),
+                reference_retained_costs=reference_costs.tolist(),
+                cost_unit="R_nats_on_selected_prefix",
+                max_relative_residual=selection.training_prefix_max_relative_residual,
+            )
+            metrics.update(
+                {
+                    f"distill/prefix_selection/{name}": matching_record[name]
+                    for name in ("fixed_cap", "target_tokens", "residual_tokens", "relative_residual")
+                }
+            )
+        if nll_matching:
+            from tensordict import TensorDict
+
+            from verl.trainer.distillation.surprisal_matching import match_surprisal
+
+            reference_lengths = scalar_values["training_prefix_length"].long()
+            rows = values["training_prefix_nll"].unbind()
+            lengths, matching_record = match_surprisal(
+                rows,
+                int(reference_lengths.sum()),
+                soft=False,
+                max_relative_residual=selection.training_prefix_max_relative_residual,
+            )
+            scalar_values["training_prefix_length"] = torch.stack(lengths)
+            scalar_values["training_prefix_cost"] = torch.stack(
+                [row[: int(length)].double().sum() for row, length in zip(rows, lengths, strict=True)]
+            )
+            scalar_values["training_prefix_full_cost"] = torch.stack([row.double().sum() for row in rows])
+            tq.kv_batch_put(
+                keys=keys,
+                partition_id=batch.partition_id,
+                fields=TensorDict(
+                    {name: value[:, None] for name, value in scalar_values.items()}, batch_size=[len(keys)]
+                ),
+            )
+            matching_record.update(
+                reference_budget=float(budget),
+                reference_lengths=reference_lengths.tolist(),
+                cost_unit="teacher_NLL_nats_on_selected_prefix",
+            )
+        values = scalar_values
+        retained = values["training_prefix_length"].double()
         directory = os.path.join(self.config.trainer.default_local_dir, "prefix-selections")
         os.makedirs(directory, exist_ok=True)
         path = os.path.join(directory, f"outer-{self.global_steps:05d}.json")
@@ -2100,7 +2353,16 @@ class PPOTrainer(ABC):
                     budget=float(budget),
                     outer=self.global_steps,
                     optimizer_step_before=self.actor_optimizer_step,
-                    rule="positive_expected_fp64_v1",
+                    rule=(
+                        "fixed_cap_global_match_r_v1"
+                        if fixed_matching
+                        else "surprisal_global_match_r_v1"
+                        if nll_matching
+                        else "topk_global_match_r_v1"
+                        if matching
+                        else "positive_expected_fp64_v1"
+                    ),
+                    matching=matching_record,
                     crossing_token="excluded",
                     frozen_across_reuse=True,
                     distribution_role="current_pre_update_recomputed",
@@ -2136,17 +2398,13 @@ class PPOTrainer(ABC):
         epochs = self.config.actor_rollout_ref.actor.ppo_epochs
         if budget is not None:
             epochs = budget.epochs(self.actor_optimizer_step, self.reuse_controller.current)
+        self._freeze_expected_excess_weights(batch, metrics)
         self._select_training_prefix(batch, metrics)
         if self._uses_full_vocab():
             # Only small sample fields enter the bridge; hidden payload is read per micro-batch.
-            batch.fields = ["input_ids", "position_ids", "loss_mask", "response_mask", "prompts", "responses"]
-            if (
-                OmegaConf.select(self.config, "distillation.distillation_loss.full_vocab.training_prefix_budget")
-                is not None
-            ):
-                batch.fields.append("training_prefix_length")
-            if self.distillation_config.distillation_loss.full_vocab.prefix_weighting != "none":
-                batch.fields.append("rollout_log_probs")
+            from verl.trainer.distillation.prefix_selection import training_prefix_fields
+
+            batch.fields = training_prefix_fields(self.distillation_config.distillation_loss.full_vocab)
         elif self._uses_mirror():
             batch.fields = [
                 "input_ids",

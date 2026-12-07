@@ -14,12 +14,15 @@ logger = logging.getLogger(__name__)
 
 
 class SharedTeacherScorer:
-    def __init__(self, worker, *, payload_kind, get, put, wait, async_write=False, input_tokenizer=None):
+    def __init__(
+        self, worker, *, payload_kind, get, put, wait, async_write=False, input_tokenizer=None, excess_weighting=None
+    ):
         if payload_kind not in ("sampled", "hidden"):
             raise ValueError("shared-sync scoring supports sampled or hidden payloads")
         self.worker = worker
         self.input_tokenizer = input_tokenizer
         self.payload_kind = payload_kind
+        self.excess_weighting = excess_weighting
         self.async_write = async_write
         self.get, self.put, self.wait = get, put, wait
 
@@ -42,6 +45,11 @@ class SharedTeacherScorer:
             },
         )
         statistics = batch.extra_info.get("teacher_statistics")
+        if self.excess_weighting is not None:
+            if self.payload_kind != "hidden" or statistics is not None:
+                raise ValueError("Excess weighting requires ordinary hidden teacher capture")
+            teacher_batch.fields.append("responses")
+            teacher_batch.extra_info["teacher_excess_weighting"] = self.excess_weighting
         if statistics is not None:
             if self.payload_kind != "hidden":
                 raise ValueError("Teacher statistics require the full-vocabulary head adapter")

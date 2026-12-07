@@ -16,7 +16,25 @@ from verl.trainer.distillation.validation import validate_mirror_inputs
 from verl.trainer.distillation.vjp import precompute_rows, run_blocks
 
 
-def full_vocab_objective_result(
+def full_vocab_objective_result(*args, full_vocab_config=None, **kwargs):
+    """Apply opt-in controls without changing historical objective/metric contracts."""
+    diagnostics = {}
+    if full_vocab_config is not None:
+        from verl.trainer.distillation.directional import validate_options
+
+        validate_options(full_vocab_config)
+        if full_vocab_config.row_grad_norm_mode != "none" and kwargs.get("backend", "precompute") not in (
+            "precompute",
+            "precompute_fused",
+        ):
+            raise ValueError("row_grad_norm requires precompute/precompute_fused")
+    result = _full_vocab_objective_result(
+        *args, full_vocab_config=full_vocab_config, norm_diagnostics=diagnostics, **kwargs
+    )
+    return result._replace(token_diagnostics={**result.token_diagnostics, **diagnostics})
+
+
+def _full_vocab_objective_result(
     hs,
     ws,
     ht,
@@ -33,6 +51,11 @@ def full_vocab_objective_result(
     distribution=None,
     reduction=None,
     statistics=None,
+    full_vocab_config=None,
+    norm_diagnostics=None,
+    student_bias=None,
+    teacher_bias=None,
+    anchor_bias=None,
 ):
     """Dispatch teacher KL, MDPO and BPO; MDPO EOS diagnostics use coarsened actions."""
     from verl.trainer.distillation.execution import resolve_execution
@@ -73,7 +96,19 @@ def full_vocab_objective_result(
             TerminationActionMap.create(len(ws), termination_token_ids, hs.device) if termination_token_ids else None
         )
         return execute_objective(
-            hs, ws, ht, wt, hq, wq, spec=spec, plan=plan, reduction=reduction, token_chunk=token_chunk, actions=actions
+            hs,
+            ws,
+            ht,
+            wt,
+            hq,
+            wq,
+            spec=spec,
+            plan=plan,
+            reduction=reduction,
+            token_chunk=token_chunk,
+            actions=actions,
+            full_vocab_config=full_vocab_config,
+            norm_diagnostics=norm_diagnostics,
         )
     row_weights = (
         None
@@ -105,13 +140,15 @@ def full_vocab_objective_result(
                     wt.detach(),
                     token_chunk,
                     prepare,
+                    row_grad_norm=full_vocab_config,
+                    norm_diagnostics=norm_diagnostics,
                     diagnostic_count=len(names),
                     row_weights=row_weights,
                 )
                 return FullVocabObjectiveResult(
                     total, raw, {k: info[:, i] for i, k in enumerate(names)}, objective_rows, objective_rows.sum()
                 )
-            result = full_vocab_objective_result(
+            result = _full_vocab_objective_result(
                 hs,
                 space.select(ws, "student"),
                 ht,
@@ -122,6 +159,8 @@ def full_vocab_objective_result(
                 vocab_chunk=vocab_chunk,
                 termination_token_ids=space.termination_ids,
                 reduction=reduction,
+                full_vocab_config=full_vocab_config,
+                norm_diagnostics=norm_diagnostics,
             )
             diagnostics = dict(result.token_diagnostics)
             for role, h, w in (("student", hs, ws), ("teacher", ht, wt)):
@@ -129,6 +168,70 @@ def full_vocab_objective_result(
                     h, w, role, token_chunk=token_chunk, vocab_chunk=vocab_chunk
                 )
             return result._replace(token_diagnostics=diagnostics)
+    if objective in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd"):
+        from verl.trainer.distillation.robust_prox import robust_prox_result
+
+        if full_vocab_config is not None and full_vocab_config.row_grad_norm_mode != "none":
+            raise ValueError("robust proximal/TV/EOPD objectives require row_grad_norm_mode=none")
+        return robust_prox_result(
+            hs,
+            ws,
+            ht,
+            wt,
+            spec=spec,
+            hq=hq,
+            wq=wq,
+            backend=backend,
+            token_chunk=token_chunk,
+            vocab_chunk=vocab_chunk,
+            row_weights=row_weights,
+            student_bias=student_bias,
+            teacher_bias=teacher_bias,
+            anchor_bias=anchor_bias,
+        )
+    if any(b is not None for b in (student_bias, teacher_bias, anchor_bias)):
+        raise ValueError("Explicit biases currently require a robust proximal/TV objective")
+    if objective in ("sym_kl", "deadzone_smooth"):
+        from verl.trainer.distillation.directional import prepare_directional
+        from verl.workers.config.distillation import FullVocabConfig
+
+        config = full_vocab_config or FullVocabConfig(backend=backend)
+        validate_reverse_kl_inputs(
+            hs,
+            ws,
+            ht,
+            wt,
+            backend=backend,
+            token_chunk=token_chunk,
+            vocab_chunk=vocab_chunk,
+            termination_token_ids=(),
+        )
+        if len(ws) != len(wt):
+            raise ValueError("directional objectives require equal vocabulary supports")
+        if config.aligned_anchor_coef > 0 and (hq is None or wq is None):
+            raise ValueError("aligned anchor requires frozen hq/wq")
+        prepare = partial(prepare_directional, objective=objective, config=config)
+        common = dict(diagnostic_count=1, row_weights=row_weights)
+        if backend == "dense":
+            outputs, _, _ = run_blocks(
+                hs, ws, ht.detach(), wt.detach(), hq, wq, chunk=token_chunk, prepare=prepare, **common
+            )
+        else:
+            outputs = precompute_rows(
+                hs,
+                ws,
+                ht.detach(),
+                wt.detach(),
+                token_chunk,
+                prepare,
+                hq=hq,
+                wq=wq,
+                row_grad_norm=config,
+                norm_diagnostics=norm_diagnostics,
+                **common,
+            )
+        total, raw, costs, info, _, _ = outputs
+        return FullVocabObjectiveResult(total, raw, {"tv": info[:, 0]}, costs, costs.sum())
     if spec.teacher_only_forward_kl:
         if termination_token_ids:
             raise ValueError("forward KL does not support termination equivalence")
@@ -142,6 +245,8 @@ def full_vocab_objective_result(
             backend=backend,
             token_chunk=token_chunk,
             teacher_support=forward_teacher_support,
+            row_grad_norm=full_vocab_config,
+            norm_diagnostics=norm_diagnostics,
             row_weights=row_weights,
         )
     if spec.teacher_only_kl:
@@ -156,6 +261,8 @@ def full_vocab_objective_result(
             termination_token_ids=termination_token_ids,
             row_weights=row_weights,
             statistics=statistics,
+            row_grad_norm=full_vocab_config,
+            norm_diagnostics=norm_diagnostics,
         )
         return FullVocabObjectiveResult(
             result.loss_sum,
@@ -196,10 +303,28 @@ def full_vocab_objective_result(
         token_chunk=token_chunk,
         actions=actions,
         row_weights=row_weights,
+        full_vocab_config=full_vocab_config,
+        norm_diagnostics=norm_diagnostics,
     )
 
 
-def execute_objective(hs, ws, ht, wt, hq, wq, *, spec, plan, reduction, token_chunk, actions, row_weights=None):
+def execute_objective(
+    hs,
+    ws,
+    ht,
+    wt,
+    hq,
+    wq,
+    *,
+    spec,
+    plan,
+    reduction,
+    token_chunk,
+    actions,
+    row_weights=None,
+    full_vocab_config=None,
+    norm_diagnostics=None,
+):
     """Choose autograd storage once; all local/future blocks use the same loop."""
     prepare = partial(prepare_objective, spec=spec, fused=plan.fused, actions=actions, future=plan.future)
     diagnostic_count = len(_MIRROR_DIAGNOSTICS) if spec.diagnostics and not spec.teacher_only_kl else 0
@@ -233,6 +358,8 @@ def execute_objective(hs, ws, ht, wt, hq, wq, *, spec, plan, reduction, token_ch
             diagnostic_count=diagnostic_count,
             reduction=reduction,
             row_weights=row_weights,
+            row_grad_norm=full_vocab_config,
+            norm_diagnostics=norm_diagnostics,
             fused=plan.fused,
             actions=actions,
         )

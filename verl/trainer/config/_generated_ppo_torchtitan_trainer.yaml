@@ -310,6 +310,7 @@ actor_rollout_ref:
       max_tokens: null
       repetition_detection: null
     router_config_path: null
+    routing_policy: auto
     multi_turn:
       _target_: verl.workers.config.MultiTurnConfig
       enable: false
@@ -864,17 +865,43 @@ distillation:
   distillation_loss:
     _target_: verl.workers.config.DistillationLossConfig
     loss_mode: k3
+    rprox_alpha: 0.5
+    rprox_lambda: 1.0
+    rprox_power: 1.0
+    rprox_eps: 0.1
+    rprox_decoupled: false
+    eopd_entropy_threshold: 0.5
+    eopd_fkl_weight: 1.0
     mirror: null
     full_vocab:
       _target_: verl.workers.config.distillation.FullVocabConfig
       backend: recompute
+      row_grad_norm_mode: none
+      row_grad_norm_power: 0.5
+      row_grad_norm_clip: null
+      row_grad_norm_clip_quantile: null
+      row_grad_norm_eps: 1.0e-06
+      row_grad_norm_renorm: true
+      sym_kl_beta: 0.5
+      deadzone_eps: 0.3
+      deadzone_tau: 1.0
+      deadzone_mix_lambda: 0.5
+      aligned_anchor_coef: 0.0
+      aligned_anchor_tv_threshold: 0.05
       token_chunk_size: 512
       vocab_chunk_size: 8192
       async_write: false
       prefetch: false
       prefix_statistics: false
+      prefix_statistics_topk: []
       prefix_trace_directory: null
       training_prefix_budget: null
+      training_prefix_signal: r
+      training_prefix_topk: 16
+      training_prefix_overlap: 0.7
+      training_prefix_max_relative_residual: 0.01
+      teacher_excess_budget: null
+      teacher_excess_signal: p
       forward_teacher_support: equal
       termination_token_ids: []
       distribution: {}

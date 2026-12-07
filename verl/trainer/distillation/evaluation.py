@@ -1,6 +1,6 @@
 # Copyright 2026 MirrorOPD-verl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Read-only native-support RKL, sharing projection and stable arithmetic with training."""
+"""Read-only KL in both directions, sharing projection and stable arithmetic with training."""
 
 import torch
 
@@ -54,7 +54,11 @@ def distribution_values(zp, zt, actions=None):
 
 @torch.no_grad()
 def score_distribution_rows(hs, ws, ht, wt, *, token_chunk, distribution=None, termination_ids=()):
-    """Value-only RKL and probability mass on a declared, reproducible space."""
+    """Both KL directions on the same space, reusing each logits projection.
+
+    Native teacher mass outside student support makes forward KL infinite;
+    never silently condition the teacher to obtain a finite number.
+    """
     from verl.trainer.distillation.distribution import CompiledDistribution, DistributionSpec
     from verl.trainer.distillation.termination import TerminationActionMap
 
@@ -63,15 +67,19 @@ def score_distribution_rows(hs, ws, ht, wt, *, token_chunk, distribution=None, t
         if isinstance(distribution, CompiledDistribution)
         else DistributionSpec.parse(distribution).compile(len(ws), len(wt), termination_ids)
     )
-    if space.spec.mode == "native" and not space.termination_ids:
-        return {"rkl": score_rkl_rows(hs, ws, ht, wt, token_chunk=token_chunk)}
+    if space.spec.mode == "native" and not space.termination_ids and len(ws) != len(wt):
+        reverse = score_rkl_rows(hs, ws, ht, wt, token_chunk=token_chunk)
+        return {"rkl": reverse, "fkl": torch.full_like(reverse, torch.inf)}
     if token_chunk < 1 or len(hs) != len(ht):
         raise ValueError("Invalid scoring chunk or mismatched hidden rows")
     width = len(space.student_ids) if space.student_ids else len(ws)
     actions = TerminationActionMap.create(width, space.termination_ids, hs.device) if space.termination_ids else None
     if actions is not None and space.spec.mode == "native" and len(ws) != len(wt):
         raise ValueError("Native termination readout requires equal head widths")
-    names = ["rkl", "uncoarsened_rkl", "student_excluded_mass", "teacher_excluded_mass"]
+    native = space.spec.mode == "native" and not space.termination_ids
+    names = ["rkl", "fkl"]
+    if not native:
+        names += ["uncoarsened_rkl", "student_excluded_mass", "teacher_excluded_mass"]
     out = {k: hs.new_empty(len(hs), dtype=torch.float64 if hs.dtype == torch.float64 else torch.float32) for k in names}
     for start in range(0, len(hs), token_chunk):
         logits = [project(h[start : start + token_chunk], w) for h, w in ((hs, ws), (ht, wt))]
@@ -85,10 +93,13 @@ def score_distribution_rows(hs, ws, ht, wt, *, token_chunk, distribution=None, t
             else:
                 chosen = z.index_select(-1, torch.tensor(ids, device=z.device))
             selected.append(chosen)
-            out[role + "_excluded_mass"][start : start + len(z)] = space.excluded_from_logits(z, role)
+            if not native:
+                out[role + "_excluded_mass"][start : start + len(z)] = space.excluded_from_logits(z, role)
         raw = distribution_values(*selected)
-        out["uncoarsened_rkl"][start : start + len(raw)] = raw
+        if not native:
+            out["uncoarsened_rkl"][start : start + len(raw)] = raw
         out["rkl"][start : start + len(raw)] = distribution_values(*selected, actions) if actions else raw
+        out["fkl"][start : start + len(raw)] = distribution_values(selected[1], selected[0], actions)
     return out
 
 

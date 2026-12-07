@@ -3,8 +3,7 @@
 """Instance-local dense Qwen3 execution matching vLLM 0.28 batch invariance.
 
 Original Parameters and FSDP boundaries are retained. Visible CUDA forwards
-use inference kernels; backward recomputes the corresponding differentiable
-operation, with BF16 rounding treated as identity.
+use inference kernels. Backward treats BF16 rounding as identity.
 """
 
 from dataclasses import dataclass
@@ -91,6 +90,9 @@ class PackedAttention:
     lengths: torch.Tensor
     maximum: int
     spans: tuple[tuple[int, int], ...]
+    block_table: torch.Tensor
+    slots: torch.Tensor
+    pages: int
 
 
 def packed_attention(offsets, offsets_cpu, device):
@@ -100,57 +102,107 @@ def packed_attention(offsets, offsets_cpu, device):
         raise ValueError("Packed offsets must start at zero and describe nonempty sequences")
     spans = tuple(zip(values[:-1], values[1:], strict=True))
     offsets = offsets.to(device=device, dtype=torch.int32)
-    return PackedAttention(offsets, offsets.diff(), max(b - a for a, b in spans), spans)
+    lengths = offsets.diff()
+    maximum = max(b - a for a, b in spans)
+    page_counts = [(b - a + 15) // 16 for a, b in spans]
+    # vLLM 0.28 loads a whole tile of page indices *before* masking K/V.
+    # Its widest prefill tile spans eight 16-token pages.
+    width = ((maximum + 127) // 128) * 8
+    counts = torch.tensor(page_counts, device=device, dtype=torch.int32)
+    starts = counts.cumsum(0, dtype=torch.int32) - counts
+    columns = torch.arange(width, device=device, dtype=torch.int32)
+    table = torch.where(columns < counts[:, None], starts[:, None] + columns, 0)
+    padding = torch.repeat_interleave(16 * starts - offsets[:-1], lengths.long(), output_size=values[-1])
+    slots = torch.arange(values[-1], device=device) + padding
+    return PackedAttention(offsets, lengths, maximum, spans, table, slots, sum(page_counts))
+
+
+def _accum(x):
+    return x if x.dtype == torch.float64 else x.float()
+
+
+class _AlignedNorm(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, hidden, weight, residual, epsilon):
+        ctx.save_for_backward(hidden, weight, residual)
+        ctx.epsilon = epsilon
+        if residual is None:
+            from vllm.model_executor.layers.batch_invariant import rms_norm_batch_invariant
+
+            return rms_norm_batch_invariant(hidden, weight, epsilon)
+        from vllm import _custom_ops as ops
+
+        x, r = hidden.contiguous().clone(), residual.contiguous().clone()
+        ops.fused_add_rms_norm(x, r, weight, epsilon)
+        return x, r
+
+    @staticmethod
+    @once_differentiable
+    def backward(ctx, upstream, grad_residual=None):
+        hidden, weight, residual = ctx.saved_tensors
+        x = _accum(hidden)
+        if residual is not None:
+            x = _accum((x + _accum(residual)).to(hidden.dtype))
+        inv = torch.rsqrt(x.square().sum(-1, keepdim=True) / x.shape[-1] + ctx.epsilon)
+        g = _accum(upstream)
+        dw = (g * (x * inv)).sum_to_size(weight.shape).to(weight.dtype) if ctx.needs_input_grad[1] else None
+        dx = None
+        if ctx.needs_input_grad[0] or ctx.needs_input_grad[2]:
+            g = g * _accum(weight)
+            dx = g * inv - x * (inv.pow(3) * (g * x).mean(-1, keepdim=True))
+            if residual is not None:
+                dx = dx + _accum(grad_residual)
+            dx = dx.to(hidden.dtype)
+        return dx if ctx.needs_input_grad[0] else None, dw, dx if ctx.needs_input_grad[2] else None, None
 
 
 def _norm(self, hidden, residual=None):
-    from vllm.model_executor.layers.batch_invariant import rms_norm_batch_invariant
+    return _AlignedNorm.apply(hidden, self.weight.to(hidden.dtype), residual, self.variance_epsilon)
 
-    epsilon = self.variance_epsilon
 
-    def reference(x, w):
-        value = x.float()
-        variance = value.square().sum(-1, keepdim=True) / value.shape[-1]
-        return (value * torch.rsqrt(variance + epsilon) * w.float()).to(x.dtype)
+class _AlignedSilu(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, merged):
+        ctx.save_for_backward(merged)
+        out = merged.new_empty((*merged.shape[:-1], merged.shape[-1] // 2))
+        torch.ops._C.silu_and_mul(out, merged)
+        return out
 
-    if residual is not None:
-        from vllm import _custom_ops as ops
-
-        def visible(x, w, r):
-            x, r = x.contiguous().clone(), r.contiguous().clone()
-            ops.fused_add_rms_norm(x, r, w, epsilon)
-            return x, r
-
-        def combined(x, w, r):
-            value = (x.float() + r.float()).to(x.dtype).float()
-            variance = value.square().sum(-1, keepdim=True) / value.shape[-1]
-            normed = (value * torch.rsqrt(variance + epsilon) * w.float()).to(x.dtype)
-            return normed, value.to(r.dtype)
-
-        return _forward(visible, combined, hidden, self.weight.to(hidden.dtype), residual)
-
-    return _forward(
-        lambda x, w: rms_norm_batch_invariant(x, w, epsilon), reference, hidden, self.weight.to(hidden.dtype)
-    )
+    @staticmethod
+    @once_differentiable
+    def backward(ctx, upstream):
+        (merged,) = ctx.saved_tensors
+        gate, up = _accum(merged).chunk(2, -1)
+        g = _accum(upstream)
+        return torch.cat((torch.ops.aten.silu_backward(g * up, gate), g * F.silu(gate)), -1).to(merged.dtype)
 
 
 def _silu(merged):
-    def visible(x):
-        out = x.new_empty((*x.shape[:-1], x.shape[-1] // 2))
-        torch.ops._C.silu_and_mul(out, x)
-        return out
+    return _AlignedSilu.apply(merged)
 
-    def reference(x):
-        gate, up = x.float().chunk(2, -1)
-        return (F.silu(gate) * up).to(x.dtype)
 
-    return _forward(visible, reference, merged)
+class _AlignedLinear(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, hidden, weight):
+        from vllm.model_executor.layers.batch_invariant import linear_batch_invariant
+
+        ctx.save_for_backward(hidden if ctx.needs_input_grad[1] else None, weight if ctx.needs_input_grad[0] else None)
+        return linear_batch_invariant(hidden, weight)
+
+    @staticmethod
+    @once_differentiable
+    def backward(ctx, upstream):
+        hidden, weight = ctx.saved_tensors
+        with torch.autocast(upstream.device.type, enabled=False):
+            dx = upstream @ weight if ctx.needs_input_grad[0] else None
+            dw = None
+            if ctx.needs_input_grad[1]:
+                dw = upstream.reshape(-1, upstream.shape[-1]).T @ hidden.reshape(-1, hidden.shape[-1])
+        return dx, dw
 
 
 def _linear(hidden, weight):
-    from vllm.model_executor.layers.batch_invariant import linear_batch_invariant
-
-    return _forward(linear_batch_invariant, F.linear, hidden, weight.to(hidden.dtype))
+    return _AlignedLinear.apply(hidden, weight.to(hidden.dtype))
 
 
 def _projection(self, hidden):
@@ -162,27 +214,47 @@ def _mlp(self, hidden):
     return self.down_proj(_silu(_linear(hidden, weight)))
 
 
-def _rotary(query, key, positions, cache):
-    from vllm import _custom_ops as ops
+class _AlignedRotary(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, query, key, positions, cache):
+        from vllm import _custom_ops as ops
 
-    def visible(q, k):
-        q, k = q.contiguous().clone(), k.contiguous().clone()
+        ctx.save_for_backward(positions, cache)
+        q, k = query.contiguous().clone(), key.contiguous().clone()
         ops.rotary_embedding(
             positions.flatten(), q.view(q.shape[0], -1), k.view(k.shape[0], -1), q.shape[-1], cache, True
         )
         return q, k
 
-    def reference(q, k):
-        cos, sin = cache[positions.flatten()].float().chunk(2, -1)
-        cos, sin = torch.cat((cos, cos), -1).unsqueeze(1), torch.cat((sin, sin), -1).unsqueeze(1)
+    @staticmethod
+    @once_differentiable
+    def backward(ctx, dq, dk):
+        positions, cache = ctx.saved_tensors
+        cos, sin = _accum(cache[positions.flatten()]).unsqueeze(1).chunk(2, -1)
 
-        def apply(x):
-            left, right = x.float().chunk(2, -1)
-            return (x.float() * cos + torch.cat((-right, left), -1) * sin).to(x.dtype)
+        def transpose(g):
+            left, right = _accum(g).chunk(2, -1)
+            return torch.cat((left * cos + right * sin, right * cos - left * sin), -1).to(g.dtype)
 
-        return apply(q), apply(k)
+        return (
+            transpose(dq) if ctx.needs_input_grad[0] else None,
+            transpose(dk) if ctx.needs_input_grad[1] else None,
+            None,
+            None,
+        )
 
-    return _forward(visible, reference, query, key)
+
+def _rotary(query, key, positions, cache):
+    return _AlignedRotary.apply(query, key, positions, cache)
+
+
+def _page_cache(x, metadata):
+    shape = (metadata.pages * 16, *x.shape[1:])
+    if len(x) == shape[0]:
+        return x.contiguous().view(-1, 16, *x.shape[1:])
+    cache = x.new_zeros(shape)
+    cache.index_copy_(0, metadata.slots, x)
+    return cache.view(-1, 16, *x.shape[1:])
 
 
 def _attention_kernel(q, k, v, metadata, scale):
@@ -190,14 +262,7 @@ def _attention_kernel(q, k, v, metadata, scale):
     from vllm.v1.attention.ops.triton_unified_attention import unified_attention
 
     def visible(q, k, v):
-        # Separate page tables prevent the last partial page crossing a sequence.
-        page = 16
-        pages = (metadata.maximum + page - 1) // page
-        shape = (len(metadata.spans), pages * page, *k.shape[1:])
-        kc, vc = k.new_zeros(shape), v.new_zeros(shape)
-        for index, (start, stop) in enumerate(metadata.spans):
-            kc[index, : stop - start], vc[index, : stop - start] = k[start:stop], v[start:stop]
-        kc, vc = kc.flatten(0, 1).view(-1, page, *k.shape[1:]), vc.flatten(0, 1).view(-1, page, *v.shape[1:])
+        kc, vc = _page_cache(k, metadata), _page_cache(v, metadata)
         out = torch.empty_like(q)
         unified_attention(
             q=q.contiguous(),
@@ -211,7 +276,7 @@ def _attention_kernel(q, k, v, metadata, scale):
             softmax_scale=scale,
             causal=True,
             window_size=(-1, -1),
-            block_table=torch.arange(len(metadata.spans) * pages, device=q.device, dtype=torch.int32).view(-1, pages),
+            block_table=metadata.block_table,
             softcap=0,
             q_descale=None,
             k_descale=None,

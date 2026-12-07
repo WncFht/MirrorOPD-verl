@@ -533,6 +533,7 @@ class LLMServerManager:
             router_config_path=getattr(self.rollout_config, "router_config_path", None),
             full_determinism=getattr(self.rollout_config, "full_determinism", False),
             load_balancer_cls=self._load_balancer_cls,
+            routing_policy=getattr(self.rollout_config, "routing_policy", "auto"),
         )
 
     def get_client(self, client_cls: type[LLMServerClient] | None = None, **kwargs) -> LLMServerClient:

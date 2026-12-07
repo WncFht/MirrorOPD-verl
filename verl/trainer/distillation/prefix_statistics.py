@@ -26,6 +26,35 @@ FIELDS = (
 
 
 @torch.no_grad()
+def topk_intersections(student, teacher, sizes, *, validate_logits=True):
+    """Count common token IDs; report boundary ties instead of hiding ambiguity.
+
+    Each model ranks its own native vocabulary. Extra teacher tokens are not
+    removed. Equal logits at the kth boundary follow torch.topk's tie selection.
+    """
+    if not sizes:
+        return {}
+    if student.ndim != 2 or teacher.ndim != 2 or len(student) != len(teacher):
+        raise ValueError("TopK requires aligned token positions")
+    if any(isinstance(k, bool) or not isinstance(k, int) or k <= 0 for k in sizes):
+        raise ValueError("TopK sizes must be positive integers")
+    largest = max(sizes)
+    if largest >= min(student.shape[1], teacher.shape[1]):
+        raise ValueError("TopK boundary diagnostics require k smaller than both vocabularies")
+    if validate_logits and not (torch.isfinite(student).any(-1) & torch.isfinite(teacher).any(-1)).all():
+        raise ValueError("TopK requires nonempty finite support")
+    if validate_logits and any((torch.isnan(x) | torch.isposinf(x)).any() for x in (student, teacher)):
+        raise ValueError("TopK logits contain NaN/+inf")
+    p, q = student.topk(largest + 1, dim=-1), teacher.topk(largest + 1, dim=-1)
+    output = {}
+    for k in sizes:
+        output[f"topk_intersection_k{k}"] = (p.indices[:, :k, None] == q.indices[:, None, :k]).any(-1).sum(-1)
+        output[f"topk_boundary_tie_student_k{k}"] = p.values[:, k - 1] == p.values[:, k]
+        output[f"topk_boundary_tie_teacher_k{k}"] = q.values[:, k - 1] == q.values[:, k]
+    return output
+
+
+@torch.no_grad()
 def paired_statistics(student_logits, teacher_logits, actions):
     """Return [positions, len(FIELDS)] detached statistics without changing logits.
 
@@ -94,11 +123,13 @@ class PrefixStatisticsCollector:
     actions: torch.Tensor
     student_excluded_ids: torch.Tensor | None = None
     compute_rkl: bool = False
+    topk_sizes: tuple[int, ...] = ()
 
     def __post_init__(self):
         self.values = torch.empty((len(self.actions), len(FIELDS)), device=self.actions.device, dtype=torch.float32)
         self.offset = 0
         self.health = []
+        self.extra_values = {}
         self.rkl = (
             torch.empty(len(self.actions), device=self.actions.device, dtype=torch.float32)
             if self.compute_rkl
@@ -114,6 +145,13 @@ class PrefixStatisticsCollector:
             student = student.clone()
             student.index_fill_(-1, self.student_excluded_ids.to(student.device), -torch.inf)
         actions = self.actions[self.offset : stop]
+        if self.topk_sizes:
+            # The paired reduction below validates the same logits; finish checks
+            # health once, avoiding extra full-vocabulary scans and CUDA syncs.
+            for name, value in topk_intersections(student, teacher, self.topk_sizes, validate_logits=False).items():
+                if name not in self.extra_values:
+                    self.extra_values[name] = torch.empty_like(self.actions, dtype=torch.float32)
+                self.extra_values[name][self.offset : stop] = value
         if student.is_cuda and student.dtype != torch.float64:
             from .prefix_statistics_triton import paired_rows
 

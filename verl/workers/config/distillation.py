@@ -42,9 +42,17 @@ class FullVocabConfig(BaseConfig):
     prefetch: bool = False
     # Fresh-rollout pre-update paired readout; no loss mask or rollout stopping.
     prefix_statistics: bool = False
+    prefix_statistics_topk: list[int] = field(default_factory=list)
     prefix_trace_directory: str | None = None
     # One pre-update selection per fresh rollout, frozen across its reuse epochs.
     training_prefix_budget: float | None = None
+    training_prefix_signal: str = "r"
+    training_prefix_topk: int = 16
+    training_prefix_overlap: float = 0.7
+    training_prefix_max_relative_residual: float = 0.01
+    # Frozen once per fresh rollout: exp(-exclusive cumulative teacher excess / B).
+    teacher_excess_budget: float | None = None
+    teacher_excess_signal: str = "p"
     # Equal is strict. Student explicitly conditions a wider teacher on student rows.
     forward_teacher_support: str = "equal"
     distribution: dict = field(default_factory=dict)
@@ -59,6 +67,19 @@ class FullVocabConfig(BaseConfig):
     prefix_gamma_rate: float = 3.0
     prefix_rational_lambda: float = 1.0
     prefix_normalization: str = "none"
+    # Opt-in local objectives and pre-aggregation controls; preserve positional legacy fields.
+    row_grad_norm_mode: str = "none"
+    row_grad_norm_power: float = 0.5
+    row_grad_norm_clip: float | None = None
+    row_grad_norm_clip_quantile: float | None = None
+    row_grad_norm_eps: float = 1e-6
+    row_grad_norm_renorm: bool = True
+    sym_kl_beta: float = 0.5
+    deadzone_eps: float = 0.3
+    deadzone_tau: float = 1.0
+    deadzone_mix_lambda: float = 0.5
+    aligned_anchor_coef: float = 0.0
+    aligned_anchor_tv_threshold: float = 0.05
 
     @property
     def distribution_spec(self):
@@ -66,11 +87,54 @@ class FullVocabConfig(BaseConfig):
         return self._distribution_spec
 
     def __post_init__(self):
+        from verl.trainer.distillation.directional import validate_options
         from verl.trainer.distillation.distribution import DistributionSpec
         from verl.trainer.distillation.execution import resolve_execution
 
+        validate_options(self)
+        if self.row_grad_norm_mode != "none" and self.backend not in ("precompute", "precompute_fused"):
+            raise ValueError("row_grad_norm requires precompute/precompute_fused")
         self._distribution_spec = DistributionSpec.parse(self.distribution)
+        if self.prefix_statistics_topk and (
+            not self.prefix_statistics
+            or len(set(self.prefix_statistics_topk)) != len(self.prefix_statistics_topk)
+            or any(isinstance(k, bool) or not isinstance(k, int) or k <= 0 for k in self.prefix_statistics_topk)
+        ):
+            raise ValueError("prefix_statistics_topk requires enabled statistics and unique positive integer sizes")
+        if self.teacher_excess_signal not in ("p", "r", "s_match_r"):
+            raise ValueError("teacher_excess_signal must be p, r or s_match_r")
         selecting_prefix = self.training_prefix_budget is not None
+        if self.teacher_excess_budget is not None:
+            if (
+                isinstance(self.teacher_excess_budget, bool)
+                or not math.isfinite(self.teacher_excess_budget)
+                or self.teacher_excess_budget <= 0
+            ):
+                raise ValueError("teacher_excess_budget must be finite and positive")
+            if (
+                selecting_prefix
+                or self.prefix_weighting != "none"
+                or self.input_id_mapping != "identity"
+                or self._distribution_spec.mode != "native"
+                or self.termination_token_ids
+                or self.backend not in ("precompute", "precompute_fused")
+            ):
+                raise ValueError("Teacher excess weighting requires native precompute without other weighting/cropping")
+        if self.training_prefix_signal not in ("r", "topk_match_r", "s_match_r", "fixed_match_r"):
+            raise ValueError("training_prefix_signal must be r, topk_match_r, s_match_r or fixed_match_r")
+        if self.training_prefix_signal != "r" and not selecting_prefix:
+            raise ValueError("Signal matching requires training_prefix_budget as its R target")
+        if (
+            type(self.training_prefix_topk) is not int
+            or self.training_prefix_topk <= 0
+            or isinstance(self.training_prefix_overlap, bool)
+            or not math.isfinite(self.training_prefix_overlap)
+            or not 0 < self.training_prefix_overlap <= 1
+            or isinstance(self.training_prefix_max_relative_residual, bool)
+            or not math.isfinite(self.training_prefix_max_relative_residual)
+            or not 0 <= self.training_prefix_max_relative_residual <= 1
+        ):
+            raise ValueError("Invalid training TopK, overlap or relative residual tolerance")
         if selecting_prefix and (
             isinstance(self.training_prefix_budget, bool)
             or not math.isfinite(self.training_prefix_budget)
@@ -85,12 +149,18 @@ class FullVocabConfig(BaseConfig):
             raise ValueError("Prefix statistics require native precompute, no termination coarsening and future=none")
         if self.prefix_normalization not in ("none", "batch_mean"):
             raise ValueError("prefix_normalization must be none or batch_mean")
-        if self.prefix_normalization != "none" and self.prefix_weighting == "none":
+        if (
+            self.prefix_normalization != "none"
+            and self.prefix_weighting == "none"
+            and self.teacher_excess_budget is None
+        ):
             raise ValueError("Prefix normalization requires prefix weighting")
         if not isinstance(self.future, FutureCreditConfig):
             object.__setattr__(self, "future", FutureCreditConfig(**dict(self.future)))
         if (self.prefix_statistics or selecting_prefix) and self.future.mode != "none":
             raise ValueError("Prefix statistics require future=none")
+        if self.teacher_excess_budget is not None and self.future.mode != "none":
+            raise ValueError("Teacher excess weighting requires future=none")
         if selecting_prefix and (self.prefix_weighting != "none" or self.input_id_mapping != "identity"):
             raise ValueError("Training prefix selection requires unweighted, identical token coordinates")
         validate_prefix_weighting(
@@ -168,6 +238,13 @@ class DistillationLossConfig(BaseConfig):
     """
 
     loss_mode: str = "k3"
+    rprox_alpha: float = 0.5
+    rprox_lambda: float = 1.0
+    rprox_power: float = 1.0
+    rprox_eps: float = 0.1
+    rprox_decoupled: bool = False
+    eopd_entropy_threshold: float = 0.5
+    eopd_fkl_weight: float = 1.0
     full_vocab: FullVocabConfig = field(default_factory=FullVocabConfig)
     mirror: Optional[MirrorConfig] = None
     topk: Optional[int] = 128
@@ -211,6 +288,8 @@ class DistillationLossConfig(BaseConfig):
         from verl.trainer.distillation.execution import resolve_execution
 
         spec = self.loss_settings
+        if self.full_vocab.teacher_excess_budget is not None and (not spec.teacher_only_kl or self.use_task_rewards):
+            raise ValueError("Teacher excess weighting requires pure full-vocabulary reverse KL")
         if self.full_vocab.prefix_statistics and not spec.teacher_only_kl:
             raise ValueError("Prefix statistics currently support teacher-only full reverse KL")
         if spec.payload_kind == "hidden":
@@ -234,6 +313,15 @@ class DistillationLossConfig(BaseConfig):
             or (self.loss_settings.objective == "mdpo" and self.loss_settings.payload_kind == "hidden")
         ):
             raise ValueError("termination equivalence supports teacher-only full reverse-KL and full-vocabulary MDPO")
+        if self.full_vocab.aligned_anchor_coef > 0 and self.loss_mode != "full_sym_kl":
+            raise ValueError("aligned_anchor_coef requires full_sym_kl")
+        if self.full_vocab.row_grad_norm_mode != "none" and spec.payload_kind != "hidden":
+            raise ValueError("row_grad_norm requires a full-vocabulary objective")
+        if (
+            spec.objective in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd")
+            and self.full_vocab.row_grad_norm_mode != "none"
+        ):
+            raise ValueError("robust proximal/TV/EOPD objectives require row_grad_norm_mode=none")
         if self.loss_mode == "mirror":
             spec = self.loss_settings
             sampled = spec.payload_kind == "sampled"
@@ -244,7 +332,15 @@ class DistillationLossConfig(BaseConfig):
             if self.advantage_source != "current":
                 raise ValueError("mirror does not use the legacy advantage_source switch; require current")
             return
-        if self.loss_mode == "full_forward_kl":
+        if self.loss_mode in (
+            "full_forward_kl",
+            "full_sym_kl",
+            "full_deadzone_smooth",
+            "rprox_renyi",
+            "rprox_fkl",
+            "full_tv",
+            "full_eopd",
+        ):
             if self.use_policy_gradient or self.use_task_rewards or self.policy_loss_mode != "vanilla":
                 raise ValueError(f"{self.loss_mode} requires direct loss, no task rewards and no sampled PG mode")
             if self.loss_max_clamp is not None or self.log_prob_min_clamp is not None:
@@ -534,6 +630,46 @@ class DistillationConfig(BaseConfig):
         """Reject unsupported shared lifecycles before creating Ray workers."""
         if not self.enabled or self.execution_mode != "shared_sync":
             return
+        if self.distillation_loss.full_vocab.teacher_excess_budget is not None:
+            if not self.distillation_loss.loss_settings.teacher_only_kl or self.distillation_loss.use_task_rewards:
+                raise ValueError("Teacher excess weighting currently requires pure full-vocabulary RKL")
+            if OmegaConf.select(config, "actor_rollout_ref.actor.loss_agg_mode", default="token-mean") != "token-mean":
+                raise ValueError("Teacher excess weighting requires the original token-mean denominator")
+            if self.distillation_loss.full_vocab.prefix_normalization != "none":
+                for path, expected in {
+                    "actor_rollout_ref.actor.entropy_coeff": 0.0,
+                    "actor_rollout_ref.actor.use_kl_loss": False,
+                }.items():
+                    if OmegaConf.select(config, path, default=expected) != expected:
+                        raise ValueError(f"Teacher excess normalization requires {path}={expected}")
+            if self.distillation_loss.full_vocab.teacher_excess_signal in ("r", "s_match_r"):
+                required = {
+                    "actor_rollout_ref.rollout.temperature": 1.0,
+                    "actor_rollout_ref.rollout.top_p": 1.0,
+                    "actor_rollout_ref.rollout.min_p": 0.0,
+                    "actor_rollout_ref.rollout.repetition_penalty": 1.0,
+                    "actor_rollout_ref.rollout.do_sample": True,
+                    "actor_rollout_ref.rollout.calculate_log_probs": True,
+                    "actor_rollout_ref.rollout.multi_turn.enable": False,
+                    "rollout_policy.model.kind": "current",
+                    "algorithm.filter_groups.max_inflight_gen_batches": 1,
+                    "rollout_policy.mode": "single",
+                }
+                for path, expected in required.items():
+                    if OmegaConf.select(config, path, default=expected) != expected:
+                        raise ValueError(f"Frozen R weights require {path}={expected}")
+                forward = OmegaConf.select(
+                    config, "actor_rollout_ref.actor.fsdp_config.forward_implementation", default="native"
+                )
+                if forward not in ("native", "vllm_aligned"):
+                    raise ValueError("Frozen R weights require native or vllm_aligned reconstruction")
+                if forward == "native":
+                    logger.warning(
+                        "R weights use native pre-update reconstruction, not exact vLLM behavior probabilities"
+                    )
+                if OmegaConf.select(config, "actor_rollout_ref.rollout.top_k", default=-1) not in (-1, 0):
+                    raise ValueError("Frozen R weights require full sampling without top_k")
+
         if self.distillation_loss.full_vocab.prefix_weighting != "none":
             if not self.distillation_loss.loss_settings.teacher_only_kl:
                 raise ValueError("Prefix weighting currently supports pure full-vocabulary reverse KL")

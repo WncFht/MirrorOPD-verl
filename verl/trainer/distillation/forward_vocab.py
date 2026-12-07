@@ -113,8 +113,24 @@ class ForwardRecompute(torch.autograd.Function):
 
 
 def full_forward_kl_result(
-    hs, ws, ht, wt, *, backend="precompute", token_chunk=512, teacher_support="equal", row_weights=None
+    hs,
+    ws,
+    ht,
+    wt,
+    *,
+    backend="precompute",
+    token_chunk=512,
+    teacher_support="equal",
+    row_weights=None,
+    row_grad_norm=None,
+    norm_diagnostics=None,
 ):
+    if (
+        row_grad_norm is not None
+        and row_grad_norm.row_grad_norm_mode != "none"
+        and backend not in ("precompute", "precompute_fused")
+    ):
+        raise ValueError("row_grad_norm requires precompute/precompute_fused")
     resolve_execution(backend, objective="forward_kl")
     if teacher_support not in ("equal", "student"):
         raise ValueError("forward_teacher_support must be equal or student")
@@ -152,11 +168,13 @@ def full_forward_kl_result(
                 partial(prepare_forward, fused=backend == "precompute_fused"),
                 diagnostic_count=len(DIAGNOSTICS),
                 row_weights=row_weights,
+                row_grad_norm=row_grad_norm,
+                norm_diagnostics=norm_diagnostics,
             )
     return FullVocabObjectiveResult(
         total,
         values.detach(),
-        {k: info[:, i].detach() for i, k in enumerate(DIAGNOSTICS)},
+        {**{k: info[:, i].detach() for i, k in enumerate(DIAGNOSTICS)}, **(norm_diagnostics or {})},
         values.detach(),
         values.detach().sum(),
     )

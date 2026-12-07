@@ -327,9 +327,14 @@ class RolloutConfig(BaseConfig):
     disaggregation: DisaggregationConfig = field(default_factory=DisaggregationConfig)
 
     router_config_path: Optional[str] = None
+    routing_policy: str = "auto"
 
     def __post_init__(self):
         """Validate the rollout config"""
+        if self.routing_policy not in {"auto", "least_inflight", "hash"}:
+            raise ValueError(
+                f"rollout.routing_policy must be 'auto', 'least_inflight', or 'hash'; got {self.routing_policy!r}"
+            )
         validation_repetition_detection(self)
         rollout_repetition_detection(self, validate=False)
         if self.stop_token_ids is not None:

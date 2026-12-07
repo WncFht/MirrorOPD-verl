@@ -190,6 +190,30 @@ def build_training_control(config):
     budget = UpdateBudget(**budget)
     actor = config.actor_rollout_ref.actor
     distillation = config.distillation.distillation_loss
+    reverse_full = (
+        distillation.loss_mode == "mirror"
+        and distillation.mirror.estimator == "full_vocab"
+        and distillation.mirror.objective == "mdpo"
+        and distillation.mirror.kappa == 0
+        and distillation.mirror.eta == 1
+    )
+    fixed_full_vocab = options.get("mode", "adaptive") == "fixed" and (
+        distillation.loss_mode
+        in {
+            "full_forward_kl",
+            "rprox_renyi",
+            "rprox_fkl",
+            "full_tv",
+            "full_eopd",
+            "full_sym_kl",
+            "full_deadzone_smooth",
+        }
+        or (
+            distillation.loss_mode == "mirror"
+            and distillation.mirror.estimator == "full_vocab"
+            and distillation.mirror.objective in {"mdpo", "bpo"}
+        )
+    )
     if (
         config.trainer.v1.trainer_mode != "sync"
         or config.trainer.v1.sync.get("parameter_sync_step", 1) != 1
@@ -198,11 +222,7 @@ def build_training_control(config):
         or distillation.get("use_task_rewards", False)
         or distillation.get("use_policy_gradient", False)
         or not config.distillation.enabled
-        or distillation.loss_mode != "mirror"
-        or distillation.mirror.estimator != "full_vocab"
-        or distillation.mirror.objective != "mdpo"
-        or distillation.mirror.kappa != 0
-        or distillation.mirror.eta != 1
+        or not (reverse_full or fixed_full_vocab)
         or actor.strategy not in {"fsdp", "fsdp2", "fsdp_turbo"}
         or actor.optim.lr_scheduler_type != "constant"
         or actor.checkpoint.get("async_save", False)
@@ -210,8 +230,16 @@ def build_training_control(config):
         raise ValueError(
             "Reuse control requires synchronous full-batch full-vocab OPD, constant LR and synchronous saves"
         )
-    if config.trainer.total_training_steps < budget.total or config.trainer.save_freq <= 0:
-        raise ValueError("Require an outer safety cap >= update budget and enabled resumable checkpoints")
+    no_checkpoints = (
+        options.get("mode", "adaptive") == "fixed"
+        and config.trainer.save_freq == -1
+        and config.trainer.get("resume_mode") == "disable"
+    )
+    if config.trainer.total_training_steps < budget.total or (config.trainer.save_freq <= 0 and not no_checkpoints):
+        raise ValueError(
+            "Require an outer safety cap >= update budget and enabled resumable checkpoints, "
+            "or fixed reuse with save_freq=-1 and resume_mode=disable"
+        )
     return budget, ReuseController(actor.ppo_epochs, ReuseOptions(**options))
 
 

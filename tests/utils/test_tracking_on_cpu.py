@@ -16,7 +16,22 @@ import sys
 import types
 from unittest.mock import MagicMock, call, patch
 
+import pytest
+
 from verl.utils.tracking import DapoFilteredRewardTableLogger, Tracking, ValidationGenerationsLogger
+
+
+@pytest.mark.parametrize("inherited_mode", ["offline", "local", "disabled", "cloud"])
+def test_swanlab_requires_cloud_even_with_stale_environment(monkeypatch, inherited_mode):
+    monkeypatch.setenv("SWANLAB_MODE", inherited_mode)
+    monkeypatch.setenv("SWANLAB_API_KEY", "test-key")
+    backend = MagicMock()
+    with patch.dict(sys.modules, {"swanlab": backend}):
+        tracking = Tracking("test-project", "test-run", default_backend=["swanlab"], config={})
+        backend.login.assert_called_once_with("test-key")
+        assert backend.init.call_args.kwargs["mode"] == "cloud"
+        assert backend.init.call_args.kwargs["on_online_error"] == "raise"
+        tracking.finish()
 
 
 def test_tracking_finish_finalizes_wandb_once():

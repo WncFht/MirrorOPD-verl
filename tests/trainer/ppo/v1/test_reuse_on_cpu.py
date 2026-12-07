@@ -257,7 +257,9 @@ def test_trainer_passes_capped_epochs_and_consumes_native_worker_records():
     trainer.update_budget = UpdateBudget(total=18, eval_every=18, save_every=18)
     trainer.reuse_controller = ReuseController(16, ReuseOptions(warmup_updates=0))
     trainer.actor_optimizer_step = trainer.actor_optimizer_step_attempts = 16
-    trainer.distillation_config = None
+    from verl.workers.config.distillation import FullVocabConfig
+
+    trainer.distillation_config = SimpleNamespace(distillation_loss=SimpleNamespace(full_vocab=FullVocabConfig()))
     trainer.readout_callback = trainer.logger = None
     trainer._uses_full_vocab = lambda: True
     trainer._uses_mirror = lambda: False
@@ -402,3 +404,28 @@ def test_fit_uses_successful_update_budget_across_data_epochs_and_exports_at_act
     assert trainer.total_training_steps == 2
     trainer._save_checkpoint.assert_called_once()
     trainer._validate.assert_called_once()
+
+
+def test_forward_kl_uses_fixed_schedule_and_native_rkl_diagnostics():
+    cfg = config()
+    cfg.distillation.distillation_loss.loss_mode = "full_forward_kl"
+    cfg.distillation.distillation_loss.mirror = None
+    cfg.trainer.reuse_control.mode = "fixed"
+    cfg.trainer.reuse_control.warmup_updates = 0
+    budget, controller = build_training_control(cfg)
+    assert budget.epochs(0, controller.current) == 16
+    records = [
+        {"applied": True, "metrics": {"distill/teacher_rkl": 3.0, "distill/full_forward_kl": 0.2}} for _ in range(16)
+    ]
+    metrics = controller.observe(records, used=16, completed=16)
+    assert metrics["reuse/next"] == 16
+    assert metrics["reuse/valid"] == 0
+    assert metrics["reuse/first_rkl"] == metrics["reuse/last_pre_update_rkl"] == 3.0
+    with pytest.raises(ValueError, match="native distill/teacher_rkl"):
+        controller.observe([{"applied": True, "metrics": {}} for _ in range(16)], used=16, completed=32)
+    records[-1]["applied"] = False
+    with pytest.raises(RuntimeError, match="successful update"):
+        controller.observe(records, used=16, completed=32)
+    cfg.trainer.reuse_control.mode = "adaptive"
+    with pytest.raises(ValueError, match="synchronous full-batch"):
+        build_training_control(cfg)

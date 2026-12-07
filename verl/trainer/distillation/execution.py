@@ -23,6 +23,12 @@ BACKENDS = {
     "liger": "external",
 }
 OBJECTIVE_BACKENDS = {
+    **{
+        name: frozenset(("precompute", "precompute_fused", "streaming"))
+        for name in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd")
+    },
+    "sym_kl": frozenset(("dense", "precompute")),
+    "deadzone_smooth": frozenset(("dense", "precompute")),
     "reverse_kl": frozenset(BACKENDS),
     "forward_kl": frozenset(("dense", "recompute", "precompute", "precompute_fused")),
     "mdpo": frozenset(("dense", "precompute", "precompute_fused")),

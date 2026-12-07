@@ -23,6 +23,7 @@ from typing import Any
 import ray
 import torch
 import transfer_queue as tq
+from omegaconf import OmegaConf
 from tensordict import NonTensorData, NonTensorStack, TensorDict
 
 from verl.experimental.agent_loop import (
@@ -237,11 +238,33 @@ class AgentLoopWorkerTQ(AgentLoopWorker):
                 # deterministic behavior distribution assigns them probability 1.
                 final.response_logprobs = [0.0] * len(final.response_logprobs)
 
-        await self._compute_score(outputs, kwargs=kwargs, validate=validate)
-
         final_output = outputs[-1]
         if "__rollout_policy__" in kwargs:
             final_output.extra_fields["rollout_policy"] = kwargs["__rollout_policy__"]
+        archive_dir = OmegaConf.select(self.config, "trainer.rollout_data_dir")
+        if archive_dir and not validate:
+            from verl.trainer.ppo.v1.rollout_archive import archive_output
+
+            rollout = self.config.actor_rollout_ref.rollout
+            sampling = OmegaConf.to_container(
+                OmegaConf.create(
+                    {k: rollout.get(k) for k in ("temperature", "top_p", "top_k", "n", "response_length")}
+                ),
+                resolve=True,
+            )
+            for output_index, archived_output in enumerate(outputs):
+                await asyncio.to_thread(
+                    archive_output,
+                    archive_dir,
+                    archived_output,
+                    uid=uid,
+                    session_id=session_id,
+                    output_index=output_index,
+                    global_step=kwargs["global_steps"],
+                    model=self.config.actor_rollout_ref.model.path,
+                    sampling=sampling,
+                )
+        await self._compute_score(outputs, kwargs=kwargs, validate=validate)
         # TODO: Support output:list[AgentLoopOutput]
         await self._compute_teacher_logprobs(
             final_output,

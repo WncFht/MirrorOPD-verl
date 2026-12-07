@@ -168,6 +168,8 @@ def test_scoring_transport_preserves_position_arrays_and_measure(monkeypatch, co
     sums, counts = [1.0] + [0.0] * 8 + [2.0], [1] + [0] * 8 + [1]
     payload = dict(
         rkl_sum=torch.tensor([[3.0]]),
+        fkl_sum=torch.tensor([[6.0]]),
+        fkl_position_sum=torch.tensor([[v * 2 for v in sums]]),
         rkl_count=torch.tensor([[2]]),
         rkl_position_sum=torch.tensor([sums]),
         rkl_position_count=torch.tensor([counts]),
@@ -194,6 +196,7 @@ def test_scoring_transport_preserves_position_arrays_and_measure(monkeypatch, co
         available_payload=lambda live: 1024, objective_space=coarsened, token_chunk=2, audit_state=False
     )
     scored, timing = scoring.score_native_rows(trainer, [row], hidden_size=2, budget=budget)
+    assert scored[0]["fkl_position_sum"] == [v * 2 for v in sums]
     assert scored[0]["rkl_position_sum"] == sums
     assert scored[0]["rkl_position_count"] == counts
     assert scored[0]["measure_id"] == timing["measure_id"]

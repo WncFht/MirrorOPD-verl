@@ -1326,6 +1326,13 @@ class FSDPEngineWithLMHead(FSDPEngine):
                 loss_metric.values = [value * factor for value in loss_metric.values]
             output["metrics"]["distillation/prefix/normalization_mean"] = Observation.ratio(totals[0], totals[1])
             output["metrics"]["distillation/prefix/normalized_surrogate"] = Observation.ratio(totals[2], totals[0])
+            if getattr(config, "teacher_excess_budget", None) is not None:
+                output["metrics"]["distillation/teacher_excess/normalization_factor"] = Observation.ratio(
+                    totals[1], totals[0]
+                )
+                output["metrics"]["distillation/teacher_excess/normalized_surrogate"] = Observation.ratio(
+                    totals[2], totals[0]
+                )
             return output
         finally:
             self._prefix_normalization = None
@@ -1337,6 +1344,19 @@ class FSDPEngineWithLMHead(FSDPEngine):
             raise ValueError("Full-vocabulary execution requires an explicit hidden-payload objective")
         self.full_vocab_spec = spec
         self.full_vocab_config = config
+        if config.teacher_excess_budget is not None and (
+            not spec.teacher_only_kl
+            or loss_agg_mode != "token-mean"
+            or self.engine_config.ulysses_sequence_parallel_size != 1
+        ):
+            raise ValueError("Teacher excess weighting requires pure token-mean RKL and SP1")
+        if config.teacher_excess_budget is not None and config.teacher_excess_signal in ("r", "s_match_r"):
+            width = self.model_config.hf_config.get_text_config().vocab_size
+            legal_ids = set(self.model_config.tokenizer.get_vocab().values())
+            self._expected_excess_excluded_ids = torch.tensor(
+                sorted(set(range(width)) - legal_ids),
+                dtype=torch.long,
+            )
         if config.prefix_statistics and (
             self.engine_config.ulysses_sequence_parallel_size != 1 or get_device_name() != "cuda"
         ):
@@ -1472,6 +1492,38 @@ class FSDPEngineWithLMHead(FSDPEngine):
             f"{capture}_hidden": torch.nested.as_nested_tensor(list(chunks), layout=torch.jagged),
             f"{capture}_positions": torch.nested.as_nested_tensor([p.cpu() for p in positions], layout=torch.jagged),
         }
+        excess = tu.get_non_tensor_data(micro_batch, "teacher_excess_weighting", default=None)
+        if excess is not None:
+            from verl.trainer.distillation.teacher_excess import capture_weights
+
+            if capture != "teacher":
+                raise ValueError("Frozen excess weights must be captured by the teacher")
+            responses = micro_batch["responses"].unbind()
+            counts = [len(p) for p in positions]
+            for p, ids, response in zip(positions, micro_batch["input_ids"].unbind(), responses, strict=True):
+                expected = torch.arange(len(ids) - len(response) - 1, len(ids) - 1, device=p.device)
+                if len(p) and not torch.equal(p, expected):
+                    raise ValueError("Teacher excess capture requires complete contiguous responses")
+            actions = torch.cat(
+                [
+                    ids.index_select(0, p + 1)
+                    for ids, p in zip(micro_batch["input_ids"].unbind(), positions, strict=True)
+                ]
+            ).long()
+
+            def capture_excess(h, w):
+                return capture_weights(h, w, actions, counts, **excess)
+
+            with full_kl_range("teacher_excess_weights"):
+                frozen = head(selected, full_vocab_callback=capture_excess).cpu().split(counts)
+            # Completely masked synthetic padding still transports response-layout weights.
+            payload["teacher_excess_weights"] = torch.nested.as_nested_tensor(
+                [
+                    row if len(row) else torch.ones(len(response))
+                    for row, response in zip(frozen, responses, strict=True)
+                ],
+                layout=torch.jagged,
+            )
         if capture == "anchor":
             version = tu.get(micro_batch, "mirror_anchor_version")
             payload["anchor_version"] = torch.tensor(version, dtype=torch.int64).expand(len(positions), -1).clone()
@@ -1486,6 +1538,70 @@ class FSDPEngineWithLMHead(FSDPEngine):
 
         def readout(h, w):
             with torch.autocast(device_type=h.device.type, enabled=False):
+                expected_budget = tu.get_non_tensor_data(micro_batch, "freeze_expected_excess_budget", default=None)
+                if expected_budget is not None:
+                    from verl.trainer.distillation.teacher_excess import capture_expected_weights
+                    from verl.workers.utils.padding import prediction_positions
+
+                    if not self.full_vocab_spec.teacher_only_kl or self.ulysses_sequence_parallel_size != 1:
+                        raise ValueError("Expected excess weights require teacher-only KL and SP1")
+                    responses = micro_batch["responses"].unbind()
+                    counts = [len(p) for p in positions]
+                    for p, ids, response in zip(positions, micro_batch["input_ids"].unbind(), responses, strict=True):
+                        expected = torch.arange(len(ids) - len(response) - 1, len(ids) - 1, device=p.device)
+                        if len(p) and not torch.equal(p, expected):
+                            raise ValueError("Expected excess capture requires complete contiguous responses")
+                    _, packed = prediction_positions(micro_batch["input_ids"], micro_batch["loss_mask"])
+                    actions = micro_batch["input_ids"].values().index_select(0, packed + 1).long()
+                    matched_nll = config.teacher_excess_signal == "s_match_r"
+                    captured = capture_expected_weights(
+                        h,
+                        w,
+                        teacher_hidden,
+                        weight,
+                        actions,
+                        counts,
+                        budget=expected_budget,
+                        return_nll=matched_nll,
+                        token_chunk=config.token_chunk_size,
+                        excluded_ids=getattr(
+                            head, "_tim_illegal", getattr(self, "_expected_excess_excluded_ids", None)
+                        ),
+                    )
+                    frozen, cost, logp = captured[:3]
+                    behavior = torch.cat(
+                        [lp[:n] for lp, n in zip(micro_batch["rollout_log_probs"].unbind(), counts, strict=True)]
+                    )
+                    error = (logp - behavior).abs()
+                    torch._assert_async(torch.isfinite(error).all(), "Invalid rollout action log probabilities")
+                    payload = {
+                        "teacher_excess_weights": torch.nested.as_nested_tensor(
+                            [
+                                row if len(row) else frozen.new_ones(len(response))
+                                for row, response in zip(frozen.split(counts), responses, strict=True)
+                            ],
+                            layout=torch.jagged,
+                        ),
+                        "teacher_excess_full_cost": torch.stack([row.double().sum() for row in cost.split(counts)])[
+                            :, None
+                        ],
+                        "teacher_excess_logprob_error": torch.nested.as_nested_tensor(
+                            [
+                                row if len(row) else error.new_zeros(len(response))
+                                for row, response in zip(error.split(counts), responses, strict=True)
+                            ],
+                            layout=torch.jagged,
+                        ),
+                    }
+                    if matched_nll:
+                        payload["teacher_excess_nll"] = torch.nested.as_nested_tensor(
+                            [
+                                row if len(row) else cost.new_zeros(len(response))
+                                for row, response in zip(captured[3].split(counts), responses, strict=True)
+                            ],
+                            layout=torch.jagged,
+                        )
+                    return payload
                 budget = tu.get_non_tensor_data(micro_batch, "select_training_prefix_budget", default=None)
                 if budget is not None:
                     from verl.trainer.distillation.prefix_selection import select_training_prefix
@@ -1507,6 +1623,9 @@ class FSDPEngineWithLMHead(FSDPEngine):
                         budget=budget,
                         chunk=config.token_chunk_size,
                         excluded_ids=getattr(head, "_tim_illegal", None),
+                        signal=config.training_prefix_signal,
+                        topk=config.training_prefix_topk,
+                        overlap=config.training_prefix_overlap,
                     )
                 values = score_distribution_rows(
                     h,
@@ -1531,6 +1650,7 @@ class FSDPEngineWithLMHead(FSDPEngine):
             rkl = values.pop("rkl")
             output = sample_sums(rkl, counts)
             output.update(sample_position_sums(rkl, counts, bins))
+            output["fkl_position_sum"] = sample_position_sums(values["fkl"], counts, bins)["rkl_position_sum"]
             if "uncoarsened_rkl" in values:
                 output["uncoarsened_rkl_position_sum"] = sample_position_sums(values["uncoarsened_rkl"], counts, bins)[
                     "rkl_position_sum"
@@ -1582,8 +1702,37 @@ class FSDPEngineWithLMHead(FSDPEngine):
                     paired = PrefixStatisticsCollector(
                         micro_batch["input_ids"].values().index_select(0, packed + 1).long(),
                         getattr(head, "_tim_illegal", None),
+                        compute_rkl=bool(config.prefix_statistics_topk),
+                        topk_sizes=tuple(config.prefix_statistics_topk),
                     )
                 state_weights = None
+                if config.teacher_excess_budget is not None:
+                    from verl.trainer.distillation.teacher_excess import packed_weights
+                    from verl.utils.metric.observations import Observation
+
+                    state_weights = packed_weights(micro_batch, positions)
+                    # Reuse the optimizer-batch ratio reducer: one global DP sum
+                    # after all micro-batches, before clipping/AdamW. Raw weights
+                    # stay frozen and unchanged in the shared payload.
+                    if config.prefix_normalization == "batch_mean":
+                        prefix_mass = state_weights.detach().double().sum()
+                    if collect_metrics:
+                        prefix_observations["distillation/teacher_excess/weight"] = Observation.mean(state_weights)
+                        prefix_observations["distillation/teacher_excess/weight_p50"] = Observation.quantile(
+                            state_weights, 0.5
+                        )
+                        prefix_observations["distillation/teacher_excess/below_001"] = Observation.mean(
+                            (state_weights < 0.01).float()
+                        )
+                        terminal = [
+                            row[-1]
+                            for row, p in zip(micro_batch["teacher_excess_weights"].unbind(), positions, strict=True)
+                            if len(p)
+                        ]
+                        terminal = torch.stack(terminal) if terminal else state_weights[:0]
+                        prefix_observations["distillation/teacher_excess/terminal_p50"] = Observation.quantile(
+                            terminal, 0.5
+                        )
                 if config.prefix_weighting != "none":
                     state_weights, observations = self._full_vocab_prefix_weights(
                         h, w, head, micro_batch, positions, packed
@@ -1615,6 +1764,7 @@ class FSDPEngineWithLMHead(FSDPEngine):
                     distribution=self.full_vocab_space if spec.teacher_only_kl else None,
                     reduction=reduction,
                     statistics=paired,
+                    full_vocab_config=config,
                 )
                 if state_weights is not None and collect_metrics:
                     from verl.trainer.distillation.prefix_weighting import prefix_loss_observations
@@ -1636,7 +1786,10 @@ class FSDPEngineWithLMHead(FSDPEngine):
                 raise ValueError("Paired statistics require full responses, without masked gaps")
             behavior = micro_batch["rollout_log_probs"].unbind()
             prefix_observations.update(paired_observations(values, counts, torch.cat(behavior)))
-            emit_prefix_statistics(values, micro_batch)
+            extras = dict(paired.extra_values)
+            if paired.rkl is not None:
+                extras["rkl"] = paired.rkl
+            emit_prefix_statistics(values, micro_batch, extras=extras)
         normalization = getattr(self, "_prefix_normalization", None)
         if normalization is not None:
             if prefix_mass is None:

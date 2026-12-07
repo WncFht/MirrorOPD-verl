@@ -377,3 +377,59 @@ class TestGetRouterHandlePrecedence:
 
         status = ray.get(manager.global_load_balancer.get_status.remote())
         assert status["active_servers"] == 2
+
+
+def test_explicit_and_legacy_hash():
+    import zlib
+
+    servers = {f"s{i}": None for i in range(8)}
+    legacy = GlobalRequestLoadBalancer(servers, full_determinism=True)
+    stable = GlobalRequestLoadBalancer(servers, routing_policy="hash")
+    for key in ("det-0", "det-999", "请求"):
+        assert legacy.acquire_server(key)[0] == f"s{hash(key) % 8}"
+        assert stable.acquire_server(key)[0] == f"s{zlib.crc32(key.encode()) % 8}"
+    with pytest.raises(ValueError, match="routing_policy"):
+        GlobalRequestLoadBalancer(servers, routing_policy="invalid")
+
+
+def test_deterministic_rollout_with_least_inflight(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+
+    path = tmp_path / "policy.yaml"
+    path.write_text("routing_policy: least_inflight")
+    # Exercise the manager's normal config wiring, substituting a local actor constructor.
+    monkeypatch.setattr(ray, "remote", lambda cls: SimpleNamespace(remote=cls))
+    manager = SimpleNamespace(
+        server_addresses=["a", "b"],
+        server_handles=[None, None],
+        _load_balancer_cls=None,
+        rollout_config=OmegaConf.create({"router_config_path": str(path), "full_determinism": True}),
+    )
+    asyncio.run(LLMServerManager._init_global_load_balancer(manager))
+    lb = manager.global_load_balancer
+    first = lb.acquire_server("first")[0]
+    assert lb.acquire_server("first")[0] == first
+    assert lb.acquire_server("second")[0] != first
+
+
+def test_rollout_config_routing_policy_override(monkeypatch):
+    from types import SimpleNamespace
+
+    from verl.workers.config.rollout import RolloutConfig
+
+    cfg = RolloutConfig(name="vllm", full_determinism=True, routing_policy="least_inflight")
+    assert cfg.routing_policy == "least_inflight"
+    with pytest.raises(ValueError, match="routing_policy"):
+        RolloutConfig(name="vllm", routing_policy="bogus")
+
+    monkeypatch.setattr(ray, "remote", lambda cls: SimpleNamespace(remote=cls))
+    manager = SimpleNamespace(
+        server_addresses=["a", "b"],
+        server_handles=[None, None],
+        _load_balancer_cls=None,
+        rollout_config=OmegaConf.create({"routing_policy": "least_inflight", "full_determinism": True}),
+    )
+    asyncio.run(LLMServerManager._init_global_load_balancer(manager))
+    lb = manager.global_load_balancer
+    first = lb.acquire_server("req-1")[0]
+    assert lb.acquire_server("req-2")[0] != first

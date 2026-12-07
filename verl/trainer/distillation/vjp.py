@@ -55,6 +55,8 @@ def precompute_rows(
     reduction=None,
     fused=False,
     actions=None,
+    row_grad_norm=None,
+    norm_diagnostics=None,
 ):
     """Execute a typed block preparer through the common precomputed VJP."""
     from functools import partial
@@ -69,6 +71,8 @@ def precompute_rows(
         fused=fused,
         actions=actions,
         accumulate=True,
+        row_grad_norm=row_grad_norm,
+        norm_diagnostics=norm_diagnostics,
     )
     return precompute(hs, ws, ht, wt, hq, wq, program=program)
 
@@ -88,6 +92,8 @@ def run_blocks(
     reduction=None,
     fused=False,
     actions=None,
+    row_grad_norm=None,
+    norm_diagnostics=None,
     accumulate=False,
 ):
     """One bounded-workspace loop; future adds credit before gradient accumulation."""
@@ -147,6 +153,16 @@ def run_blocks(
                 dz = (dz * local_weight[:, None]).to(dz.dtype)
         raw[start:stop], costs[start:stop], info[start:stop] = metric.detach(), values.detach(), diag.detach()
         if accumulate:
+            if row_grad_norm is not None and row_grad_norm.row_grad_norm_mode != "none":
+                from verl.trainer.distillation.directional import scale_row_gradient
+
+                valid = None if weights is None else local_weight != 0
+                dz, norm_info = scale_row_gradient(dz, hs[start:stop], row_grad_norm, valid)
+                if norm_diagnostics is not None:
+                    for name, rows in norm_info.items():
+                        if name not in norm_diagnostics:
+                            norm_diagnostics[name] = torch.zeros_like(raw)
+                        norm_diagnostics[name][start:stop] = rows
             with full_kl_range("grad_hidden"):
                 add_product(dh[start:stop], dz, ws)
             with full_kl_range("grad_head"):

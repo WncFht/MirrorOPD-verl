@@ -3,7 +3,7 @@
 """Static objective metadata, importable without tensor kernels or worker configs."""
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from verl.base_config import BaseConfig
 
@@ -76,9 +76,21 @@ class DistillationLossSettings(BaseConfig):
     kappa: float = 0.0
     eta: float = 1.0
     diagnostics: bool = False
+    aligned_anchor: bool = False
+    rprox_alpha: float = 0.5
+    rprox_lambda: float = 1.0
+    rprox_power: float = 1.0
+    rprox_eps: float = 0.1
+    rprox_decoupled: bool = False
+    eopd_entropy_threshold: float = 0.5
+    eopd_fkl_weight: float = 1.0
 
     @property
     def anchor_payload(self):
+        if self.objective in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd"):
+            return "hidden" if self.objective != "full_tv" and self.rprox_lambda > 0 else None
+        if self.objective in ("sym_kl", "deadzone_smooth"):
+            return "hidden" if self.aligned_anchor else None
         if self.objective in (None, "forward_kl") or (self.objective == "mdpo" and self.eta == 1):
             return None
         return "hidden" if self.payload_kind == "hidden" else "scalar"
@@ -100,6 +112,20 @@ class DistillationLossSettings(BaseConfig):
         return self.payload_kind == "sampled"
 
     def __post_init__(self):
+        if not math.isfinite(self.rprox_alpha) or not 0 < self.rprox_alpha < 1:
+            raise ValueError("rprox_alpha must be finite and in (0, 1)")
+        if not math.isfinite(self.rprox_lambda) or self.rprox_lambda < 0:
+            raise ValueError("rprox_lambda must be finite and nonnegative")
+        if not math.isfinite(self.rprox_power) or not 1 <= self.rprox_power <= 2:
+            raise ValueError("rprox_power must be finite and in [1, 2]")
+        if not math.isfinite(self.rprox_eps) or self.rprox_eps <= 0:
+            raise ValueError("rprox_eps must be finite and positive")
+        if not isinstance(self.rprox_decoupled, bool):
+            raise ValueError("rprox_decoupled must be boolean")
+        if not math.isfinite(self.eopd_entropy_threshold) or self.eopd_entropy_threshold < 0:
+            raise ValueError("eopd_entropy_threshold must be finite and nonnegative")
+        if not math.isfinite(self.eopd_fkl_weight) or self.eopd_fkl_weight < 0:
+            raise ValueError("eopd_fkl_weight must be finite and nonnegative")
         if (
             not isinstance(self.names, tuple)
             or not self.names
@@ -113,6 +139,12 @@ class DistillationLossSettings(BaseConfig):
 
 
 _BUILTINS = (
+    *(
+        DistillationLossSettings(names=(name,), payload_kind="hidden", objective=name)
+        for name in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd")
+    ),
+    DistillationLossSettings(names=("full_sym_kl",), payload_kind="hidden", objective="sym_kl"),
+    DistillationLossSettings(names=("full_deadzone_smooth",), payload_kind="hidden", objective="deadzone_smooth"),
     DistillationLossSettings(names=("full_forward_kl",), payload_kind="hidden", objective="forward_kl"),
     DistillationLossSettings(names=("forward_kl_topk",), payload_kind="topk"),
     DistillationLossSettings(names=("k1", "abs", "mse", "k2", "k3"), payload_kind="sampled"),
@@ -139,7 +171,26 @@ def resolve_distillation_spec(config) -> DistillationLossSettings:
     if mode != "mirror":
         if mirror is not None:
             raise ValueError("mirror settings require loss_mode=mirror")
-        return get_distillation_loss_settings(mode)
+        spec = get_distillation_loss_settings(mode)
+        if mode in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd"):
+            spec = replace(
+                spec,
+                **{
+                    key: config.get(key, getattr(spec, key))
+                    for key in (
+                        "rprox_alpha",
+                        "rprox_lambda",
+                        "rprox_power",
+                        "rprox_eps",
+                        "rprox_decoupled",
+                        "eopd_entropy_threshold",
+                        "eopd_fkl_weight",
+                    )
+                },
+            )
+        if mode == "full_sym_kl":
+            spec = replace(spec, aligned_anchor=config.get("full_vocab", {}).get("aligned_anchor_coef", 0) > 0)
+        return spec
     if mirror is None:
         raise ValueError("loss_mode=mirror requires mirror settings")
     if not isinstance(mirror, MirrorConfig):

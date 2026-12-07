@@ -15,6 +15,7 @@
 import logging
 import os
 import random
+import zlib
 from typing import Any, Protocol
 
 import ray
@@ -146,9 +147,10 @@ class GlobalRequestLoadBalancer:
       multi-turn conversations route to the same server.
     - **Least-loaded Selection**: When no sticky session exists, selects the
       server with the fewest in-flight requests.
-    - **Deterministic Routing**: When ``full_determinism=True``, routes every
-      request by ``hash(request_id) % len(servers)`` over the full pool so the
-      same request always routes to the same replica across runs.
+    - **Routing policy**: ``auto`` preserves historical behavior (Python hash
+      under full determinism). Explicit ``hash`` uses a process-stable CRC32
+      over the same ordered pool. ``least_inflight`` honors replica load even
+      under full determinism.
     - **Dynamic Server Management**: Supports add/remove servers at runtime
       for hybrid scaling.
     """
@@ -158,6 +160,7 @@ class GlobalRequestLoadBalancer:
         servers: dict[str, ray.actor.ActorHandle],
         max_cache_size: int = DEFAULT_ROUTING_CACHE_SIZE,
         full_determinism: bool = False,
+        routing_policy: str = "auto",
     ):
         # Allow empty initial servers: in dynamic-resource-scheduling mode all
         # replicas are hybrid and will be registered later via add_servers().
@@ -165,7 +168,10 @@ class GlobalRequestLoadBalancer:
         self._servers: dict[str, ray.actor.ActorHandle] = dict(servers)
         self._inflight_requests: dict[str, int] = {sid: 0 for sid in servers}
         self._request_id_to_server: LRUCache = LRUCache(maxsize=max_cache_size)
-        self._full_determinism = full_determinism
+        if routing_policy not in ("auto", "hash", "least_inflight"):
+            raise ValueError(f"Unknown routing_policy: {routing_policy!r}")
+        self._routing_policy = routing_policy
+        self._legacy_hash = routing_policy == "auto" and full_determinism
 
     def acquire_server(self, request_id: str) -> tuple[str, ray.actor.ActorHandle]:
         """Acquire a server for the given request (sticky + least-loaded).
@@ -190,11 +196,9 @@ class GlobalRequestLoadBalancer:
         if not self._inflight_requests:
             raise RuntimeError("No available servers in load balancer")
 
-        if self._full_determinism:
-            # Full-hash routing: same request_id always lands on the same replica
-            # across runs. Least-loaded selection depends on async arrival timing,
-            # which varies run-to-run, so it is bypassed entirely here.
-            server_id = list(self._servers)[hash(request_id) % len(self._servers)]
+        if self._legacy_hash or self._routing_policy == "hash":
+            key = hash(request_id) if self._legacy_hash else zlib.crc32(request_id.encode())
+            server_id = list(self._servers)[key % len(self._servers)]
         else:
             min_count = min(self._inflight_requests.values())
             candidates = [sid for sid, count in self._inflight_requests.items() if count == min_count]
@@ -302,6 +306,7 @@ def _create_global_sticky_inflight(
     servers: dict[str, Any],
     full_determinism: bool = False,
     load_balancer_cls: type | None = None,
+    routing_policy: str = "auto",
 ):
     """Factory for the default sticky-session + least-inflight strategy.
 
@@ -318,7 +323,7 @@ def _create_global_sticky_inflight(
     # in acquire_server. A custom subclass overrides acquire_server and takes
     # full control of routing, so the flag is not forwarded to it.
     if load_balancer_cls is GlobalRequestLoadBalancer:
-        kwargs["full_determinism"] = full_determinism
+        kwargs.update(full_determinism=full_determinism, routing_policy=routing_policy)
     return ray.remote(load_balancer_cls).remote(**kwargs)
 
 
@@ -359,7 +364,7 @@ def _resolve_router_class(router_class: str) -> type:
 
 def _create_plugin_extension(
     servers: dict[str, Any],
-    router_config_path: str,
+    yaml_config: dict,
 ):
     """Factory for a user-defined load balancer loaded from an external YAML.
 
@@ -368,15 +373,13 @@ def _create_plugin_extension(
 
     Args:
         servers: ``{server_address: actor_handle}`` mapping.
-        router_config_path: Path to the external YAML file.
+        yaml_config: Contents of the external YAML file.
 
     Raises:
-        ValueError: If ``router_config_path`` is missing or the YAML lacks
-            ``router_class``.
+        ValueError: If the YAML lacks ``router_class``.
         ImportError: If a module or package cannot be imported.
         AttributeError: If the class does not exist in the module.
     """
-    yaml_config = _load_router_yaml(router_config_path)
     router_class = yaml_config.get("router_class", None)
     if not router_class:
         raise ValueError(
@@ -399,14 +402,15 @@ def get_router_handle(
     router_config_path: str | None = None,
     full_determinism: bool = False,
     load_balancer_cls: type | None = None,
+    routing_policy: str = "auto",
 ) -> Any:
     """Create a load balancer instance from router configuration.
 
     Args:
         servers: ``{server_address: actor_handle}`` mapping.
-        router_config_path: Optional external router YAML path. When set, a
-            user-defined plugin is loaded; otherwise the default sticky-session
-            + least-inflight strategy is used.
+        router_config_path: Optional router YAML. A single ``routing_policy``
+            key selects the built-in policy. A ``router_class`` loads a plugin.
+        routing_policy: Built-in policy for direct callers.
         full_determinism: Rollout-level ``rollout.full_determinism`` flag,
             forwarded to strategies that support deterministic routing.
         load_balancer_cls: Optional subclass of the default strategy's load
@@ -414,7 +418,11 @@ def get_router_handle(
             applicable to the YAML plugin.
     """
     if router_config_path and load_balancer_cls is None:
-        return _create_plugin_extension(servers=servers, router_config_path=router_config_path)
+        yaml_config = _load_router_yaml(router_config_path)
+        if set(yaml_config) == {"routing_policy"}:
+            routing_policy = yaml_config["routing_policy"]
+        else:
+            return _create_plugin_extension(servers=servers, yaml_config=yaml_config)
 
     # Programmatic injection (e.g. verl-omni's Deterministic* subclasses)
     # overrides the config-selected strategy. If both are set, the YAML is
@@ -430,4 +438,5 @@ def get_router_handle(
         servers=servers,
         full_determinism=full_determinism,
         load_balancer_cls=load_balancer_cls or GlobalRequestLoadBalancer,
+        routing_policy=routing_policy,
     )

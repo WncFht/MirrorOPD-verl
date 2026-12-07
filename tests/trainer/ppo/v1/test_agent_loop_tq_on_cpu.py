@@ -195,3 +195,48 @@ async def test_rkl_bank_generation_skips_task_rewards():
 async def test_rkl_reward_skip_requires_evaluation_owner():
     with pytest.raises(ValueError, match="evaluation owner"):
         await _DummyWorker(0)._compute_score([_output({})], {"__rkl_only__": True}, validate=True)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("validate", [False, True])
+async def test_raw_archive_precedes_reward_failure_and_skips_validation(tmp_path, validate):
+    import gzip
+    import json
+
+    config = OmegaConf.create(
+        {
+            "trainer": {"rollout_data_dir": str(tmp_path)},
+            "actor_rollout_ref": {
+                "model": {"path": "initial/model"},
+                "rollout": {
+                    "temperature": 1,
+                    "top_p": 1,
+                    "top_k": -1,
+                    "n": 1,
+                    "response_length": 100,
+                },
+            },
+        }
+    )
+
+    async def reward_failure(*args, **kwargs):
+        raise RuntimeError("reward unavailable after successful generation")
+
+    worker = SimpleNamespace(config=config, _compute_score=reward_failure)
+    output = _output({"min_global_steps": 5, "max_global_steps": 5})
+    with pytest.raises(RuntimeError, match="reward unavailable"):
+        await _WorkerTQ._agent_loop_postprocess(
+            worker,
+            output,
+            validate,
+            uid="prompt",
+            session_id=0,
+            global_steps=6,
+        )
+    files = list(tmp_path.rglob("*.json.gz"))
+    assert len(files) == (0 if validate else 1)
+    if files:
+        record = json.loads(gzip.decompress(files[0].read_bytes()))
+        assert record["response_ids"] == output.response_ids
+        assert record["min_weight_version"] == 5
+        assert record["submission_outer"] == 6

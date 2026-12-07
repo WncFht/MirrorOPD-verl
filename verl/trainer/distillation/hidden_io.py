@@ -2,13 +2,87 @@
 # SPDX-License-Identifier: Apache-2.0
 """Bounded CPU/TQ transfers at micro-batch boundaries; no KL or CUDA kernels."""
 
+import os
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from contextvars import ContextVar
+from threading import Lock
 
 import torch
 from tensordict import TensorDict
 
 from verl.trainer.distillation.profiling import full_kl_range
 from verl.utils import tensordict_utils as tu
+
+
+class _HiddenCache:
+    def __init__(self, max_bytes):
+        self.remaining = max_bytes
+        self.rows = {}
+        self.lock = Lock()
+
+    def read(self, keys, partition, fields, fetch):
+        identities = [(partition, key, tuple(fields)) for key in keys]
+        with self.lock:
+            missing = list(dict.fromkeys(identity for identity in identities if identity not in self.rows))
+            fresh = {}
+            if missing:
+                payload = fetch([key for _, key, _ in missing])
+                columns = [payload[name] for name in fields]
+                layouts = tuple(col.layout if col.is_nested else None for col in columns)
+                for identity, row in zip(missing, zip(*(col.unbind() for col in columns), strict=True), strict=True):
+                    size = max(1, sum(t.nbytes for t in row))
+                    fresh[identity] = layouts, row
+                    if size <= self.remaining:
+                        # Own just this sample's storage, including when TQ returned views of a larger batch.
+                        self.rows[identity] = (
+                            layouts,
+                            tuple(
+                                t.detach().to(device="cpu", copy=True, memory_format=torch.contiguous_format)
+                                for t in row
+                            ),
+                        )
+                        self.remaining -= size
+                if identities == missing:
+                    return payload
+            rows = [fresh[key] if key in fresh else self.rows[key] for key in identities]
+
+        # Assemble independent batch storage in request order. Prefix slicing and model code
+        # may mutate that batch without changing the full frozen rows used in later epochs.
+        result = {}
+        for i, field in enumerate(fields):
+            values = [row[i] for _, row in rows]
+            layout = next((layouts[i] for layouts, _ in rows if layouts[i] is not None), None)
+            if layout or any(value.shape != values[0].shape for value in values):
+                result[field] = torch.nested.as_nested_tensor(values, layout=layout or torch.jagged)
+            else:
+                result[field] = torch.stack(values)
+        return TensorDict(result, batch_size=[len(keys)])
+
+    def close(self):
+        with self.lock:
+            self.rows.clear()
+            self.remaining = 0
+
+
+_active_cache = ContextVar("frozen_hidden_cache", default=None)
+
+
+@contextmanager
+def hidden_cache_scope(max_bytes=None):
+    """Reuse frozen CPU tensor storage within one actor call (4 GiB per rank by default)."""
+    if max_bytes is None:
+        max_bytes = int(os.environ.get("MIRROROPD_HIDDEN_CACHE_MAX_BYTES", 4 * 1024**3))
+    if type(max_bytes) is not int or max_bytes < 0:
+        raise ValueError("Hidden cache byte budget must be a nonnegative integer")
+    cache = _HiddenCache(max_bytes) if max_bytes else None
+    token = _active_cache.set(cache)
+    try:
+        yield
+    finally:
+        _active_cache.reset(token)
+        if cache is not None:
+            cache.close()
 
 
 class HiddenBatchIO:
@@ -44,6 +118,7 @@ class HiddenBatchIO:
 
             get, put = tq.kv_batch_get, tq.kv_batch_put
         self.get, self.put = get, put
+        self.cache = _active_cache.get() if self.student else None
 
     def __enter__(self):
         if self.async_write or self.prefetch:
@@ -59,16 +134,18 @@ class HiddenBatchIO:
             if self.pool is not None:
                 self.pool.shutdown(wait=True, cancel_futures=True)
 
+    def _fetch(self, keys):
+        payload = self.get(keys=keys, partition_id=self.partition, select_fields=self.fields)
+        if len(payload) != len(keys) or any(field not in payload for field in self.fields):
+            raise ValueError("Incomplete teacher/anchor hidden payload")
+        return payload
+
     def _read(self, batch):
         with full_kl_range("hidden_read"):
-            payload = self.get(
-                keys=list(batch[self.keys_field]),
-                partition_id=self.partition,
-                select_fields=self.fields,
-            )
-            if len(payload) != len(batch) or any(field not in payload for field in self.fields):
-                raise ValueError("Incomplete teacher/anchor hidden payload")
-            return payload
+            keys = list(batch[self.keys_field])
+            if self.cache is not None and keys:
+                return self.cache.read(keys, self.partition, self.fields, self._fetch)
+            return self._fetch(keys)
 
     def __iter__(self):
         if not self.student:

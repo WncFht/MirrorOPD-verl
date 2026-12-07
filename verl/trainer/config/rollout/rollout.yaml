@@ -196,6 +196,10 @@ val_kwargs:
 # Relative paths resolve against the working directory, then the verl package root.
 router_config_path: null
 
+# Built-in request routing policy: auto (hash under full_determinism, else least_inflight),
+# least_inflight, or hash. Ignored when router_config_path selects a policy or plugin.
+routing_policy: auto
+
 # Multi-turn tool config.
 multi_turn:
 

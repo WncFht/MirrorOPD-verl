@@ -12,7 +12,7 @@ from verl.utils import tensordict_utils as tu
 _current = ContextVar("prefix_observation", default=None)
 
 
-def emit_prefix_statistics(values, batch):
+def emit_prefix_statistics(values, batch, *, extras=None):
     """Emit detached primitives once outside the materialized head callback."""
     writer = _current.get()
     if writer is None:
@@ -28,6 +28,7 @@ def emit_prefix_statistics(values, batch):
         behavior=batch["rollout_log_probs"].unbind(),
         keys=list(batch["sample_keys"]),
         rank=torch.distributed.get_rank() if torch.distributed.is_initialized() else 0,
+        extras=extras,
     )
 
 
