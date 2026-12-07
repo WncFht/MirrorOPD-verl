@@ -24,6 +24,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Any, Optional
 
 from ._isolation import EvaluationInfrastructureError, evaluate
+from ._isolation import evaluate_batch as evaluate_batch
 
 
 # ============================================================================
@@ -203,8 +204,8 @@ def heplus_check_correctness_batch(
 # ============================================================================
 # LCB 评测（线程提交，独立进程执行）
 # ============================================================================
-def _postprocess_lcb_sample(sample: list[dict]) -> dict:
-    """把 list[dict] 转成 lcb_run_test 期望的格式."""
+def _build_lcb_fixture_dict(sample: list[dict]) -> dict[str, Any]:
+    """Build the parsed dict expected by lcb_run_test without redundant JSON round-trips."""
     sample_inputs = [s["input"] for s in sample]
     sample_outputs = [s["output"] for s in sample]
     sample_dict: dict[str, Any] = {"inputs": sample_inputs, "outputs": sample_outputs}
@@ -213,7 +214,12 @@ def _postprocess_lcb_sample(sample: list[dict]) -> dict:
         fn_name = metadata.get("func_name", None)
         assert fn_name is not None
         sample_dict["fn_name"] = fn_name
-    return {"input_output": json.dumps(sample_dict)}
+    return sample_dict
+
+
+def _postprocess_lcb_sample(sample: list[dict]) -> dict:
+    """把 list[dict] 转成 lcb_run_test 期望的格式."""
+    return {"input_output": json.dumps(_build_lcb_fixture_dict(sample))}
 
 
 def _lcb_eval_single(args: tuple) -> tuple[bool, dict]:
@@ -358,7 +364,7 @@ def compute_score(
 
 def _load_ground_truth(ground_truth: Any) -> Any:
     """解析 ground_truth 字段."""
-    if isinstance(ground_truth, (dict, list)):
+    if isinstance(ground_truth, dict | list):
         return ground_truth
     if not isinstance(ground_truth, str):
         return ground_truth

@@ -48,13 +48,18 @@ class PrefixStatisticsWriter:
         finally:
             self.executor.shutdown(wait=True, cancel_futures=True)
 
-    def submit(self, *, context, values, input_ids, response_ids, behavior, rank, keys):
+    def submit(self, *, context, values, input_ids, response_ids, behavior, rank, keys, extras=None):
         self.flush()
         counts = [len(x) for x in response_ids]
         if sum(counts) != len(values):
             raise ValueError("Prefix artifacts require every response action")
         # One compact GPU transfer; Parquet encoding runs while backward proceeds.
         cpu_values = values.detach().float().cpu()
+        cpu_extras = {name: value.detach().float().cpu() for name, value in (extras or {}).items()}
+        if any(value.shape != (len(values),) for value in cpu_extras.values()):
+            raise ValueError("Extra prefix diagnostics must cover every action")
+        if set(cpu_extras) & set(SCHEMA.names):
+            raise ValueError("Extra prefix diagnostics conflict with existing fields")
         rows, offset = [], 0
         for key, ids, response, lp, count in zip(keys, input_ids, response_ids, behavior, counts, strict=True):
             if count == 0:
@@ -70,6 +75,7 @@ class PrefixStatisticsWriter:
                 rollout_logprob=lp[:count].detach().float().cpu().tolist(),
             )
             row.update({name: cpu_values[offset : offset + count, i].tolist() for i, name in enumerate(FIELDS)})
+            row.update({name: value[offset : offset + count].tolist() for name, value in cpu_extras.items()})
             rows.append(row)
             offset += count
         metadata = {k: v for k, v in context.items() if k != "directory"}
@@ -79,13 +85,17 @@ class PrefixStatisticsWriter:
             teacher_support="complete_native_head",
             student_support="native_head_with_generation_mask",
             rank=rank,
+            extra_fields=sorted(cpu_extras),
         )
         shard = identity([row["id"] for row in rows])
         root = Path(context["directory"]) / f"outer-{context['outer']:06d}" / f"rank-{rank:03d}-{shard}"
-        self.pending = self.executor.submit(self._write, root, metadata, rows)
+        schema = SCHEMA
+        for name in sorted(cpu_extras):
+            schema = schema.append(pa.field(name, pa.list_(pa.float32())))
+        self.pending = self.executor.submit(self._write, root, metadata, rows, schema)
 
     @staticmethod
-    def _write(root, metadata, rows):
+    def _write(root, metadata, rows, schema=SCHEMA):
         store = ArtifactStore.create(root, kind="paired_prefix_statistics", metadata=metadata)
-        store.write_rows("statistics.parquet", rows, schema=SCHEMA)
+        store.write_rows("statistics.parquet", rows, schema=schema)
         store.finish(metadata={"trajectories": len(rows), "tokens": sum(len(r["response_ids"]) for r in rows)})

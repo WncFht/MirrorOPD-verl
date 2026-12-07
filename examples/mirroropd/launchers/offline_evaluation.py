@@ -4,7 +4,7 @@
 
 import argparse
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from functools import partial
 from pathlib import Path
 
@@ -13,7 +13,7 @@ from verl.trainer.evaluation.config import DatasetSpec, GenerationProtocol, stri
 from verl.trainer.evaluation.jsonl import dump
 from verl.trainer.evaluation.offline import OfflineGenerationConfig
 from verl.trainer.evaluation.sample_grading import grade_sample
-from verl.trainer.evaluation.standalone import GradingConfig, evaluate_checkpoint
+from verl.trainer.evaluation.standalone import GradingConfig, evaluate_checkpoint, merge_generation_shards
 
 from .accuracy_protocols import extra_metrics
 
@@ -55,13 +55,27 @@ def read_config(path):
     return value, datasets, protocols
 
 
-def write_config(path, *, model, questions, datasets, protocols, output, canonical=True, primary_sample0=()):
+def write_config(
+    path,
+    *,
+    model,
+    questions,
+    datasets,
+    protocols,
+    output,
+    canonical=True,
+    primary_sample0=(),
+    generation=None,
+    grading=None,
+):
     """Write a new bound workload; callers prepare model and question files first."""
     from verl.experimental.rollout_policy.identity import checkpoint_identity
 
     path, model, questions = Path(path), Path(model).resolve(), Path(questions).resolve()
     if path.exists():
         raise FileExistsError(path)
+    generation = OfflineGenerationConfig() if generation is None else generation
+    grading = GradingConfig(start_method="forkserver", math_start_method="fork") if grading is None else grading
     dump(
         path,
         dict(
@@ -71,8 +85,8 @@ def write_config(path, *, model, questions, datasets, protocols, output, canonic
             datasets={k: asdict(v) for k, v in datasets.items()},
             protocols={k: v.metadata() for k, v in protocols.items()},
             output=str(Path(output).resolve()),
-            generation=OfflineGenerationConfig().metadata(),
-            grading=asdict(GradingConfig(start_method="forkserver", math_start_method="fork")),
+            generation=generation.metadata(),
+            grading=asdict(grading),
             canonical=canonical,
             primary_sample0=list(primary_sample0),
         ),
@@ -97,17 +111,48 @@ def workload(path):
     return config, questions, datasets, protocols, inputs
 
 
-def worker(path, phase):
+def worker(
+    path,
+    phase,
+    *,
+    shard_index=None,
+    num_shards=None,
+    shard_output=None,
+    shard_dirs=None,
+    workers=None,
+    lcb_max_concurrent=None,
+    lcb_max_batch_size=None,
+):
     config, questions, datasets, protocols, inputs = workload(path)
+    output = Path(config["output"])
+    if phase == "merge-shards":
+        if shard_index is not None or shard_output is not None or (shard_dirs is None) == (num_shards is None):
+            raise ValueError("Merge requires either --num-shards or --shard-dirs")
+        if shard_dirs is None:
+            shard_dirs = [output / "shards" / f"shard-{i}-of-{num_shards}" for i in range(num_shards)]
+        return merge_generation_shards(shard_dirs, output, questions, datasets, protocols, inputs)
+    if shard_dirs is not None or (shard_index is None) != (num_shards is None):
+        raise ValueError("Generate requires both --shard-index and --num-shards for sharding")
     grading = strict_record(GradingConfig, config["grading"])
+    overrides = {}
+    if workers is not None:
+        overrides["workers"] = workers
+    if lcb_max_concurrent is not None:
+        overrides["lcb_max_concurrent"] = lcb_max_concurrent
+    if lcb_max_batch_size is not None:
+        overrides["lcb_max_batch_size"] = lcb_max_batch_size
+    if overrides:
+        grading = replace(grading, **overrides)
     if phase != "score":
-        grading = GradingConfig(workers=grading.workers, pending_limit=grading.pending_limit)
+        grading = replace(grading, start_method="spawn", math_start_method=None)
     evaluate_checkpoint(
         model=config["model"]["path"],
         questions=questions,
         datasets=datasets,
         protocols=protocols,
-        output=Path(config["output"]),
+        output=output,
+        shard=(shard_index, num_shards) if num_shards is not None else None,
+        shard_output=shard_output,
         inputs=inputs,
         phase=phase,
         generation=strict_record(OfflineGenerationConfig, config["generation"]),
@@ -120,9 +165,26 @@ def worker(path, phase):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
-    parser.add_argument("--phase", choices=["generate", "score", "all"], required=True)
+    parser.add_argument("--phase", choices=["generate", "score", "all", "merge-shards"], required=True)
+    parser.add_argument("--shard-index", type=int, help="Zero-based index of this generation worker")
+    parser.add_argument("--num-shards", type=int, help="Total generation workers for this checkpoint")
+    parser.add_argument("--shard-output", type=Path, help="Exact output directory for this generation shard")
+    parser.add_argument("--shard-dirs", nargs="+", type=Path, help="Explicit generation directories to merge")
+    parser.add_argument("--workers", type=int, help="Override CPU grading worker count")
+    parser.add_argument("--lcb-max-concurrent", type=int, help="Override LCB concurrent isolated slot budget")
+    parser.add_argument("--lcb-max-batch-size", type=int, help="Override max candidates per LCB batch")
     args = parser.parse_args()
-    worker(args.config.resolve(), args.phase)
+    worker(
+        args.config.resolve(),
+        args.phase,
+        shard_index=args.shard_index,
+        num_shards=args.num_shards,
+        shard_output=args.shard_output,
+        shard_dirs=args.shard_dirs,
+        workers=args.workers,
+        lcb_max_concurrent=args.lcb_max_concurrent,
+        lcb_max_batch_size=args.lcb_max_batch_size,
+    )
 
 
 if __name__ == "__main__":

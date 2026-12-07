@@ -13,13 +13,17 @@ import fcntl
 import json
 import math
 import os
+import select
 import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import uuid
+import weakref
 from dataclasses import asdict, dataclass
+from multiprocessing.util import Finalize
 from pathlib import Path
 
 MIB = 1024**2
@@ -43,13 +47,14 @@ class Limits:
     address_space_mib: int = 8192
     output_mib: int = 8
     diagnostic_mib: int = 1
-    input_mib: int = 64
+    input_mib: int = 512
     max_concurrent: int = 4
     queue_timeout_s: float = 600
     startup_timeout_s: float = 30
     poll_s: float = 0.01
-    slot_dir: str = ""
+    slot_dir: str = f"/tmp/mirroropd-lcb-{os.getuid()}"
     audit_dir: str = ""
+    work_dir: str = ""
 
     def __post_init__(self):
         if self.backend not in {"auto", "rss", "cgroup"}:
@@ -79,7 +84,6 @@ class Limits:
                     if isinstance(default, float) or key.endswith("_s")
                     else (int(raw) if isinstance(default, int) else raw)
                 )
-        values.setdefault("slot_dir", f"/tmp/mirroropd-lcb-{os.getuid()}")
         return cls(**values)
 
     @property
@@ -121,7 +125,8 @@ def try_slot(limits):
             finally:
                 for handle in held:
                     handle.close()
-        capacity.write_text(str(limits.max_concurrent))
+        if previous != limits.max_concurrent or not capacity.exists():
+            capacity.write_text(str(limits.max_concurrent))
         for i in range(limits.max_concurrent):
             handle = (directory / f"slot-{i}").open("a")
             try:
@@ -167,24 +172,126 @@ class TaskCgroup:
 def kill_group(pid):
     with contextlib.suppress(ProcessLookupError):
         os.killpg(pid, signal.SIGKILL)
+    with contextlib.suppress(ProcessLookupError):
+        os.kill(pid, signal.SIGKILL)
+
+
+_local = threading.local()
+_supervisors = weakref.WeakSet()
+_fork_lock = threading.Lock()
+
+
+def _after_fork():
+    # A forked grader must neither use nor keep alive its parent's stdin lease.
+    for process in list(_supervisors):
+        process.stdin.close()
+        process.stdout.close()
+    _supervisors.clear()
+    _local.__dict__.clear()
+    _fork_lock.release()
+
+
+if hasattr(os, "register_at_fork"):
+    os.register_at_fork(before=_fork_lock.acquire, after_in_parent=_fork_lock.release, after_in_child=_after_fork)
+
+
+def _close_supervisor(process):
+    process.stdin.close()
+    try:
+        process.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        process.wait()
+    finally:
+        process.stdout.close()
+        _supervisors.discard(process)
+
+
+class _Session:
+    def __init__(self):
+        env = os.environ.copy()
+        env.update(
+            CUDA_VISIBLE_DEVICES="",
+            OPENBLAS_NUM_THREADS="1",
+            OMP_NUM_THREADS="1",
+            MKL_NUM_THREADS="1",
+            NUMEXPR_NUM_THREADS="1",
+        )
+        with _fork_lock:
+            self.process = subprocess.Popen(
+                [sys.executable, str(Path(__file__).with_name("_lcb_supervisor.py")), "--session"],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                bufsize=0,
+                start_new_session=True,
+                env=env,
+            )
+            _supervisors.add(self.process)
+        # Handles ordinary atexit, multiprocessing worker exit and thread teardown.
+        self.close = Finalize(self, _close_supervisor, (self.process,), exitpriority=10)
+        self.buffer = b""
+
+    def report(self, timeout):
+        deadline = time.monotonic() + timeout
+        while b"\n" not in self.buffer:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not select.select([self.process.stdout], [], [], remaining)[0]:
+                raise EvaluationInfrastructureError("LCB supervisor timed out")
+            data = os.read(self.process.stdout.fileno(), 512)
+            if not data or len(self.buffer) + len(data) > 1024:
+                raise EvaluationInfrastructureError("Missing or invalid LCB supervisor report")
+            self.buffer += data
+        line, self.buffer = self.buffer.split(b"\n", 1)
+        return json.loads(line)
+
+    def grade(self, directory, limits, timeout, count):
+        request = (json.dumps({"directory": str(directory)}) + "\n").encode()
+        if self.process.stdin.write(request) != len(request):
+            raise EvaluationInfrastructureError("Incomplete LCB request")
+        # Cold imports and fixture decoding each have a startup deadline.
+        report = self.report(limits.queue_timeout_s + 2 * limits.startup_timeout_s + 10)
+        if type(report) is int and report > 0:
+            budget = limits.startup_timeout_s + (timeout + 1) * report + 15
+            report = self.report(count * budget + limits.startup_timeout_s + 5)
+        if report not in ({"ok": True}, {"ok": False}):
+            raise EvaluationInfrastructureError("Invalid LCB supervisor acknowledgment")
+        output = directory / "result.json"
+        if output.stat().st_size > RESULT_LIMIT * count:
+            raise EvaluationInfrastructureError("Oversized LCB supervisor result")
+        results = json.loads(output.read_text())
+        if report == {"ok": False}:
+            raise EvaluationInfrastructureError(results["message"])
+        return results
 
 
 def evaluate(sample, generation, timeout=6, context=None):
-    """Run the standalone supervisor and keep its stdin open as a liveness lease."""
+    return evaluate_batch(sample, [generation], timeout, context)[0]
+
+
+def evaluate_batch(sample, generations, timeout=6, context=None, limits=None, *, fixture_path=None):
+    """Grade raw programs against one fixture, returning ordered (passed, detail) pairs."""
+    generations = list(generations)
+    if not generations:
+        return []
     if sys.platform != "linux":
         raise EvaluationInfrastructureError("Isolated LCB evaluation requires Linux")
     try:
-        limits = Limits.from_env()
+        limits = limits or Limits.from_env()
         if type(timeout) is not int or timeout <= 0:
             raise ValueError("LCB case timeout must be a positive integer")
-        if len(sample["input_output"]) > limits.input_mib * MIB:
-            raise ValueError("LCB input exceeds configured request budget")
-        parsed = json.loads(sample["input_output"])
-        n_cases = len(parsed["inputs"])
-        if not n_cases or n_cases != len(parsed["outputs"]):
-            raise ValueError("LCB requires non-empty, matching inputs and outputs")
-        del parsed
-    except (ValueError, TypeError, KeyError) as exc:
+        resolved_fixture = None
+        fixture = None
+        if fixture_path is not None:
+            resolved_fixture = Path(fixture_path).resolve()
+            size = resolved_fixture.stat().st_size
+            if size > limits.input_mib * MIB:
+                raise ValueError("LCB input exceeds configured request budget")
+        else:
+            fixture = sample["input_output"]
+            if len(fixture) > limits.input_mib * MIB:
+                raise ValueError("LCB input exceeds configured request budget")
+    except (ValueError, TypeError, KeyError, OSError) as exc:
         raise EvaluationInfrastructureError(str(exc)) from exc
     job_id = uuid.uuid4().hex
     allowed = {
@@ -201,53 +308,54 @@ def evaluate(sample, generation, timeout=6, context=None):
     context = {k: str(v)[:200] for k, v in (context or {}).items() if k in allowed}
     if os.environ.get("MIRROROPD_LCB_RUN_ID"):
         context.setdefault("run_id", os.environ["MIRROROPD_LCB_RUN_ID"][:200])
-    with tempfile.TemporaryDirectory(prefix="mirroropd-lcb-task-") as td:
-        directory = Path(td)
-        request = directory / "request.json"
-        with request.open("w") as stream:
-            json.dump({"sample": sample, "generation": generation, "timeout": timeout}, stream)
-        if request.stat().st_size > limits.input_mib * MIB:
-            raise EvaluationInfrastructureError("Serialized LCB request exceeds budget")
-        control = dict(limits=asdict(limits), job_id=job_id, context=context, n_cases=n_cases, timeout=timeout)
-        (directory / "control.json").write_text(json.dumps(control))
-        env = os.environ.copy()
-        env.update(
-            CUDA_VISIBLE_DEVICES="",
-            OPENBLAS_NUM_THREADS="1",
-            OMP_NUM_THREADS="1",
-            MKL_NUM_THREADS="1",
-            NUMEXPR_NUM_THREADS="1",
+    if limits.work_dir:
+        Path(limits.work_dir).mkdir(mode=0o700, parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="mirroropd-lcb-task-", dir=limits.work_dir or None) as td:
+        directory = Path(td).resolve()
+        if resolved_fixture is None:
+            fixture_file = directory / "fixture.json"
+            fixture_file.write_text(fixture, encoding="utf-8")
+            size = fixture_file.stat().st_size
+        for i, program in enumerate(generations):
+            if size + len(program.encode("utf-8")) > limits.input_mib * MIB:
+                raise EvaluationInfrastructureError("Serialized LCB request exceeds budget")
+            (directory / f"program-{i}").write_text(program, encoding="utf-8")
+        policy = asdict(limits)
+        # A warm supervisor may have been started in a different working directory.
+        for key in ("slot_dir", "audit_dir", "cgroup_parent"):
+            if policy[key]:
+                policy[key] = os.path.abspath(policy[key])
+        control = dict(
+            limits=policy,
+            job_id=job_id,
+            context=context,
+            count=len(generations),
+            timeout=timeout,
+            fixture_path=str(resolved_fixture) if resolved_fixture is not None else "",
         )
-        supervisor = Path(__file__).with_name("_lcb_supervisor.py")
-        with subprocess.Popen(
-            [sys.executable, str(supervisor), str(directory)],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            start_new_session=True,
-            env=env,
-        ) as process:
-            try:
-                process.wait(timeout=limits.queue_timeout_s + limits.startup_timeout_s + (timeout + 1) * n_cases + 20)
-            finally:
-                process.stdin.close()
-                try:
-                    process.wait(timeout=5)
-                except subprocess.TimeoutExpired:
-                    # The worker has PDEATHSIG; closing the lease normally lets
-                    # the supervisor reclaim the entire cgroup/process group.
-                    process.kill()
-                    process.wait(timeout=5)
-            output = directory / "result.json"
-            if process.returncode or not output.exists() or output.stat().st_size > RESULT_LIMIT:
-                raise EvaluationInfrastructureError(f"LCB supervisor failed (exit={process.returncode}, job={job_id})")
-            try:
-                result = json.loads(output.read_text())
-                if result["job_id"] != job_id or result["status"] not in STATUSES:
+        (directory / "control.json").write_text(json.dumps(control))
+        session = getattr(_local, "session", None)
+        try:
+            if session is None:
+                _local.session = session = _Session()
+            results = session.grade(directory, limits, timeout, len(generations))
+            if len(results) != len(generations):
+                raise ValueError("Missing LCB candidate results")
+            for i, result in enumerate(results):
+                if result["job_id"] != candidate_id(control, i) or result["status"] not in STATUSES:
                     raise ValueError(result.get("message", "Invalid LCB result status"))
-            except (ValueError, KeyError, TypeError) as exc:
+            return [(result["status"] == "PASS", result) for result in results]
+        except BaseException as exc:
+            if session is not None:
+                del _local.session
+                session.close()
+            if isinstance(exc, OSError | ValueError | KeyError | TypeError | EvaluationInfrastructureError):
                 raise EvaluationInfrastructureError(f"LCB {job_id}: {exc}") from exc
-            return result["status"] == "PASS", result
+            raise
+
+
+def candidate_id(control, index):
+    return control["job_id"] if control["count"] == 1 else f"{control['job_id']}-{index}"
 
 
 if __name__ == "__main__":

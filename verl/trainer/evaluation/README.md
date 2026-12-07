@@ -41,6 +41,38 @@ CUDA_VISIBLE_DEVICES='' python -m examples.mirroropd.launchers.offline_evaluatio
 
 Source/history 在训练内建立初始 source bank；该生成请求显式携带 `__rkl_only__`，只建立固定回答，不调用任务奖励评分器。标记要求存在 evaluation owner 且 `use_task_rewards=false`；默认验证仍按原生 reward 协议评分。生成结果为空时直接报告 source generation 失败，清理不向 TQ 提交空 keys。公共 suite 使用预生成 bootstrap。两者共用 [native 轨迹接口](native.py)、[原生评分器](scoring.py)和 [ArtifactStore](artifacts.py)，保留各自科学工作量。
 
+## 2026-12-07：离线预算与多分片 DP 接口
+
+`OfflineGenerationConfig` 新增字段均有默认值，既有配置可继续省略：
+
+| 字段                        | 默认值       | 含义与可选值                                                                                                                                   |
+| --------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kv_cache_dtype`            | `"auto"`     | 传给 vLLM 的 KV cache dtype；另支持 `fp8`、`fp8_e4m3`、`fp8_e5m2`。显式 FP8 改变缓存精度，不表示数值等价。                                     |
+| `scheduling_order`          | `"shuffled"` | 默认固定 seed 42 打乱待生成 slot；`grouped_lpt` 按回答预算、prompt 长度、样本数降序安排整题的回答，优先提交长任务。slot 和采样 seed 保持不变。 |
+| `safetensors_load_strategy` | `None`       | 不覆盖 vLLM 加载策略；可显式选 `prefetch`、`eager`、`lazy`。                                                                                   |
+
+`GradingConfig` 的 LCB 预算独立于生成引擎，既有构造调用同样可省略新增字段：
+
+| 字段                 | 默认值 | 含义                                                                                                          |
+| -------------------- | ------ | ------------------------------------------------------------------------------------------------------------- |
+| `lcb_max_concurrent` | `None` | 显式限制隔离执行槽；省略时优先使用 `MIRROROPD_LCB_MAX_CONCURRENT`，否则取 `workers`。                         |
+| `lcb_input_mib`      | `512`  | 单任务输入容量限制，单位 MiB。                                                                                |
+| `lcb_slot_dir`       | `""`   | 省略时优先使用环境变量，否则在可写 `/dev/shm` 下按输出目录身份建立槽目录；不可用时用输出目录的 `lcb-slots/`。 |
+| `lcb_work_dir`       | `""`   | 省略时沿用环境配置，否则默认可写 `/dev/shm`；不可用时用输出目录的 `lcb-work/`。                               |
+| `lcb_max_batch_size` | `None` | 默认整题回答作为一个评分批次；正整数将同题回答切成有界批次，便于并行调度。                                    |
+
+多分片 DP 由独立生成进程组成。`shard_questions(questions, datasets, protocols, shard_index, num_shards)` 按 `prompt_tokens + n × max_new_tokens` 估算整题成本，使用最长任务优先的最小负载分配；同题全部回答留在一个分片。`evaluate_checkpoint(..., phase="generate", shard=(i, N))` 校验零起始索引并记录分片身份，调用方为每个进程提供独立输出目录和引擎资源；API 不创建调度器。省略 `shard` 保持原单进程行为。
+
+所有分片完成后，调用 `merge_generation_shards(shard_dirs, output, questions, datasets, protocols, inputs)`。合并会校验模型／输入绑定、分片索引、运行历史、采样身份和完整整题覆盖，拒绝重复、缺失或外来 slot，再发布用于独立 CPU 评分的 `responses.jsonl`。生成、合并和评分可分别执行；CLI 对应 `--shard-index`、`--num-shards` 和 `--phase merge-shards`。例如对每个 `i=0,…,N-1` 分别运行 generate，全部成功后 merge，再隐藏 CUDA 运行 score：
+
+```bash
+python -m examples.mirroropd.launchers.offline_evaluation --config /absolute/evaluation.json --phase generate --shard-index 0 --num-shards 8
+CUDA_VISIBLE_DEVICES='' python -m examples.mirroropd.launchers.offline_evaluation --config /absolute/evaluation.json --phase merge-shards --num-shards 8
+CUDA_VISIBLE_DEVICES='' python -m examples.mirroropd.launchers.offline_evaluation --config /absolute/evaluation.json --phase score
+```
+
+默认分片目录为配置输出下的 `shards/shard-i-of-N/`；也可用 `--shard-output` 指定生成目录、`--shard-dirs` 显式列出待合并目录。以上是接口用法，8-GPU 端到端吞吐仍由独立性能验收报告维护。
+
 ## 生命周期与资源所有权
 
 [ReadoutCallback](../ppo/readout_callback.py) 定义 on_readout、on_before_weight_sync、on_update_records 和 validate；没有工作的 hook 使用基类空实现。三个能力分别表达独立的责任：
@@ -96,7 +128,7 @@ python -m verl.trainer.main_ppo --config-path /absolute --config-name run
 
 这些命令须在已有 GPU 分配与进程清理器内运行。Bootstrap 使用本地 Ray，CPU 数量取该 YAML 的 Ray 配置；两个 producer 分别加载模型，使用同一 student 输入模板。`--tensor-parallel`可独立设置 bootstrap 的 TP；current student 使用训练进程现有的 rollout replicas。
 
-统一流程现在默认关闭来源留出和训练history评估；代码保留，通过下面两个独立开关重新启用：
+统一流程现在默认关闭来源留出和训练 history 评估；代码保留，通过下面两个独立开关重新启用：
 
 ```yaml
 trainer:
@@ -106,11 +138,11 @@ trainer:
     history_enabled: false
 ```
 
-关闭覆盖初始化、普通边界和终点：不生成或读取source bank，不建立history抽样表，也不运行这两项RKL。`schedules.source/history`只在相应开关为true时生效，单独填写频率不会绕过开关。训练轨迹仍逐批保存一次，并保留题目不重复检查。没有其他到期评估的outer直接跳过评估，不额外park／恢复模型。
+关闭覆盖初始化、普通边界和终点：不生成或读取 source bank，不建立 history 抽样表，也不运行这两项 RKL。`schedules.source/history`只在相应开关为 true 时生效，单独填写频率不会绕过开关。训练轨迹仍逐批保存一次，并保留题目不重复检查。没有其他到期评估的 outer 直接跳过评估，不额外 park／恢复模型。
 
-最终模型校验优先使用已启用的source bank；关闭时取已有公共initial-student bank中最多4条有效短轨迹，不补生成source回答。导出审计记录具体轨迹和银行hash；独立HF回读默认沿用这些参考。旧`source_bank`参数保留为`generation_bank`别名，旧导出记录仍可按原方式验证。
+最终模型校验优先使用已启用的 source bank；关闭时取已有公共 initial-student bank 中最多 4 条有效短轨迹，不补生成 source 回答。导出审计记录具体轨迹和银行 hash；独立 HF 回读默认沿用这些参考。旧`source_bank`参数保留为`generation_bank`别名，旧导出记录仍可按原方式验证。
 
-重新开启时，将对应开关设为true；source还需要`source_file`与`source`生成协议，并在新的bootstrap中准备其银行。四域launcher默认输出关闭配置，可用`--source-heldout`／`--training-history`显式开启。历史运行与冻结配置保持原样；专用SourceHistoryReadout继续作为显式诊断入口保留。
+重新开启时，将对应开关设为 true；source 还需要`source_file`与`source`生成协议，并在新的 bootstrap 中准备其银行。四域 launcher 默认输出关闭配置，可用`--source-heldout`／`--training-history`显式开启。历史运行与冻结配置保持原样；专用 SourceHistoryReadout 继续作为显式诊断入口保留。
 
 ### 独立关闭 accuracy
 
@@ -132,15 +164,15 @@ Outer0 始终评分 initial/teacher 固定 bank，`public_current` 只作为 ini
 
 统一配置包含`_target_/output/source_file/bootstrap/datasets/protocols/score/schedules`。所有组件的 options 与 `_target_` 放在同一 `trainer.evaluation` 中；构造边界只解析一次目标，剩余字段由组件的严格类型配置验证。`datasets`逐 bench 声明 name、domain、path、verifier、n、protocol、panel_ids；`protocols`分别定义 source 和 public 的 T／top-p／top-k、回答 cap、prompt 预算和模板。配置拒绝未知字段，public prompt 超长时报错；不静默删题或截短回答。稳定采样 seed 由 seed／dataset／question／sample_index 决定，sample 0 不随 n 或 checkpoint 改变。
 
-| 任务                           | 默认 outer 边界      | 轨迹来源                                            |
-| ------------------------------ | -------------------- | --------------------------------------------------- |
-| 来源留出 RKL                   | 默认关闭；启用后0与每轮             | 固定 initial-student 回答                           |
-| History RKL                    | 默认关闭；启用后每轮，从1开始      | 真实训练回答，批均衡抽样                            |
-| Public bank RKL                | 0／1／2，之后每 5 轮 | 固定 initial-student 与 teacher 回答，各取 sample 0 |
-| Public current RKL 与 accuracy | 0／25／50            | 当前 student 回答；0 复用 initial 产物              |
-| Teacher accuracy               | 0                    | Bootstrap 全量 teacher 回答                         |
+| 任务                           | 默认 outer 边界                 | 轨迹来源                                            |
+| ------------------------------ | ------------------------------- | --------------------------------------------------- |
+| 来源留出 RKL                   | 默认关闭；启用后 0 与每轮       | 固定 initial-student 回答                           |
+| History RKL                    | 默认关闭；启用后每轮，从 1 开始 | 真实训练回答，批均衡抽样                            |
+| Public bank RKL                | 0／1／2，之后每 5 轮            | 固定 initial-student 与 teacher 回答，各取 sample 0 |
+| Public current RKL 与 accuracy | 0／25／50                       | 当前 student 回答；0 复用 initial 产物              |
+| Teacher accuracy               | 0                               | Bootstrap 全量 teacher 回答                         |
 
-初始化0建立公共固定参考；source参考仅在启用时建立；其余边界按每个 schedule 的`at/every/start/final`并集调度。同一边界只编译一次计划；由组件独占调度，trainer.test_freq 必须关闭。满足同一评分协议的轨迹合并后按 teacher hidden 字节预算分窗口，窗口内 teacher→student 串行；预算扣除仍活跃的训练 payload 和拷贝余量。推理只按 DP 数量 padding，padding 不进入科学样本统计。
+初始化 0 建立公共固定参考；source 参考仅在启用时建立；其余边界按每个 schedule 的`at/every/start/final`并集调度。同一边界只编译一次计划；由组件独占调度，trainer.test_freq 必须关闭。满足同一评分协议的轨迹合并后按 teacher hidden 字节预算分窗口，窗口内 teacher→student 串行；预算扣除仍活跃的训练 payload 和拷贝余量。推理只按 DP 数量 padding，padding 不进入科学样本统计。
 
 ## 生成、发布与判分的调度边界
 
@@ -182,7 +214,7 @@ Public bank 是 generation 产物的 sample 0 引用，无需再复制一份长 
 
 ## 默认验证与协议 owner
 
-Trainer 的 `_validate()` 只选择 owner 并调用 `validate(trainer)`。声明 `handles_validation=true` 的组件接管自己的协议；没有组件或组件仅观察训练时，使用 [DefaultEvaluator](default.py)。默认协议继续使用 validation dataloader、原生 agent loop/reward、最终 session 归约、原有指标和两种 JSONL 导出，不隐式生成公共 suite 的 Parquet 银行。公共 suite、source/history 与 HF reload 仍各自声明科学协议和预算。 模型配对的 CPU 预检通过 readout 的 `preflight_generation_protocols(options)` 获取独立生成协议：公共 coordinator 显式提供 `GenerationProtocol`；source/history 和 HF reload 沿用原生输入／验证预算，不要求公共 suite 的 `protocols` 字段。扩展的 readout 若新增独立生成，也应声明该方法，由同一预检核对上下文与动态日期。
+Trainer 的 `_validate()` 只选择 owner 并调用 `validate(trainer)`。声明 `handles_validation=true` 的组件接管自己的协议；没有组件或组件仅观察训练时，使用 [DefaultEvaluator](default.py)。默认协议继续使用 validation dataloader、原生 agent loop/reward、最终 session 归约、原有指标和两种 JSONL 导出，不隐式生成公共 suite 的 Parquet 银行。公共 suite、source/history 与 HF reload 仍各自声明科学协议和预算。模型配对的 CPU 预检通过 readout 的 `preflight_generation_protocols(options)` 获取独立生成协议：公共 coordinator 显式提供 `GenerationProtocol`；source/history 和 HF reload 沿用原生输入／验证预算，不要求公共 suite 的 `protocols` 字段。扩展的 readout 若新增独立生成，也应声明该方法，由同一预检核对上下文与动态日期。
 
 ## 资源与恢复责任
 
@@ -209,14 +241,14 @@ readout/
 
 公共 suite 的运行目录保存以下对象；bootstrap 由独立目录提供并绑定其 manifest 身份。
 
-| 路径 | 内容 |
-| --- | --- |
+| 路径                             | 内容                                                       |
+| -------------------------------- | ---------------------------------------------------------- |
 | `events/outer-NNN/manifest.json` | 计划、outer/optimizer 进度、coverage、指标、耗时和 aliases |
-| `events/outer-NNN/rkl.parquet` | 按银行选择身份记录的 RKL sum/count 和 measure-id |
-| `events/outer-NNN/current/` | 本轮 current student 生成的不可变分片 |
-| `events/outer-NNN/accuracy/` | 跟随生成分片的 CPU 判分结果及 verifier 来源 |
-| `trajectories/`、`history/` | 训练原始轨迹与轻量历史引用 |
-| `final-model/` | 最终模型及导出审计 |
+| `events/outer-NNN/rkl.parquet`   | 按银行选择身份记录的 RKL sum/count 和 measure-id           |
+| `events/outer-NNN/current/`      | 本轮 current student 生成的不可变分片                      |
+| `events/outer-NNN/accuracy/`     | 跟随生成分片的 CPU 判分结果及 verifier 来源                |
+| `trajectories/`、`history/`      | 训练原始轨迹与轻量历史引用                                 |
+| `final-model/`                   | 最终模型及导出审计                                         |
 
 训练轨迹只写一次。History 行只有`id/source_id/outer/shard/row_index/history_batch/history_quota`，按分片和 row group 加载实际 token；driver 只保留轻量历史引用和当前 source 银行。
 
@@ -225,6 +257,14 @@ readout/
 `ArtifactStore`使用本机文件锁与 POSIX rename，不承诺断电恢复或跨节点事务。它不是 TQ 替代品，不保存 teacher hidden、全词表概率或 optimizer。内容 hash 读取校验、非法路径／重复文件／未知列检查失败时直接报错。
 
 ## 指标与历史读取
+
+固定历史读出同时计算 **RKL = KL(student‖teacher)** 和 **FKL = KL(teacher‖student)**。两者复用同一对 teacher/student logits、相同轨迹和 response mask，不再执行第二轮模型 forward；增加的是 KL 归约与标量统计，额外耗时尚未单独基准测试。这是固定上下文上的下一 token 全词表 KL，不是重新生成轨迹后的序列 KL。
+
+新事件保存 `fkl_sum`、`fkl_position_sum`，与 RKL 共用 `tokens` 和 `rkl_position_count`。`eval/fkl/` 与下列 `eval/rkl/` 使用同样的 bank、题内 token 均值／题间平均、dataset/domain 分组、位置分桶和 alias。只有初始基线也保存 FKL 时才给出 FKL reduction；旧 artifact 的空字段保持缺失，不能用 RKL 或训练 batch 的 FKL 填补。十等分位置统计不能还原精确 first10/100/5%，这些窗口须另存逐 token 值或重新评分。
+
+reuse 的固定 initial256+teacher64 研究面板另外沿用其原始来源总体权重。该面板将 FKL 发布为 `eval/fkl_256_64/...`，在 SwanLab online 中分组为 `heldout_fkl/...`；当前值与初始 baseline 都按相同来源权重计算，不能把未加权 FKL 与已加权 RKL 混比。
+
+原生词表等宽时两种 KL 都可有限；若 teacher 原生支持严格大于 student，teacher 在 student 零概率候选上的质量使原生 FKL 为正无穷。此时保留无效行统计、不发布有限 FKL 均值；不会隐式截断并重新归一化 teacher。显式 `common_conditioned` 与 termination 合并只在已声明的同一空间上报告两种方向。RKL coverage 的完整性不替代 FKL 的 valid/invalid 行检查。
 
 - `eval/rkl/source_heldout/question_mean`：先题内 token 均值，再按题平均。
 - `eval/rkl/source_heldout/absolute_reduction`和`reduction_percent`：同一固定银行相对初值；零基线不输出百分比。
@@ -258,24 +298,23 @@ distillation:
         common_vocab_size: 151936
 ```
 
-`common_vocab_size`指共同输出行，不会自动变成 tokenizer 交集。也可用成对的`student_ids`／`teacher_ids`声明等价动作的索引顺序。训练与评估均复用`DistributionSpec`；新评分表是EVAL_RKL schema2，measure-id绑定分布定义与实际forward精度profile，并附`measure_id`、`student_excluded_mass_sum`、`teacher_excluded_mass_sum`及可用的`uncoarsened_rkl_sum`。聚合器拒绝将不同 measure-id 合并或计算相对下降，旧schema1表仍可只读分析。
+`common_vocab_size`指共同输出行，不会自动变成 tokenizer 交集。也可用成对的`student_ids`／`teacher_ids`声明等价动作的索引顺序。训练与评估均复用`DistributionSpec`；新评分表是 EVAL_RKL schema2，measure-id 绑定分布定义与实际 forward 精度 profile，并附`measure_id`、`student_excluded_mass_sum`、`teacher_excluded_mass_sum`及可用的`uncoarsened_rkl_sum`。聚合器拒绝将不同 measure-id 合并或计算相对下降，旧 schema1 表仍可只读分析。
 
-`score.objective_space=true`选择训练配置中的停止动作分组，默认false保持未合并动作的RKL。这里始终比较student与teacher，不构造MDPO的anchor／target。条件化与EOS组合要求完整保留或排除停止类；优化结果的`objective_rows`和未缩放`loss_sum`一致，旧raw位置指标保留原义。
+`score.objective_space=true`选择训练配置中的停止动作分组，默认 false 保持未合并动作的 RKL。这里始终比较 student 与 teacher，不构造 MDPO 的 anchor／target。条件化与 EOS 组合要求完整保留或排除停止类；优化结果的`objective_rows`和未缩放`loss_sum`一致，旧 raw 位置指标保留原义。
 
-模型支持Qwen2／Qwen3／Qwen3-MoE和Llama的未量化、无bias线性head。启动Ray前检查真实head清单与shape、tokenizer编码／解码语义、输入ID、上下文及有效停止动作。Llama动态日期模板必须在`data.apply_chat_template_kwargs.date_string`和各评估协议的`template_kwargs.date_string`中固定同一个值。
+模型支持 Qwen2／Qwen3／Qwen3-MoE 和 Llama 的未量化、无 bias 线性 head。启动 Ray 前检查真实 head 清单与 shape、tokenizer 编码／解码语义、输入 ID、上下文及有效停止动作。Llama 动态日期模板必须在`data.apply_chat_template_kwargs.date_string`和各评估协议的`template_kwargs.date_string`中固定同一个值。
 
-只有ID重新编号而分词语义等价时，可显式设置`full_vocab.input_id_mapping=token_semantics`，并声明匹配的条件输出支持。Teacher前向在独立模型输入上应用映射，原student轨迹不改；teacher生成请求映射输入／停止ID，返回token映射回student坐标，log-prob保持不变。不同分词边界、额外teacher生成动作无法映回student、softcap／bias／量化head均须另立协议或adapter，不能自动裁切后进入主表。
+只有 ID 重新编号而分词语义等价时，可显式设置`full_vocab.input_id_mapping=token_semantics`，并声明匹配的条件输出支持。Teacher 前向在独立模型输入上应用映射，原 student 轨迹不改；teacher 生成请求映射输入／停止 ID，返回 token 映射回 student 坐标，log-prob 保持不变。不同分词边界、额外 teacher 生成动作无法映回 student、softcap／bias／量化 head 均须另立协议或 adapter，不能自动裁切后进入主表。
 
-新权重身份复用rollout的`checkpoint_identity`，以`checkpoint-v2:`标识；新运行只接受当前内容合同，不将旧身份自动升级。生成ID只绑定sampling与输入，`answer_channel`改动不再改变生成身份；判分产物另存verifier协议和身份，可对同一回答独立重判。旧生成记录不改写身份或原manifest。
+新权重身份复用 rollout 的`checkpoint_identity`，以`checkpoint-v2:`标识；新运行只接受当前内容合同，不将旧身份自动升级。生成 ID 只绑定 sampling 与输入，`answer_channel`改动不再改变生成身份；判分产物另存 verifier 协议和身份，可对同一回答独立重判。旧生成记录不改写身份或原 manifest。
 
-`native.py`统一轨迹/TQ转换和history抽样，source/history 与公共 suite 共用同一组原语；`NativeEvaluationExecution`集中对Trainer私有评分／平衡接口的调用。评估事件另记录实际distribution、teacher transfer／forward、trajectory publish和student readout RPC耗时，原有细粒度NVTX范围继续用于GPU profile。
+`native.py`统一轨迹/TQ 转换和 history 抽样，source/history 与公共 suite 共用同一组原语；`NativeEvaluationExecution`集中对 Trainer 私有评分／平衡接口的调用。评估事件另记录实际 distribution、teacher transfer／forward、trajectory publish 和 student readout RPC 耗时，原有细粒度 NVTX 范围继续用于 GPU profile。
 
-重判沿用同一冻结题目／参考答案版本，并校验实际输入tokenizer身份。修改判分代码或答案通道可复用回答；修改题目／参考答案属于数据版本变更，不自动跨版本复用。缺少输入身份的旧生成产物使用原冻结评估器，不以新元数据冒充已验收输入。
+重判沿用同一冻结题目／参考答案版本，并校验实际输入 tokenizer 身份。修改判分代码或答案通道可复用回答；修改题目／参考答案属于数据版本变更，不自动跨版本复用。缺少输入身份的旧生成产物使用原冻结评估器，不以新元数据冒充已验收输入。
 
 SourceHistoryReadout 保留 native、identity、未合并读出的原始协议；条件化、输入映射或 objective-space 读出使用 EvaluationCoordinator，不能把不同测量空间写入同一 source/history 指标。训练中的条件化指标使用 conditional_rkl 命名，不复用 native full_kl 的名称。
 
 图目录附带数值 CSV 与 `plot-inputs.json`，可交给同一绘图入口独立重绘，无需模型或原始 rollout；输出目录拒绝覆盖另一 run 的图表。
-
 
 ## Optional source and history diagnostics
 

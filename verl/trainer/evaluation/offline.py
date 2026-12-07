@@ -26,6 +26,9 @@ class OfflineGenerationConfig:
     max_model_len: int = 32768
     attention_backend: str | None = None
     compilation_mode: int = 0
+    kv_cache_dtype: str = "auto"
+    scheduling_order: str = "shuffled"
+    safetensors_load_strategy: str | None = None
 
     def __post_init__(self):
         if min(self.max_num_seqs, self.max_num_batched_tokens, self.request_window, self.max_model_len) < 1:
@@ -36,6 +39,12 @@ class OfflineGenerationConfig:
             raise ValueError("Offline compilation mode must be 0 or 3")
         if self.enforce_eager and self.compilation_mode:
             raise ValueError("Eager execution cannot enable compilation")
+        if self.kv_cache_dtype not in {"auto", "fp8", "fp8_e4m3", "fp8_e5m2"}:
+            raise ValueError("Invalid kv_cache_dtype")
+        if self.scheduling_order not in {"shuffled", "grouped_lpt"}:
+            raise ValueError("Invalid scheduling_order")
+        if self.safetensors_load_strategy not in {None, "prefetch", "eager", "lazy"}:
+            raise ValueError("Invalid safetensors_load_strategy")
 
     def metadata(self):
         return asdict(self)
@@ -45,16 +54,20 @@ class OfflineCheckpointEngine:
     """One bounded engine; CPU grading and artifact publication stay outside it."""
 
     def __init__(self, model, tokenizer, config, *, profiler_config=None):
-        tick = time.monotonic()
+        started = tick = time.monotonic()
         from vllm import LLM
 
         self.startup_timing = {"vllm_import_seconds": time.monotonic() - tick}
         self._closed = False
         self.config = config
+        loader = {}
+        if config.safetensors_load_strategy is not None:
+            loader["safetensors_load_strategy"] = config.safetensors_load_strategy
         tick = time.monotonic()
         self.llm = LLM(
             model=str(model),
             dtype="bfloat16",
+            kv_cache_dtype=config.kv_cache_dtype,
             max_model_len=config.max_model_len,
             max_num_seqs=config.max_num_seqs,
             max_num_batched_tokens=config.max_num_batched_tokens,
@@ -71,6 +84,7 @@ class OfflineCheckpointEngine:
             disable_log_stats=False,
             profiler_config=profiler_config,
             worker_extension_cls="verl.workers.rollout.vllm_rollout.utils.vLLMColocateWorkerExtension",
+            **loader,
         )
         self.startup_timing["engine_init_seconds"] = time.monotonic() - tick
         self.engine = self.llm.llm_engine
@@ -81,6 +95,7 @@ class OfflineCheckpointEngine:
             self.close()
             raise
         self.startup_timing["vocabulary_setup_seconds"] = time.monotonic() - tick
+        self.startup_timing["total_seconds"] = time.monotonic() - started
         self.timing = dict(engine_step_seconds=0.0, consumer_seconds=0.0, decode_steps=0, completed=0, inflight=0)
 
     def close(self):

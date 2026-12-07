@@ -2,11 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 """Bounded CPU grading of the exact native generation samples, without regeneration."""
 
-import itertools
+import concurrent.futures as futures
 import json
 import math
 import multiprocessing
 import os
+import pickle
 import random
 import re
 import signal
@@ -65,14 +66,16 @@ def _referenced_tests(path, index, column, size_bytes, modified_ns):
         if index < size:
             # Only the requested column is materialized, never the entire dataset.
             columns = [column]
-            if "metadata" in parquet.schema_arrow.names:
+            has_metadata = "metadata" in parquet.schema_arrow.names
+            if has_metadata:
                 columns.append("metadata")
-            batches = parquet.iter_batches(batch_size=1, row_groups=[group], columns=columns)
-            value = next(itertools.islice(batches, index, index + 1)).to_pylist()[0]
-            tests = value[column]
+            table = parquet.read_row_group(group, columns=columns)
+            tests = table.column(column)[index].as_py()
+            meta = table.column("metadata")[index].as_py() if has_metadata else None
+            del table
             tests = json.loads(tests) if isinstance(tests, str) else tests
             if isinstance(tests, list) and tests and tests[0].get("testtype") == "functional":
-                function = (value.get("metadata") or {}).get("func_name")
+                function = (meta or {}).get("func_name")
                 if not function:
                     raise ValueError("Functional code task is missing its declared function name")
                 tests = [dict(test, metadata={**(test.get("metadata") or {}), "func_name": function}) for test in tests]
@@ -130,9 +133,7 @@ def _verify_sample(row, question, verifier, answer):
     elif verifier == "lcb":
         from verl.utils.reward_score.one_shot_opd.code_eval_v2 import extract_code_from_model, lcb_check_correctness
 
-        tests = referenced_tests(truth["tests_ref"]) if "tests_ref" in truth else truth["tests"]
-        if not isinstance(tests, list) or not tests or any(not {"input", "output"} <= t.keys() for t in tests):
-            raise ValueError("Malformed or missing LiveCodeBench tests")
+        tests = _lcb_tests(truth)
         code = extract_code_from_model(answer)
         score = (
             float(
@@ -147,6 +148,153 @@ def _verify_sample(row, question, verifier, answer):
         raise ValueError(f"Unknown verifier {verifier}")
     if not math.isfinite(score) or not 0 <= score <= 1:
         raise ValueError("Invalid accuracy score")
+    return _score_row(row, score, answer, time.monotonic() - started) | details
+
+
+def _lcb_tests(truth):
+    tests = referenced_tests(truth["tests_ref"]) if "tests_ref" in truth else truth["tests"]
+    if not isinstance(tests, list) or not tests or any(not {"input", "output"} <= t.keys() for t in tests):
+        raise ValueError("Malformed or missing LiveCodeBench tests")
+    return tests
+
+
+try:
+    import orjson as _orjson
+except ImportError:
+    _orjson = None
+
+
+def _loads_json(raw):
+    return _orjson.loads(raw) if _orjson is not None else json.loads(raw)
+
+
+def _normalize_lcb_tests(tests, meta=None):
+    tests = _loads_json(tests) if isinstance(tests, str) else tests
+    if isinstance(tests, list) and tests and tests[0].get("testtype") == "functional":
+        function = (meta or {}).get("func_name")
+        if not function:
+            raise ValueError("Missing functional LiveCodeBench entry point")
+        tests = [{**case, "metadata": {"func_name": function}} for case in tests]
+    if not isinstance(tests, list) or not tests or any(not {"input", "output"} <= t.keys() for t in tests):
+        raise ValueError("Malformed or missing LiveCodeBench tests")
+    return tests
+
+
+def _materialize_lcb_parquet_file(path, column, items, directory):
+    from verl.utils.reward_score.one_shot_opd.code_eval_v2 import _build_lcb_fixture_dict
+
+    parquet = pq.ParquetFile(path)
+    num_rows = parquet.metadata.num_rows
+    rg_offsets = []
+    offset = 0
+    for group in range(parquet.num_row_groups):
+        size = parquet.metadata.row_group(group).num_rows
+        rg_offsets.append((group, offset, offset + size))
+        offset += size
+    by_group = defaultdict(list)
+    for idx, qkey, row in items:
+        if type(row) is not int or not 0 <= row < num_rows:
+            raise ValueError("Invalid test-case row reference")
+        for group, start, stop in rg_offsets:
+            if start <= row < stop:
+                by_group[group].append((idx, qkey, row - start))
+                break
+    columns = [column]
+    has_metadata = "metadata" in parquet.schema_arrow.names
+    if has_metadata:
+        columns.append("metadata")
+    out = {}
+    directory = Path(directory)
+    for group, group_items in sorted(by_group.items()):
+        table = parquet.read_row_group(group, columns=columns)
+        col_tests = table.column(column)
+        col_meta = table.column("metadata") if has_metadata else None
+        for idx, qkey, local_row in group_items:
+            tests = _normalize_lcb_tests(
+                col_tests[local_row].as_py(),
+                col_meta[local_row].as_py() if col_meta is not None else None,
+            )
+            fixture = _build_lcb_fixture_dict(tests)
+            target = directory / f"fixture-{idx}.pkl"
+            with target.open("wb") as stream:
+                pickle.dump(fixture, stream, protocol=pickle.HIGHEST_PROTOCOL)
+            out[qkey] = str(target)
+        del table
+    return out
+
+
+def iter_prepared_lcb_fixtures(questions, directory, *, pool=None):
+    """Yield {qkey: fixture_path} dicts as each referenced Parquet file finishes materializing."""
+    by_file = defaultdict(list)
+    for idx, question in enumerate(questions):
+        truth = question["ground_truth"]
+        truth = json.loads(truth) if isinstance(truth, str) else truth
+        ref = truth.get("tests_ref") if isinstance(truth, dict) else None
+        if ref is None:
+            continue
+        path = str(Path(ref["path"]).resolve())
+        column = ref.get("column", "tests")
+        by_file[path, column].append((idx, (question["dataset"], question["id"]), ref["row"]))
+
+    directory = Path(directory)
+    directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # Submit largest Parquet files first so heavy fixtures overlap with small-file grading.
+    tasks = sorted(
+        ((path, column, items, str(directory)) for (path, column), items in by_file.items()),
+        key=lambda item: -Path(item[0]).stat().st_size,
+    )
+    if pool is not None and len(tasks) > 1:
+        futs = [pool.submit(_materialize_lcb_parquet_file, *task) for task in tasks]
+        for fut in futures.as_completed(futs):
+            yield fut.result()
+    else:
+        for task in tasks:
+            yield _materialize_lcb_parquet_file(*task)
+
+
+def prepare_lcb_fixtures(questions, directory, *, pool=None):
+    """Read each referenced Parquet file once (in parallel when pooled) and materialize immutable LCB fixtures."""
+    fixture_paths = {}
+    for batch in iter_prepared_lcb_fixtures(questions, directory, pool=pool):
+        fixture_paths.update(batch)
+    return fixture_paths
+
+
+def verify_lcb_batch(rows, question, answers, limits, *, fixture_path=None):
+    """Resolve and serialize a question once. Empty extracted programs score zero."""
+    from verl.utils.reward_score.one_shot_opd.code_eval_v2 import (
+        _postprocess_lcb_sample,
+        evaluate_batch,
+        extract_code_from_model,
+    )
+
+    started = time.monotonic()
+    codes = [extract_code_from_model(answer) for answer in answers]
+    active = [i for i, code in enumerate(codes) if code]
+    elapsed = (time.monotonic() - started) / len(rows)
+    results = [_score_row(row, 0.0, answer, elapsed) for row, answer in zip(rows, answers, strict=True)]
+    if active:
+        if fixture_path is not None:
+            values = evaluate_batch(
+                None,
+                [codes[i] for i in active],
+                context={"uid": question["id"]},
+                limits=limits,
+                fixture_path=fixture_path,
+            )
+        else:
+            truth = question["ground_truth"]
+            tests = _lcb_tests(json.loads(truth) if isinstance(truth, str) else truth)
+            fixture = _postprocess_lcb_sample(tests)
+            values = evaluate_batch(fixture, [codes[i] for i in active], context={"uid": question["id"]}, limits=limits)
+        # Attribute the shared setup/queue cost once across the executed slots.
+        shared = max(0.0, time.monotonic() - started - sum(detail["wall_s"] for _, detail in values)) / len(active)
+        for i, (passed, detail) in zip(active, values, strict=True):
+            results[i].update(score=float(passed), seconds=shared + detail["wall_s"])
+    return results
+
+
+def _score_row(row, score, answer, seconds):
     return {
         key: row[key]
         for key in ("id", "source_id", "dataset", "domain", "sample_index", "finish_reason", "response_tokens")
@@ -154,8 +302,7 @@ def _verify_sample(row, question, verifier, answer):
         "score": score,
         "status": "ok" if answer else "missing_final_answer",
         "answer": answer,
-        "seconds": time.monotonic() - started,
-        **details,
+        "seconds": seconds,
     }
 
 

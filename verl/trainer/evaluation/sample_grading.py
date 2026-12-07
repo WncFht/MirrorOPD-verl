@@ -16,14 +16,17 @@ def answer_text(row, channel="after_thinking"):
 
 
 def grade_sample(row, question, *, datasets, protocols, canonical=True):
+    spec = datasets[row["dataset"]]
+    return grade_response(row, question, spec.verifier, protocols[spec.protocol].answer_channel, canonical)
+
+
+def grade_response(row, question, verifier, channel, canonical):
     from verl.trainer.evaluation.accuracy import verify_sample
 
     from .math_grading import grade
 
-    spec = datasets[row["dataset"]]
-    answer = answer_text(row, protocols[spec.protocol].answer_channel)
-    value = verify_sample(row, question, spec.verifier, answer)
-    if canonical and spec.verifier == "math":
+    value = verify_sample(row, question, verifier, answer_text(row, channel))
+    if canonical and verifier == "math":
         canonical_tick = time.monotonic()
         extra = grade(
             dict(
@@ -36,3 +39,10 @@ def grade_sample(row, question, *, datasets, protocols, canonical=True):
         value["canonical_score"] = float(extra["acc"])
         value["canonical_seconds"] = time.monotonic() - canonical_tick
     return value
+
+
+def grade_lcb_batch(rows, question, *, channel, limits, fixture_path=None):
+    from .accuracy import verify_lcb_batch
+
+    answers = [answer_text(row, channel) for row in rows]
+    return verify_lcb_batch(rows, question, answers, limits, fixture_path=fixture_path)

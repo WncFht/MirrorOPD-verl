@@ -114,6 +114,7 @@ def build(
     config.trainer.val_before_train = True
     config.trainer.resume_mode = "disable"
     config.trainer.default_local_dir = str(output / "checkpoints")
+    config.trainer.rollout_data_dir = str(output / "rollouts")
     config.trainer.validation_data_dir = None
     config.trainer.experiment_name = output.name
     config.trainer.prepared_questions_manifest = str(ArtifactStore(questions).manifest_path)

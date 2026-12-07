@@ -205,7 +205,14 @@ def test_cgroup_actual_memory_enforcement(monkeypatch):
         pytest.skip("Required cgroup controllers unavailable")
     monkeypatch.setenv("MIRROROPD_LCB_BACKEND", "cgroup")
     monkeypatch.setenv("MIRROROPD_LCB_CGROUP_PARENT", str(root))
-    _, detail = run("a=bytearray(384*1024**2);print(5)")
+    # Exercise the kernel OOM path independently of the userspace RSS watchdog.
+    monkeypatch.setenv("MIRROROPD_LCB_POLL_S", "5")
+    fixture = {"input_output": json.dumps({"inputs": ["0"], "outputs": ["5"]})}
+    (_, detail), (passed, following) = isolation.evaluate_batch(
+        fixture, ["a=bytearray(384*1024**2);print(5)", "print(5)"]
+    )
+    assert passed
+    assert not Path(following["cgroup"]).exists()
     assert detail["status"] == "MEMORY_LIMIT"
     assert detail["memory_events"]["oom_kill"] > 0
     assert not Path(detail["cgroup"]).exists()
@@ -248,3 +255,73 @@ def test_functional_output_is_bounded(monkeypatch):
     tests = [{"input": "0", "output": "1", "testtype": "functional", "metadata": {"func_name": "solve"}}]
     _, detail = lcb_check_correctness(tests, 'def solve(x):\n for _ in range(256): print("x"*65536)\n return 1', 1)
     assert detail["status"] == "OUTPUT_LIMIT"
+
+
+def test_question_batch_child_limits_and_crash_recovery(monkeypatch, tmp_path):
+    from verl.utils.reward_score.one_shot_opd.code_eval_v2 import evaluate_batch
+
+    monkeypatch.setenv("MIRROROPD_LCB_WORK_DIR", str(tmp_path / "work"))
+    monkeypatch.setenv("MIRROROPD_LCB_OUTPUT_MIB", "1")
+    fixture = {"input_output": json.dumps({"inputs": ["0"], "outputs": ["5"]})}
+    failures = [
+        ("import os;os._exit(1)", "RUNTIME_ERROR"),
+        ("import ctypes;ctypes.string_at(0)", "RUNTIME_ERROR"),
+        ("while True: pass", "TIME_LIMIT"),
+        ("a=bytearray(384*1024**2)", "MEMORY_LIMIT"),
+        ("a=bytearray(2*1024**3)", "MEMORY_LIMIT"),
+        ('print("x"*2**21)', "OUTPUT_LIMIT"),
+        ("def broken(", "SYNTAX_ERROR"),
+        ("print(0)", "WRONG_ANSWER"),
+    ]
+    cases = [case for failure in failures for case in (failure, ("print(5)", "PASS"))]
+    results = evaluate_batch(fixture, [program for program, _ in cases], timeout=1)
+    assert [detail["status"] for _, detail in results] == [status for _, status in cases]
+    assert len({detail["supervisor_pid"] for _, detail in results}) == 1
+    assert len({detail["worker_pid"] for _, detail in results}) == len(cases)
+    assert not list((tmp_path / "work").iterdir())
+    assert evaluate_batch({}, []) == []
+
+
+def test_warm_session_reuses_supervisor_across_batches(monkeypatch, tmp_path):
+    from dataclasses import replace
+
+    monkeypatch.setenv("MIRROROPD_LCB_WORK_DIR", str(tmp_path / "work"))
+    limits = replace(isolation.Limits.from_env(), max_concurrent=1)
+    fixture = {"input_output": json.dumps({"inputs": ["3"], "outputs": ["3"]})}
+    programs = [
+        "import builtins; builtins.lcb_marker = 3; print(input())",
+        "import os; os._exit(2)",
+        "import ctypes; ctypes.string_at(0)",
+        "a=bytearray(2*1024**3)",
+        "while True: pass",
+    ]
+    first = isolation.evaluate_batch(fixture, programs, timeout=1, limits=limits)
+    assert [r["status"] for _, r in first] == ["PASS", "RUNTIME_ERROR", "RUNTIME_ERROR", "MEMORY_LIMIT", "TIME_LIMIT"]
+    supervisor = first[0][1]["supervisor_pid"]
+    proc_pid = isolation_proc_pid(supervisor)
+    (template,) = psutil.Process(proc_pid).children(recursive=True)
+    with isolation.try_slot(limits):
+        assert not list((tmp_path / "work").iterdir())
+    changed = replace(limits, memory_mib=300, address_space_mib=1200, audit_dir=str(tmp_path / "audit"))
+    second = isolation.evaluate_batch(
+        {"input_output": json.dumps({"inputs": ["4"], "outputs": ["8"]})},
+        ["import builtins; assert not hasattr(builtins, 'lcb_marker'); print(int(input()) * 2)"],
+        timeout=1,
+        limits=changed,
+    )
+    passed, detail = second[0]
+    assert passed and detail["supervisor_pid"] == supervisor
+    assert detail["memory_limit_mib"] == 300 and detail["address_space_mib"] == 1200
+    assert psutil.Process(proc_pid).children(recursive=True) == [template]
+    assert (tmp_path / "audit/events.jsonl").exists()
+    assert not list((tmp_path / "work").iterdir())
+
+
+def isolation_proc_pid(pid):
+    # psutil uses the procfs mount's PID namespace, which may be the host's.
+    parent = psutil.Process(int(os.readlink("/proc/self")))
+    for child in parent.children():
+        status = Path(f"/proc/{child.pid}/status").read_text()
+        if int(next(line for line in status.splitlines() if line.startswith("NSpid:")).split()[-1]) == pid:
+            return child.pid
+    raise AssertionError(f"No supervisor with PID {pid}")

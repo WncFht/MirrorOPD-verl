@@ -47,8 +47,10 @@ def score_native_rows(trainer, rows, *, hidden_size, budget, live_payload_bytes=
         if space.spec.mode != "native" or space.termination_ids
         else []
     )
-    position_names = ["rkl_position_sum", "rkl_position_count"]
-    if extra_names:
+    has_diagnostics = bool(extra_names)
+    extra_names.append("fkl_sum")
+    position_names = ["rkl_position_sum", "rkl_position_count", "fkl_position_sum"]
+    if has_diagnostics:
         position_names.append("uncoarsened_rkl_position_sum")
     step = trainer.actor_optimizer_step
     started = time.monotonic()
@@ -74,7 +76,8 @@ def score_native_rows(trainer, rows, *, hidden_size, budget, live_payload_bytes=
                 **{name: 0.0 for name in extra_names},
                 "rkl_position_sum": [0.0] * 10,
                 "rkl_position_count": [0] * 10,
-                **({"uncoarsened_rkl_position_sum": [0.0] * 10} if extra_names else {}),
+                "fkl_position_sum": [0.0] * 10,
+                **({"uncoarsened_rkl_position_sum": [0.0] * 10} if has_diagnostics else {}),
                 "measure_id": measure_id,
             }
         )

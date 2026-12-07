@@ -20,8 +20,8 @@ from verl.trainer.evaluation.config import SourceHistoryConfig
 from verl.trainer.evaluation.coverage import rkl_coverage
 from verl.trainer.evaluation.generation_contract import engine_contract, require_current_generation
 from verl.trainer.evaluation.identity import model_identity
-from verl.trainer.evaluation.metrics import readout_metrics
 from verl.trainer.evaluation.native import balanced_history, capture_rows
+from verl.trainer.evaluation.reporting import evaluation_metrics
 from verl.trainer.evaluation.schedule import Schedule
 from verl.trainer.evaluation.scoring import score_native_rows
 from verl.trainer.ppo.readout_callback import ReadoutCallback
@@ -278,7 +278,9 @@ class SourceHistoryReadout(ReadoutCallback):
         audit = scoring["audit"]
         # Publication follows successful scoring, state audit and resource cleanup.
         coverage = rkl_coverage(rows, scored)
-        metrics = readout_metrics(scored, baseline=self.baseline, previous_history=self.previous_history)
+        metrics = evaluation_metrics(
+            scored, baselines={"source_heldout": self.baseline}, previous_history=self.previous_history
+        )
         metrics.update(
             {
                 "perf/timing/rkl_score_seconds": score_seconds,

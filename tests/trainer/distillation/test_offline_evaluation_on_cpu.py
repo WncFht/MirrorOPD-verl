@@ -19,7 +19,10 @@ def test_compilation_is_explicit_and_incompatible_with_eager():
         OfflineGenerationConfig(compilation_mode=3, enforce_eager=True)
 
 
-def test_engine_passes_profiled_knobs_to_native_vllm(monkeypatch):
+@pytest.mark.parametrize(
+    "dtype, strategy", [("auto", None), ("fp8", "prefetch"), ("fp8_e4m3", "eager"), ("fp8_e5m2", "lazy")]
+)
+def test_engine_passes_profiled_knobs_to_native_vllm(monkeypatch, dtype, strategy):
     calls = []
     engine = SimpleNamespace(collective_rpc=lambda *args, **kwargs: None)
 
@@ -28,11 +31,35 @@ def test_engine_passes_profiled_knobs_to_native_vllm(monkeypatch):
         return SimpleNamespace(llm_engine=engine)
 
     monkeypatch.setitem(sys.modules, "vllm", SimpleNamespace(LLM=llm))
-    config = OfflineGenerationConfig(attention_backend="FLASHINFER", compilation_mode=3)
+    config = OfflineGenerationConfig(
+        attention_backend="FLASHINFER",
+        compilation_mode=3,
+        kv_cache_dtype=dtype,
+        safetensors_load_strategy=strategy,
+        gpu_memory_utilization=0.91,
+    )
     value = OfflineCheckpointEngine("model", SimpleNamespace(get_vocab=lambda: {"a": 42}), config)
     assert calls[0]["attention_config"] == {"backend": "FLASHINFER"}
     assert calls[0]["compilation_config"] == {"mode": 3, "cudagraph_mode": "FULL"}
+    assert calls[0]["gpu_memory_utilization"] == 0.91
+    assert calls[0]["kv_cache_dtype"] == dtype
+    if strategy is None:
+        assert "safetensors_load_strategy" not in calls[0]
+    else:
+        assert calls[0]["safetensors_load_strategy"] == strategy
+    assert set(value.startup_timing) == {
+        "engine_init_seconds",
+        "vocabulary_setup_seconds",
+        "vllm_import_seconds",
+        "total_seconds",
+    }
     assert all(value >= 0 for value in value.startup_timing.values())
+
+
+@pytest.mark.parametrize("field", ["scheduling_order", "kv_cache_dtype", "safetensors_load_strategy"])
+def test_invalid_generation_config(field):
+    with pytest.raises(ValueError, match=field):
+        OfflineGenerationConfig(**{field: "unknown"})
 
 
 def transport(monkeypatch):

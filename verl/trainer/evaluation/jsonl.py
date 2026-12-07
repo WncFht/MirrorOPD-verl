@@ -8,6 +8,22 @@ from pathlib import Path
 
 from .artifacts import _atomic_json
 
+try:
+    import orjson as _orjson
+except ImportError:
+    _orjson = None
+
+
+def _loads_line(line):
+    if _orjson is not None:
+        return _orjson.loads(line)
+    return json.loads(line)
+
+
+_DECODE_ERRORS = (json.JSONDecodeError, UnicodeDecodeError) + (
+    (_orjson.JSONDecodeError,) if _orjson is not None else ()
+)
+
 
 def dump(path, value):
     path = Path(path)
@@ -25,8 +41,8 @@ def records(path, *, repair=False):
         for line in stream:
             try:
                 if line.strip():
-                    result.append(json.loads(line))
-            except (json.JSONDecodeError, UnicodeDecodeError):
+                    result.append(_loads_line(line))
+            except _DECODE_ERRORS:
                 if not repair or line.endswith(b"\n"):
                     raise
                 backup = path.with_name(path.name + f".incomplete-{time.time_ns()}")

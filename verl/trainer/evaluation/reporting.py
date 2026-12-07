@@ -1,6 +1,6 @@
 # Copyright 2026 MirrorOPD-verl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Source-aware RKL aggregation with explicit fixed-bank baselines."""
+"""Source-aware RKL/FKL aggregation with explicit fixed-bank baselines."""
 
 from collections import defaultdict
 
@@ -8,6 +8,40 @@ from .metrics import position_rkl_metrics, readout_metrics, summarize_rkl
 
 
 def evaluation_metrics(rows, *, baselines, previous_history=(), aliases=None, public_equal_domains=True):
+    """Report both directions without inventing FKL values for legacy artifacts."""
+    rows = list(rows)
+    previous_history = list(previous_history)
+    options = dict(aliases=aliases, public_equal_domains=public_equal_domains)
+    metrics = _rkl_metrics(rows, baselines=baselines, previous_history=previous_history, **options)
+    if not any(r.get("fkl_sum") is not None for r in rows):
+        return metrics
+
+    def forward(panel):
+        return [
+            {
+                k: v
+                for k, v in row.items()
+                if not k.startswith(("uncoarsened_rkl", "student_excluded_mass", "teacher_excluded_mass"))
+            }
+            | {
+                "rkl_sum": row["fkl_sum"] if row.get("fkl_sum") is not None else float("nan"),
+                "rkl_position_sum": row.get("fkl_position_sum"),
+            }
+            for row in panel
+        ]
+
+    baseline_forward = {
+        bank: forward(panel)
+        for bank, panel in baselines.items()
+        if panel and all(r.get("fkl_sum") is not None for r in panel)
+    }
+    old = [r for r in previous_history if r.get("fkl_sum") is not None]
+    result = _rkl_metrics(forward(rows), baselines=baseline_forward, previous_history=forward(old), **options)
+    metrics.update({key.replace("eval/rkl/", "eval/fkl/", 1): value for key, value in result.items()})
+    return metrics
+
+
+def _rkl_metrics(rows, *, baselines, previous_history=(), aliases=None, public_equal_domains=True):
     source_baseline = baselines.get("source_heldout")
     spaces = {r.get("measure_id") for r in rows}
     if len(spaces) > 1:

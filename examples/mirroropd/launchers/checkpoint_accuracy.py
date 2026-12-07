@@ -149,19 +149,24 @@ def progress(tasks):
     return output
 
 
-def submit(root):
+def submit(root, *, gate=None, environment=None):
     """Submit one generation/score DAG to the shared HyperQueue worker."""
     from gpu_guard.scheduler import submit_graph
 
-    tasks = []
+    if gate is not None and (gate.get("id") != 0 or gate.get("phase") != "gate"):
+        raise ValueError("Evaluation gate must be explicit task zero with phase=gate")
+    tasks = [gate] if gate is not None else []
+    barrier = [0] if gate is not None else []
+    selected = 0
     for item in read(root / "request.json")["tasks"]:
         path = Path(item["config"]).resolve()
         config, _, _ = read_config(path)
         dest = Path(config["output"])
         if (dest / "complete.json").exists():
             continue
+        selected += 1
         command = [str(PYTHON), "-u", "-m", "examples.mirroropd.launchers.offline_evaluation", "--config", str(path)]
-        dependencies = []
+        dependencies = barrier
         if not (dest / "generation-complete.json").exists():
             task_id = len(tasks)
             dependencies = [task_id]
@@ -170,6 +175,7 @@ def submit(root):
                     id=task_id,
                     label=item["label"],
                     phase="generate",
+                    deps=barrier,
                     command=[
                         str(PYTHON),
                         "-m",
@@ -200,7 +206,7 @@ def submit(root):
                 resources={"cpus": 12, "mem": 65536, "graders": 1},
             )
         )
-    if not tasks:
+    if not selected:
         raise ValueError("All evaluation configurations already complete")
     return submit_graph(
         tasks,
@@ -208,7 +214,8 @@ def submit(root):
         cwd=ROOT,
         environment=dict(
             runtime_env(root), VLLM_PLUGINS="", VLLM_WORKER_MULTIPROC_METHOD="spawn", TOKENIZERS_PARALLELISM="false"
-        ),
+        )
+        | (environment or {}),
         output=root,
     )
 
@@ -235,6 +242,8 @@ def refresh(root):
         if (Path(read(Path(item["config"]))["output"]) / "complete.json").exists():
             execution["finished"][item["label"]] = dict(returncode=0)
     for task in receipt["tasks"]:
+        if task.get("phase") == "gate":
+            continue
         row = states[task["id"]]
         label = task["label"]
         if row["state"] == "running":

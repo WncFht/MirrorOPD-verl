@@ -217,3 +217,33 @@ def test_one_time_import_preserves_answers_and_rejects_changed_identity(tmp_path
     with pytest.raises(ValueError, match="sampling identity"):
         importer.convert(source, 0, tmp_path / "invalid")
     assert not (tmp_path / "invalid").exists()
+
+
+def test_shard_cli_and_legacy_generation_config(tmp_path, monkeypatch):
+    import sys
+
+    path = explicit_config(tmp_path)
+    config = json.loads(path.read_text())
+    for name in ["kv_cache_dtype", "scheduling_order", "safetensors_load_strategy"]:
+        del config["generation"][name]
+    path.write_text(json.dumps(config))
+    monkeypatch.setattr(launcher, "file_sha256", lambda _: "questions")
+    monkeypatch.setattr(launcher, "model_inventory", lambda _: {})
+    calls = []
+    monkeypatch.setattr(launcher, "evaluate_checkpoint", lambda **kwargs: calls.append(kwargs))
+
+    def cli(*flags):
+        monkeypatch.setattr(sys, "argv", ["offline_evaluation", "--config", str(path), *flags])
+        launcher.main()
+
+    cli("--phase", "generate", "--shard-index", "1", "--num-shards", "2", "--shard-output", str(tmp_path / "second"))
+    assert calls[0]["shard"] == (1, 2) and calls[0]["shard_output"] == tmp_path / "second"
+    assert calls[0]["generation"] == OfflineGenerationConfig()
+    merged = []
+    monkeypatch.setattr(launcher, "merge_generation_shards", lambda dirs, *args: merged.append(dirs))
+    cli("--phase", "merge-shards", "--num-shards", "2")
+    assert merged[0] == [tmp_path / "results/shards" / f"shard-{i}-of-2" for i in range(2)]
+    cli("--phase", "merge-shards", "--shard-dirs", "a", "b")
+    assert merged[1] == [Path("a"), Path("b")]
+    with pytest.raises(ValueError, match="both"):
+        cli("--phase", "generate", "--shard-index", "0")
