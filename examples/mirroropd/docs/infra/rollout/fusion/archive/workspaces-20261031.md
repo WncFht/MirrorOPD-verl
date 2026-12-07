@@ -46,6 +46,6 @@ GPU 占位守护使用 `examples/mirroropd/research-evidence/engineering-evidenc
 
 ## 未完成工作与后续开发
 
-原驻留超时草稿已以历史 patch（原始资料缺失）封存，包含原基点、文件哈希和已有 CPU 测试证据；它未完成 GPU 验证，且对应代码已被统一接口与生命周期修复替代，不再作为待合并开发项。当前通过范围以[实施计划](2026-10-31-Rollout统一接口实施计划.md)为准。
+原驻留超时草稿已以历史 patch（原始资料缺失）封存，包含原基点、文件哈希和已有 CPU 测试证据；它未完成 GPU 验证，且对应代码已被统一接口与生命周期修复替代，不再作为待合并开发项。当前通过范围以[实施计划](../../../../archive/engineering/rollout-fusion/2026-10-31-Rollout统一接口实施计划.md)为准。
 
-后续代码走读和处理顺序见[实施计划](2026-10-31-Rollout统一接口实施计划.md)。公共接口保持 model/left/right，内部职责与恢复合同见[统一语义](../../semantics.md)。新的优化候选先保留在维护分支，经过对应回归再合入 main；冻结科学实验不跟随 main 切换。
+后续代码走读和处理顺序见[实施计划](../../../../archive/engineering/rollout-fusion/2026-10-31-Rollout统一接口实施计划.md)。公共接口保持 model/left/right，内部职责与恢复合同见[统一语义](../../semantics.md)。新的优化候选先保留在维护分支，经过对应回归再合入 main；冻结科学实验不跟随 main 切换。

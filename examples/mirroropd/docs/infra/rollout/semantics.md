@@ -222,4 +222,4 @@ Actor 的生成对象与具名接收目标分开。`policy_current` 目标负责
 
 当前能力、分版本验收与尚未覆盖的范围统一由[支持与验收](support.md)维护。接口可表达范围不能代替实际模型组合验收；模型族、token-ID 映射、后端版本与资源预检继续生效。
 
-历史设计、数值依据和重构记录见[归档索引](fusion/archive/README.md)，后续测量见[性能记录](../performance/inference/2026-11-01-Token融合热点与并发测量.md)。这些记录按实际执行版本解释，不把历史 GPU 通过结果自动转移到后续改动。
+历史设计、数值依据和重构记录见[归档索引](fusion/archive/README.md)，后续测量见[性能记录](../../archive/engineering/performance/2026-11-01-Token融合热点与并发测量.md)。这些记录按实际执行版本解释，不把历史 GPU 通过结果自动转移到后续改动。

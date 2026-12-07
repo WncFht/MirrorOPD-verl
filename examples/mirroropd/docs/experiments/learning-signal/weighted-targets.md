@@ -229,7 +229,7 @@ E81 终点 AIME 长度 15,444、长度触顶 26.25%、重复停止 43.96%、EOS/
 
 [Outer 时钟](figures/training-clocks-20261107/reward-by-outer.png)、[update 时钟](figures/training-clocks-20261107/reward-by-optimizer-update.png)和[回答条次时钟](figures/training-clocks-20261107/reward-by-sample-update.png)使用 E57/E81/E82 同一批训练 rollout score；它们与公共 benchmark accuracy 分别解释。换算为`outer × batch × 16`，完整[CSV 与来源](figures/training-clocks-20261107)由[脚本](../../../research/studies/weighted_targets/plot_training_clocks.py)生成。
 
-E82 训练后段约 17–18 分钟/outer，outer70–90 训练均长 8,790–9,345、训练耗时 1,005–1,055 秒；E83 outer25 为 1,070 秒。验证全量提交 10,080 回答，每副本并发上限 64、TP1，四副本并不意味着所有回答同时解码。验证是主要墙钟成本之一，[阶段耗时图](figures/validation-comparison-20261106/training-validation-runtime.png)和[每节点 CSV](figures/validation-comparison-20261106/runtime.csv)保留完整计时。并发选择依据归[性能实测](../../infra/performance/2026-10-22-训练与验证性能实测.md)，GPU 利用率本身不能判定并发最优。
+E82 训练后段约 17–18 分钟/outer，outer70–90 训练均长 8,790–9,345、训练耗时 1,005–1,055 秒；E83 outer25 为 1,070 秒。验证全量提交 10,080 回答，每副本并发上限 64、TP1，四副本并不意味着所有回答同时解码。验证是主要墙钟成本之一，[阶段耗时图](figures/validation-comparison-20261106/training-validation-runtime.png)和[每节点 CSV](figures/validation-comparison-20261106/runtime.csv)保留完整计时。并发选择依据归[性能实测](../../archive/engineering/performance/2026-10-22-训练与验证性能实测.md)，GPU 利用率本身不能判定并发最优。
 
 ## 聚合方式的结果
 

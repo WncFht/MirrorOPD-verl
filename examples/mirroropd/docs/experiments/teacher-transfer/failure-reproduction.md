@@ -45,7 +45,7 @@ E39 采用终止动作对齐、200 outer、每 10 步验证和初始验证；E41
 
 - [原论文设置档案](../../literature/opd/2026-10-24-OPD失败复现设置与Full-vocab对照.md)记录作者参数与本仓适配差异。
 - [论文原图](teacher-comparison/failure-matrix/figures/README.md)与 [原始检索记录](teacher-comparison/failure-matrix/sources/2026-10-24-OPD收敛原始检索报告.md)随实验方案维护。
-- [实现与对齐诊断](../../infra/model-compatibility/probes/2026-10-24-OPD实现验收与对齐诊断.md)保留 EOS、词表、探针和短测证据；数据和脚本仍属于实现验收，不计入正式运行表。
+- [实现与对齐诊断](../../archive/engineering/model-compatibility/2026-10-24-OPD实现验收与对齐诊断.md)保留 EOS、词表、探针和短测证据；数据和脚本仍属于实现验收，不计入正式运行表。
 
 <a id="qwen8"></a>
 
@@ -243,7 +243,7 @@ E41 检验终止动作对齐后，Qwen3-1.7B-Base 能否吸收 Qwen3-4B non-thin
 | 验证集合              | MATH-500、AMC23、AIME25，共 570 题／9120 条回答 |
 | 完成状态              | 100 outer／1600 次成功更新，exit 0              |
 
-E54 沿用 Base 初始化和 100 outer 设计预算，teacher 改为 Qwen3-30B-A3B-Instruct-2507，五集验证共 630 题。该运行人工停止于 30 outer／480 次更新，完整验证到 20；MoE teacher 以全部权重在八卡分片。其实际设置、阶段结果和独立探针见[E54 长度诊断](../../infra/model-compatibility/qwen-e54/2026-10-29-E54长度膨胀诊断.md)。
+E54 沿用 Base 初始化和 100 outer 设计预算，teacher 改为 Qwen3-30B-A3B-Instruct-2507，五集验证共 630 题。该运行人工停止于 30 outer／480 次更新，完整验证到 20；MoE teacher 以全部权重在八卡分片。其实际设置、阶段结果和独立探针见[E54 长度诊断](../../archive/engineering/model-compatibility/2026-10-29-E54长度膨胀诊断.md)。
 
 <a id="qwen4-3-实验结果准确率与平台"></a>
 

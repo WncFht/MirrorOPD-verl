@@ -46,7 +46,7 @@ distillation:
       backend: precompute_fused
 ```
 
-不更改历史 E 编号的科学配置。E59–E62 是对应 E55–E58 的融合实现预设，模型、数据和预算的对应关系见[训练设置](../performance/full-vocab/2026-11-01-EOS融合实现与训练验收.md#presets-e59e62eos-补偿融合对照)。配置覆盖后的真实设置仍以 resolved YAML 为准。
+不更改历史 E 编号的科学配置。E59–E62 是对应 E55–E58 的融合实现预设，模型、数据和预算的对应关系见[训练设置](../../archive/engineering/performance/2026-11-01-EOS融合实现与训练验收.md#presets-e59e62eos-补偿融合对照)。配置覆盖后的真实设置仍以 resolved YAML 为准。
 
 ## 评估入口
 

@@ -39,7 +39,7 @@ DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E28 --method bp
 
 加 `--method` 后不再是原编号算法的原样复现；自动实验名附带方法/形状参数，最终以保存的 config 为准。`-valid-student/-valid-teacher` 仍验证原始模型，不接受方法选项，也不把融合分布 m 当成一个可直接生成的模型。
 
-Math 训练只维护一个公共入口。[math_experiment.py](../../../launchers/math_experiment.py) 用不可变的 ModelPair/Budget/Preset 数据表生成预设并合并参数；算法参数由 [\_distillation_args.sh](../../../launchers/_distillation_args.sh) 构造，资源和数据由公共 launcher 管理。E13–E43 中的编号 full 预设保持 precompute、IO 开启；E44–E47 默认 precompute_fused、chunk=128、IO 开启；`custom --method full_kl` 默认 precompute、IO 关闭。需要其他 backend 时显式设置 FULL_KL_BACKEND。CUDA BF16 的一般 MDPO/BPO 可设置 `FULL_KL_BACKEND=precompute_fused`，启用融合 target 与诊断归约；chunk=128/512 的时间和显存比较见[数值层优化实测](../performance/full-vocab/operators.md#mdpo-bpo-target-与诊断融合)。这里的收益不代表整轮吞吐，也不改变普通 Full-KL endpoint 的运算路径。
+Math 训练只维护一个公共入口。[math_experiment.py](../../../launchers/math_experiment.py) 用不可变的 ModelPair/Budget/Preset 数据表生成预设并合并参数；算法参数由 [\_distillation_args.sh](../../../launchers/_distillation_args.sh) 构造，资源和数据由公共 launcher 管理。E13–E43 中的编号 full 预设保持 `precompute`、IO 开启；E44–E47 默认 `precompute_fused`、chunk=128、IO 开启；`custom --method full_kl` 默认已切至 `precompute_fused`、IO 关闭。需要其他 backend 时显式设置 `FULL_KL_BACKEND`。CUDA BF16 的一般 MDPO/BPO 默认即走 `precompute_fused`，启用融合 target 与诊断归约；chunk=128/512 的时间和显存比较见[数值层优化实测](../performance/full-vocab/operators.md#mdpo-bpo-target-与诊断融合)。这里的收益不代表整轮吞吐，也不改变普通 Full-KL endpoint 的运算路径。
 
 入口头部保留分组对齐速查表，分别展示模型/长度对照、sampled 信号和训练预算；`--overview` 显示同一份概览，`--list-presets` 列出逐编号的完整模型信息。注释表由预设数据生成，并通过测试检查同步，配置仍只在 Python 中维护一份。规划器只依赖 PATH 中的 Python 3 标准库；PYTHON_BIN 仍单独指定训练与 Ray 的原生环境。
 

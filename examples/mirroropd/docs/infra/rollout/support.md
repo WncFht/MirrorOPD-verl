@@ -19,9 +19,9 @@ vLLM 固定 **0.28.0 / Model Runner V2**。公共 sampler 在实例采样阶段�
 | Qwen LM/PM 长程训练                                      | 冻结科学版本完成   | `462e3f3a`、TP1、C16/KV48，各 40 outer/640 更新；不外推为新 main 或八卡验收 |
 | HF 参考后端                                              | 显式保留           | Qwen3 小负载两轮更新与再次生成；不继续以 HF 全性能矩阵阻塞原生路径          |
 
-重构短生命周期使用 R1-1.5B/JustRL-1.5B，HF 参考使用 Qwen3-1.7B-Base/Qwen3-8B，batch2/cap16/reuse1。测试参数、源码及 patch、失败尝试和回执见[统一接口验收记录](fusion/archive/2026-10-31-Rollout统一接口实施计划.md#架构重构交付)与[原生后端历史验收](fusion/archive/2026-10-28-Rollout双融合实现与验收记录.md)。验证来源的小样本 accuracy 只检查接线，不证明学习效果。
+重构短生命周期使用 R1-1.5B/JustRL-1.5B，HF 参考使用 Qwen3-1.7B-Base/Qwen3-8B，batch2/cap16/reuse1。测试参数、源码及 patch、失败尝试和回执见[统一接口验收记录](../../archive/engineering/rollout-fusion/2026-10-31-Rollout统一接口实施计划.md#架构重构交付)与[原生后端历史验收](../../archive/engineering/rollout-fusion/2026-10-28-Rollout双融合实现与验收记录.md)。验证来源的小样本 accuracy 只检查接线，不证明学习效果。
 
-完整生成的实际模型、源码、三次测量与未覆盖路径见[性能记录](../performance/inference/2026-11-01-Token融合热点与并发测量.md)。长程训练结果见[Qwen 六种前缀报告](../../experiments/rollout-policy/qwen-sources.md)。
+完整生成的实际模型、源码、三次测量与未覆盖路径见[性能记录](../../archive/engineering/performance/2026-11-01-Token融合热点与并发测量.md)。长程训练结果见[Qwen 六种前缀报告](../../experiments/rollout-policy/qwen-sources.md)。
 
 ## 未覆盖范围
 

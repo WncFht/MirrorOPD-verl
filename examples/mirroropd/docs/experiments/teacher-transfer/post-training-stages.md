@@ -406,7 +406,7 @@ E93 的八项准确率相对自身 SFT 起点分别提高 1.80／2.81／7.29／1
 
 ### 入口与状态
 
-本节命令针对[MiMo 接入验收](../../infra/model-compatibility/mimo/2026-11-01-MiMo原生下一token接入验收.md)所记录的源码版本。阶段专用入口 `launchers/mimo.py` 随模型接入变更维护；可用预设以当前 checkout 的[公共 shell 入口](../../../run_math_opd_ablation_fsdp2.sh) `--list-presets` 输出为准。`MIMO_QUESTIONS`指定 prepared 题目，`MIMO_BOOTSTRAP`指定各 teacher 绑定的完整银行。
+本节命令针对[MiMo 接入验收](../../archive/engineering/model-compatibility/2026-11-01-MiMo原生下一token接入验收.md)所记录的源码版本。阶段专用入口 `launchers/mimo.py` 随模型接入变更维护；可用预设以当前 checkout 的[公共 shell 入口](../../../run_math_opd_ablation_fsdp2.sh) `--list-presets` 输出为准。`MIMO_QUESTIONS`指定 prepared 题目，`MIMO_BOOTSTRAP`指定各 teacher 绑定的完整银行。
 
 ```bash
 DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E71
@@ -414,7 +414,7 @@ DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E72
 DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E73
 ```
 
-四份固定版本权重已落地，[原生 MiMo 工程验收](../../infra/model-compatibility/mimo/2026-11-01-MiMo原生下一token接入验收.md)已通过更新、公共读出、32K 上下文、终点原生重载及独立 HF 加载检查。短程验收使用独立的小样本、长度和更新预算；正式结果按本页预算统计。
+四份固定版本权重已落地，[原生 MiMo 工程验收](../../archive/engineering/model-compatibility/2026-11-01-MiMo原生下一token接入验收.md)已通过更新、公共读出、32K 上下文、终点原生重载及独立 HF 加载检查。短程验收使用独立的小样本、长度和更新预算；正式结果按本页预算统计。
 
 三组已按 E71→E72→E73 提交持久队列并完成：E71 为 25 outer／800 次更新，E72／E73 均为 20 outer／320 次更新。配置、运行状态和预算接续记录见[原始计划](../../../research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/formal-plan.json)、[运行状态](../../../research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/formal-queue-state.json)和[预算状态](../../../research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/budget-amendment-20261102/state.json)。调整后的执行顺序见[冻结队列](../../../research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/budget-amendment-20261102/run_queue.py)；队列于 2026-11-04 02:12 结束，GPU1–4 已释放。Olmo3 的 E74→E75 见下节，Light-R1 的 E76／E77 仍为预设。
 
@@ -426,7 +426,7 @@ DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E73
 
 ## Olmo3 与 Light-R1 的阶段条件
 
-以下是阶段链预设的科学条件，工程接入和短程验收仍见[模型兼容性](../../infra/model-compatibility/stage-chains/2026-11-01-Olmo3与LightR1阶段链接入验收.md)。完整训练的完成范围按对应运行回执解释，不以短测代替。
+以下是阶段链预设的科学条件，工程接入和短程验收仍见[模型兼容性](../../archive/engineering/model-compatibility/2026-11-01-Olmo3与LightR1阶段链接入验收.md)。完整训练的完成范围按对应运行回执解释，不以短测代替。
 
 <a id="stage-chains-1-预设与模型"></a>
 
@@ -441,7 +441,7 @@ DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E73
 
 两条链均没有在这里登记独立的 Base→RL checkpoint，不另造 RL-only 分支。每组计划从各自共同 Base 与 fresh Adam 开始。BayesRL 的 C3PO 保留其参数探索与 Seq-MIS 训练来源，不标成 vanilla GRPO；Light-R1 的实际前序为 R1-Distill→额外 3K SFT→GRPO。当前 E77 的 R1-Distill 不等于 E76 的 RL 直接起点，因此 E76／E77 不构成同一 SFT checkpoint 的严格 RL 增量对照；缺少的 SFT-only 中间权重及原始论文证据见[阶段链核查](../../settings/模型与师生配对.md#light-r1-lineage)。
 
-本节命令针对[阶段链接入验收](../../infra/model-compatibility/stage-chains/2026-11-01-Olmo3与LightR1阶段链接入验收.md)所记录的源码版本；`launchers/stage_chains.py` 复用 `launchers/mimo.py` 的共同预算与读出，两个入口随模型接入变更维护。可用预设以当前 checkout 的 `--list-presets` 输出为准。E74–E77 的共享题集和 teacher-specific 银行分别由 `STAGE_CHAIN_QUESTIONS`、`STAGE_CHAIN_BOOTSTRAP` 指定。完整入口需要先完成 initial、teacher、finalize 三个原生 bootstrap 阶段。
+本节命令针对[阶段链接入验收](../../archive/engineering/model-compatibility/2026-11-01-Olmo3与LightR1阶段链接入验收.md)所记录的源码版本；`launchers/stage_chains.py` 复用 `launchers/mimo.py` 的共同预算与读出，两个入口随模型接入变更维护。可用预设以当前 checkout 的 `--list-presets` 输出为准。E74–E77 的共享题集和 teacher-specific 银行分别由 `STAGE_CHAIN_QUESTIONS`、`STAGE_CHAIN_BOOTSTRAP` 指定。完整入口需要先完成 initial、teacher、finalize 三个原生 bootstrap 阶段。
 
 <a id="stage-chains-3-默认预算与长度"></a>
 

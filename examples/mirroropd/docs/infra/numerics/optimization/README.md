@@ -1,6 +1,6 @@
 # 精度与优化器实验
 
-本专题维护 BF16/FP16/FP32、优化器历史、有限步求解和实际策略位移的工程证据。它支撑 [TOP-D 复现与 κ/η 消融](../../../experiments/learning-signal/weighted-targets.md)；[教师迁移](../../../experiments/teacher-transfer/README.md)引用局部求解与独立留出的有关结果。当前执行配置由[精度入口](../precision/2026-10-27-共享训练精度与实验入口.md)维护。
+本专题维护 BF16/FP16/FP32、优化器历史、有限步求解和实际策略位移的工程证据。它支撑 [TOP-D 复现与 κ/η 消融](../../../experiments/learning-signal/weighted-targets.md)；[教师迁移](../../../experiments/teacher-transfer/README.md)引用局部求解与独立留出的有关结果。当前执行配置由[精度入口](../../../archive/engineering/numerics/2026-10-27-共享训练精度与实验入口.md)维护。
 
 | 阅读任务                                      | 正文与范围                                                                           |
 | --------------------------------------------- | ------------------------------------------------------------------------------------ |
@@ -9,8 +9,8 @@
 | 查看逐 outer/inner 曲线与 teacher/anchor 成本 | [KL 轨迹](kl-trajectories.md)，含冻结图册和实际观测时刻                              |
 | 核对普通 Full-RKL 的优化器短测                | [短程对照](full-rkl.md)，不作为长期任务排名                                          |
 | 比较 Polaris 当前批与独立状态                 | [Polaris 冷/暖状态对照](polaris.md)，区分优化改善与迁移改善                          |
-| 追溯已定位的数值缺陷                          | [原链路审计](2026-10-26-数值链路审计.md)，以当时实现和重放条件解释                   |
+| 追溯已定位的数值缺陷                          | [原链路审计](../../../archive/engineering/numerics/2026-10-26-数值链路审计.md)，以当时实现和重放条件解释                   |
 
 工程验收检查目标、梯度、分母、精度、状态与实际更新，不要求每步 loss 单调下降或 MDPO 任务分数必须领先。第 16 条更新前观测不等于 16 次实际更新后的额外评分。
 
-[早期优化器大规模候选](../../../archive/engineering/2026-10-27-优化器大规模候选计划.md)保存当时的提议与预算；后续实验按当前问题选择。数值修复的当前验收见[稳定计算](../precision/2026-10-27-蒸馏数值修复与验收.md)，性能成本见[性能专题](../../performance/full-vocab/README.md)。
+[早期优化器大规模候选](../../../archive/engineering/2026-10-27-优化器大规模候选计划.md)保存当时的提议与预算；后续实验按当前问题选择。数值修复的当前验收见[稳定计算](../../../archive/engineering/numerics/2026-10-27-蒸馏数值修复与验收.md)，性能成本见[性能专题](../../performance/full-vocab/README.md)。

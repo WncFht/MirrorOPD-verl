@@ -13,7 +13,7 @@ vLLM 已统一到 0.28/V2，依赖栈为 Python3.12、Torch2.13/cu130、Transfor
 | 读数身份        | evaluation numerical profile / generation contract、研究回放                                        | 区分执行一致性、KL loss space 和真实 behavior；不改变固定 held-out 定义 |
 | Prefix 状态权重 | [接入提案](../../../.agents/notes/proposed/architecture/2026-11-20-Prefix加权统一接入.md)，尚未实现 | full-vocab 仍不读取通用 rollout IS/TIS，不因升级自动启用修正            |
 
-当前科学证据见[TIM 报告](../numerics/train-inference/README.md)；原生精度 profile 与 aligned 执行的区分见[精度参考](../numerics/precision/2026-10-27-共享训练精度与实验入口.md)。
+当前科学证据见[TIM 报告](../numerics/train-inference/README.md)；原生精度 profile 与 aligned 执行的区分见[精度参考](../../archive/engineering/numerics/2026-10-27-共享训练精度与实验入口.md)。
 
 ## 基线已经具备的训练骨架
 

@@ -190,15 +190,15 @@ $$
 
 ## 4. 小实验的结果
 
-该部分统一见[所属正文](../../infra/numerics/precision/2026-10-24-误差实验与接口验收.md#model-audit-4-小实验的结果)。
+该部分统一见[所属正文](../../archive/engineering/numerics/2026-10-24-误差实验与接口验收.md#model-audit-4-小实验的结果)。
 
 ## 5. 代码走读与结构改进
 
-该部分统一见[所属正文](../../infra/numerics/precision/2026-10-24-误差实验与接口验收.md#model-audit-5-代码走读与结构改进)。
+该部分统一见[所属正文](../../archive/engineering/numerics/2026-10-24-误差实验与接口验收.md#model-audit-5-代码走读与结构改进)。
 
 ## 6. 验证与交付
 
-该部分统一见[所属正文](../../infra/numerics/precision/2026-10-24-误差实验与接口验收.md#model-audit-6-验证与交付)。
+该部分统一见[所属正文](../../archive/engineering/numerics/2026-10-24-误差实验与接口验收.md#model-audit-6-验证与交付)。
 
 [^dtype]: PyTorch 2.11。Type Info，浮点 epsilon 与数值范围。[官方文档](https://docs.pytorch.org/docs/2.11/type_info.html)。
 

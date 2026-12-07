@@ -23,5 +23,5 @@
 
 - **显存容量边界**（[容量预算](operators.md#容量预算)）：`64×7168`、`V=151936` 下完整 FP32 target 约 `259.66 GiB`，因此现有方案只保留 frozen hidden/head 并分块计算。
 - **Reuse 与瓶颈转移**：`reuse=1` 时 rollout 占主导（11-29 `opd-bubbles` 中低活跃长尾占 gen ~35.3%）；`reuse=16` 时 `update_actor` 成为第一热点（2026-12-07 `rprox_opt_native_fast` Outer 2 中 `update_actor` 占 **64.0%**，`rollout_batch` 占 **23.8%**）。
-- **EOS 与长程诊断**：早期 E55–E57、EOS 候选与融合验收保留在[历史归档](../README.md#历史归档)。
-- **指标与数值口径**：GPU busy / MFU 口径见[利用率口径](../2026-10-22-MFU与利用率口径.md)，日志字段见[指标系统](../../architecture/metrics.md)，数值验证见[验证矩阵](../../numerics/full-vocab/validation.md)。
+- **EOS 与长程诊断**：早期 E55–E57、EOS 候选与融合验收保留在[历史归档](../../../archive/engineering/README.md)。
+- **指标与数值口径**：GPU busy / MFU 口径见[利用率口径](../../../archive/engineering/performance/2026-10-22-MFU与利用率口径.md)，日志字段见[指标系统](../../architecture/metrics.md)，数值验证见[验证矩阵](../../numerics/full-vocab/validation.md)。

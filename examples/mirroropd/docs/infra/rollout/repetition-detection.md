@@ -130,12 +130,12 @@ DRY_RUN=1 VAL_REPETITION_MAX_PATTERN=256 \
 
 已有 CPU 检查覆盖实验启动后的配置解析、TQ/legacy 在训练和验证之间隔离参数、vLLM 参数转换、原始 token 保留和独立停止指标。验证测试见[launcher 配置](../../../../../tests/examples/test_mirroropd_math_launcher_on_cpu.py)与[agent loop 采样](../../../../../tests/experimental/agent_loop/test_validation_logprobs_on_cpu.py)。这些检查确认调用路径，不替代启停检测的配对 GPU 加速测量。新增训练接入的 CPU 检查为 13 项采样路由与 10 项 launcher 检查，全部通过。
 
-四卡 GPU 验收中，256 题×4 条回答共 1,024 条，21 条以 `repetition` 停止，7 条触顶，996 条原生停止；随后完成 32 次有限梯度的有效更新。独立强制重复对照在第 128 个 token 触发停止，保留真实 token 且没有追加 EOS。完整设置、并发扫描和限制见[Qwen n=4 批量训练验收](../performance/full-vocab/training.md#qwen-n4-批量训练验收)。这批训练回答没有关闭检测的续跑对照，不能给出训练误停率或净 accuracy 收益。
+四卡 GPU 验收中，256 题×4 条回答共 1,024 条，21 条以 `repetition` 停止，7 条触顶，996 条原生停止；随后完成 32 次有限梯度的有效更新。独立强制重复对照在第 128 个 token 触发停止，保留真实 token 且没有追加 EOS。完整设置、并发扫描和限制见[Qwen n=4 批量训练验收](../performance/full-vocab/training.md#早期与跨模型训练成本归档索引1011-月旧栈)。这批训练回答没有关闭检测的续跑对照，不能给出训练误停率或净 accuracy 收益。
 
 ## 实验与调研入口
 
-- [重复停止参数回放与误停分析](../performance/inference/2026-10-30-重复停止参数回放与误停分析.md)：样本来源、全部精确匹配参数、完整步骤与 MD-OPD 压缩规则、人工复核、恢复案例、AUC 边界和复算命令。
-- [验证提前停止方案与实现调研](../performance/inference/2026-10-30-验证提前停止方案与实现调研.md)：PUMA、LYNX、DEER、Gemini CLI 等公开实现的实际状态、检测频率与容量估算、尚未接入的方案。
+- [重复停止参数回放与误停分析](../../archive/engineering/performance/2026-10-30-重复停止参数回放与误停分析.md)：样本来源、全部精确匹配参数、完整步骤与 MD-OPD 压缩规则、人工复核、恢复案例、AUC 边界和复算命令。
+- [验证提前停止方案与实现调研](../../archive/engineering/performance/2026-10-30-验证提前停止方案与实现调研.md)：PUMA、LYNX、DEER、Gemini CLI 等公开实现的实际状态、检测频率与容量估算、尚未接入的方案。
 
 逐条数据、原始来源说明和参考源码快照保留在同目录 `../performance/inference/data/` 下，不随默认参数改变而重写。
 

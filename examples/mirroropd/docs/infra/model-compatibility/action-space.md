@@ -20,7 +20,7 @@
 | `ff5e73e6`             | 统一 single 模型的 top-p 边界与有效 token 支持      | sampler 规则、tokenizer 支持 mask 与返回 log-prob 口径是完整合同          |
 | `b6298e99`             | 加入独立只读 RKL readout                            | 复用投影与稳定行公式，避免构造无用 VJP；旧诊断仍是 raw 支持               |
 
-这些提交可用`git show <commit> -- <path>`复查。[当前 full-vocab 合同](../architecture/full-vocab.md)、[数值模块](../../../../../verl/trainer/distillation/numerics.py)、[目标配置](../../../../../verl/workers/config/distillation_spec.py)是对应的源码入口。EOS 融合已接入`precompute_fused`；[早期精度／性能比较](../performance/full-vocab/2026-11-01-EOS精度与速度权衡.md)与[实现及 actor 验收](../performance/full-vocab/2026-11-01-EOS融合实现与训练验收.md)分别记录证据，head 倍率不直接当作整轮加速。
+这些提交可用`git show <commit> -- <path>`复查。[当前 full-vocab 合同](../architecture/full-vocab.md)、[数值模块](../../../../../verl/trainer/distillation/numerics.py)、[目标配置](../../../../../verl/workers/config/distillation_spec.py)是对应的源码入口。EOS 融合已接入`precompute_fused`；[早期精度／性能比较](../../archive/engineering/performance/2026-11-01-EOS精度与速度权衡.md)与[实现及 actor 验收](../../archive/engineering/performance/2026-11-01-EOS融合实现与训练验收.md)分别记录证据，head 倍率不直接当作整轮加速。
 
 旧研究后端能处理某些模型，不代表原生路径已经支持它们。例如研究侧通过`get_output_embeddings()`取得 head；原生[head adapter](../../../../../verl/models/transformers/full_vocab.py)和[FrozenTeacherHead](../../../../../verl/trainer/distillation/hidden.py)已按线性 head 合同支持 Qwen2／Qwen3／Qwen3-MoE／Llama。研究代码与原生路径的职责不能因“已经跑过 Llama”而混同。
 

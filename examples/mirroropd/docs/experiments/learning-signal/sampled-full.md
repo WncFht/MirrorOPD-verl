@@ -374,7 +374,7 @@ E17 距历史 teacher 的 MATH/AIME 点估计分别还有 **1.0875/3.5417 个百
 
 原始两份 One-Shot 评测的 history 和 summary 中均没有 length、entropy 或生成 token 数记录。不能补写 teacher 长度，不能用训练长度替代验证长度，也不能从准确率倒推熵。它们另有 format_score 等辅助指标，但这些同样不是 KL。
 
-本仓已有一次原始 student 的四卡 H800 验证（[性能实测](../../infra/performance/2026-10-22-训练与验证性能实测.md)，`rzfdphjr`）保留了总生成 token：56,291,141 / 9,120 responses，整体均值 **6172.27 tokens**。它使用相同验证题目和采样预算、graph rollout；该值来自 engine 生成计数，未存逐数据集长度或熵。
+本仓已有一次原始 student 的四卡 H800 验证（[性能实测](../../archive/engineering/performance/2026-10-22-训练与验证性能实测.md)，`rzfdphjr`）保留了总生成 token：56,291,141 / 9,120 responses，整体均值 **6172.27 tokens**。它使用相同验证题目和采样预算、graph rollout；该值来自 engine 生成计数，未存逐数据集长度或熵。
 
 | 验证点           | MATH 平均长度 | AMC 平均长度 | AIME 平均长度 | 全部回答加权平均长度 |
 | ---------------- | ------------: | -----------: | ------------: | -------------------: |
@@ -518,11 +518,11 @@ majority 的解析缺失按弃权处理，并列最大票数按候选正确性�
 
 ![分配器与系统资源](sampled-vs-full/figures/e15-krkmq098-20261023/resources.png)
 
-actor allocated/reserved 的累计高水位分别为 **14.40/15.60 GiB**，MFU 的步均值约 **29.03%**。口径统一见[MFU 与利用率说明](../../infra/performance/2026-10-22-MFU与利用率口径.md)；这些累计进程计数不能定位 backward 的整卡瞬时峰值。
+actor allocated/reserved 的累计高水位分别为 **14.40/15.60 GiB**，MFU 的步均值约 **29.03%**。口径统一见[MFU 与利用率说明](../../archive/engineering/performance/2026-10-22-MFU与利用率口径.md)；这些累计进程计数不能定位 backward 的整卡瞬时峰值。
 
 本快照 system stream 共 2000 行，其中 1018 个时刻有 GPU 数据；图中实线是八卡中位数、浅色带是同一时刻八卡最小至最大值。采样覆盖与缺失处理见[数据说明](../../../../../../wandb-logs/MirrorOPD-verl/analysis/e15-krkmq098-20261023/README.md)。图中没有 SM Active、Tensor Core Active 或实际 HBM GB/s。
 
-如需判断“训练 rollout 是否空闲”，继续读已有的 [E15 分阶段资源分析](../../infra/performance/2026-10-23-E15训练Rollout资源分析.md)。该文使用同一 run 的另一份更密集系统采样和阶段对齐，覆盖 1899 个 GPU 时刻；这里不把两个采样快照拼成完整 trace，也不重复计算其窗口结论。对 forward/backward 的细粒度归因仍需要 profiler。
+如需判断“训练 rollout 是否空闲”，继续读已有的 [E15 分阶段资源分析](../../archive/engineering/performance/2026-10-23-E15训练Rollout资源分析.md)。该文使用同一 run 的另一份更密集系统采样和阶段对齐，覆盖 1899 个 GPU 时刻；这里不把两个采样快照拼成完整 trace，也不重复计算其窗口结论。对 forward/backward 的细粒度归因仍需要 profiler。
 
 <a id="reference-4-kl-能否趋于零序列行为能否趋近-teacher"></a>
 

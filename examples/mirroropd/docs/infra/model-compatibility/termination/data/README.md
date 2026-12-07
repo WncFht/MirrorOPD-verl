@@ -56,11 +56,11 @@ CSV和JSON保留原始或未舍入的派生数值，图文使用千token、百�
 
 结束概率图选用其中10个早期自然结束前缀，循环前缀图选用10个后期循环样本。这些是有目的的机制诊断样本，不用于估计所有输入上的发生率。初始化模型与教师的重复记录按相同前缀读取，不能当成额外独立样本。
 
-[first-batch-reference.json](first-batch-reference.json)记录原始模型独立重算首批训练KL的结果；[stop-gradient-identity.json](stop-gradient-identity.json)记录停止方向梯度恒等式的数值误差；[protocol.json](protocol.json)说明精度和样本选择。诊断公式和解释见[机制说明](../2026-10-26-终止动作与循环退化诊断.md)。
+[first-batch-reference.json](first-batch-reference.json)记录原始模型独立重算首批训练KL的结果；[stop-gradient-identity.json](stop-gradient-identity.json)记录停止方向梯度恒等式的数值误差；[protocol.json](protocol.json)说明精度和样本选择。诊断公式和解释见[机制说明](../../../../archive/engineering/model-compatibility/2026-10-26-终止动作与循环退化诊断.md)。
 
 ## 样本与代码
 
-[sample-pairs.json](sample-pairs.json)保存两条同题样例：两组verifier均给分、两组均不给分各一条。选择规则和原文片段见[同题样本对照](../2026-10-26-同题样本对照.md)。完整回答仍在原始压缩数据中。
+[sample-pairs.json](sample-pairs.json)保存两条同题样例：两组verifier均给分、两组均不给分各一条。选择规则和原文片段见[同题样本对照](../../../../archive/engineering/model-compatibility/2026-10-26-同题样本对照.md)。完整回答仍在原始压缩数据中。
 
 [实现差异](../code/termination-equivalence.patch)使用相对代码路径，保留实验中三个运行文件的改动。它是实验性目标变更，不会由绘图脚本自动应用。对应的[数值测试](../code/test_termination_kl.py)需要PyTorch和已应用该补丁的代码副本，可通过`E41_PATCHED_SOURCE_ROOT`指定该副本；绘图与数据重算不需要这些训练依赖。
 

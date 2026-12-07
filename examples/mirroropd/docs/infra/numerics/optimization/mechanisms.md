@@ -87,7 +87,7 @@ $$
 
 一步对照确认了两个独立事实：保留 Adam 历史，即使把当前梯度设为零，也会产生接近原步幅的更新并使 target KL 上升；去掉历史、匹配参数更新范数，仍未解决 BF16 下的反弹。同一份参数更新在 FP32 前向中存在降低同一冻结目标的步长，而测试的 BF16 非零更新全部高于起点。因此，Adam 历史确实影响轨迹，但不是这份状态下反弹的唯一原因。
 
-一步控制采集于 2026-10-26 晚，多步与集成实验采集于 2026-10-27。它继续使用[前一轮审计](2026-10-26-数值链路审计.md)构造的真实模型和 Adam，补齐 _From Gradients to Capabilities_ 的零梯度与范数匹配控制。[^history-mopd] 原 E45/E47 的晚期 checkpoint 仍不可用，不能将本机结果的比例直接移植到原 run。
+一步控制采集于 2026-10-26 晚，多步与集成实验采集于 2026-10-27。它继续使用[前一轮审计](../../../archive/engineering/numerics/2026-10-26-数值链路审计.md)构造的真实模型和 Adam，补齐 _From Gradients to Capabilities_ 的零梯度与范数匹配控制。[^history-mopd] 原 E45/E47 的晚期 checkpoint 仍不可用，不能将本机结果的比例直接移植到原 run。
 
 <a id="history-2-当前梯度为零历史仍推动接近原步幅的更新"></a>
 
@@ -660,7 +660,7 @@ BF16 舍入保留的参数变化较稀疏，且改变了位移方向；这些计
 | 内层求解不足                     | 长预算能找到更好点，末点可能丢失改善；FP32 下调整 Muon+AdamW 学习率仍有明显收益          | 精度、步长、预算和返回迭代点需要共同验收                            |
 | 普通 OPD 是否受影响              | 两份状态、SGD／Adam、修复前后教师的对照均显示精度影响拟合；BF16 有较多上升步             | 已在 full-vocab reverse-KL 的固定前缀复用路径验证                   |
 
-生产 loss 公式与最终的 $1/\eta$ 没有改动。生产默认 BF16 主干也没有被替换成未经正式验收的组合策略。输出 KL／CE 已完成的数值修复单独记录在[实现验收](../precision/2026-10-27-蒸馏数值修复与验收.md)，不与下面的模型执行问题混为一项。
+生产 loss 公式与最终的 $1/\eta$ 没有改动。生产默认 BF16 主干也没有被替换成未经正式验收的组合策略。输出 KL／CE 已完成的数值修复单独记录在[实现验收](../../../archive/engineering/numerics/2026-10-27-蒸馏数值修复与验收.md)，不与下面的模型执行问题混为一项。
 
 <a id="precision-6-最本质的修复方案"></a>
 
@@ -758,7 +758,7 @@ CUDA_VISIBLE_DEVICES=0,1,2,3 OMP_NUM_THREADS=2 PYTHONPATH=. \
 | [OPD 汇总](../../../../research/studies/precision/summarize_opd_transfer.py)                                                                                           | 实际 LR、更新、目标恒等式、checkpoint 评分与修复验收          |
 | [单因素干预](../../../../research/studies/precision/factor_mirror_precision.py)、[attention 分析](../../../../research/studies/precision/analyze_attention_capture.py) | Qwen2 诊断工具；原始张量与完整阴性对照在归档目录              |
 
-早期过程记录保留在[内层审计](2026-10-26-数值链路审计.md)和[优化器对照](#history)。主报告去掉了重复的阶段叙述、重复图表和无关检索条目；原始数据保留用于复核。阴性结果与短期精度切换的不利结果没有被当作无效数据删除。
+早期过程记录保留在[内层审计](../../../archive/engineering/numerics/2026-10-26-数值链路审计.md)和[优化器对照](#history)。主报告去掉了重复的阶段叙述、重复图表和无关检索条目；原始数据保留用于复核。阴性结果与短期精度切换的不利结果没有被当作无效数据删除。
 
 原始资源目录为 `outputs/opd-precision-transfer-20261027/`；其 `state-a.json`、`state-b.json` 等保存分支配置。`--teacher-rope rounded_bf16` 显式重现旧目标，`canonical` 重建原频率，`native` 使用当前生产加载。`--monitor-canonical-teacher` 在同一参数状态额外评分，以比较不同监督目标的优化结果。采集旧 buffer 值的字段名 `original_inv_freq` 本身也可能已经被舍入，不能仅凭名称判断保真。
 
