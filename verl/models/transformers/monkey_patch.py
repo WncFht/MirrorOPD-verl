@@ -16,6 +16,7 @@ Apply monkey-patch function to models
 """
 
 import sys
+import types
 from types import SimpleNamespace
 from typing import Optional
 
@@ -285,10 +286,10 @@ def patch_forward_with_backends(
         forward_with_torch_backend_function.__module__ == "verl.models.transformers.dense_common"
     )
     if fused_kernels_backend == "triton":
-        model.__class__.forward = forward_with_triton_backend_function
+        model.forward = types.MethodType(forward_with_triton_backend_function, model)
         print(f"Using Triton backend for fused kernels in {model.__class__.__name__}")
     elif fused_kernels_backend in ("torch", "liger"):
-        model.__class__.forward = forward_with_torch_backend_function
+        model.forward = types.MethodType(forward_with_torch_backend_function, model)
         print(f"Using {fused_kernels_backend.capitalize()} backend for fused kernels in {model.__class__.__name__}")
     else:
         raise ValueError(
