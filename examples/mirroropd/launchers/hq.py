@@ -1,0 +1,805 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
+"""Unified HyperQueue workflow validator, DAG builder, submitter, resume, and status CLI."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import subprocess
+import sys
+from collections.abc import Sequence
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from examples.mirroropd import paths
+from examples.mirroropd.launchers import train
+
+WORKER6_MAX_CPUS = 12
+VALID_EVAL_GPUS = {1, 2, 4, 8}
+VALID_MODES = {"train_eval", "train_only", "eval_only"}
+
+
+def _load_toml(path: Path) -> dict[str, Any]:
+    try:
+        import tomllib
+    except ImportError:
+        import tomli as tomllib  # type: ignore[no-redef]
+    return tomllib.loads(path.read_text(encoding="utf-8"))
+
+
+def _load_structured_config(path: Path) -> dict[str, Any]:
+    text = path.read_text(encoding="utf-8")
+    if path.suffix == ".json":
+        return json.loads(text)
+    try:
+        import yaml  # type: ignore[import-untyped]
+
+        loaded = yaml.safe_load(text)
+        return loaded if isinstance(loaded, dict) else {}
+    except ImportError:
+        return {}
+
+
+def _toml_str(value: str) -> str:
+    return json.dumps(value, ensure_ascii=False)
+
+
+def _normalize_steps(step: str | int | None = None, steps: Sequence[str | int] | None = None) -> list[int]:
+    raw: list[str | int] = list(steps) if steps is not None else ([step] if step is not None else [])
+    parsed: list[int] = []
+    for item in raw:
+        val_str = str(item).strip().removeprefix("u")
+        if not val_str.isdecimal() or int(val_str) <= 0:
+            raise ValueError(f"HQ export/eval requires positive update steps, got {item!r}")
+        val = int(val_str)
+        if val not in parsed:
+            parsed.append(val)
+    return parsed
+
+
+def _parse_steps_arg(raw: str | None) -> list[int]:
+    if not raw:
+        return []
+    return _normalize_steps(steps=[s.strip() for s in raw.split(",") if s.strip()])
+
+
+def validate_job_spec(
+    *,
+    exp_name: str,
+    steps: Sequence[str | int] = (),
+    mode: str = "train_eval",
+    eval_gpus: int = 8,
+    export_cpus: int = 12,
+    score_cpus: int = 12,
+    config_json: Path | None = None,
+    config_yaml: Path | None = None,
+    tmp: bool = False,
+    check_paths: bool = False,
+) -> list[str]:
+    """Pure, side-effect-free pre-flight validator. Returns a list of error strings."""
+    errors: list[str] = []
+    if not exp_name or not str(exp_name).strip():
+        errors.append("exp_name must be non-empty")
+    if mode not in VALID_MODES:
+        errors.append(f"Invalid mode {mode!r}; expected one of {sorted(VALID_MODES)}")
+    if eval_gpus not in VALID_EVAL_GPUS:
+        errors.append(f"eval_gpus must be one of {sorted(VALID_EVAL_GPUS)}, got {eval_gpus}")
+    if export_cpus > WORKER6_MAX_CPUS:
+        errors.append(f"export_cpus={export_cpus} exceeds Worker 6 capacity ({WORKER6_MAX_CPUS})")
+    if score_cpus > WORKER6_MAX_CPUS:
+        errors.append(f"score_cpus={score_cpus} exceeds Worker 6 capacity ({WORKER6_MAX_CPUS})")
+
+    try:
+        parsed_steps = _normalize_steps(steps=steps)
+    except ValueError as exc:
+        errors.append(str(exc))
+        parsed_steps = []
+
+    if mode != "train_only" and not parsed_steps:
+        errors.append(f"mode={mode!r} requires at least one positive update step")
+
+    cfg_path = config_yaml or config_json
+    if cfg_path is not None:
+        resolved_cfg = cfg_path.expanduser()
+        if not resolved_cfg.is_file():
+            if check_paths:
+                errors.append(f"Config file not found: {resolved_cfg}")
+        else:
+            cfg = _load_structured_config(resolved_cfg)
+            data_cfg = cfg.get("data", {}) if isinstance(cfg.get("data"), dict) else {}
+            actor_cfg = cfg.get("actor_rollout_ref", {}) if isinstance(cfg.get("actor_rollout_ref"), dict) else {}
+            actor_inner = actor_cfg.get("actor", {}) if isinstance(actor_cfg.get("actor"), dict) else {}
+            max_prompt = data_cfg.get("max_prompt_length")
+            max_resp = data_cfg.get("max_response_length")
+            max_tok = actor_inner.get("ppo_max_token_len_per_gpu")
+            if isinstance(max_prompt, int) and isinstance(max_resp, int) and isinstance(max_tok, int):
+                required = max_prompt + max_resp
+                if max_tok < required:
+                    errors.append(
+                        f"ppo_max_token_len_per_gpu={max_tok} < max_prompt_length + max_response_length ({required})"
+                    )
+            trainer_cfg = cfg.get("trainer", {}) if isinstance(cfg.get("trainer"), dict) else {}
+            resume_path = trainer_cfg.get("resume_from_path")
+            budget_cfg = trainer_cfg.get("update_budget")
+            if isinstance(resume_path, str) and resume_path:
+                rp = Path(resume_path)
+                if check_paths and not rp.exists():
+                    errors.append(f"resume_from_path does not exist: {rp}")
+                rc_path = rp / "reuse_control.json"
+                if rc_path.is_file() and isinstance(budget_cfg, dict) and isinstance(budget_cfg.get("total"), int):
+                    saved = json.loads(rc_path.read_text(encoding="utf-8"))
+                    saved_total = saved.get("budget", {}).get("total")
+                    if isinstance(saved_total, int) and budget_cfg["total"] < saved_total:
+                        errors.append(
+                            f"trainer.update_budget.total={budget_cfg['total']} < saved checkpoint total={saved_total}"
+                        )
+
+    if check_paths and mode == "eval_only" and parsed_steps:
+        missing = [s for s in parsed_steps if not _step_dir(exp_name, s, tmp=tmp).exists()]
+        if len(missing) == len(parsed_steps):
+            errors.append(f"No checkpoints found for {exp_name} at steps {parsed_steps}")
+
+    return errors
+
+
+def _wrap_gpu_guard(cmd: list[str], *, log_path: Path, use_gpu_guard: bool) -> list[str]:
+    if not use_gpu_guard:
+        return cmd
+    return [sys.executable, "-m", "gpu_guard", "run", "--log", str(log_path), "--", *cmd]
+
+
+def _task_block(
+    *,
+    name: str,
+    task_id: int,
+    command: list[str],
+    cpus: int,
+    gpus: int = 0,
+    deps: Sequence[int] = (),
+    env: dict[str, str] | None = None,
+    log_dir: Path,
+    priority: int = 0,
+) -> str:
+    lines = [
+        "[[task]]",
+        f"id = {task_id}",
+        f"cwd = {_toml_str(str(paths.REPO_ROOT))}",
+        f"command = [{', '.join(_toml_str(c) for c in command)}]",
+        f"stdout = {_toml_str(str(log_dir / f'{name}.out'))}",
+        f"stderr = {_toml_str(str(log_dir / f'{name}.err'))}",
+    ]
+    if priority != 0:
+        lines.append(f"priority = {priority}")
+    if deps:
+        lines.append(f"deps = [{', '.join(str(d) for d in deps)}]")
+    lines.append("[[task.request]]")
+    resources = f'"cpus" = {cpus}'
+    if gpus > 0:
+        resources += f', "gpus/nvidia" = {gpus}'
+    lines.append(f"resources = {{ {resources} }}")
+    if env:
+        lines.append("[task.env]")
+        for key, val in env.items():
+            lines.append(f"{key} = {_toml_str(val)}")
+    return "\n".join(lines)
+
+
+def _worker_environment() -> dict[str, str]:
+    """Carry the local CUDA loader and guard state through HQ without embedding credentials."""
+    env = {
+        "PYTHONPATH": os.pathsep.join([str(paths.REPO_ROOT), str(paths.workspace_root() / "cluster_tools")]),
+        "PYTHONUNBUFFERED": "1",
+        "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "TOKENIZERS_PARALLELISM": "false",
+    }
+    for key in ("LD_LIBRARY_PATH", "GPU_GUARD_STATE", "MIRROROPD_STORE", "DATA_ROOT"):
+        if os.environ.get(key):
+            env[key] = os.environ[key]
+    return env
+
+
+def build_workflow_tasks(
+    *,
+    exp_name: str,
+    step: str | int | None = None,
+    steps: Sequence[str | int] | None = None,
+    mode: str = "train_eval",
+    suite: str = "all",
+    config_json: Path | None = None,
+    config_yaml: Path | None = None,
+    tmp: bool = False,
+    train_cpus: int = 64,
+    export_cpus: int = 12,
+    eval_cpus: int = 64,
+    score_cpus: int = 12,
+    eval_gpus: int = 8,
+    priority: int = 0,
+    use_gpu_guard: bool = False,
+    include_train: bool = True,
+    skip_completed: bool = False,
+) -> list[dict[str, Any]]:
+    """Build per-checkpoint independent DAG tasks using the late-bound run_task entrypoint."""
+    parsed_steps = _normalize_steps(step=step, steps=steps)
+    errors = validate_job_spec(
+        exp_name=exp_name,
+        steps=parsed_steps,
+        mode=mode,
+        eval_gpus=eval_gpus,
+        export_cpus=export_cpus,
+        score_cpus=score_cpus,
+        config_json=config_json,
+        config_yaml=config_yaml,
+        tmp=tmp,
+        check_paths=False,
+    )
+    if errors:
+        raise ValueError("; ".join(errors))
+
+    exp_dir = paths.model_dir(exp_name, tmp=tmp)
+    log_dir = exp_dir / "logs" / "hq"
+    py = sys.executable
+
+    common_env = _worker_environment()
+    cpu_env = {**common_env, "CUDA_VISIBLE_DEVICES": ""}
+    gen_env = dict(common_env)
+
+    tasks: list[dict[str, Any]] = []
+    next_id = 0
+    train_task_id: int | None = None
+
+    if mode in {"train_eval", "train_only"} and include_train:
+        train_cmd = [py, "-m", "examples.mirroropd.launchers.run_task", "train", "--name", exp_name]
+        if config_yaml is not None:
+            train_cmd.extend(["--config-yaml", str(config_yaml.expanduser().resolve())])
+        elif config_json is not None:
+            train_cmd.extend(["--config-json", str(config_json.expanduser().resolve())])
+        if tmp:
+            train_cmd.append("--tmp")
+        train_task_id = next_id
+        next_id += 1
+        tasks.append(
+            {
+                "id": train_task_id,
+                "name": "train",
+                "command": _wrap_gpu_guard(
+                    train_cmd, log_path=log_dir / "train.guard.log", use_gpu_guard=use_gpu_guard
+                ),
+                "cpus": train_cpus,
+                "gpus": 8,
+                "deps": [],
+                "env": common_env,
+                "log": str(log_dir / "train.log"),
+                "priority": priority,
+                "resources": {"cpus": train_cpus, "gpus/nvidia": 8},
+            }
+        )
+
+    if mode == "train_only":
+        return tasks
+
+    single_step = len(parsed_steps) == 1
+    for s in parsed_steps:
+        ckpt_dir = _step_dir(exp_name, s, tmp=tmp)
+        hf_dir = ckpt_dir / "hf"
+        eval_done = (paths.eval_dir(exp_name, s, suite, tmp=tmp) / "summary.json").is_file()
+        if skip_completed and eval_done:
+            continue
+
+        suffix = "" if single_step else f"_u{s}"
+        export_done = train._has_hf_weights(hf_dir) or train._has_hf_weights(ckpt_dir / "huggingface")
+        export_id: int | None = None
+        if not (skip_completed and export_done):
+            export_cmd = [
+                py,
+                "-m",
+                "examples.mirroropd.launchers.run_task",
+                "export",
+                "--src",
+                str(ckpt_dir),
+                "--dst",
+                str(hf_dir),
+            ]
+            export_id = next_id
+            next_id += 1
+            tasks.append(
+                {
+                    "id": export_id,
+                    "name": f"export{suffix}",
+                    "command": export_cmd,
+                    "cpus": export_cpus,
+                    "gpus": 0,
+                    "deps": [train_task_id] if train_task_id is not None else [],
+                    "env": cpu_env,
+                    "log": str(log_dir / f"export{suffix}.log"),
+                    "priority": priority,
+                    "resources": {"cpus": export_cpus},
+                }
+            )
+
+        eval_base = [
+            py,
+            "-m",
+            "examples.mirroropd.launchers.run_task",
+            "eval",
+            "--model",
+            str(hf_dir),
+            "--suite",
+            suite,
+            "--name",
+            exp_name,
+            "--step",
+            str(s),
+        ]
+        if tmp:
+            eval_base.append("--tmp")
+
+        gen_id = next_id
+        next_id += 1
+        gen_cmd = [*eval_base, "--phase", "generate", "--gpus", str(eval_gpus)]
+        tasks.append(
+            {
+                "id": gen_id,
+                "name": f"eval_generate{suffix}",
+                "command": _wrap_gpu_guard(
+                    gen_cmd, log_path=log_dir / f"eval_generate{suffix}.guard.log", use_gpu_guard=use_gpu_guard
+                ),
+                "cpus": eval_cpus if eval_gpus > 1 else 12,
+                "gpus": eval_gpus,
+                "deps": [export_id] if export_id is not None else ([] if train_task_id is None else [train_task_id]),
+                "env": gen_env,
+                "log": str(log_dir / f"eval_generate{suffix}.log"),
+                "priority": priority,
+                "resources": {"cpus": eval_cpus if eval_gpus > 1 else 12, "gpus/nvidia": eval_gpus},
+            }
+        )
+
+        score_id = next_id
+        next_id += 1
+        tasks.append(
+            {
+                "id": score_id,
+                "name": f"eval_score{suffix}",
+                "command": [*eval_base, "--phase", "score"],
+                "cpus": score_cpus,
+                "gpus": 0,
+                "deps": [gen_id],
+                "env": cpu_env,
+                "log": str(log_dir / f"eval_score{suffix}.log"),
+                "priority": priority,
+                "resources": {"cpus": score_cpus},
+            }
+        )
+
+    return tasks
+
+
+def _step_dir(exp_name: str, step: int, *, tmp: bool = False) -> Path:
+    """Return the published update alias or locate its native checkpoint directory."""
+    alias = paths.ckpt_dir(exp_name, step, tmp=tmp)
+    if alias.exists():
+        return alias
+    try:
+        return train.resolve_checkpoint(alias)
+    except FileNotFoundError:
+        return alias
+    except ValueError as exc:
+        if "found 0" in str(exc):
+            return alias
+        raise
+
+
+def render_workflow_toml(exp_name: str, tasks: Sequence[dict[str, Any]], *, log_dir: Path) -> str:
+    blocks = [f"name = {_toml_str(exp_name)}"]
+    for task in tasks:
+        blocks.append(
+            _task_block(
+                name=task["name"],
+                task_id=task["id"],
+                command=task["command"],
+                cpus=task["cpus"],
+                gpus=task.get("gpus", 0),
+                deps=task.get("deps", ()),
+                env=task.get("env"),
+                log_dir=log_dir,
+                priority=task.get("priority", 0),
+            )
+        )
+    return "\n\n".join(blocks) + "\n"
+
+
+def build_workflow_toml(
+    *,
+    exp_name: str,
+    step: str | int | None = None,
+    steps: Sequence[str | int] | None = None,
+    mode: str = "train_eval",
+    suite: str = "all",
+    config_json: Path | None = None,
+    config_yaml: Path | None = None,
+    tmp: bool = False,
+    train_cpus: int = 64,
+    export_cpus: int = 12,
+    eval_cpus: int = 64,
+    score_cpus: int = 12,
+    eval_gpus: int = 8,
+    priority: int = 0,
+    use_gpu_guard: bool = False,
+    include_train: bool = True,
+    skip_completed: bool = False,
+) -> str:
+    """Generate an HQ workflow TOML with per-checkpoint independent export/eval DAGs."""
+    tasks = build_workflow_tasks(
+        exp_name=exp_name,
+        step=step,
+        steps=steps,
+        mode=mode,
+        suite=suite,
+        config_json=config_json,
+        config_yaml=config_yaml,
+        tmp=tmp,
+        train_cpus=train_cpus,
+        export_cpus=export_cpus,
+        eval_cpus=eval_cpus,
+        score_cpus=score_cpus,
+        eval_gpus=eval_gpus,
+        priority=priority,
+        use_gpu_guard=use_gpu_guard,
+        include_train=include_train,
+        skip_completed=skip_completed,
+    )
+    log_dir = paths.model_dir(exp_name, tmp=tmp) / "logs" / "hq"
+    return render_workflow_toml(exp_name, tasks, log_dir=log_dir)
+
+
+def _try_cluster_scheduler():
+    cluster_tools_dir = paths.workspace_root() / "cluster_tools"
+    if not cluster_tools_dir.is_dir():
+        return None
+    if str(cluster_tools_dir) not in sys.path:
+        sys.path.insert(0, str(cluster_tools_dir))
+    try:
+        from gpu_guard import scheduler
+
+        return scheduler
+    except Exception:
+        return None
+
+
+def submit_workflow(
+    toml_path: Path,
+    *,
+    hq_dir: Path | None = None,
+    dry_run: bool = False,
+    tasks: Sequence[dict[str, Any]] | None = None,
+    exp_name: str | None = None,
+    receipt_dir: Path | None = None,
+) -> list[str]:
+    cmd = ["hq"]
+    if hq_dir is not None:
+        cmd.extend(["--server-dir", str(hq_dir)])
+    cmd.extend(["job", "submit-file", str(toml_path)])
+    if dry_run:
+        return cmd
+
+    scheduler = _try_cluster_scheduler()
+    if scheduler is not None and tasks is not None and exp_name is not None and receipt_dir is not None:
+        if hq_dir is not None:
+            os.environ["HQ_SERVER_DIR"] = str(hq_dir)
+        receipt = scheduler.submit_graph(
+            list(tasks),
+            name=exp_name,
+            cwd=paths.REPO_ROOT,
+            environment={"PYTHONPATH": str(paths.REPO_ROOT), "PYTHONUNBUFFERED": "1"},
+            output=receipt_dir,
+        )
+        print(f"[hq] Submitted job_id={receipt['job_id']} ({exp_name}), receipt={receipt_dir / 'hq-job.json'}")
+        return cmd
+
+    subprocess.run(cmd, cwd=str(paths.REPO_ROOT), check=True)
+    return cmd
+
+
+def _hq_json(hq_dir: Path | None, *args: str) -> Any:
+    cmd = ["hq"]
+    if hq_dir is not None:
+        cmd.extend(["--server-dir", str(hq_dir)])
+    cmd.extend(["--output-mode=json", *args])
+    out = subprocess.check_output(cmd, text=True, timeout=30)
+    return json.loads(out) if out.strip() else None
+
+
+def evaluation_progress(directory: Path) -> str:
+    """Read small atomic markers only. A published response file still needs grading."""
+    complete = directory / "complete.json"
+    if complete.is_file():
+        data = json.loads(complete.read_text())
+        n = data.get("expected")
+        if type(n) is int and n > 0 and n == data.get("responses") == data.get("scores"):
+            return f"graded {n}/{n}"
+        return "inconsistent completion marker"
+    pool = directory / "pool-progress.json"
+    regular = directory / "progress.json"
+    for marker in (pool, regular):
+        if not marker.is_file():
+            continue
+        data = json.loads(marker.read_text())
+        expected, generated = data.get("expected", "?"), data.get("generated", "?")
+        if data.get("phase") == "generate":
+            tokens = int(data.get("new_tokens", 0))
+            elapsed = float(data.get("elapsed", 0))
+            suffix = f" | {tokens / 1e6:.2f}M completed tokens in {elapsed:.0f}s" if tokens and elapsed else ""
+            return f"generating {generated}/{expected}{suffix}"
+        if marker == pool and regular.exists():
+            continue
+        if data.get("phase") == "score":
+            return f"grading {data.get('graded', '?')}/{expected}"
+        return f"generated {generated}/{expected} | pending final scores"
+    return "no progress marker"
+
+
+def show_evaluation_progress(manifest: Path) -> None:
+    """Summarize the outputs of one or more eval-pool target lists."""
+    targets = json.loads(manifest.read_text())
+    if not isinstance(targets, list) or not targets:
+        raise ValueError("Expected a JSON list of evaluation targets")
+    completed = 0
+    seen = set()
+    for target in targets:
+        name, step, suite = target["name"], target["step"], target["suite"]
+        directory = paths.eval_dir(name, step, suite, tmp=target.get("tmp", False))
+        if directory in seen:
+            raise ValueError(f"Repeated evaluation target: {directory}")
+        seen.add(directory)
+        try:
+            status = evaluation_progress(directory)
+        except (OSError, ValueError, TypeError) as exc:
+            status = f"cannot read progress ({exc})"
+        completed += status.startswith("graded ")
+        print(f"  {name} u{step} {suite} | {status}")
+    print(f"Complete evaluation markers: {completed}/{len(targets)}")
+
+
+def show_status(*, hq_dir: Path | None = None, job_ids: Sequence[str] = ()) -> int:
+    jobs = _hq_json(hq_dir, "job", "list", "--all") or []
+    if job_ids:
+        wanted = set(map(str, job_ids))
+        jobs = [j for j in jobs if str(j.get("id")) in wanted]
+    else:
+        jobs = jobs[-15:]
+    print("=== HyperQueue Jobs ===")
+    for job in jobs:
+        stats = job.get("task_stats", {})
+        print(f"  HQ {job.get('id'):>4} | {job.get('name', ''):<36} | {stats}")
+
+    cluster_tools_dir = paths.workspace_root() / "cluster_tools"
+    if cluster_tools_dir.is_dir() and str(cluster_tools_dir) not in sys.path:
+        sys.path.insert(0, str(cluster_tools_dir))
+    try:
+        from gpu_guard.status import status as guard_status
+
+        g = guard_status()
+        print("=== GPU Guard Devices ===")
+        for dev in sorted(g.get("devices", {}).values(), key=lambda d: d.get("index", 0)):
+            print(
+                f"  GPU {dev.get('index')} | phase={dev.get('phase')} | util={dev.get('utilization')}% | "
+                f"mem={dev.get('memory_mib')} MiB | err={dev.get('error')}"
+            )
+    except Exception as exc:
+        print(f"[status] gpu_guard unavailable: {exc}")
+
+    for job in jobs:
+        stats = job.get("task_stats", {})
+        if stats.get("failed", 0) > 0:
+            info = _hq_json(hq_dir, "job", "info", str(job["id"])) or []
+            for task in info[0].get("tasks", []) if info else []:
+                if task.get("state") == "failed":
+                    print(f"--- Failed HQ {job['id']} task {task.get('id')}: {task.get('error')} ---")
+    return 0
+
+
+def _resolve_job_entries(args: argparse.Namespace) -> list[dict[str, Any]]:
+    if getattr(args, "jobs_toml", None):
+        return list(_load_toml(args.jobs_toml).get("job", []))
+    return [{"name": args.name}]
+
+
+def _run_submit_or_resume(args: argparse.Namespace, *, resume: bool) -> int:
+    hq_dir = args.hq_dir or (Path(os.environ["HQ_SERVER_DIR"]) if os.environ.get("HQ_SERVER_DIR") else None)
+    jobs = _resolve_job_entries(args)
+    if not jobs or not jobs[0].get("name"):
+        raise SystemExit("--name or --jobs-toml with [[job]] name is required")
+
+    for job in jobs:
+        exp_name = job["name"]
+        steps = (
+            _normalize_steps(steps=job["steps"])
+            if "steps" in job
+            else (_normalize_steps(step=job["step"]) if "step" in job else _parse_steps_arg(args.steps or args.step))
+        )
+        mode = job.get("mode", args.mode)
+        suite = job.get("suite", args.suite)
+        eval_gpus = int(job.get("eval_gpus", args.eval_gpus))
+        priority = int(job.get("priority", args.priority))
+        tmp = bool(job.get("tmp", args.tmp))
+        cfg_json = Path(job["config_json"]) if job.get("config_json") else args.config_json
+        cfg_yaml = Path(job["config_yaml"]) if job.get("config_yaml") else args.config_yaml
+
+        errors = validate_job_spec(
+            exp_name=exp_name,
+            steps=steps,
+            mode=mode,
+            eval_gpus=eval_gpus,
+            config_json=cfg_json,
+            config_yaml=cfg_yaml,
+            tmp=tmp,
+            check_paths=True,
+        )
+        if errors:
+            raise SystemExit("Pre-flight validation failed:\n  - " + "\n  - ".join(errors))
+
+        include_train = not resume or bool(getattr(args, "include_train", False))
+        tasks = build_workflow_tasks(
+            exp_name=exp_name,
+            steps=steps,
+            mode=mode,
+            suite=suite,
+            config_json=cfg_json,
+            config_yaml=cfg_yaml,
+            tmp=tmp,
+            eval_gpus=eval_gpus,
+            priority=priority,
+            use_gpu_guard=not args.no_gpu_guard,
+            include_train=include_train,
+            skip_completed=resume,
+        )
+        if not tasks:
+            print(f"[hq] All requested tasks for {exp_name} ({steps}) are already complete; skipping.")
+            continue
+
+        log_dir = paths.model_dir(exp_name, tmp=tmp) / "logs" / "hq"
+        toml_text = render_workflow_toml(exp_name, tasks, log_dir=log_dir)
+        if args.dry_run:
+            print(f"# --- dry-run workflow for {exp_name} (no files written) ---")
+            print(toml_text)
+            continue
+
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        receipt_dir = log_dir / f"submit_{stamp}"
+        log_dir.mkdir(parents=True, exist_ok=True)
+        out_path = args.out_toml or (paths.model_dir(exp_name, tmp=tmp) / "workflow.toml")
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(toml_text, encoding="utf-8")
+        submit_workflow(
+            out_path,
+            hq_dir=hq_dir,
+            dry_run=False,
+            tasks=tasks,
+            exp_name=exp_name,
+            receipt_dir=receipt_dir,
+        )
+    return 0
+
+
+def _add_common_submit_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--jobs-toml", type=Path, default=None, help="Optional jobs.toml describing [[job]] entries")
+    parser.add_argument("--name", default=None, help="Experiment name")
+    parser.add_argument("--step", default=None, help="Single positive update step (legacy)")
+    parser.add_argument("--steps", default=None, help="Comma-separated update steps, e.g. 80,160,240")
+    parser.add_argument("--mode", choices=sorted(VALID_MODES), default="train_eval")
+    parser.add_argument("--suite", choices=["math5_n32", "ood3", "all"], default="all")
+    parser.add_argument("--eval-gpus", type=int, default=8)
+    parser.add_argument("--priority", type=int, default=0)
+    parser.add_argument("--config-json", type=Path, default=None)
+    parser.add_argument("--config-yaml", type=Path, default=None)
+    parser.add_argument("--tmp", action="store_true")
+    parser.add_argument("--hq-dir", type=Path, default=None)
+    parser.add_argument("--out-toml", type=Path, default=None)
+    parser.add_argument("--no-gpu-guard", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
+
+
+def _submit_eval_pool(args: argparse.Namespace) -> int:
+    if not args.target:
+        raise SystemExit("eval-pool requires at least one --target name:step:model:suite")
+    if args.workers < 1 or args.cpus < 1:
+        raise SystemExit("eval-pool requires positive worker and CPU counts")
+    command = [sys.executable, "-m", "examples.mirroropd.launchers.run_task", "eval-pool", "--gpus", "8"]
+    outputs = set()
+    for target in args.target:
+        if len(target.split(":")) != 4:
+            raise SystemExit(f"Invalid --target {target!r}; expected name:step:model:suite")
+        name, step, model, suite = target.split(":")
+        if not model or suite not in {"all", "math5_n32", "ood3"}:
+            raise SystemExit(f"Missing model or invalid suite in {target!r}")
+        output = paths.eval_dir(name, step, suite, tmp=args.tmp).resolve()
+        if output in outputs:
+            raise SystemExit(f"Duplicate evaluation output: {output}")
+        outputs.add(output)
+        command.extend(["--target", target])
+    if args.tmp:
+        command.append("--tmp")
+    if args.workers:
+        command.extend(["--workers", str(args.workers)])
+    log_dir = paths.model_dir(args.name, tmp=args.tmp) / "logs" / "hq"
+    env = _worker_environment()
+    task = {
+        "id": 0,
+        "name": "eval_pool",
+        "command": _wrap_gpu_guard(
+            command, log_path=log_dir / "eval_pool.guard.log", use_gpu_guard=not args.no_gpu_guard
+        ),
+        "cpus": args.cpus,
+        "gpus": 8,
+        "deps": [],
+        "env": env,
+        "log": str(log_dir / "eval_pool.log"),
+        "priority": args.priority,
+        "resources": {"cpus": args.cpus, "gpus/nvidia": 8},
+    }
+    text = render_workflow_toml(args.name, [task], log_dir=log_dir)
+    if args.dry_run:
+        print(text)
+        return 0
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    log_dir.mkdir(parents=True, exist_ok=True)
+    out_path = args.out_toml or (log_dir / f"eval_pool_{stamp}.toml")
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(text, encoding="utf-8")
+    submit_workflow(
+        out_path, hq_dir=args.hq_dir, tasks=[task], exp_name=args.name, receipt_dir=log_dir / f"submit_{stamp}"
+    )
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
+    if not raw_argv or raw_argv[0] not in {"submit", "resume", "status", "eval-pool", "-h", "--help"}:
+        raw_argv = ["submit", *raw_argv]
+
+    parser = argparse.ArgumentParser(description="MirrorOPD unified HyperQueue orchestrator")
+    sub = parser.add_subparsers(dest="subcmd", required=True)
+
+    p_submit = sub.add_parser("submit", help="Validate and submit HQ workflows")
+    _add_common_submit_args(p_submit)
+
+    p_resume = sub.add_parser("resume", help="Skip completed checkpoints/evals and submit remaining DAG")
+    _add_common_submit_args(p_resume)
+    p_resume.add_argument("--include-train", action="store_true", help="Also re-run train before remaining exports")
+
+    p_status = sub.add_parser("status", help="Show HQ queue and gpu_guard device status")
+    p_status.add_argument("job_ids", nargs="*")
+    p_status.add_argument("--hq-dir", type=Path, default=None)
+    p_status.add_argument("--eval-targets", type=Path, help="JSON list of {name,step,suite} evaluation outputs")
+
+    p_pool = sub.add_parser("eval-pool", help="Submit several evaluations as one atomic 8-GPU job")
+    p_pool.add_argument("--name", default="eval-pool", help="HQ job and log directory name")
+    p_pool.add_argument("--target", action="append", default=[], help="name:step:model:suite")
+    p_pool.add_argument("--tmp", action="store_true")
+    p_pool.add_argument("--workers", type=int, default=16)
+    p_pool.add_argument("--cpus", type=int, default=64)
+    p_pool.add_argument("--priority", type=int, default=0)
+    p_pool.add_argument("--hq-dir", type=Path, default=None)
+    p_pool.add_argument("--out-toml", type=Path, default=None)
+    p_pool.add_argument("--no-gpu-guard", action="store_true")
+    p_pool.add_argument("--dry-run", action="store_true")
+
+    args = parser.parse_args(raw_argv)
+    if args.subcmd == "status":
+        hq_dir = args.hq_dir or (Path(os.environ["HQ_SERVER_DIR"]) if os.environ.get("HQ_SERVER_DIR") else None)
+        result = show_status(hq_dir=hq_dir, job_ids=args.job_ids)
+        if args.eval_targets:
+            show_evaluation_progress(args.eval_targets)
+        return result
+    if args.subcmd == "eval-pool":
+        return _submit_eval_pool(args)
+    return _run_submit_or_resume(args, resume=(args.subcmd == "resume"))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

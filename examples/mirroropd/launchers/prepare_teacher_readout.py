@@ -20,13 +20,15 @@ def prepare(root, original):
     import pyarrow.parquet as pq
     from transformers import AutoTokenizer
 
-    from examples.mirroropd.research.studies.fixed_transfer.teacher_construction_llm import bare_prompt
+    from examples.mirroropd.paths import REPO_ROOT as repo
     from verl.experimental.rollout_policy.identity import checkpoint_files, checkpoint_identity
+
+    def bare_prompt(messages):
+        return "\n\n".join(message["content"] for message in messages) + "\n\nAnswer:"
 
     if root.exists():
         raise FileExistsError("Use the existing plan or a fresh output directory")
     root.mkdir(parents=True, exist_ok=True)
-    repo = Path(__file__).resolve().parents[3]
     source = (
         repo
         / "examples/mirroropd/research-evidence/evaluation-inputs"

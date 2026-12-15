@@ -5,7 +5,8 @@
 import os
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+from examples.mirroropd.paths import REPO_ROOT as ROOT
+
 PYTHON = Path(os.environ.get("MIRROR_EVAL_PYTHON", str(ROOT / ".venv-vllm028/bin/python")))
 COMPAT = str(PYTHON.parent.parent / "cuda-compat/usr/local/cuda-13.0/compat")
 
