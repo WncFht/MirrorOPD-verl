@@ -16,22 +16,17 @@ Usage::
 """
 
 import argparse
-import gzip
 import hashlib
 import json
-import math
-import os
-import re
-import subprocess
-import sys
-import time
 from pathlib import Path
 
 from omegaconf import OmegaConf
 
 from examples.mirroropd.paths import REPO_ROOT
+from examples.mirroropd.research.studies.coherence_plateau.plateau_rootcause.execution import run_arm, summarize
 from examples.mirroropd.research.studies.reuse_budget.rprox_5outer_pilot import (
     digest,
+    execution_env,
     freeze_source,
     read,
     require_online,
@@ -53,49 +48,6 @@ ARMS = {
     "full-rkl-eps1e-6-b1-0.5": dict(base=RKL_BASELINE, lr=1e-6, eps=1e-6, betas=[0.5, 0.999], loss_label="Full-RKL"),
     "full-rkl-eps1e-6-b1-0.0": dict(base=RKL_BASELINE, lr=1e-6, eps=1e-6, betas=[0.0, 0.999], loss_label="Full-RKL"),
 }
-
-
-def execution_env(root, arm=None):
-    plan = read(root / "campaign-plan.json")
-    config = OmegaConf.load(root / (arm or plan["selected_arms"][0]) / "config.yaml")
-    env = dict(os.environ, **dict(config.ray_kwargs.ray_init.runtime_env.env_vars))
-    env.update(
-        SWANLAB_MODE="cloud",
-        RAY_ADDRESS="local",
-        PYTHONUNBUFFERED="1",
-        TOKENIZERS_PARALLELISM="false",
-        OMP_NUM_THREADS="1",
-        OPENBLAS_NUM_THREADS="1",
-        MKL_NUM_THREADS="1",
-        SMOKE_RAY_TMPDIR=config.ray_kwargs.ray_init._temp_dir,
-    )
-    return env
-
-
-def verify_dual_kl(run):
-    states = {}
-    for path in (run / "evaluation-256-64/events").glob("*/manifest.json"):
-        event = read(path)
-        if event.get("status") != "complete":
-            continue
-        meta = event["metadata"]
-        metrics = meta["metrics"]
-        for kind in ("rkl", "fkl"):
-            for bank, n in (("public_initial", 256), ("public_teacher", 64)):
-                stem = f"eval/{kind}_256_64/{bank}/all/"
-                if (
-                    metrics.get(stem + "valid_rows") != n
-                    or metrics.get(stem + "invalid_rows") != 0
-                    or not math.isfinite(metrics.get(stem + "question_mean", math.nan))
-                ):
-                    raise ValueError(f"Incomplete dual KL: {path}: {stem}")
-        step = meta["optimizer_steps"]
-        if step in states:
-            raise ValueError(f"Duplicate KL coordinate u{step}")
-        states[step] = metrics
-    if set(states) != set(HELDOUT_STEPS):
-        raise ValueError(f"Expected outer-only KL states {HELDOUT_STEPS}, got {sorted(states)}")
-    return states
 
 
 def prepare(root, *, arms=None, source=None, repository=REPOSITORY):
@@ -213,69 +165,6 @@ def prepare(root, *, arms=None, source=None, repository=REPOSITORY):
     return plan
 
 
-def run_arm(root, arm):
-    require_online()
-    root = Path(root).resolve()
-    plan = read(root / "campaign-plan.json")
-    if arm not in plan["selected_arms"]:
-        raise ValueError("Arm was not prepared")
-    verify_source(plan["source"])
-    run = root / arm
-    if (run / "training-completed.json").exists() or any((run / "checkpoints").glob("global_step_*")):
-        raise FileExistsError("Fresh arms cannot restart existing training; preserve committed outputs")
-    start = time.time()
-    command = [
-        sys.executable,
-        "-m",
-        "examples.mirroropd.research.studies.reuse_budget.reuse_compare",
-        "--root",
-        str(root),
-        "train",
-        "--arm",
-        arm,
-    ]
-    with (run / "trainer.log").open("x") as stream:
-        subprocess.run(
-            command,
-            cwd=plan["source"],
-            env=execution_env(root, arm),
-            check=True,
-            stdout=stream,
-            stderr=subprocess.STDOUT,
-        )
-    from examples.mirroropd.research.studies.reuse_budget.reuse_validation import validate_completion
-
-    evidence = validate_completion(
-        run, origin=0, target=UPDATES, banks={"public_initial": 256, "public_teacher": 64}, readout_steps=HELDOUT_STEPS
-    )
-    verify_dual_kl(run)
-    archives = list((run / "rollouts/raw").glob("outer-*/*.json.gz"))
-    if not archives:
-        raise ValueError("Missing pre-filter token rollout archive")
-    for path in archives:
-        row = json.loads(gzip.decompress(path.read_bytes()))
-        if not row["prompt_ids"] or len(row["response_ids"]) != len(row["response_mask"]):
-            raise ValueError(f"Invalid rollout archive: {path}")
-        for field in ("response_logprobs", "min_weight_version", "max_weight_version", "rollout_policy"):
-            if field not in row:
-                raise ValueError(f"Missing rollout provenance {field}: {path}")
-    text = (run / "trainer.log").read_text(errors="replace")
-    links = re.findall(r"https://swanlab.cn/[^\s\x1b]+/runs/[^\s\x1b]+", text)
-    uploaded = "Upload complete:" in text
-    if not links or not uploaded or "Upload did not finish:" in text or "Failed to report run finish" in text:
-        raise RuntimeError("Training finished but SwanLab cloud link/upload is unverified; preserve outputs")
-    write(
-        run / "training-completed.json",
-        dict(
-            evidence,
-            elapsed_seconds=time.time() - start,
-            rollout_records=len(archives),
-            swanlab_links=sorted(set(links)),
-            swanlab_upload_verified=uploaded,
-        ),
-    )
-
-
 def submit(root, *, priority=1, submit_dir=None):
     """Submit independent 8-GPU tasks (no inter-arm deps so one arm never blocks siblings)."""
     require_online()
@@ -308,37 +197,6 @@ def submit(root, *, priority=1, submit_dir=None):
     return submit_graph(tasks, name=root.name, cwd=plan["source"], environment={k: env[k] for k in keys}, output=out)
 
 
-def summarize(root):
-    root = Path(root).resolve()
-    plan = read(root / "campaign-plan.json")
-    summary = {}
-    for arm in plan["selected_arms"]:
-        run = root / arm
-        rows = {}
-        if (run / "evaluation-256-64/events").exists():
-            for path in sorted((run / "evaluation-256-64/events").glob("*/manifest.json")):
-                ev = read(path)
-                if ev.get("status") != "complete":
-                    continue
-                m = ev["metadata"]["metrics"]
-                u = ev["metadata"]["optimizer_steps"]
-                rows[u] = dict(
-                    rkl_i=m["eval/rkl_256_64/public_initial/all/question_mean"],
-                    rkl_t=m["eval/rkl_256_64/public_teacher/all/question_mean"],
-                    fkl_i=m["eval/fkl_256_64/public_initial/all/question_mean"],
-                    fkl_t=m["eval/fkl_256_64/public_teacher/all/question_mean"],
-                )
-        done = read(run / "training-completed.json") if (run / "training-completed.json").exists() else None
-        summary[arm] = dict(
-            completed=done is not None,
-            swanlab_links=done.get("swanlab_links", []) if done else [],
-            elapsed_seconds=done.get("elapsed_seconds") if done else None,
-            heldout=rows,
-        )
-    print(json.dumps(summary, indent=2, ensure_ascii=False))
-    return summary
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -363,7 +221,7 @@ def main():
         res = submit(args.root, priority=args.priority, submit_dir=args.submit_dir)
         print(json.dumps(res, indent=2, ensure_ascii=False))
     elif args.cmd == "run-arm":
-        run_arm(args.root, args.arm)
+        run_arm(args.root, args.arm, HELDOUT_STEPS)
     elif args.cmd == "summarize":
         summarize(args.root)
 

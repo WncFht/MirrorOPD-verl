@@ -403,7 +403,7 @@ def execution_env(root, arm=None):
     return env
 
 
-def verify_dual_kl(run):
+def verify_dual_kl(run, expected_steps=HELDOUT_STEPS):
     states = {}
     for path in (run / "evaluation-256-64/events").glob("*/manifest.json"):
         event = read(path)
@@ -424,8 +424,8 @@ def verify_dual_kl(run):
         if step in states:
             raise ValueError(f"Duplicate KL coordinate u{step}")
         states[step] = metrics
-    if set(states) != set(HELDOUT_STEPS):
-        raise ValueError(f"Expected outer-only KL states {HELDOUT_STEPS}, got {sorted(states)}")
+    if set(states) != set(expected_steps):
+        raise ValueError(f"Expected outer-only KL states {expected_steps}, got {sorted(states)}")
     return states
 
 

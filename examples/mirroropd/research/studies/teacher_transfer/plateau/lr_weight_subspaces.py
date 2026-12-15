@@ -17,7 +17,7 @@ from pathlib import Path
 import torch
 from safetensors import safe_open
 
-from .lr_long_geometry import SPECTRAL_LAYERS, SPECTRAL_MODULES, load_state, local_chunk
+from .lr_geometry import SPECTRAL_LAYERS, SPECTRAL_MODULES, load_state, local_chunk
 
 
 def basis(matrix, rank):
