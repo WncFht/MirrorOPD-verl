@@ -44,7 +44,7 @@ class NativeEvaluationExecution:
         return self.trainer._balance_batch(meta, {}, logging_prefix="evaluation_balance", inference_only=True)
 
     def score_teacher(self, meta, timing):
-        return self.trainer._compute_shared_teacher_log_probs(meta, timing)
+        return self.trainer._compute_shared_teacher_log_probs(meta, timing, for_readout=True)
 
     def distribution(self, *, objective=False):
         config = self.trainer.config

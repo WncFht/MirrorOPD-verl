@@ -12,12 +12,16 @@ import torch.distributed as dist
 from torch.distributed.tensor import DTensor, Replicate, Shard
 
 
-def muon_parameter_groups(model):
+def muon_parameter_groups(model, *, embedding_eps=None):
     """Select hidden matrices structurally; tied embedding/head weights stay in AdamW.
 
     Custom architectures can instead supply explicit ``use_muon`` parameter groups
-    directly to :class:`MuonAdamW`.
+    directly to :class:`MuonAdamW`. When ``embedding_eps`` is provided, embedding
+    and ``lm_head`` auxiliary parameters receive their own AdamW group with that
+    ``eps`` while all other auxiliary parameters retain the default ``eps``.
     """
+    if embedding_eps is not None and embedding_eps <= 0:
+        raise ValueError(f"embedding_eps must be > 0, got {embedding_eps}")
     excluded = {
         id(p) for module in model.modules() if isinstance(module, torch.nn.Embedding) for p in module.parameters()
     }
@@ -27,15 +31,34 @@ def muon_parameter_groups(model):
             module = getter()
             if module is not None:
                 excluded.update(id(p) for p in module.parameters())
-    matrices, auxiliary = [], []
-    for p in model.parameters():
-        if p.requires_grad:
-            (matrices if p.ndim == 2 and id(p) not in excluded else auxiliary).append(p)
-    return [
-        {"params": params, "use_muon": use_muon}
-        for params, use_muon in ((matrices, True), (auxiliary, False))
-        if params
-    ]
+    if embedding_eps is None:
+        matrices, auxiliary = [], []
+        for p in model.parameters():
+            if p.requires_grad:
+                (matrices if p.ndim == 2 and id(p) not in excluded else auxiliary).append(p)
+        return [
+            {"params": params, "use_muon": use_muon}
+            for params, use_muon in ((matrices, True), (auxiliary, False))
+            if params
+        ]
+    matrices, emb_aux, other_aux = [], [], []
+    for name, p in model.named_parameters():
+        if not p.requires_grad:
+            continue
+        if p.ndim == 2 and id(p) not in excluded and "embed" not in name and "lm_head" not in name:
+            matrices.append(p)
+        elif id(p) in excluded or "embed" in name or "lm_head" in name:
+            emb_aux.append(p)
+        else:
+            other_aux.append(p)
+    groups = []
+    if matrices:
+        groups.append({"params": matrices, "use_muon": True})
+    if other_aux:
+        groups.append({"params": other_aux, "use_muon": False})
+    if emb_aux:
+        groups.append({"params": emb_aux, "use_muon": False, "eps": embedding_eps})
+    return groups
 
 
 class MuonAdamW(torch.optim.Optimizer):

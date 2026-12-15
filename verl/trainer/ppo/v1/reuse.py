@@ -9,6 +9,7 @@ configuration is mutated, no probe forward is added, and no rank decides alone.
 import json
 import math
 import os
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -23,10 +24,26 @@ class UpdateBudget:
     total: int
     eval_every: int
     save_every: int
+    save_at: tuple[int, ...] | None = None
 
     def __post_init__(self):
-        for name, value in asdict(self).items():
-            positive_int(value, name)
+        for name in ("total", "eval_every", "save_every"):
+            positive_int(getattr(self, name), name)
+        if self.save_at is not None:
+            if not isinstance(self.save_at, Sequence) or isinstance(self.save_at, str | bytes):
+                raise ValueError("save_at must be a sequence of optimizer updates")
+            steps = tuple(self.save_at)
+            for step in steps:
+                positive_int(step, "save_at entry")
+            if tuple(sorted(set(steps))) != steps or (steps and steps[-1] > self.total):
+                raise ValueError("save_at must be strictly increasing and within the update budget")
+            object.__setattr__(self, "save_at", steps)
+
+    def _until_save(self, completed):
+        if self.save_at is None:
+            return self.save_every - completed % self.save_every
+        # An explicit list replaces the periodic schedule. The final checkpoint is always saved.
+        return next((step for step in self.save_at if step > completed), self.total) - completed
 
     def epochs(self, completed, reuse):
         """Never cross an evaluation, checkpoint, or terminal update boundary."""
@@ -36,10 +53,12 @@ class UpdateBudget:
             reuse,
             self.total - completed,
             self.eval_every - completed % self.eval_every,
-            self.save_every - completed % self.save_every,
+            self._until_save(completed),
         )
 
     def due(self, completed, *, save=False):
+        if save and self.save_at is not None:
+            return completed > 0 and (completed == self.total or completed in self.save_at)
         return completed > 0 and (
             completed == self.total or completed % (self.save_every if save else self.eval_every) == 0
         )
@@ -186,6 +205,8 @@ class ReuseController:
 
 def build_training_control(config):
     """Admit only synchronous full-batch OPD; legacy training remains opt-in."""
+    from verl.workers.config.distillation_spec import LABEL_CONTROLS
+
     budget, options = config.trainer.get("update_budget"), config.trainer.get("reuse_control")
     if budget is None and options is None:
         return None, None
@@ -204,11 +225,13 @@ def build_training_control(config):
     fixed_full_vocab = options.get("mode", "adaptive") == "fixed" and (
         distillation.loss_mode
         in {
+            *LABEL_CONTROLS,
             "full_forward_kl",
             "rprox_renyi",
             "rprox_fkl",
             "full_tv",
             "full_eopd",
+            "full_topq_rescue",
             "full_sym_kl",
             "full_deadzone_smooth",
         }
@@ -262,7 +285,10 @@ def build_training_control(config):
 
 
 def save_training_control(directory, budget, controller, completed):
-    state = dict(version=1, budget=asdict(budget), completed=completed, controller=controller.state_dict())
+    schedule = asdict(budget)
+    if schedule["save_at"] is None:
+        del schedule["save_at"]
+    state = dict(version=1, budget=schedule, completed=completed, controller=controller.state_dict())
     path = Path(directory) / "reuse_control.json"
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(state, allow_nan=False) + "\n")
@@ -271,6 +297,13 @@ def save_training_control(directory, budget, controller, completed):
 
 def load_training_control(directory, budget, controller, completed):
     state = json.loads((Path(directory) / "reuse_control.json").read_text())
-    if state.get("version") != 1 or state.get("budget") != asdict(budget) or state.get("completed") != completed:
+    saved_budget = state.get("budget")
+    if (
+        state.get("version") != 1
+        or not isinstance(saved_budget, dict)
+        or not isinstance(saved_budget.get("total"), int)
+        or budget.total < saved_budget["total"]
+        or state.get("completed") != completed
+    ):
         raise ValueError("Reuse checkpoint budget or optimizer progress differs")
     controller.load_state_dict(state["controller"])

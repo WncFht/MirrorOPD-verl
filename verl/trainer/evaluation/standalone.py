@@ -110,7 +110,8 @@ def _generation_tasks(pending, questions, datasets, protocols, order):
 
     def priority(q):
         spec = datasets[q["dataset"]]
-        return (-protocols[spec.protocol].max_new_tokens, -len(q["prompt_ids"]), -spec.n, q["dataset"], q["id"])
+        max_new = protocols[spec.protocol].max_new_tokens
+        return (-spec.n * max_new, -max_new, -len(q["prompt_ids"]), q["dataset"], q["id"])
 
     return [
         key

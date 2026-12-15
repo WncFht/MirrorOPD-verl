@@ -7,6 +7,7 @@ streaming replays tiles and the oversized-block fallback caches a bounded
 prefix. Frozen targets and row diagnostics never enter the backward graph.
 """
 
+import math
 from functools import partial
 
 import torch
@@ -16,7 +17,7 @@ from verl.trainer.distillation.results import FullVocabObjectiveResult
 from verl.trainer.distillation.vjp import add_product, precompute
 from verl.utils.linear import project
 
-OBJECTIVES = ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd")
+OBJECTIVES = ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd", "full_topq_rescue")
 
 
 _WORKSPACE_BYTES = 768 << 20
@@ -117,6 +118,23 @@ def _block(hs, ws, ht, wt, hq, wq, *, spec, vocab_chunk, biases, cache_bytes, ba
         fkl_coef = spec.eopd_fkl_weight * (teacher_entropy > spec.eopd_entropy_threshold).to(cp.dtype)
         rkl_a = checked(era + ca - cp, era.abs() + cp.abs() + ca.abs()) if anchored else torch.zeros_like(cp)
         values = rkl_q + fkl_coef * fkl_q + (lam * rkl_a if anchored else 0)
+    elif spec.objective == "full_topq_rescue":
+        log_q_min = math.log(spec.topq_rescue_q_min)
+        log_ratio = math.log(spec.topq_rescue_ratio)
+        rescue_w = spec.topq_rescue_weight
+        cp_row, cq_row = cp.to(tile_dtype)[:, None], cq.to(tile_dtype)[:, None]
+        rkl_val, rkl_exp = torch.zeros_like(cp), torch.zeros_like(cp)
+        rescue_kl, rescue_mass = torch.zeros_like(cp), torch.zeros_like(cp)
+        for _, _, (z, t, _) in tiles():
+            lp_tile, lq_tile = z - cp_row, t - cq_row
+            d_tile = lp_tile - lq_tile
+            p_tile, q_tile = lp_tile.exp(), lq_tile.exp()
+            rkl_val += (p_tile * d_tile + (q_tile - p_tile)).sum(-1).double()
+            rkl_exp += (p_tile * d_tile).sum(-1).double()
+            mask = (lq_tile >= log_q_min) & (d_tile < log_ratio)
+            rescue_kl += torch.where(mask, q_tile * (-d_tile), 0.0).sum(-1).double()
+            rescue_mass += torch.where(mask, q_tile, 0.0).sum(-1).double()
+        values = checked(rkl_val, rkl_val.abs() + 1.0) + rescue_w * checked(rescue_kl, rescue_kl.abs() + 1.0)
     else:
         if spec.objective == "rprox_renyi":
             factor = alpha * (1 - alpha)
@@ -150,11 +168,13 @@ def _block(hs, ws, ht, wt, hq, wq, *, spec, vocab_chunk, biases, cache_bytes, ba
         tq_t, ta_t = tq.to(tile_dtype), ta.to(tile_dtype)
         exp_t = expectation.to(tile_dtype) if spec.objective == "full_tv" else None
         eopd = spec.objective == "full_eopd"
-        rkl_q_t = rkl_q.to(tile_dtype) if eopd else None
+        topq_rescue = spec.objective == "full_topq_rescue"
+        rkl_q_t = rkl_q.to(tile_dtype) if eopd else (rkl_exp.to(tile_dtype) if topq_rescue else None)
         rkl_a_t = rkl_a.to(tile_dtype) if eopd else None
         fkl_c_t = fkl_coef.to(tile_dtype) if eopd else None
-        wq_t = None if spec.objective in ("full_tv", "full_eopd") else wq_scale.to(tile_dtype)
-        wa_t = None if spec.objective in ("full_tv", "full_eopd") else wa_scale.to(tile_dtype)
+        rescue_m_t = (spec.topq_rescue_weight * rescue_mass).to(tile_dtype) if topq_rescue else None
+        wq_t = None if spec.objective in ("full_tv", "full_eopd", "full_topq_rescue") else wq_scale.to(tile_dtype)
+        wa_t = None if spec.objective in ("full_tv", "full_eopd", "full_topq_rescue") else wa_scale.to(tile_dtype)
         for v, end, (z, t, b) in tiles():
             log_p = z - cp_t[:, None]
             p = log_p.exp()
@@ -163,6 +183,15 @@ def _block(hs, ws, ht, wt, hq, wq, *, spec, vocab_chunk, biases, cache_bytes, ba
             if spec.objective == "full_tv":
                 q = log_q.exp()
                 dz = 0.5 * p * ((p - q).sign() - exp_t[:, None])
+            elif topq_rescue:
+                q = log_q.exp()
+                d = log_p - log_q
+                mask = (log_q >= log_q_min) & (d < log_ratio)
+                dz = (
+                    p * (d - rkl_q_t[:, None])
+                    + rescue_m_t[:, None] * p
+                    - torch.where(mask, spec.topq_rescue_weight * q, 0.0)
+                )
             elif eopd:
                 q = log_q.exp()
                 dz = p * (log_p - log_q - rkl_q_t[:, None]) + fkl_c_t[:, None] * (p - q)

@@ -6,6 +6,8 @@ Only projections and the GEMM operand span the full row-by-vocabulary block.
 Small partials reduce in a fixed order, including column sums for biased heads.
 """
 
+import math
+
 import torch
 import triton
 import triton.language as tl
@@ -154,6 +156,8 @@ def _moments(
     A,
     C,
     OUT,
+    LOG_Q_MIN,
+    LOG_RATIO,
     V: tl.constexpr,
     N: tl.constexpr,
     P: tl.constexpr,
@@ -182,6 +186,12 @@ def _moments(
         sign = (d > 0).to(tl.int32) - (d < 0).to(tl.int32)
         tl.store(out, 0.5 * tl.sum(tl.abs(_mass_difference(p, q, d)), 0))
         tl.store(out + stride, tl.sum(p * sign, 0))
+    elif MODE == "full_topq_rescue":
+        mask = valid & (lq >= LOG_Q_MIN) & (d < LOG_RATIO)
+        tl.store(out, tl.sum(_kl(p, q, d), 0))
+        tl.store(out + stride, tl.sum(tl.where(valid, p * d, 0.0), 0))
+        tl.store(out + 2 * stride, tl.sum(tl.where(mask, q * (-d), 0.0), 0))
+        tl.store(out + 3 * stride, tl.sum(tl.where(mask, q, 0.0), 0))
     elif MODE == "rprox_renyi":
         gap, log_mix = _renyi(lp, lq, p, q, d, valid, ALPHA)
         tl.store(out, gap)
@@ -216,6 +226,9 @@ def _apply(
     DZ,
     RKL,
     DB,
+    LOG_Q_MIN,
+    LOG_RATIO,
+    RESCUE_W,
     N: tl.constexpr,
     V: tl.constexpr,
     P: tl.constexpr,
@@ -248,6 +261,10 @@ def _apply(
     if MODE == "full_tv":
         sign = (d > 0).to(tl.int32) - (d < 0).to(tl.int32)
         dz = 0.5 * p * (sign - first)
+    elif MODE == "full_topq_rescue":
+        mask = valid & (lq >= LOG_Q_MIN) & (d < LOG_RATIO)
+        w_mass = tl.load(PARAM + N + r, r < N, 0)[:, None]
+        dz = p * (d - first) + w_mass * p - tl.where(mask, RESCUE_W * q, 0.0)
     elif MODE == "full_eopd":
         coef = tl.load(PARAM + N + r, r < N, 0)[:, None]
         dz = p * (d - first) + coef * _mass_difference(p, q, d)
@@ -314,9 +331,20 @@ def fused_block(z, t, a, spec, weights, db, bad_flag, dtype):
     _normalizers[n, parts](z, t, a, norms, v, parts, n, anchor, use_fp64, b, **options)
     _reduce_normalizers[(n,)](norms, c, n, parts, anchor, triton.next_power_of_2(parts), **options)
     del norms
-    count = {"rprox_renyi": 2 + 2 * anchor, "full_eopd": 4 + 2 * anchor, "full_tv": 2, "rprox_fkl": 1 + anchor}[mode]
+    log_q_min = math.log(spec.topq_rescue_q_min)
+    log_ratio = math.log(spec.topq_rescue_ratio)
+    rescue_w = float(spec.topq_rescue_weight)
+    count = {
+        "rprox_renyi": 2 + 2 * anchor,
+        "full_eopd": 4 + 2 * anchor,
+        "full_topq_rescue": 4,
+        "full_tv": 2,
+        "rprox_fkl": 1 + anchor,
+    }[mode]
     moments = z.new_empty((count, n, parts), dtype=torch.float64)
-    _moments[n, parts](z, t, a, c, moments, v, n, parts, mode, anchor, alpha, b, use_fp64, **options)
+    _moments[n, parts](
+        z, t, a, c, moments, log_q_min, log_ratio, v, n, parts, mode, anchor, alpha, b, use_fp64, **options
+    )
 
     def checked(x):
         return nonnegative(x, x.abs(), bad_flag=bad_flag)
@@ -334,6 +362,11 @@ def fused_block(z, t, a, spec, weights, db, bad_flag, dtype):
     if mode == "full_tv":
         values, expectation = moments.sum(-1)
         params = expectation
+    elif mode == "full_topq_rescue":
+        sums = moments.sum(-1)
+        rkl, rescue_kl = checked(sums[0]), checked(sums[2])
+        values = rkl + rescue_w * rescue_kl
+        params = torch.stack([sums[1], rescue_w * sums[3]])
     elif mode == "full_eopd":
         sums = moments.sum(-1)
         fkl, rkl, entropy = (checked(x) for x in sums[:3])
@@ -374,6 +407,9 @@ def fused_block(z, t, a, spec, weights, db, bad_flag, dtype):
         dz,
         partial_rkl,
         partial_db,
+        log_q_min,
+        log_ratio,
+        rescue_w,
         n,
         v,
         parts,

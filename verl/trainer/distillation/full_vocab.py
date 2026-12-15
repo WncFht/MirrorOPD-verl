@@ -53,6 +53,7 @@ def _full_vocab_objective_result(
     statistics=None,
     full_vocab_config=None,
     norm_diagnostics=None,
+    rollout_labels=None,
     student_bias=None,
     teacher_bias=None,
     anchor_bias=None,
@@ -168,7 +169,7 @@ def _full_vocab_objective_result(
                     h, w, role, token_chunk=token_chunk, vocab_chunk=vocab_chunk
                 )
             return result._replace(token_diagnostics=diagnostics)
-    if objective in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd"):
+    if objective in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd", "full_topq_rescue"):
         from verl.trainer.distillation.robust_prox import robust_prox_result
 
         if full_vocab_config is not None and full_vocab_config.row_grad_norm_mode != "none":
@@ -191,6 +192,12 @@ def _full_vocab_objective_result(
         )
     if any(b is not None for b in (student_bias, teacher_bias, anchor_bias)):
         raise ValueError("Explicit biases currently require a robust proximal/TV objective")
+    from verl.workers.config.distillation_spec import LABEL_CONTROLS
+
+    if objective in LABEL_CONTROLS:
+        from verl.trainer.distillation.label_controls import label_result
+
+        return label_result(hs, ws, ht, wt, objective, rollout_labels, token_chunk, row_weights)
     if objective in ("sym_kl", "deadzone_smooth"):
         from verl.trainer.distillation.directional import prepare_directional
         from verl.workers.config.distillation import FullVocabConfig

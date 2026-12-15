@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 import torch
 
-from examples.mirroropd.research.studies.rkl_optimizers.teacher_behavior_length import TraceReadout, first_crossing
-from examples.mirroropd.research.studies.rkl_optimizers.teacher_behavior_trace import save_response, score_actions
+from examples.mirroropd.research.studies.reuse_budget.teacher_behavior_length import TraceReadout, first_crossing
+from examples.mirroropd.research.studies.reuse_budget.teacher_behavior_trace import save_response, score_actions
 
 
 def test_unweighted_bridge_preserves_behavior_logprob_field(monkeypatch):

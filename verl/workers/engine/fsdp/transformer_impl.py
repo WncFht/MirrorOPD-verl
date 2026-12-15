@@ -1311,7 +1311,11 @@ class EngineTrainModeCtx(BaseEngineCtx):
 class FSDPEngineWithLMHead(FSDPEngine):
     def forward_backward_batch(self, data, loss_function, forward_only=False):
         config = getattr(self, "full_vocab_config", None)
-        if forward_only or config is None or getattr(config, "prefix_normalization", "none") == "none":
+        if (
+            forward_only
+            or getattr(self, "full_vocab_spec", None) is None
+            or getattr(config, "prefix_normalization", "none") == "none"
+        ):
             return super().forward_backward_batch(data, loss_function, forward_only=forward_only)
         if self.full_vocab_agg_mode != "token-mean" or not self.full_vocab_spec.teacher_only_kl:
             raise ValueError("Prefix batch normalization requires pure token-mean reverse KL")
@@ -1343,12 +1347,9 @@ class FSDPEngineWithLMHead(FSDPEngine):
             self._prefix_normalization = None
 
     def configure_full_vocab(self, config, teacher_path, *, spec, loss_agg_mode="token-mean", loss_scale_factor=None):
-        from verl.trainer.distillation.hidden import FrozenTeacherHead
-
         if spec.payload_kind != "hidden":
             raise ValueError("Full-vocabulary execution requires an explicit hidden-payload objective")
         self.full_vocab_spec = spec
-        self.full_vocab_config = config
         if config.teacher_excess_budget is not None and (
             not spec.teacher_only_kl
             or loss_agg_mode != "token-mean"
@@ -1378,14 +1379,21 @@ class FSDPEngineWithLMHead(FSDPEngine):
         if loss_agg_mode == "seq-mean-token-mean" and config.backend == "liger":
             raise ValueError("liger does not support per-row aggregation; use precompute")
         self.full_vocab_agg_mode = loss_agg_mode
+        self.configure_full_vocab_readout(config, teacher_path)
+
+    def configure_full_vocab_readout(self, config, teacher_path):
+        """Prepare the frozen projection and KL spaces independently of the training objective."""
+        from dataclasses import replace
+
+        from verl.trainer.distillation.hidden import FrozenTeacherHead
+
+        self.full_vocab_config = config
         self.full_vocab_teacher_head = FrozenTeacherHead(teacher_path)
         self.full_vocab_space = config.distribution_spec.compile(
             self.model_config.hf_config.get_text_config().vocab_size,
             self.full_vocab_teacher_head.cpu_weight.shape[0],
             config.termination_token_ids,
         )
-        from dataclasses import replace
-
         self.full_vocab_readout_space = replace(self.full_vocab_space, termination_ids=())
 
     def _full_vocab_output(self, micro_batch, model_inputs, teacher):
@@ -1769,6 +1777,11 @@ class FSDPEngineWithLMHead(FSDPEngine):
                     distribution=self.full_vocab_space if spec.teacher_only_kl else None,
                     reduction=reduction,
                     statistics=paired,
+                    rollout_labels=(
+                        micro_batch["input_ids"].values().index_select(0, packed + 1).long()
+                        if spec.objective in ("rollout_ce", "rollout_ce_centered")
+                        else None
+                    ),
                     full_vocab_config=config,
                 )
                 if state_weights is not None and collect_metrics:
@@ -2153,8 +2166,18 @@ class FSDPEngineWithLMHead(FSDPEngine):
                 if calculate_sum_pi_squared:
                     sum_pi_squared_rmpad = verl_F.calculate_sum_pi_squared_from_logits(logits_rmpad)
 
+                aligned = self.engine_config.forward_implementation == "vllm_aligned"
                 if calculate_entropy:
-                    if not self.engine_config.entropy_checkpointing:
+                    if aligned:
+                        # The aligned head masks illegal IDs with -inf. Avoid 0 * -inf
+                        # in entropy without changing the logits used for action scoring.
+                        entropy_rmpad = torch.cat(
+                            [
+                                verl_F.entropy_from_logits(chunk.clamp_min(torch.finfo(chunk.dtype).min))
+                                for chunk in logits_rmpad.split(self.engine_config.entropy_from_logits_chunk_size)
+                            ]
+                        )
+                    elif not self.engine_config.entropy_checkpointing:
                         if self.engine_config.entropy_from_logits_with_chunking:
                             entropy_rmpad = self.compute_entropy_from_logits(
                                 logits_rmpad,
@@ -2183,13 +2206,15 @@ class FSDPEngineWithLMHead(FSDPEngine):
                     # if use_sp: ((total_nnz / sp) + pad) ; if not use_sp: (batch, seqlen)
                     # entropy and the score centering hook reuse the logits in their backward
                     inplace_backward = not (calculate_entropy or score_centering)
-                    if self.engine_config.forward_implementation == "vllm_aligned":
+                    if aligned and not torch.is_grad_enabled():
                         from verl.models.transformers.vllm_aligned import action_logprobs
 
-                        if torch.is_grad_enabled():
-                            raise ValueError("Aligned action readout is inference-only; use full-vocabulary training")
                         log_probs = action_logprobs(logits_rmpad, input_ids_rmpad_rolled)
                     else:
+                        # The vLLM readout kernel has no backward. Sampled updates
+                        # use the same differentiable selected-token loss as native FSDP.
+                        if aligned and "teacher_logprobs" not in micro_batch:
+                            raise ValueError("Aligned action gradients require sampled distillation")
                         log_probs = logprobs_from_logits(
                             logits=logits_rmpad,
                             labels=input_ids_rmpad_rolled,

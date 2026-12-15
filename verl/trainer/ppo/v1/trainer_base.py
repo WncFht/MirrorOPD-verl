@@ -286,6 +286,11 @@ class PPOTrainer(ABC):
             self.distillation_config.validate_shared_sync(
                 self.config, use_reference_policy=self.use_reference_policy, use_critic=self.use_critic
             )
+        if self._requires_full_vocab_readout():
+            if not self._uses_shared_teacher():
+                raise ValueError("Native KL readout requires shared_sync distillation")
+            if self.config.actor_rollout_ref.model.use_fused_kernels:
+                raise ValueError("Native KL readout requires actor_rollout_ref.model.use_fused_kernels=False")
         self._init_tokenizer()
         self._init_dataloader()
         self._init_dump_executor()
@@ -311,6 +316,7 @@ class PPOTrainer(ABC):
             cls=self.role_worker_mapping[actor_role],
             config=self.config.actor_rollout_ref,
             distillation_config=self.config.get("distillation"),
+            full_vocab_readout=self._requires_full_vocab_readout(),
             role=str(actor_role),
         )
         self.resource_pool_to_cls[actor_rollout_resource_pool][str(actor_role)] = actor_rollout_cls
@@ -478,10 +484,15 @@ class PPOTrainer(ABC):
         return self.distillation_config is not None and self.distillation_config.execution_mode == "shared_sync"
 
     def _uses_full_vocab(self) -> bool:
+        """Whether the training loss consumes hidden states."""
         return (
             self.distillation_config is not None
             and self.distillation_config.distillation_loss.loss_settings.payload_kind == "hidden"
         )
+
+    def _requires_full_vocab_readout(self) -> bool:
+        callback = getattr(self, "readout_callback", None)
+        return callback is not None and callback.requires_full_vocab_readout
 
     def _uses_mirror(self):
         return (
@@ -514,7 +525,7 @@ class PPOTrainer(ABC):
             use_fused_kernels=False,
             enable_gradient_checkpointing=False,
             enable_activation_offload=False,
-            enable_full_vocab=self._uses_full_vocab(),
+            enable_full_vocab=self._uses_full_vocab() or self._requires_full_vocab_readout(),
         )
         self._validate_shared_model(model_config, allow_qwen3_moe=self._uses_full_vocab())
         if model_config.tokenizer.get_vocab() != self.tokenizer.get_vocab():
@@ -589,7 +600,12 @@ class PPOTrainer(ABC):
                 return
 
         current_epoch = self.global_steps // self.steps_per_epoch
-        progress_bar = tqdm(total=self.total_training_steps, initial=self.global_steps, desc="Training Progress")
+        progress = self.actor_optimizer_step if budget is not None else self.global_steps
+        progress_bar = tqdm(
+            total=budget.total if budget is not None else self.total_training_steps,
+            initial=progress,
+            desc="Optimizer updates" if budget is not None else "Training Progress",
+        )
 
         # we start from step 1
         self.global_steps += 1
@@ -683,7 +699,9 @@ class PPOTrainer(ABC):
                     self.global_steps,
                     coordinates=self._metric_coordinates(),
                 )
-            progress_bar.update(1)
+            new_progress = self.actor_optimizer_step if budget is not None else self.global_steps
+            progress_bar.update(new_progress - progress)
+            progress = new_progress
             self.global_steps += 1
             SkipManager.set_step(self.global_steps)
             current_epoch = (self.global_steps - 1) // self.steps_per_epoch
@@ -1758,11 +1776,11 @@ class PPOTrainer(ABC):
         actor = self.config.actor_rollout_ref.actor
         if (
             self.use_critic
-            or not self._uses_full_vocab()
+            or not self._uses_shared_teacher()
             or self.config.actor_rollout_ref.rollout.n != 1
             or actor.ppo_mini_batch_size != self.config.data.train_batch_size
         ):
-            raise ValueError("Unified evaluation requires full-batch full-vocab updates, n=1 and no critic")
+            raise ValueError("Unified evaluation requires full-batch shared_sync updates, n=1 and no critic")
 
     def _balance_batch(
         self, batch: KVBatchMeta, metrics, logging_prefix="global_seqlen", keep_minibatch=False, inference_only=False
@@ -1793,11 +1811,12 @@ class PPOTrainer(ABC):
         return batch
 
     def _compute_shared_teacher_log_probs(
-        self, batch: KVBatchMeta, timing_raw: dict, *, freeze_excess_weights=False
+        self, batch: KVBatchMeta, timing_raw: dict, *, freeze_excess_weights=False, for_readout=False
     ) -> KVBatchMeta:
         from verl.trainer.distillation.shared_teacher import SharedTeacherScorer
 
-        full = self.distillation_config.distillation_loss.full_vocab
+        loss = self.distillation_config.distillation_loss
+        full = loss.full_vocab
         excess = (
             {"budget": full.teacher_excess_budget, "token_chunk": full.token_chunk_size}
             if freeze_excess_weights and full.teacher_excess_budget is not None and full.teacher_excess_signal == "p"
@@ -1805,7 +1824,7 @@ class PPOTrainer(ABC):
         )
         scorer = SharedTeacherScorer(
             self.shared_teacher_wg,
-            payload_kind="hidden" if self._uses_full_vocab() else "sampled",
+            payload_kind="hidden" if for_readout else loss.loss_settings.payload_kind,
             async_write=OmegaConf.select(
                 self.config, "distillation.distillation_loss.full_vocab.async_write", default=False
             ),
@@ -2526,6 +2545,7 @@ class PPOTrainer(ABC):
                 attempts_before = self.actor_optimizer_step_attempts
                 steps_before = self.actor_optimizer_step
                 batch.extra_info["epochs"] = 1
+                batch.extra_info["outer_local_step_offset"] = inner_index
                 batch.extra_info["metrics_attempt_start"] = attempts_before
                 if "prefix_statistics_context" in batch.extra_info:
                     batch.extra_info["capture_prefix_statistics"] = inner_index == 0

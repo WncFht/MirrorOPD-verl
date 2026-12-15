@@ -59,8 +59,11 @@ class _SwanlabMetricAdapter:
     suppresses repeated immutable diagnostics; other keys are always uploaded.
     """
 
-    def __init__(self, backend, rules):
+    def __init__(self, backend, rules, *, run=None, receipt_path=None):
         self.backend = backend
+        self.run = run
+        self.receipt_path = receipt_path
+        self.uploaded_rows = 0
         self.rules = dict(rules)
         names = []
         for source, rule in self.rules.items():
@@ -99,10 +102,38 @@ class _SwanlabMetricAdapter:
             selected[rule["name"]] = data[source]
         if selected:
             self.backend.log(data=selected, step=step)
+            self.uploaded_rows += 1
             self.last_coordinate.update(pending)
 
     def finish(self):
         self.backend.finish()
+        if self.receipt_path:
+            import json
+            from pathlib import Path
+            from urllib.parse import urlparse
+
+            url = getattr(self.run, "url", None)
+            if (
+                not isinstance(url, str)
+                or urlparse(url).scheme != "https"
+                or not urlparse(url).netloc
+                or not self.uploaded_rows
+            ):
+                raise RuntimeError("SwanLab did not publish an online run with metrics")
+            response = self.run._core.get_operation_stats()
+            stats = response.stats
+            if (
+                not response.success
+                or stats.total_records <= 0
+                or stats.uploaded_records != stats.total_records
+                or stats.uploaded_number != stats.total_number
+                or stats.uploaded_size != stats.total_size
+            ):
+                raise RuntimeError("SwanLab upload did not complete; online receipt withheld")
+            target = Path(self.receipt_path)
+            temporary = target.with_suffix(".json.tmp")
+            temporary.write_text(json.dumps(dict(mode="cloud", url=url, uploaded=True, rows=self.uploaded_rows)) + "\n")
+            temporary.replace(target)
 
 
 class _WandbMetricAdapter:
@@ -256,7 +287,7 @@ class Tracking:
 
             if config is None:
                 config = {}  # make sure config is not None, otherwise **config will raise error
-            swanlab.init(
+            online_run = swanlab.init(
                 project=project_name,
                 experiment_name=experiment_name,
                 config={"FRAMEWORK": "verl", **config},
@@ -265,7 +296,9 @@ class Tracking:
                 on_online_error="raise",
             )
             rules = config.get("trainer", {}).get("swanlab_metrics")
-            self.logger["swanlab"] = _SwanlabMetricAdapter(swanlab, rules or {})
+            self.logger["swanlab"] = _SwanlabMetricAdapter(
+                swanlab, rules or {}, run=online_run, receipt_path=os.environ.get("MIRROROPD_RUN_RECEIPT")
+            )
 
         if "vemlp_wandb" in default_backend:
             import os

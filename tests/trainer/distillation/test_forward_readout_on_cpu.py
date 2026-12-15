@@ -80,7 +80,7 @@ def test_forward_parquet_question_mean_baselines_and_legacy(tmp_path):
 
 
 def test_compact_fkl_population_weights_and_legacy_baseline():
-    from examples.mirroropd.research.studies.rkl_optimizers.reuse_panel import COUNTS, weighted_forward_metrics
+    from examples.mirroropd.research.studies.reuse_budget.reuse_panel import COUNTS, weighted_forward_metrics
     from verl.utils.tracking import swanlab_metric_name
 
     metrics, baseline = {}, {}

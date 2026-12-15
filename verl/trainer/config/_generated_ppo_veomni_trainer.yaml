@@ -906,6 +906,9 @@ distillation:
     rprox_decoupled: false
     eopd_entropy_threshold: 0.5
     eopd_fkl_weight: 1.0
+    topq_rescue_q_min: 0.05
+    topq_rescue_ratio: 0.1
+    topq_rescue_weight: 1.0
     mirror: null
     full_vocab:
       _target_: verl.workers.config.distillation.FullVocabConfig

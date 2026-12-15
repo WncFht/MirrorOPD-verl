@@ -12,7 +12,7 @@ import torch
 @pytest.fixture
 def modules(monkeypatch):
     return importlib.import_module("examples.mirroropd.research.backends.fsdp"), importlib.import_module(
-        "examples.mirroropd.research.studies.precision.audit_mirror_solvers"
+        "examples.mirroropd.research.studies.diagnostics.precision.audit_mirror_solvers"
     )
 
 

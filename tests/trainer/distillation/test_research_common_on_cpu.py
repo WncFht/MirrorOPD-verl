@@ -12,7 +12,11 @@ from examples.mirroropd.research.core.cache import HiddenCache
 from examples.mirroropd.research.core.io import dump, read
 from examples.mirroropd.research.core.metrics import distances, vectors
 from examples.mirroropd.research.core.statistics import mean_ci, ratio_ci
-from examples.mirroropd.research.studies.cross_batch.protocol import LONG_PASS, validate_long_pass, validate_resume
+from examples.mirroropd.research.studies.teacher_transfer.cross_batch.protocol import (
+    LONG_PASS,
+    validate_long_pass,
+    validate_resume,
+)
 
 
 def test_native_teacher_extra_mass_is_not_conditioned_away():

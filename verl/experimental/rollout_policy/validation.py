@@ -65,12 +65,17 @@ def validate_policy(config, *, policy=None, bindings=None):
 
     from .sampling import SamplingConfig
 
-    if (
-        not config.distillation.enabled
-        or resolve_distillation_spec(config.distillation.distillation_loss).payload_kind != "hidden"
-    ):
-        raise ValueError("Local rollout policies currently require full-vocabulary distillation")
+    loss = config.distillation.distillation_loss if config.distillation.enabled else None
+    spec = resolve_distillation_spec(loss) if loss is not None else None
+    if spec is None or spec.payload_kind not in ("hidden", "sampled"):
+        raise ValueError("Local rollout policies currently require full-vocabulary or sampled distillation")
     rollout = config.actor_rollout_ref.rollout
+    if (
+        spec.payload_kind == "sampled"
+        and loss.get("policy_loss_mode", "vanilla") != "vanilla"
+        and not rollout.get("calculate_log_probs")
+    ):
+        raise ValueError("Sampled policy losses require actor_rollout_ref.rollout.calculate_log_probs=True")
     SamplingConfig(
         temperature=rollout.temperature,
         top_p=rollout.top_p,

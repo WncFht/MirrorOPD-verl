@@ -144,6 +144,31 @@ def test_sampled_fixed_reuse_counts_updates_without_inventing_rkl():
         fixed.observe(events, used=16, completed=16, require_rkl=False)
 
 
+def test_explicit_checkpoint_steps_replace_periodic_saves_and_preserve_evaluations():
+    budget = UpdateBudget(total=240, eval_every=32, save_every=16, save_at=[32, 80, 160])
+    steps = []
+    completed = 0
+    while completed < budget.total:
+        completed += budget.epochs(completed, 16)
+        steps.append(completed)
+    assert steps == list(range(16, 241, 16))
+    assert [s for s in steps if budget.due(s, save=True)] == [32, 80, 160, 240]
+    assert [s for s in steps if budget.due(s)] == [32, 64, 96, 128, 160, 192, 224, 240]
+    assert budget.epochs(74, 16) == 6
+    assert budget.epochs(224, 32) == 16
+    assert not budget.due(0, save=True)
+    terminal = UpdateBudget(total=40, eval_every=16, save_every=8, save_at=[])
+    assert terminal.epochs(16, 16) == 16
+    assert not terminal.due(32, save=True)
+    assert terminal.due(40, save=True)
+
+
+@pytest.mark.parametrize("steps", [True, "10", [0, 4], [-1], [4, 4], [15, 8], [41], [True], [1.5]])
+def test_explicit_save_schedule_rejects_invalid_updates(steps):
+    with pytest.raises(ValueError, match="save_at"):
+        UpdateBudget(total=40, eval_every=16, save_every=8, save_at=steps)
+
+
 def test_exact_budget_including_nondivisible_eval_save_and_terminal_boundaries():
     budget = UpdateBudget(total=37, eval_every=10, save_every=13)
     completed, evaluations, saves, epochs = 0, [], [], []
@@ -184,6 +209,28 @@ def test_checkpoint_resume_preserves_every_decision_and_partial_window(tmp_path,
     assert resumed.state_dict() == uninterrupted.state_dict()
     with pytest.raises(ValueError, match="progress"):
         load_training_control(tmp_path, budget, resumed, saved_completed + 1)
+
+
+def test_load_training_control_allows_extending_budget(tmp_path):
+    options = ReuseOptions(window=2, patience=1, threshold=0.9, warmup_updates=0)
+    saved_budget = UpdateBudget(total=160, eval_every=80, save_every=80)
+    controller = ReuseController(16, options)
+    completed = 0
+    for _ in range(5):
+        used = controller.current
+        completed += used
+        controller.observe(records(first=1.0, end=0.5, n=used), used=used, completed=completed)
+    save_training_control(tmp_path, saved_budget, controller, completed)
+
+    extended_budget = UpdateBudget(total=480, eval_every=80, save_every=160)
+    resumed = ReuseController(16, options)
+    load_training_control(tmp_path, extended_budget, resumed, completed)
+    assert resumed.current == controller.current
+    assert tuple(resumed.state_dict()["previous"]) == tuple(controller.state_dict()["previous"])
+
+    shrunk_budget = UpdateBudget(total=completed, eval_every=80, save_every=80)
+    with pytest.raises(ValueError, match="budget or optimizer progress"):
+        load_training_control(tmp_path, shrunk_budget, ReuseController(16, options), completed)
 
 
 @pytest.mark.parametrize(

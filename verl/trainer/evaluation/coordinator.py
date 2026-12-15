@@ -49,6 +49,7 @@ class EvaluationCoordinator(ReadoutCallback):
     handles_validation = True
     uses_validation_dataset = False
     requires_full_batch = True
+    requires_full_vocab_readout = True
     owns_final_weight_sync = True
 
     @staticmethod

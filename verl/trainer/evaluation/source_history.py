@@ -36,6 +36,7 @@ class SourceHistoryReadout(ReadoutCallback):
     """One fixed initial source bank and a bounded batch-balanced history."""
 
     handles_validation = True
+    requires_full_vocab_readout = True
 
     def __init__(self, *, config, options):
         self.config = config

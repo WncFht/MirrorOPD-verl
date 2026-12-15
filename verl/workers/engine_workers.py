@@ -58,6 +58,7 @@ from verl.workers.config import (
     TrainingWorkerConfig,
 )
 from verl.workers.rollout.base import BaseRollout, get_rollout_class
+from verl.workers.rollout.ema import ema_weight_stream
 from verl.workers.update_records import (
     UpdateResult,
     execution_consensus,
@@ -316,6 +317,7 @@ class TrainingWorker(Worker, DistProfilerExtension):
         metrics_role = tu.pop(data, key="metrics_role", default="actor")
         quantile_interval = tu.pop(data, key="metrics_quantile_interval", default=8)
         attempt_start = tu.pop(data, key="metrics_attempt_start", default=None)
+        outer_local_step_offset = int(tu.pop(data, key="outer_local_step_offset", default=0) or 0)
 
         assert mini_batch_size is not None or num_mini_batch is not None
 
@@ -346,9 +348,27 @@ class TrainingWorker(Worker, DistProfilerExtension):
             Timer(name="train_batch", logger=None),
             hidden_cache_scope() if epochs > 1 and "sample_keys" in data else nullcontext(),
         ):
+            opt_cfg = (
+                getattr(self, "optimizer_config", None)
+                or getattr(self.config, "optimizer_config", None)
+                or getattr(self.config, "optim", None)
+            )
+            reset_m = bool(
+                getattr(opt_cfg, "reset_first_moment_per_outer", False)
+                and getattr(self.engine, "optimizer", None) is not None
+            )
+            local_m_bc = bool(reset_m and getattr(opt_cfg, "reset_first_moment_local_bias_correction", False))
+            reset_tensor_count = 0
+            first_step_bc_scale = 1.0
+            if reset_m and outer_local_step_offset == 0:
+                for st in self.engine.optimizer.state.values():
+                    if isinstance(st, dict) and "exp_avg" in st and torch.is_tensor(st["exp_avg"]):
+                        st["exp_avg"].zero_()
+                        reset_tensor_count += 1
             # update
             output_lst = []
-            total_num_iterations = data.shape[0] // mini_batch_size_per_gpu * epochs
+            minibatches_per_epoch = data.shape[0] // mini_batch_size_per_gpu
+            total_num_iterations = minibatches_per_epoch * epochs
 
             for batch_idx, mini_batch_td in enumerate(dataloader):
                 maybe_fix_3d_position_ids(mini_batch_td)
@@ -387,8 +407,42 @@ class TrainingWorker(Worker, DistProfilerExtension):
                 )
                 # Name the mini-batch in the trace so each iteration of this otherwise identical
                 # loop is distinguishable when the whole step is recorded (continuous mode).
-                with torch.profiler.record_function(f"mini_batch{batch_idx}"):
-                    actor_output = self.train_batch(mini_batch_td)
+                saved_group_hparams = None
+                if local_m_bc:
+                    opt = self.engine.optimizer
+                    k_local = outer_local_step_offset * minibatches_per_epoch + batch_idx + 1
+                    saved_group_hparams = []
+                    for group in opt.param_groups:
+                        base_lr = group["lr"]
+                        base_wd = group.get("weight_decay", 0.0)
+                        saved_group_hparams.append((group, base_lr, base_wd))
+                        beta1 = group.get("betas", (0.9, 0.999))[0]
+                        if beta1 > 0.0:
+                            next_global_step = k_local
+                            for p in group["params"]:
+                                st = opt.state.get(p)
+                                if isinstance(st, dict) and "step" in st:
+                                    s_val = st["step"]
+                                    next_global_step = (int(s_val.item()) if torch.is_tensor(s_val) else int(s_val)) + 1
+                                    break
+                            scale = (1.0 - beta1**next_global_step) / (1.0 - beta1**k_local)
+                            if batch_idx == 0:
+                                first_step_bc_scale = float(scale)
+                            if scale != 1.0:
+                                group["lr"] = base_lr * scale
+                                if base_wd != 0.0:
+                                    group["weight_decay"] = base_wd / scale
+                try:
+                    with torch.profiler.record_function(f"mini_batch{batch_idx}"):
+                        actor_output = self.train_batch(mini_batch_td)
+                finally:
+                    if saved_group_hparams is not None:
+                        is_last = batch_idx == total_num_iterations - 1
+                        has_sched = getattr(self.engine, "lr_scheduler", None) is not None
+                        for group, base_lr, base_wd in saved_group_hparams:
+                            if not (is_last and has_sched):
+                                group["lr"] = base_lr
+                            group["weight_decay"] = base_wd
                 # Advance the profiler once per mini-batch. This drives any
                 # torch.profiler.schedule (the schedule's unit is one update mini-batch) and,
                 # with no schedule, only labels torch's ProfilerStep#<n> boundary. start()/stop()
@@ -436,6 +490,9 @@ class TrainingWorker(Worker, DistProfilerExtension):
                         else "perf/critic/allocated_peak_gib_max"
                     )
                     metrics[key if collect_records else FSDP_PEAK_MEMORY] = peak_memory
+                if reset_m:
+                    metrics["optim/actor/first_moment_reset_tensors"] = Metric("max", float(reset_tensor_count))
+                    metrics["optim/actor/local_bc_first_step_scale"] = Metric("max", float(first_step_bc_scale))
                 output = tu.get_tensordict(
                     tensor_dict={},
                     non_tensor_dict={
@@ -581,16 +638,25 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
     ref_worker_cls = TrainingWorker
 
     def __init__(
-        self, config: DictConfig, role: str, distillation_config: Optional[DistillationConfig] = None, **kwargs
+        self,
+        config: DictConfig,
+        role: str,
+        distillation_config: Optional[DistillationConfig] = None,
+        *,
+        full_vocab_readout: bool = False,
+        **kwargs,
     ):
         Worker.__init__(self)
         self.config = config
         self.distillation_config = distillation_config
+        self.full_vocab_readout = full_vocab_readout
         self.distillation_enabled = is_distillation_enabled(distillation_config)
         self.role = role
         self.actor: TrainingWorker | None = None
         self.ref: TrainingWorker | None = None
         self.rollout: BaseRollout = None
+        self.ema_weights: dict[str, torch.Tensor] = {}
+        self._ema_last_step: int | None = None
         assert self.role in ["actor", "rollout", "ref", "actor_rollout", "actor_rollout_ref"]
         self._is_actor = self.role in ["actor", "actor_rollout", "actor_rollout_ref"]
         self._is_rollout = self.role in ["rollout", "actor_rollout", "actor_rollout_ref"]
@@ -778,7 +844,7 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
                 self.distillation_enabled
                 and distillation_config.distillation_loss.loss_settings.payload_kind == "hidden"
             )
-            if full_vocab:
+            if full_vocab or self.full_vocab_readout:
                 object.__setattr__(actor_training_config.model_config, "enable_full_vocab", True)
                 full_config = distillation_config.distillation_loss.full_vocab
                 if full_config.termination_token_ids:
@@ -800,6 +866,11 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
                     spec=distillation_config.distillation_loss.loss_settings,
                     loss_agg_mode=actor_config.loss_agg_mode,
                     loss_scale_factor=actor_config.loss_scale_factor,
+                )
+            elif self.full_vocab_readout:
+                self.actor.engine.configure_full_vocab_readout(
+                    distillation_config.distillation_loss.full_vocab,
+                    next(iter(distillation_config.teacher_models.values())).model_path,
                 )
             self.mirror_spec = (
                 distillation_config.distillation_loss.loss_settings if self.distillation_enabled else None
@@ -874,11 +945,14 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
             raise ValueError("Missing explicit full_vocab_score readout request")
         if tu.get_non_tensor_data(data, "compute_loss", default=True):
             raise ValueError("RKL readout requires compute_loss=False")
+        head = getattr(self.actor.engine, "full_vocab_teacher_head", None)
+        if head is None:
+            raise RuntimeError("Native KL readout requires a configured teacher head")
         try:
             output = self.actor.infer_batch(data)
             return output.cpu() if output is not None else None
         finally:
-            self.actor.engine.full_vocab_teacher_head.release()
+            head.release()
 
     @register(dispatch_mode=Dispatch.ONE_TO_ALL)
     def begin_rkl_readout(self, audit_state=False):
@@ -946,12 +1020,38 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
         assert "actor" in self.role, "load_checkpoint only support actor role"
         options = {"model_only": True} if model_only else {}
         self.actor.load_checkpoint(local_path, hdfs_path, del_local_after_load, **options)
+        if float(self.config.rollout.get("ema_tau", 0.0)) > 0.0:
+            ema_path = os.path.join(local_path, "rollout_ema.pt")
+            if self.rank == 0 and not os.path.isfile(ema_path) and hdfs_path:
+                from verl.utils.hdfs_io import copy, exists
+
+                remote_ema_path = os.path.join(hdfs_path, "rollout_ema.pt")
+                if exists(remote_ema_path):
+                    os.makedirs(local_path, exist_ok=True)
+                    copy(remote_ema_path, ema_path)
+            if torch.distributed.is_initialized():
+                torch.distributed.barrier()
+            if os.path.isfile(ema_path):
+                self.ema_weights = torch.load(ema_path, map_location="cpu", weights_only=True)
+            else:
+                self.ema_weights = {}
+            self._ema_last_step = None
 
     @register(dispatch_mode=Dispatch.ONE_TO_ALL)
     def save_checkpoint(self, local_path, hdfs_path=None, global_step=0, max_ckpt_to_keep=None, *, model_only=False):
         assert "actor" in self.role, "save_checkpoint only support actor role"
         options = {"model_only": True} if model_only else {}
         self.actor.save_checkpoint(local_path, hdfs_path, global_step, max_ckpt_to_keep, **options)
+        if float(self.config.rollout.get("ema_tau", 0.0)) > 0.0:
+            if torch.distributed.is_initialized():
+                torch.distributed.barrier()
+            if self.rank == 0 and self.ema_weights:
+                ema_path = os.path.join(local_path, "rollout_ema.pt")
+                torch.save(self.ema_weights, ema_path)
+                if hdfs_path:
+                    from verl.utils.hdfs_io import copy
+
+                    copy(ema_path, os.path.join(hdfs_path, "rollout_ema.pt"))
 
     @register(dispatch_mode=Dispatch.ONE_TO_ALL, blocking=False)
     def park_fusion_actor(self):
@@ -1069,16 +1169,30 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
 
         # Resolve mode: "auto" falls back to config, explicit values take precedence
         effective_mode = mode if mode != "auto" else self.config.rollout.checkpoint_engine.backend
+        ema_tau = float(self.config.rollout.get("ema_tau", 0.0))
 
         # 0. send_weights only for async training with disaggregated trainer and rollout
         if effective_mode != "naive":
             if effective_mode == "delta_sharded":
+                if ema_tau > 0.0:
+                    raise ValueError("rollout.ema_tau is not supported with checkpoint_engine.backend=delta_sharded")
                 # the delta engine owns the sync state machine (seed vs steady,
                 # snapshot prime), so it drives the training engine itself.
                 metrics = await self.checkpoint_engine.send_weights(self.actor.engine, global_steps=global_steps)
             else:
                 per_tensor_param, _ = self.actor.engine.get_per_tensor_param()
+                if ema_tau > 0.0:
+                    skip_ema_update = global_steps is not None and global_steps == self._ema_last_step
+                    per_tensor_param = ema_weight_stream(
+                        per_tensor_param,
+                        self.ema_weights,
+                        ema_tau=ema_tau,
+                        global_step=global_steps,
+                        skip_update=skip_ema_update,
+                    )
                 metrics = await self.checkpoint_engine.send_weights(per_tensor_param, global_steps=global_steps)
+                if ema_tau > 0.0 and global_steps is not None:
+                    self._ema_last_step = global_steps
             if self.actor.engine.is_param_offload_enabled:
                 self.actor.engine.to("cpu", model=True, optimizer=False, grad=False)
             return metrics or {}
@@ -1104,6 +1218,15 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
         per_tensor_param, peft_config = self.actor.engine.get_per_tensor_param(
             layered_summon=self.layered_summon, base_sync_done=True
         )
+        if ema_tau > 0.0:
+            skip_ema_update = global_steps is not None and global_steps == self._ema_last_step
+            per_tensor_param = ema_weight_stream(
+                per_tensor_param,
+                self.ema_weights,
+                ema_tau=ema_tau,
+                global_step=global_steps,
+                skip_update=skip_ema_update,
+            )
 
         do_lora_base_sync = False
         if not self.peft_merge and peft_config is not None:
@@ -1141,6 +1264,8 @@ class ActorRolloutRefWorker(Worker, DistProfilerExtension):
             await self.rollout.resume(tags=["kv_cache"])
         log_gpu_memory_usage("After resume kv_cache", logger=logger)
 
+        if ema_tau > 0.0 and global_steps is not None:
+            self._ema_last_step = global_steps
         self.base_sync_done = True
         set_expandable_segments(True)
 

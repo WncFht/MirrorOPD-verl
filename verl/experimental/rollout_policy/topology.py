@@ -11,8 +11,8 @@ class FusionTopology:
     tensor_parallel_size: int
 
     def __post_init__(self):
-        if self.actor_world_size not in {1, 2} or self.tensor_parallel_size not in {1, 2}:
-            raise ValueError("Native fusion currently supports one or two local GPUs")
+        if self.actor_world_size < 1 or self.tensor_parallel_size not in {1, 2}:
+            raise ValueError("Native fusion requires positive actor_world_size and TP in {1, 2}")
         if self.actor_world_size % self.tensor_parallel_size:
             raise ValueError("Fusion TP must divide the actor GPU pool")
 

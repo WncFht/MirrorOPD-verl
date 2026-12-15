@@ -214,6 +214,10 @@ class RolloutConfig(BaseConfig):
     # Whether to enable full determinism for reproducibility.
     full_determinism: bool = False
 
+    # EMA interpolation factor used only when syncing actor weights to rollout.
+    # Zero preserves the existing actor-to-rollout sync behavior.
+    ema_tau: float = 0.0
+
     # Random seed for rollout. Used as the seed for vLLM sampling and
     # enable_full_determinism() when full_determinism is True.
     seed: int = 42
@@ -331,6 +335,12 @@ class RolloutConfig(BaseConfig):
 
     def __post_init__(self):
         """Validate the rollout config"""
+        if (
+            isinstance(self.ema_tau, bool)
+            or not isinstance(self.ema_tau, int | float)
+            or not 0.0 <= self.ema_tau <= 1.0
+        ):
+            raise ValueError(f"rollout.ema_tau must be in [0.0, 1.0]; got {self.ema_tau!r}")
         if self.routing_policy not in {"auto", "least_inflight", "hash"}:
             raise ValueError(
                 f"rollout.routing_policy must be 'auto', 'least_inflight', or 'hash'; got {self.routing_policy!r}"

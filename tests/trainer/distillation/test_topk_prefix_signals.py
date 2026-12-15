@@ -89,8 +89,8 @@ def test_cuda_collector_matches_independent_cpu_reference():
 def test_top16_strict_eta_and_budget_lengths():
     import numpy as np
 
-    from examples.mirroropd.research.studies.rkl_optimizers.prefix_signal_report import cuts
-    from examples.mirroropd.research.studies.rkl_optimizers.topk_signal_report import length_summary
+    from examples.mirroropd.research.studies.reuse_budget.prefix_signal_report import cuts
+    from examples.mirroropd.research.studies.reuse_budget.topk_signal_report import length_summary
 
     # With k=16, o<.7 means intersection <=11, while intersection=12 passes.
     count = np.array([12, 11, 16, 0, 12, 11])

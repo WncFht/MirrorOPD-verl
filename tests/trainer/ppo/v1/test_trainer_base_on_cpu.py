@@ -676,6 +676,29 @@ def test_full_vocab_aggregates_reach_trainer_initialization_evaluation_and_updat
     assert batch.extra_info["full_vocab_train"]
 
 
+def test_full_batch_evaluation_preserves_sampled_reinforce_update():
+    from verl.workers.config.distillation import DistillationLossConfig
+
+    trainer = _full_vocab_aggregate_trainer("token-mean")
+    trainer.distillation_config.distillation_loss = DistillationLossConfig(
+        loss_mode="k1",
+        use_policy_gradient=True,
+        use_task_rewards=False,
+        policy_loss_mode="reinforce",
+        loss_max_clamp=None,
+        log_prob_min_clamp=None,
+    )
+    trainer.config.distillation.distillation_loss.loss_mode = "k1"
+    assert trainer._get_required_batch_multiple(2) == 2
+    fields = ["rollout_log_probs", "old_log_probs", "teacher_logprobs"]
+    batch = SimpleNamespace(tags=[{}, {}], fields=fields, extra_info={})
+    trainer._update_actor(batch, {})
+    trainer.actor_rollout_wg.update_actor.assert_called_once_with(batch)
+    assert batch.fields == fields
+    assert batch.extra_info["num_mini_batch"] == 1
+    assert not batch.extra_info["full_vocab_train"] and not batch.extra_info["retain_sample_identity"]
+
+
 @pytest.mark.parametrize("field,value", [("use_critic", True), ("n", 2), ("ppo_mini_batch_size", 1)])
 def test_aggregate_extension_preserves_evaluation_batch_requirements(field, value):
     trainer = _full_vocab_aggregate_trainer("seq-mean-token-sum")
@@ -685,7 +708,7 @@ def test_aggregate_extension_preserves_evaluation_batch_requirements(field, valu
         trainer.config.actor_rollout_ref.rollout.n = value
     else:
         trainer.config.actor_rollout_ref.actor.ppo_mini_batch_size = value
-    with pytest.raises(ValueError, match="full-batch full-vocab"):
+    with pytest.raises(ValueError, match="full-batch shared_sync"):
         trainer._validate_evaluation_full_batch()
 
 

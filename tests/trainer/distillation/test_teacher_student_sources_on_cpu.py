@@ -6,8 +6,8 @@ import numpy as np
 import pytest
 import torch
 
-from examples.mirroropd.research.studies.rkl_optimizers.teacher_student_sources import stopping
-from examples.mirroropd.research.studies.rkl_optimizers.teacher_student_trace import TraceHead, save_trace
+from examples.mirroropd.research.studies.reuse_budget.teacher_student_sources import stopping
+from examples.mirroropd.research.studies.reuse_budget.teacher_student_trace import TraceHead, save_trace
 
 
 def test_positive_teacher_source_path_only_triggers_absolute_boundary():

@@ -245,6 +245,9 @@ class DistillationLossConfig(BaseConfig):
     rprox_decoupled: bool = False
     eopd_entropy_threshold: float = 0.5
     eopd_fkl_weight: float = 1.0
+    topq_rescue_q_min: float = 0.05
+    topq_rescue_ratio: float = 0.10
+    topq_rescue_weight: float = 1.0
     full_vocab: FullVocabConfig = field(default_factory=FullVocabConfig)
     mirror: Optional[MirrorConfig] = None
     topk: Optional[int] = 128
@@ -278,7 +281,11 @@ class DistillationLossConfig(BaseConfig):
         return self._loss_settings
 
     def __post_init__(self):
-        from verl.workers.config.distillation_spec import DistillationLossSettings, resolve_distillation_spec
+        from verl.workers.config.distillation_spec import (
+            LABEL_CONTROLS,
+            DistillationLossSettings,
+            resolve_distillation_spec,
+        )
 
         if self.mirror is not None and not isinstance(self.mirror, MirrorConfig):
             object.__setattr__(self, "mirror", MirrorConfig(**dict(self.mirror)))
@@ -318,7 +325,7 @@ class DistillationLossConfig(BaseConfig):
         if self.full_vocab.row_grad_norm_mode != "none" and spec.payload_kind != "hidden":
             raise ValueError("row_grad_norm requires a full-vocabulary objective")
         if (
-            spec.objective in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd")
+            spec.objective in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd", "full_topq_rescue")
             and self.full_vocab.row_grad_norm_mode != "none"
         ):
             raise ValueError("robust proximal/TV/EOPD objectives require row_grad_norm_mode=none")
@@ -332,7 +339,10 @@ class DistillationLossConfig(BaseConfig):
             if self.advantage_source != "current":
                 raise ValueError("mirror does not use the legacy advantage_source switch; require current")
             return
+        if self.loss_mode in LABEL_CONTROLS and self.full_vocab.row_grad_norm_mode != "none":
+            raise ValueError("Label controls require unscaled rows")
         if self.loss_mode in (
+            *LABEL_CONTROLS,
             "full_forward_kl",
             "full_sym_kl",
             "full_deadzone_smooth",
@@ -340,6 +350,7 @@ class DistillationLossConfig(BaseConfig):
             "rprox_fkl",
             "full_tv",
             "full_eopd",
+            "full_topq_rescue",
         ):
             if self.use_policy_gradient or self.use_task_rewards or self.policy_loss_mode != "vanilla":
                 raise ValueError(f"{self.loss_mode} requires direct loss, no task rewards and no sampled PG mode")

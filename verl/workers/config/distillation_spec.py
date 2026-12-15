@@ -84,13 +84,18 @@ class DistillationLossSettings(BaseConfig):
     rprox_decoupled: bool = False
     eopd_entropy_threshold: float = 0.5
     eopd_fkl_weight: float = 1.0
+    topq_rescue_q_min: float = 0.05
+    topq_rescue_ratio: float = 0.10
+    topq_rescue_weight: float = 1.0
 
     @property
     def anchor_payload(self):
-        if self.objective in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd"):
-            return "hidden" if self.objective != "full_tv" and self.rprox_lambda > 0 else None
+        if self.objective in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd", "full_topq_rescue"):
+            return "hidden" if self.objective not in ("full_tv", "full_topq_rescue") and self.rprox_lambda > 0 else None
         if self.objective in ("sym_kl", "deadzone_smooth"):
             return "hidden" if self.aligned_anchor else None
+        if self.objective in LABEL_CONTROLS:
+            return None
         if self.objective in (None, "forward_kl") or (self.objective == "mdpo" and self.eta == 1):
             return None
         return "hidden" if self.payload_kind == "hidden" else "scalar"
@@ -126,6 +131,12 @@ class DistillationLossSettings(BaseConfig):
             raise ValueError("eopd_entropy_threshold must be finite and nonnegative")
         if not math.isfinite(self.eopd_fkl_weight) or self.eopd_fkl_weight < 0:
             raise ValueError("eopd_fkl_weight must be finite and nonnegative")
+        if not math.isfinite(self.topq_rescue_q_min) or not 0 < self.topq_rescue_q_min <= 1:
+            raise ValueError("topq_rescue_q_min must be finite and in (0, 1]")
+        if not math.isfinite(self.topq_rescue_ratio) or not 0 < self.topq_rescue_ratio <= 1:
+            raise ValueError("topq_rescue_ratio must be finite and in (0, 1]")
+        if not math.isfinite(self.topq_rescue_weight) or self.topq_rescue_weight < 0:
+            raise ValueError("topq_rescue_weight must be finite and nonnegative")
         if (
             not isinstance(self.names, tuple)
             or not self.names
@@ -138,10 +149,14 @@ class DistillationLossSettings(BaseConfig):
             raise ValueError(f"Unknown teacher payload: {self.payload_kind}")
 
 
+LABEL_CONTROLS = ("rollout_ce", "rollout_ce_centered", "rkl_uncentered", "rkl_gauge")
+
+
 _BUILTINS = (
+    *(DistillationLossSettings(names=(name,), payload_kind="hidden", objective=name) for name in LABEL_CONTROLS),
     *(
         DistillationLossSettings(names=(name,), payload_kind="hidden", objective=name)
-        for name in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd")
+        for name in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd", "full_topq_rescue")
     ),
     DistillationLossSettings(names=("full_sym_kl",), payload_kind="hidden", objective="sym_kl"),
     DistillationLossSettings(names=("full_deadzone_smooth",), payload_kind="hidden", objective="deadzone_smooth"),
@@ -172,7 +187,7 @@ def resolve_distillation_spec(config) -> DistillationLossSettings:
         if mirror is not None:
             raise ValueError("mirror settings require loss_mode=mirror")
         spec = get_distillation_loss_settings(mode)
-        if mode in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd"):
+        if mode in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd", "full_topq_rescue"):
             spec = replace(
                 spec,
                 **{
@@ -185,6 +200,9 @@ def resolve_distillation_spec(config) -> DistillationLossSettings:
                         "rprox_decoupled",
                         "eopd_entropy_threshold",
                         "eopd_fkl_weight",
+                        "topq_rescue_q_min",
+                        "topq_rescue_ratio",
+                        "topq_rescue_weight",
                     )
                 },
             )

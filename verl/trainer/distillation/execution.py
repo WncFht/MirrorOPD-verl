@@ -4,6 +4,8 @@
 
 from dataclasses import dataclass
 
+from verl.workers.config.distillation_spec import LABEL_CONTROLS
+
 
 @dataclass(frozen=True)
 class ExecutionPlan:
@@ -23,9 +25,10 @@ BACKENDS = {
     "liger": "external",
 }
 OBJECTIVE_BACKENDS = {
+    **{name: frozenset(("precompute",)) for name in LABEL_CONTROLS},
     **{
         name: frozenset(("precompute", "precompute_fused", "streaming"))
-        for name in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd")
+        for name in ("rprox_renyi", "rprox_fkl", "full_tv", "full_eopd", "full_topq_rescue")
     },
     "sym_kl": frozenset(("dense", "precompute")),
     "deadzone_smooth": frozenset(("dense", "precompute")),

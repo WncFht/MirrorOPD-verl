@@ -158,6 +158,7 @@ def runtime(tmp_path, monkeypatch):
     )
 
     def score(meta):
+        assert trainer._compute_shared_teacher_log_probs.call_args.kwargs["for_readout"]
         for key in meta.keys:
             stored = queue.rows[(meta.partition_id, key)]
             count = int(stored["response_mask"].sum())
@@ -171,6 +172,8 @@ def runtime(tmp_path, monkeypatch):
             stored.update(
                 rkl_sum=torch.tensor([risk * count]),
                 rkl_count=torch.tensor([count]),
+                fkl_sum=torch.tensor([risk * count / 2]),
+                fkl_position_sum=statistics["rkl_position_sum"][0] / 2,
                 **{name: value[0] for name, value in statistics.items()},
             )
 

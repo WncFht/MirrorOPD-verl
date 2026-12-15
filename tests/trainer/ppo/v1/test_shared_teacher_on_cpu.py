@@ -16,6 +16,8 @@ from transfer_queue import KVBatchMeta
 
 from verl.experimental.agent_loop.agent_loop import AgentLoopMetrics, AgentLoopOutput, AgentLoopWorker
 from verl.trainer.distillation.losses import distillation_loss
+from verl.trainer.evaluation.coordinator import EvaluationCoordinator
+from verl.trainer.evaluation.execution import NativeEvaluationExecution
 from verl.trainer.ppo.utils import Role
 from verl.trainer.ppo.v1 import trainer_base
 from verl.trainer.ppo.v1.trainer_sync import PPOTrainerSync
@@ -95,7 +97,6 @@ def test_shared_actor_per_layer_cpu_offload_preserves_teacher_phase_contract(con
         ("trainer.v1.sync.parameter_sync_step", 2),
         ("actor_rollout_ref.rollout.free_cache_engine", False),
         ("actor_rollout_ref.rollout.tensor_model_parallel_size", 2),
-        ("actor_rollout_ref.model.use_fused_kernels", True),
         ("actor_rollout_ref.actor.fsdp_config.param_offload", False),
         ("actor_rollout_ref.actor.fsdp_config.optimizer_offload", False),
         ("actor_rollout_ref.model.lora_rank", 8),
@@ -114,6 +115,17 @@ def test_incompatible_shared_configuration_fails_before_workers(config, path, va
         validate_config(config, use_reference_policy=False, use_critic=False)
 
 
+def test_sampled_fused_forward_requires_ordinary_head_only_for_kl_readout(config):
+    config.actor_rollout_ref.model.use_fused_kernels = True
+    validate_config(config, use_reference_policy=False, use_critic=False)
+    trainer = _trainer(config)
+    trainer.use_teacher_policy = True
+    trainer.use_reference_policy = trainer.use_critic = False
+    trainer.readout_callback = EvaluationCoordinator.__new__(EvaluationCoordinator)
+    with pytest.raises(ValueError, match="use_fused_kernels=False"):
+        trainer._setup()
+
+
 def test_shared_pool_has_no_dedicated_teacher_allocation(config, monkeypatch):
     trainer = _trainer(config)
     pool_mgr = MagicMock()
@@ -126,8 +138,12 @@ def test_shared_pool_has_no_dedicated_teacher_allocation(config, monkeypatch):
 
 
 @pytest.mark.parametrize("teacher_fails", [False, True])
-def test_shared_initialization_offloads_models_before_starting_student_servers(config, monkeypatch, teacher_fails):
+@pytest.mark.parametrize("readout", [False, True])
+def test_shared_initialization_offloads_models_before_starting_student_servers(
+    config, monkeypatch, teacher_fails, readout
+):
     trainer = _trainer(config)
+    trainer.readout_callback = EvaluationCoordinator.__new__(EvaluationCoordinator) if readout else None
     trainer.use_teacher_policy = True
     trainer.use_reference_policy = trainer.use_critic = False
     for name in ("_init_tokenizer", "_init_dataloader", "_init_dump_executor"):
@@ -175,11 +191,14 @@ def test_shared_initialization_offloads_models_before_starting_student_servers(c
     registrations = colocate.call_args.kwargs["class_dict"]
     assert set(registrations) == {str(Role.ActorRollout), str(Role.TeacherModel)}
     assert registrations[str(Role.TeacherModel)].kwargs["config"] is worker_config
+    assert registrations[str(Role.ActorRollout)].kwargs["full_vocab_readout"] is readout
     standalone_manager.assert_not_called()
 
 
-def test_teacher_model_config_is_fresh_and_uses_teacher_path(config, monkeypatch):
+@pytest.mark.parametrize("readout", [False, True])
+def test_teacher_model_config_is_fresh_and_uses_teacher_path(config, monkeypatch, readout):
     trainer = _trainer(config)
+    trainer.readout_callback = EvaluationCoordinator.__new__(EvaluationCoordinator) if readout else None
     tokenizer = SimpleNamespace(get_vocab=lambda: {"a": 0, "b": 1}, bos_token_id=0, eos_token_id=1, pad_token_id=1)
     trainer.tokenizer = tokenizer
     model = SimpleNamespace(tokenizer=tokenizer, hf_config=SimpleNamespace())
@@ -187,6 +206,7 @@ def test_teacher_model_config_is_fresh_and_uses_teacher_path(config, monkeypatch
     monkeypatch.setattr(trainer_base, "HFModelConfig", factory)
     worker = trainer._make_shared_teacher_config()
     assert factory.call_args.kwargs["path"] == "/teacher"
+    assert factory.call_args.kwargs["enable_full_vocab"] is readout
     assert not factory.call_args.kwargs["use_fused_kernels"]
     assert not factory.call_args.kwargs["enable_gradient_checkpointing"]
     assert worker.engine_config.fsdp_size == 8
@@ -263,6 +283,141 @@ def _score_fixture(config, monkeypatch, fail=None):
     published = []
     monkeypatch.setattr(trainer_base.tq, "kv_batch_put", lambda **kwargs: published.append(kwargs))
     return trainer, batch, data, events, submitted, published
+
+
+def test_heldout_hidden_capture_does_not_change_sampled_reinforce_training(config, monkeypatch):
+    loss = config.distillation.distillation_loss
+    loss.policy_loss_mode = "reinforce"
+    loss.loss_max_clamp = loss.log_prob_min_clamp = None
+    trainer, batch, _, _, submitted, published = _score_fixture(config, monkeypatch)
+    trainer.readout_callback = EvaluationCoordinator.__new__(EvaluationCoordinator)
+    execution = NativeEvaluationExecution(trainer)
+    execution.score_teacher(batch, {})
+    assert not published
+    trainer._compute_shared_teacher_log_probs(batch, {})
+    execution.score_teacher(batch, {})
+    assert [item.extra_info["full_vocab_teacher"] for item in submitted] == [True, False, True]
+    assert [item.extra_info["retain_sample_identity"] for item in submitted] == [True, False, True]
+    assert len(published) == 1 and set(published[0]["fields"].keys()) == {"teacher_ids", "teacher_logprobs"}
+    assert not trainer._uses_full_vocab() and not trainer._uses_mirror()
+
+
+def test_sampled_actor_can_score_both_kl_directions_without_full_vocab_objective(config, tmp_path):
+    from inspect import unwrap
+
+    from transformers import AutoModelForCausalLM, Qwen3Config
+
+    from verl.models.transformers.full_vocab import install_full_vocab_adapter
+    from verl.workers.engine_workers import ActorRolloutRefWorker
+
+    tiny = Qwen3Config(
+        vocab_size=19,
+        hidden_size=16,
+        intermediate_size=32,
+        num_hidden_layers=1,
+        num_attention_heads=2,
+        num_key_value_heads=1,
+        head_dim=8,
+    )
+    tiny._attn_implementation = "eager"
+
+    def make_engine():
+        engine = transformer_impl.FSDPEngineWithLMHead.__new__(transformer_impl.FSDPEngineWithLMHead)
+        engine.model_config = SimpleNamespace(enable_full_vocab=True, hf_config=tiny)
+        engine.module = AutoModelForCausalLM.from_config(tiny).double().eval()
+        return engine
+
+    teacher, student = make_engine(), make_engine()
+    teacher.module.save_pretrained(tmp_path)
+    ids = torch.tensor([[1, 2, 3, 4]])
+    with torch.no_grad():
+        lp = student.module(ids).logits[0, 1:3].log_softmax(-1)
+        lq = teacher.module(ids).logits[0, 1:3].log_softmax(-1)
+    install_full_vocab_adapter(teacher.module)
+    install_full_vocab_adapter(student.module)
+    loss = _trainer(config).distillation_config.distillation_loss
+    with pytest.raises(ValueError, match="hidden-payload"):
+        student.configure_full_vocab(loss.full_vocab, str(tmp_path), spec=loss.loss_settings)
+    student.configure_full_vocab_readout(loss.full_vocab, str(tmp_path))
+    assert not hasattr(student, "full_vocab_spec")
+    data = TensorDict(
+        {"input_ids": _nested(ids.tolist()), "responses": _nested([[3, 4]]), "loss_mask": _nested([[1, 1]])},
+        batch_size=[1],
+    )
+    inputs = {"input_ids": ids}
+    with torch.no_grad():
+        data.update(teacher._full_vocab_output(data, inputs, teacher=True))
+        tu.assign_non_tensor(data, full_vocab_score=True, compute_loss=False)
+        actor = SimpleNamespace(
+            engine=student,
+            infer_batch=lambda batch: TensorDict(
+                student._full_vocab_output(batch, inputs, teacher=False), batch_size=[1]
+            ),
+        )
+        scores = unwrap(ActorRolloutRefWorker.score_full_vocab)(SimpleNamespace(actor=actor), data)
+    torch.testing.assert_close(scores["rkl_sum"].squeeze(), (lp.exp() * (lp - lq)).sum())
+    torch.testing.assert_close(scores["fkl_sum"].squeeze(), (lq.exp() * (lq - lp)).sum())
+    assert student.full_vocab_teacher_head.weight is None
+    sampled = student.module(ids).logits[0, 1:3].log_softmax(-1)
+    torch.testing.assert_close(sampled, lp)
+    sampled[0, 3].backward()
+    assert student.module.lm_head.weight.grad is not None
+
+
+def test_initial_policy_reinforce_requires_processed_behavior_log_probs(config, tmp_path, monkeypatch):
+    from verl.experimental.rollout_policy import validation
+    from verl.experimental.rollout_policy.models import resolve_bindings
+    from verl.experimental.rollout_policy.plan import RolloutPolicyConfig
+
+    policy = RolloutPolicyConfig.parse({"mode": "single", "model": {"kind": "initial"}})
+    config.actor_rollout_ref.model.path = str(tmp_path)
+    bindings = resolve_bindings(policy, str(tmp_path))
+    tokenizer = SimpleNamespace(get_vocab=lambda: {"t": 0})
+    monkeypatch.setattr(
+        validation, "load_model_metadata", lambda paths: {paths[0]: (SimpleNamespace(vocab_size=1), tokenizer)}
+    )
+    config.distillation.distillation_loss.policy_loss_mode = "reinforce"
+    rollout = config.actor_rollout_ref.rollout
+    rollout.calculate_log_probs = False
+    with pytest.raises(ValueError, match="calculate_log_probs=True"):
+        validation.validate_policy(config, policy=policy, bindings=bindings)
+    rollout.calculate_log_probs = True
+    rollout.logprobs_mode = "raw_logprobs"
+    with pytest.raises(ValueError, match="processed_logprobs"):
+        validation.validate_policy(config, policy=policy, bindings=bindings)
+    rollout.logprobs_mode = "processed_logprobs"
+    assert validation.validate_policy(config, policy=policy, bindings=bindings) is policy
+
+
+def test_aligned_sampled_update_has_finite_entropy_and_differentiable_action_scores(monkeypatch):
+    from verl.models.transformers import vllm_aligned
+
+    engine = transformer_impl.FSDPEngineWithLMHead.__new__(transformer_impl.FSDPEngineWithLMHead)
+    engine.use_ulysses_sp = False
+    engine.engine_config = SimpleNamespace(forward_implementation="vllm_aligned", entropy_from_logits_chunk_size=1)
+    data = TensorDict(
+        {"input_ids": _nested([[0, 1]]), "teacher_logprobs": _nested([[-1.0, 0.0]], torch.float)}, batch_size=[1]
+    )
+    tu.assign_non_tensor(data, calculate_entropy=True)
+    logits = torch.tensor([[[0.2, -0.4, -torch.inf], [1.0, 0.0, -torch.inf]]], requires_grad=True)
+    actions = torch.tensor([1, 0])
+    args = dict(input_ids_rmpad_rolled=actions, temperature_rmpad=torch.ones(2), temperature_is_one=True, pad_size=0)
+    output = SimpleNamespace(logits=logits)
+    inference = MagicMock(return_value=torch.tensor([-1.0, -2.0]))
+    monkeypatch.setattr(vllm_aligned, "action_logprobs", inference)
+    with torch.no_grad():
+        scored = engine.prepare_model_outputs(output, args, data, None)
+    inference.assert_called_once()
+    lp = logits[0, :, :2].log_softmax(-1)
+    torch.testing.assert_close(scored["entropy"].values(), -(lp.exp() * lp).sum(-1))
+    tu.assign_non_tensor(data, calculate_entropy=False)
+    train = engine.prepare_model_outputs(output, args, data, None)["log_probs"].values()
+    expected = lp[torch.arange(2), actions]
+    torch.testing.assert_close(train, expected)
+    torch.testing.assert_close(
+        torch.autograd.grad(train.sum(), logits)[0], torch.autograd.grad(expected.sum(), logits)[0]
+    )
+    inference.assert_called_once()
 
 
 def test_scoring_waits_offloads_and_preserves_keys_metadata_and_causal_alignment(config, monkeypatch):

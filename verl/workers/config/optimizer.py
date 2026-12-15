@@ -112,8 +112,13 @@ class FSDPOptimizerConfig(OptimizerConfig):
     num_cycles: float = 0.5
     override_optimizer_config: Optional[dict] = None
     zero_indexed_step: bool = True
+    reset_first_moment_per_outer: bool = False
+    reset_first_moment_local_bias_correction: bool = False
+    embedding_eps: Optional[float] = None
 
     def __post_init__(self):
+        if self.embedding_eps is not None and self.embedding_eps <= 0:
+            raise ValueError(f"embedding_eps must be > 0, got {self.embedding_eps}")
         if self.warmup_style is not None:
             assert self.warmup_style in ["constant", "cosine"]
             warnings.warn(
@@ -354,5 +359,28 @@ def build_optimizer(parameters, config: FSDPOptimizerConfig, *, model=None):
         if model is None:
             raise ValueError("MuonAdamW requires model for structural parameter grouping")
         optimizer_args.setdefault("betas", config.betas)
-        return optimizer_cls(muon_parameter_groups(model), **optimizer_args)
+        return optimizer_cls(
+            muon_parameter_groups(model, embedding_eps=config.embedding_eps),
+            **optimizer_args,
+        )
+    if config.embedding_eps is not None:
+        if config.embedding_eps <= 0:
+            raise ValueError(f"embedding_eps must be > 0, got {config.embedding_eps}")
+        if model is None:
+            raise ValueError("embedding_eps requires model for parameter grouping")
+        emb_params = []
+        other_params = []
+        for name, param in model.named_parameters():
+            if not param.requires_grad:
+                continue
+            if "embed" in name or "lm_head" in name:
+                emb_params.append(param)
+            else:
+                other_params.append(param)
+        param_groups = []
+        if other_params:
+            param_groups.append({"params": other_params})
+        if emb_params:
+            param_groups.append({"params": emb_params, "eps": config.embedding_eps})
+        return optimizer_cls(param_groups, **optimizer_args)
     return optimizer_cls(parameters, **optimizer_args)
