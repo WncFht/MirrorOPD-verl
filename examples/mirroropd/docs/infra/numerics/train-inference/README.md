@@ -6,7 +6,7 @@
 
 **CPU 初始化路径的 RoPE 缓存缺陷已修复，并通过两卡 FSDP2 长响应评分回放。** 普通分片和 CPUOffloadPolicy 两组各评分同一批 30,816 个动作，与真实 behavior logprob 逐位一致，实际 Power25 prefix 权重全部为 1；CPU-cache 负对照逐位重现历史错误评分，见[缓存生命周期排查](#cpu-初始化与-rope-缓存生命周期)。此前独立 GPU adapter 在 checkpoint 29–31 的三批真实 rollout 上也验证了 950,622 个动作零失配；16 次真实更新后的 4096-prefix ESS 为 2.44% / 5.07%，但单步 token 权重 ESS 仍约 94.5%。历史回放保持原条件解释，新修复尚未完成 optimizer/refit 长序列闭环。
 
-历史对齐证据先看[生产验证](#vllm-028-生产验证)与[lag 两层指标](#对齐以后weight-lag-可以准确计算但长-prefix-修正仍会退化)；概念见[REINFORCE-Zero](#1-reinforce-zero-在做什么)，代码和下一步见[当前接入](#当前生产接入与剩余工作)。后半保留 0.18 阶段的算子定位、成本和共置实验，按当时条件解释。[50 outer 训练与 heldout](training-heldout.md)解释训练收益；[研究代码](../../../../research/studies/execution_consistency/README.md)提供复算入口。
+历史对齐证据先看[生产验证](#vllm-028-生产验证)与[lag 两层指标](#对齐以后weight-lag-可以准确计算但长-prefix-修正仍会退化)；概念见[REINFORCE-Zero](#1-reinforce-zero-在做什么)，代码和下一步见[当前接入](#当前生产接入与剩余工作)。后半保留 0.18 阶段的算子定位、成本和共置实验，按当时条件解释。[50 outer 训练与 heldout](training-heldout.md)解释训练收益；研究代码（`../../../../research/studies/diagnostics/execution_consistency/README.md`）提供复算入口。
 
 ## CPU 初始化与 RoPE 缓存生命周期
 
@@ -22,7 +22,7 @@ FSDP 的模型初始化上下文是 CPU，`install()` 首次调用 `rebuild_cach
 
 相关 CPU 回归共 56 项通过，覆盖 aligned forward 的梯度桥接、prefix exclusive scan、全 optimizer batch 的归一化、trace、词表支持集与 padding。走读确认 prefix action readout 使用相同支持集和 V2 scorer，head 在关闭 autocast 后产生 FP32 logits，非持久 RoPE buffer 不从模型 checkpoint 恢复旧值。检查未发现这些路径上的第二个已确认缺陷；尚未做新旧完整训练的效果比较。
 
-长序列 GPU 验证入口为 [`prefix_alignment_probe.py`](../../../../research/studies/execution_consistency/prefix_alignment_probe.py)。它固定使用 origin0 已采集的八条最长真实响应，实际长度为 3181–4632 token，共 30,816 个动作；两卡调用正式注册的 `FSDPEngineWithLMHead`，保留 CPU 初始化、FSDP2 materialization、root/head hooks 与 prefix callback。普通分片和 CPUOffloadPolicy 各在独立进程中执行以下对照（[逐组结果](data/rope-cache-replay.json)）：
+长序列 GPU 验证入口为 `prefix_alignment_probe.py`（`../../../../research/studies/diagnostics/execution_consistency/prefix_alignment_probe.py`）。它固定使用 origin0 已采集的八条最长真实响应，实际长度为 3181–4632 token，共 30,816 个动作；两卡调用正式注册的 `FSDPEngineWithLMHead`，保留 CPU 初始化、FSDP2 materialization、root/head hooks 与 prefix callback。普通分片和 CPUOffloadPolicy 各在独立进程中执行以下对照（[逐组结果](data/rope-cache-replay.json)）：
 
 | Cache 条件       | 每组动作数 | 与 behavior 不同的动作数 | 最大 logprob 绝对差 | 与历史 trainer 不同的动作数 | Power25 权重全为 1 |
 | ---------------- | ---------: | -----------------------: | ------------------: | --------------------------: | ------------------ |
@@ -121,7 +121,7 @@ $$
 
 因此当前实现继续使用未加权的旧历史局部 KL，不把通用 token TIS 接到 full-vocab loss。若要改变目标历史分布，需要把 detached、严格 prefix 权重与 full-vocab 的每个 hidden row 对齐，在 loss 聚合前应用，并处理 EOS、存活、截断与 token-mean 归一化；仅有公式和高 ESS 不构成训练验收。下一项有判别力的实验是从相同 optimizer 状态测 inner 1/2/4/8，比较更短 reuse 的 RKL、真实 lag 和吞吐，而不是先给长连乘加一个上界。
 
-精选结果见 [aligned TIM / lag 数据](data/aligned-lag.json)和 [SwanLab](https://swanlab.cn/@wnc/MirrorOPD-verl/runs/ez6uvgmn)，完整分数位于 `runs/tim-aligned-lag-20261122`；复算入口为 [`lag_probe.py`](../../../../research/studies/execution_consistency/lag_probe.py)。新 50-outer 已完成 800 次有效更新，51 次固定库 heldout 覆盖均完整，未出现非有限更新或跳过；最终按题 RKL 为 initial **0.2489**、teacher **0.2744**。这些训练指标说明链路稳定，TIM 的判断来自上面的同权重概率比较。
+精选结果见 [aligned TIM / lag 数据](data/aligned-lag.json)和 [SwanLab](https://swanlab.cn/@wnc/MirrorOPD-verl/runs/ez6uvgmn)，完整分数位于 `runs/tim-aligned-lag-20261122`；复算入口为 `lag_probe.py`（`../../../../research/studies/diagnostics/execution_consistency/lag_probe.py`）。新 50-outer 已完成 800 次有效更新，51 次固定库 heldout 覆盖均完整，未出现非有限更新或跳过；最终按题 RKL 为 initial **0.2489**、teacher **0.2744**。这些训练指标说明链路稳定，TIM 的判断来自上面的同权重概率比较。
 
 ### 在真实 reuse=16 轨迹上回放 CTPO、MinPRO、GSPO、VESPO
 
@@ -324,7 +324,7 @@ $$
 
 ## 4. 顺着实际代码看，改造应该放在哪里
 
-历史接入时的训练链条如下；当前 prefix 执行与实现状态见[Prefix 统计](../../architecture/prefix-statistics.md)和[Prefix 执行](../../architecture/prefix-execution.md)：
+历史接入时的训练链条如下；当前 prefix 执行与实现状态见[Prefix 统计](../../architecture/prefix-statistics.md)和[Prefix 执行](../../../archive/engineering/architecture-snapshots/prefix-execution.md)：
 
 ```text
 FSDP 模型构建：packed HF + 所选 native/aligned 执行 + full-vocab adapter
@@ -344,7 +344,7 @@ FSDP 模型构建：packed HF + 所选 native/aligned 执行 + full-vocab adapte
 | [`full_vocab.py`](../../../../../../verl/trainer/distillation/full_vocab.py) / [`vjp.py`](../../../../../../verl/trainer/distillation/vjp.py)          | 公共目标与逐行 VJP，future 另有后缀 credit                                | 沿用同一通路验证非均匀权；raw KL 与 weighted objective 分别观测                      |
 | [`losses.py`](../../../../../../verl/trainer/distillation/losses.py) / [`config.py`](../../../../../../verl/utils/config.py)                           | 汇总缩放；mirror 拒绝通用 IS/RS/bypass                                    | 保持目标语义与校验，不在 scalar loss 外乘平均 token ratio                            |
 
-`rollout.full_determinism` 提供引擎 BI，不单独替换 learner；TII 诊断由 `forward_implementation=vllm_aligned` 集中选择。上表保留当时的改造边界；Prefix 后续已有实现，当前行为与能力范围以[Prefix 统计](../../architecture/prefix-statistics.md)和[Prefix 执行](../../architecture/prefix-execution.md)为准，不再把原接入提案当作未实现状态。
+`rollout.full_determinism` 提供引擎 BI，不单独替换 learner；TII 诊断由 `forward_implementation=vllm_aligned` 集中选择。上表保留当时的改造边界；Prefix 后续已有实现，当前行为与能力范围以[Prefix 统计](../../architecture/prefix-statistics.md)和[Prefix 执行](../../../archive/engineering/architecture-snapshots/prefix-execution.md)为准，不再把原接入提案当作未实现状态。
 
 ### 上游实际怎样接线
 
@@ -361,7 +361,7 @@ REINFORCE-Zero 仓库的 [SOURCE](https://github.com/hijkzzz/REINFORCE-Zero/blob
 
 ### 早期研究 adapter 与训练证据
 
-以下为 vLLM0.18 阶段的历史测量；当前生产实现使用`verl.models.transformers.vllm_aligned`与 0.28/V2，见本页开头。[`trainable.py`](../../../../research/studies/execution_consistency/trainable.py) 在现有 HF Qwen3 实例上安装共同算子，保留 Parameter 与 state-dict 名称。`VisibleForward` 保存输入，forward 调实际 vLLM 算子，backward 对原生数学实现重算 VJP。norm 和 activation 使用 FP32 公式，RoPE 使用同一 GPU cache，attention forward 用本机 vLLM paged Triton kernel、backward 用训练版 FlashAttention。packed 输入通过 position reset 分隔，QKV/gate-up 不再 detach。当前 attention 按序列循环，适合先验收正确性，后续应改成单次 varlen 调用以减少 launch 和 CPU 同步。
+以下为 vLLM0.18 阶段的历史测量；当前生产实现使用`verl.models.transformers.vllm_aligned`与 0.28/V2，见本页开头。`trainable.py`（`../../../../research/studies/diagnostics/execution_consistency/trainable.py`）在现有 HF Qwen3 实例上安装共同算子，保留 Parameter 与 state-dict 名称。`VisibleForward` 保存输入，forward 调实际 vLLM 算子，backward 对原生数学实现重算 VJP。norm 和 activation 使用 FP32 公式，RoPE 使用同一 GPU cache，attention forward 用本机 vLLM paged Triton kernel、backward 用训练版 FlashAttention。packed 输入通过 position reset 分隔，QKV/gate-up 不再 detach。当前 attention 按序列循环，适合先验收正确性，后续应改成单次 varlen 调用以减少 launch 和 CPU 同步。
 
 **head 路线现在有了实测依据：保留现有 FP32 full-vocab 投影，让 rollout 的 bias-free head 使用同样的 `torch.mm(..., out_dtype=torch.float32)`。** 学生 backbone 和 operands 仍为 BF16；不会先计算 FP32 后再截成 BF16 来制造一致。另一组 BF16 head 对照也保留，作为不同数值策略单独比较。
 
@@ -376,7 +376,7 @@ REINFORCE-Zero 仓库的 [SOURCE](https://github.com/hijkzzz/REINFORCE-Zero/blob
 
 首次训练探针捕获到教师 hidden 非有限，因此用独立、BI 关闭进程导出的有限 hidden/head 固定教师目标。两条训练路径的 loss 在两次更新上逐次相同；与独立 FP64 逐行公式的平均差小于 $6\times10^{-8}$。后续共置验证将数值环境与设备上下文分开检查，结果见下一节。
 
-短批指标见 [SwanLab](https://swanlab.cn/@wnc/MirrorOPD-verl/runs/3njg4ebj)。精选结果见[可训练验证数据](data/trainable-validation.json)，命令见[研究代码说明](../../../../research/studies/execution_consistency/README.md#可训练一致性验证)。
+短批指标见 [SwanLab](https://swanlab.cn/@wnc/MirrorOPD-verl/runs/3njg4ebj)。精选结果见[可训练验证数据](data/trainable-validation.json)，命令见研究代码说明（`../../../../research/studies/diagnostics/execution_consistency/README.md`）。
 
 ### 逐项修改：必要性与成本
 
@@ -393,7 +393,7 @@ REINFORCE-Zero 仓库的 [SOURCE](https://github.com/hijkzzz/REINFORCE-Zero/blob
 | head／scorer   | 保留训练现有 BF16 operands→FP32 logits，让 rollout head 配合；统一有效词表和归一化               | rollout bias-free head 的投影与评分；不把整个模型改成 FP32        |
 | backward       | 推理算子前向配套同一实数函数的原生 VJP；attention 重算训练版 O／LSE 后反传                       | 共用 autograd wrapper；保留 FSDP 参数身份与 optimizer state 格式  |
 
-为测每项必要性，用 checkpoint 30 和 rollout 31 的固定 64 条历史，各保留前 4097 个响应位置；共评分 191,929 token，4096-prefix 有 31 条历史。以完整对齐、FP32 head 的学生为参考，每次撤掉一项修改。这里比较同权重执行，不含 weight lag；这些历史来自原 rollout，属于固定输入诊断。ESS 的方向是被测路径概率除以参考概率。消融代码见 [`ablation.py`](../../../../research/studies/execution_consistency/ablation.py)。
+为测每项必要性，用 checkpoint 30 和 rollout 31 的固定 64 条历史，各保留前 4097 个响应位置；共评分 191,929 token，4096-prefix 有 31 条历史。以完整对齐、FP32 head 的学生为参考，每次撤掉一项修改。这里比较同权重执行，不含 weight lag；这些历史来自原 rollout，属于固定输入诊断。ESS 的方向是被测路径概率除以参考概率。消融代码见 `ablation.py`（`../../../../research/studies/diagnostics/execution_consistency/ablation.py`）。
 
 | 路径                   | 4096-prefix ESS | logprob 位差异比例 | 短批 forward＋backward | 较长批 forward＋backward |
 | ---------------------- | --------------: | -----------------: | ---------------------: | -----------------------: |

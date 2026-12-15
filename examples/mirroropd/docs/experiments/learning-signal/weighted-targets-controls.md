@@ -54,7 +54,7 @@
 |   1 |  0.2 |      68.75% |      21.88% |        8.87k | 24/128 |     56/128 |      34.99% |
 |   1 |  0.3 |      65.63% |      18.75% |        8.82k | 22/128 |     54/128 |      33.66% |
 
-![十组参数在两个题集上的最终评测](../../infra/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/final-evaluation.png)
+![十组参数在两个题集上的最终评测](../../archive/engineering/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/final-evaluation.png)
 
 灰格表示没有测试该组合，不以零补齐。κ=0、η=0.2 的合并正确数最高，为 62/128，但触顶 35 条、均长 10.62k；κ=1、η=0.05 的判对且停止为 59/128，触顶 12 条、均长 6.43k。二者体现了成绩与长尾的不同取舍，不宜仅以正确率或长度单指标选优。
 
@@ -78,7 +78,7 @@
 
 区间按已观测题目重采样；训练 seed、重复生成、多重比较和筛参效应未纳入。长尾改善的证据比准确率提升更清楚。
 
-![同题配对差异与探索性区间](../../infra/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/paired-intervals.png)
+![同题配对差异与探索性区间](../../archive/engineering/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/paired-intervals.png)
 
 κ=1、η=0.1 相比 κ=0、η=0.1，有 11 题由错变对、7 题由对变错；16 条原先触顶的回答变成正常停止，但其中只有 2 条同时被判对，另有 5 条原先未触顶的回答新增触顶。净触顶减少不等于这些题都被正确解决。
 
@@ -89,13 +89,13 @@
 | MATH-500:470，带和约束的乘积最大化 | 2.22k，EOS，判对                | 20.10k，EOS，判错，重复 87.31%  | 错误方程推导被反复展开，停止也不代表答案完整   |
 | DAPO train-3217，2018×4 染色       | 2.12k，EOS，判错                | 31.74k，触顶，判错，重复 87.25% | 后段仍在重复“标准杨表”说法，编号延伸到 Step464 |
 
-这些病例按结果选取，用于解释变化机制。完整评测中，MATH-500:110、352、422 在全部十组都触顶；这直接排除了“这组设置已完全消除不收束”的表述。选定病例的头尾摘录及其余 κ 的同题结果保存在[聚合数据](../../infra/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/data.json)，原始完整文本和 token 在证据归档中。
+这些病例按结果选取，用于解释变化机制。完整评测中，MATH-500:110、352、422 在全部十组都触顶；这直接排除了“这组设置已完全消除不收束”的表述。选定病例的头尾摘录及其余 κ 的同题结果保存在[聚合数据](../../archive/engineering/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/data.json)，原始完整文本和 token 在证据归档中。
 
 <a id="grid-5-训练目标下降与生成行为"></a>
 
 ### 拟合、长度与停止行为
 
-![十组训练长度与触顶率](../../infra/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/training-length.png)
+![十组训练长度与触顶率](../../archive/engineering/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/training-length.png)
 
 每个 outer 都换成新问题和新生成回答。κ=1、η=0.1 的平均长度为 4.47k、7.17k、6.18k；κ=0.5、η=0.3 的最后一批达到 9.13k、24/64 触顶。短程没有统一的单调收缩趋势；模型仍可能在后续访问更长、更难收束的状态。
 
@@ -109,7 +109,7 @@ $$
 
 例如 κ=0.5、η=0.05 的最后一批 objective 只下降 1.50%，但 target KL 下降 21.82%。同一批的常数下界压低了 objective 的相对降幅；这不足以证明没有学习。跨 κ 的绝对 objective 与跨批的 loss 跳变也不直接可比。
 
-![固定 eta 的目标、teacher KL 与相对位置](../../infra/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/optimization.png)
+![固定 eta 的目标、teacher KL 与相对位置](../../archive/engineering/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/optimization.png)
 
 底行记录的是 `distill/mdpo/objective_position`，不是 teacher KL 的分位置曲线。`p90_100` 表示每条回答最后 10% 的 token，而非单独 EOS。κ=1、η=0.1 的十个位置区间在三批中均首尾下降；κ=0、η=0.1 的第 4 批有两个后段区间小幅上升。给定状态上的拟合进展与独立生成质量是不同读数，需要同时保留。
 
@@ -451,11 +451,11 @@ $$
 
 短程采用旧空思考段与共享预热；长程采用原始 Base 和原生 assistant 前缀。短程实际设置见上文，长程见[主报告](weighted-targets.md#长程实验条件)。
 
-[独立复算脚本](../../../research/studies/termination/summarize_e54_mdpo.py)从[完整归档](../../../../../../wandb-logs/MirrorOPD-verl/analysis/e54-mdpo-20261029/runs)读取实际配置、逐次指标、训练题目、完整生成和判分，核对计数、EOS、重复率、配对关系并计算区间；[绘图脚本](../../../research/studies/termination/plot_e54_mdpo.py)只读取[聚合数据](../../infra/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/data.json)。无需加载模型即可复算本报告的表格和图。
+[独立复算脚本](../../../research/studies/termination/summarize_e54_mdpo.py)从[完整归档](../../../../../../wandb-logs/MirrorOPD-verl/analysis/e54-mdpo-20261029/runs)读取实际配置、逐次指标、训练题目、完整生成和判分，核对计数、EOS、重复率、配对关系并计算区间；[绘图脚本](../../../research/studies/termination/plot_e54_mdpo.py)只读取[聚合数据](../../archive/engineering/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/data.json)。无需加载模型即可复算本报告的表格和图。
 
 已完成实验的中间模型、优化器分片与评测导出权重已清理。配置、tokenizer、训练状态元数据、源码和全部文本证据保留；这些目录不再支持直接续训或重新执行模型前向。权重可用性见[清理记录](../../../../../../wandb-logs/MirrorOPD-verl/analysis/e54-mdpo-20261029/checkpoint-cleanup.json)。后续 E55–E58 从原始模型开始，不依赖这些已清理权重。
 
-图的 PDF：[参数网格](../../infra/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/final-evaluation.pdf)、[配对区间](../../infra/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/paired-intervals.pdf)、[训练长度](../../infra/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/training-length.pdf)、[优化与位置](../../infra/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/optimization.pdf)。
+图的 PDF：[参数网格](../../archive/engineering/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/final-evaluation.pdf)、[配对区间](../../archive/engineering/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/paired-intervals.pdf)、[训练长度](../../archive/engineering/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/training-length.pdf)、[优化与位置](../../archive/engineering/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/optimization.pdf)。
 
 ## E82 基线上的 future 与聚合消融
 

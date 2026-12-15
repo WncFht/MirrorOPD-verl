@@ -68,7 +68,7 @@ CPU 测试为 `tests/workers/test_fsdp_muon_on_cpu.py` 和 `tests/examples/test_
 
 原始数据与脚本在仓库 `examples/mirroropd/research-evidence/reuse-and-optimizers/optimizer-infra-20261114/`。CPU／CUDA 四 rank 对照覆盖不均匀和空分片，更新及恢复逐元素匹配原生完整矩阵 Muon＋AdamW。真实 FSDP2 engine 另验 BF16 计算、FP32 主参数、tied embedding、offload 与模型／optimizer checkpoint。微基准没有给出完整训练的吞吐结论。
 
-调度实现位于 `examples/mirroropd/tools/absorption_queue.py` 和 `sgd_campaign.py`，科学选择规则位于 `research/studies/absorption_dynamics/sgd_protocol.py`。新准备的执行快照同时冻结核心代码、launchers、tools 和 shell 入口；完整训练沿用校准时的完整源码快照。冻结源码 hash 不匹配时停止。部分 reserve 失败时，只收回本队列尚未 attach 的 reservation，已 attach 的资源由 broker 在进程退出后释放。
+调度实现位于 `examples/mirroropd/tools/absorption_queue.py` 和 `sgd_campaign.py`，科学选择规则位于 `research/studies/teacher_transfer/absorption_dynamics/sgd_protocol.py`。新准备的执行快照同时冻结核心代码、launchers、tools 和 shell 入口；完整训练沿用校准时的完整源码快照。冻结源码 hash 不匹配时停止。部分 reserve 失败时，只收回本队列尚未 attach 的 reservation，已 attach 的资源由 broker 在进程退出后释放。
 
 ### 参考文献
 

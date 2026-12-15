@@ -59,8 +59,8 @@ Actor benchmark 整合的正常提交 hooks、Ruff、mypy、生成配置及文�
 
 checkpoint、原始观测、运行计划和冻结源码继续位于 `runs/`；活动实验依赖的绝对路径不随文档整理移动。`shared/*source/` 是执行时的冻结证据，不作为维护入口。文献抓取的第三方代码、HTML/PDF 及其依赖也不作为项目自研源码迁入 research。
 
-可复用绘图和本地论文解析已归 `research/checks/rollout_policy/` 的 `plot_ratio_rules.py`、`read_paper_html.py`、`fetch_paper_metadata.py`，输出位置由参数明确指定。weighted-teacher 的复算命令归[研究包](../../../research/studies/off_policy/README.md#weighted-teacher-结果复算)。一次性修改源码／正文的 apply、sync、rewrite 脚本在修改结果已进入维护文件后删除，不作为第二套生成源。带固定旧 PID 和退役资源入口的临时启动脚本不继续保留为可执行入口。
+可复用绘图和本地论文解析已归 `research/checks/rollout_policy/` 的 `plot_ratio_rules.py`、`read_paper_html.py`、`fetch_paper_metadata.py`，输出位置由参数明确指定。weighted-teacher 的复算命令归研究包（`../../../research/studies/learning_signal/off_policy/README.md`）。一次性修改源码／正文的 apply、sync、rewrite 脚本在修改结果已进入维护文件后删除，不作为第二套生成源。带固定旧 PID 和退役资源入口的临时启动脚本不继续保留为可执行入口。
 
-复用训练的代码位置和第二台机器的 online 交接统一归[研究包](../../../research/studies/rkl_optimizers/README.md)。`runs/reuse-compare-20261124/handoff/CONTEXT.md` 已迁入该包，原运行目录不保留转发层。执行目录内的 README 只识别该目录原始资产，不承担当前启动和运维契约。
+复用训练的代码位置和第二台机器的 online 交接统一归研究包（`../../../research/studies/reuse_budget/README.md`）。`runs/reuse-compare-20261124/handoff/CONTEXT.md` 已迁入该包，原运行目录不保留转发层。执行目录内的 README 只识别该目录原始资产，不承担当前启动和运维契约。
 
 GPU 调度使用仓库同级 `cluster_tools/gpu_guard/` 与 HyperQueue；按主机隔离的 journal、执行收据及日志放 `cluster_tools/state/<host>/`。历史 `runs/gpu-occupancy/` 只保留证据，不作新运行状态。详见[运行说明](../training/runtime.md#gpu-任务排队)。

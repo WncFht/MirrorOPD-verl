@@ -1,6 +1,6 @@
 # Sampled OPD 的 full-KL baseline 扩展
 
-本页定义尚未接入的 sampled+full-KL baseline。已经可运行的 direct Full-KL、MDPO/BPO 见[目标与实现](../../architecture/full-kl-walkthrough.md)，两类方法的性能不能混用。
+本页定义尚未接入的 sampled+full-KL baseline。已经可运行的 direct Full-KL、MDPO/BPO 见[目标与实现](../../../archive/engineering/architecture-snapshots/full-kl-walkthrough.md)，两类方法的性能不能混用。
 
 ## 目标与接口
 

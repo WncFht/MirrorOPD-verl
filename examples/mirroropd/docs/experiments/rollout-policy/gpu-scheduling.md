@@ -1,6 +1,6 @@
 # 八卡 OPD：从前缀停止到完整训练成本
 
-已有 infra 实验、原始输出与复算入口统一见[证据导航](../../infra/performance/prefix-execution.md)；主线改动和实验原型的实际边界见[代码地图](../../infra/architecture/prefix-execution.md)。本页讨论研究问题与证据，不作为生产接口手册。
+已有 infra 实验、原始输出与复算入口统一见[证据导航](../../infra/performance/prefix-execution.md)；主线改动和实验原型的实际边界见[代码地图](../../archive/engineering/architecture-snapshots/prefix-execution.md)。本页讨论研究问题与证据，不作为生产接口手册。
 
 ## Introduction
 

@@ -3,7 +3,7 @@
 | 任务                             | 入口                                                                                                 |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | 运行 Full-vocab Forward KL / E49 | [目标、支持集、优化和运行命令](forward-kl.md)                                                        |
-| 理解 OPD、MDPO、BPO 目标与梯度   | [目标走读](../../architecture/full-kl-walkthrough.md)                                                |
+| 理解 OPD、MDPO、BPO 目标与梯度   | [目标走读](../../../archive/engineering/architecture-snapshots/full-kl-walkthrough.md)               |
 | 沿训练调用链检查数据与实现       | [执行源码路线](../../architecture/代码走读.md)、[hidden/head 接入](../../architecture/full-vocab.md) |
 | 理解分块 VJP、backend 与数值精度 | [算子走读](../../architecture/full-kl-kernel-walkthrough.md)                                         |
 | 比较速度、显存与容量             | [性能专题](../../performance/full-vocab/README.md)                                                   |

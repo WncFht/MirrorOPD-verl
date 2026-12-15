@@ -431,7 +431,7 @@ E52 相对 E50 的新 token 少 0.13%，actor 时间多 17.38%、outer 时间多
 python -m examples.mirroropd.research.studies.production_precision.precision_comparison \
   --logs-repo ../wandb-logs \
   --out ../wandb-logs/MirrorOPD-verl/analysis/e50-e53-20261029
-python -m examples.mirroropd.research.studies.production.refresh_tables \
+python -m examples.mirroropd.research.studies.diagnostics.production.refresh_tables \
   --logs-repo ../wandb-logs --skip-decode
 ```
 

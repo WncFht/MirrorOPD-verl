@@ -8,13 +8,13 @@ Full-vocab reverse KL（下称 Full-KL）默认在 student rollout 得到的固�
 
 ## 统一目标分派
 
-方法与数学目标的对应关系见[三方法比较](full-kl-walkthrough.md#71-梯度与极小值对照)；配置解析和数值分派分别沿[执行路线第 2 项](代码走读.md)与[算子 dispatcher](full-kl-kernel-walkthrough.md#1-dispatcher-的逐段阅读)阅读。本页维护 full-vocab 在 engine 中的接入合同、hidden 运输和 head 调用边界。
+方法与数学目标的对应关系见[三方法比较](../../archive/engineering/architecture-snapshots/full-kl-walkthrough.md#71-梯度与极小值对照)；配置解析和数值分派分别沿[执行路线第 2 项](代码走读.md)与[算子 dispatcher](full-kl-kernel-walkthrough.md#1-dispatcher-的逐段阅读)阅读。本页维护 full-vocab 在 engine 中的接入合同、hidden 运输和 head 调用边界。
 
 能力组合由 [resolve_execution](../../../../../verl/trainer/distillation/execution.py) 统一检查，配置早检和真实 tensor 校验共用同一规则；不支持的组合直接报错。结果合同独立放在 [results.py](../../../../../verl/trainer/distillation/results.py)。[rows.py](../../../../../verl/trainer/distillation/rows.py) 负责目标公式，反向重算、缓存和词表流式策略由 [reverse_vocab.py](../../../../../verl/trainer/distillation/reverse_vocab.py) 保持各自保存合同。所有预计算路径共享 [run_blocks](../../../../../verl/trainer/distillation/vjp.py#L76) 和显式传入 student H/W 的 PrecomputedVJP；forward KL 的重算策略保持独立。
 
 ### 训练行值与诊断的分工
 
-训练 objective、四项 mirror 诊断以及 eta 缩放的字段定义统一见[指标矩阵](metrics.md#当前目标的指标矩阵)。行值的数学含义见[目标与梯度](full-kl-walkthrough.md)，从 row kernel 到 detached 诊断的代码对应见[数值参考](full-kl-kernel-walkthrough.md#2-dense-reference-与解析-logits-vjp)。
+训练 objective、四项 mirror 诊断以及 eta 缩放的字段定义统一见[指标矩阵](metrics.md#当前目标的指标矩阵)。行值的数学含义见[目标与梯度](../../archive/engineering/architecture-snapshots/full-kl-walkthrough.md)，从 row kernel 到 detached 诊断的代码对应见[数值参考](full-kl-kernel-walkthrough.md#2-dense-reference-与解析-logits-vjp)。
 
 ## 接口与运行约束
 
@@ -180,7 +180,7 @@ Teacher hidden 运输规模约为有效预测行数乘 $d_t$；需要 full ancho
 
 ### 条件 KL 与 logit 梯度
 
-完整 softmax 求导维护在[OPD 梯度推导](full-kl-walkthrough.md#4-full-kl-opd从-kl-到每个-logit-的梯度)；MDPO/BPO 的推导紧随其后。由 logits 梯度到 hidden/head 的链式法则见[线性 head 的两个反传出口](full-kl-kernel-walkthrough.md#31-线性-head-的两个反传出口)。
+完整 softmax 求导维护在[OPD 梯度推导](../../archive/engineering/architecture-snapshots/full-kl-walkthrough.md#4-full-kl-opd从-kl-到每个-logit-的梯度)；MDPO/BPO 的推导紧随其后。由 logits 梯度到 hidden/head 的链式法则见[线性 head 的两个反传出口](full-kl-kernel-walkthrough.md#31-线性-head-的两个反传出口)。
 
 ### Precompute 的前反向分工
 
@@ -198,7 +198,7 @@ Teacher hidden 运输规模约为有效预测行数乘 $d_t$；需要 full ancho
 
 ### 教师多出的输出行
 
-支持修正的数学关系及其对 MDPO/BPO 的影响见[Teacher 额外输出行](full-kl-walkthrough.md#8-teacher-额外输出行的影响)；分块 softplus 实现见[支持修正实现](full-kl-kernel-walkthrough.md#82-teacher-支持修正的实现)。
+支持修正的数学关系及其对 MDPO/BPO 的影响见[Teacher 额外输出行](../../archive/engineering/architecture-snapshots/full-kl-walkthrough.md#8-teacher-额外输出行的影响)；分块 softplus 实现见[支持修正实现](full-kl-kernel-walkthrough.md#82-teacher-支持修正的实现)。
 
 ### 默认值与空行
 

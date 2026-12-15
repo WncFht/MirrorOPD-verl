@@ -34,4 +34,4 @@
 
 端点图由 [reweight_outer_report.py](../../../../research/studies/rkl_optimizers/reweight_outer_report.py)生成；[同轨迹复算命令](signal-comparison.md#复算与证据)负责离线信号、预览和图册。[Checkpoint 数学评测](../checkpoint-accuracy/README.md)负责准确率、分 bench / macro 生成长度与评测上限截断率，执行进度保留于各自 `runs/`。
 
-[MaxRL 论文核对](../../../literature/learning-signal/maxrl.md)说明成功条件归一化与当前 token 权重的联系和边界；[token 梯度筛选调研](../../../literature/learning-signal/token-gradient-selection.md)与[任意 token mask 推导](../../../theory/token-gradient-mask.md)承接进一步的选择算法。实现合同见[配对统计](../../../infra/architecture/prefix-statistics.md)与[前缀 / 软权重执行](../../../infra/architecture/prefix-execution.md)，系统计时见[工程性能](../../../infra/performance/prefix-execution.md)。
+[MaxRL 论文核对](../../../literature/learning-signal/maxrl.md)说明成功条件归一化与当前 token 权重的联系和边界；[token 梯度筛选调研](../../../literature/learning-signal/token-gradient-selection.md)与[任意 token mask 推导](../../../theory/token-gradient-mask.md)承接进一步的选择算法。实现合同见[配对统计](../../../infra/architecture/prefix-statistics.md)与[前缀 / 软权重执行](../../../archive/engineering/architecture-snapshots/prefix-execution.md)，系统计时见[工程性能](../../../infra/performance/prefix-execution.md)。

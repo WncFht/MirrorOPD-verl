@@ -81,7 +81,7 @@ $$
 
 当前历史上的 MATH RKL 在 outer 30 后趋平；[TIM 诊断](README.md)发现同权重执行失配与 reuse 漂移同时存在。共同算子原型消除了已测执行差异，尚未开展修复后的训练对照，因此平台期原因仍需通过后续实验区分。
 
-训练记录见 [SwanLab](https://swanlab.cn/@wnc/MirrorOPD-verl/runs/81gs3m0f)，复算使用 [研究入口](../../../../research/studies/execution_consistency/README.md)。
+训练记录见 [SwanLab](https://swanlab.cn/@wnc/MirrorOPD-verl/runs/81gs3m0f)，复算使用 研究入口（`../../../../research/studies/diagnostics/execution_consistency/README.md`）。
 
 ## 对齐后的 50-outer 比较
 

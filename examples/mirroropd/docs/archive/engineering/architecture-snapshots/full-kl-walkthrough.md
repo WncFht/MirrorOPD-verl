@@ -3,12 +3,12 @@
 本文从当前实现反推数学目标，再将每个关键表达式对应到源码。读者需要熟悉 softmax、反向传播和语言模型的 next-token 训练。完整走读分成三篇：
 
 1. 本篇：固定前缀上的目标、weighted target、OPD/MDPO/BPO 梯度、相同点与差异。
-2. [执行源码阅读路线](代码走读.md)：按真实调用顺序进入已有训练、教师、数据、指标与恢复专题。
-3. [算子、分块 VJP 与数值实现](full-kl-kernel-walkthrough.md)：从 dense reference 到 precompute/Triton，以及支持集和精度边界。
+2. [执行源码阅读路线](../../../infra/architecture/代码走读.md)：按真实调用顺序进入已有训练、教师、数据、指标与恢复专题。
+3. [算子、分块 VJP 与数值实现](../../../infra/architecture/full-kl-kernel-walkthrough.md)：从 dense reference 到 precompute/Triton，以及支持集和精度边界。
 
 源码复核日期为 **2026-10-26**，基点为 `7f1c9ad9ecca636d6e103a749b90e0b3b1df1d0e`。初稿所依据的 `objectives.py`、`full_vocab_triton.py` 数值修改现已包含在该提交中。源码链接保留函数名，并以 `#L起始行` 标出入口，正文写出阅读区间；行号随代码修改会漂移，定位时同时核对符号。本文解释实现及由其导出的性质，不声称复现了某篇外部论文的全部算法。
 
-当前学生 backbone 可以选择`native`或`vllm_aligned`，执行/精度配置见[运行时](../training/runtime.md#学生与-vllm-的执行对齐)和[精度参考](../../archive/engineering/numerics/2026-10-27-共享训练精度与实验入口.md)。vLLM0.28 升级未改变本文的条件 KL 目标、row reduction 或公共 VJP；生成动作概率另用 V2 kernel，不能以其归约顺序替换 KL。本文历史数值验收按原环境保留，新增 TIM 证据见[执行一致性报告](../numerics/train-inference/README.md)。
+当前学生 backbone 可以选择`native`或`vllm_aligned`，执行/精度配置见[运行时](../../../infra/training/runtime.md#学生与-vllm-的执行对齐)和[精度参考](../numerics/2026-10-27-共享训练精度与实验入口.md)。vLLM0.28 升级未改变本文的条件 KL 目标、row reduction 或公共 VJP；生成动作概率另用 V2 kernel，不能以其归约顺序替换 KL。本文历史数值验收按原环境保留，新增 TIM 证据见[执行一致性报告](../../../infra/numerics/train-inference/README.md)。
 
 ## 1. 三种方法共用的计算对象
 
@@ -28,7 +28,7 @@
 
 下文先省略状态下标，并假设 student 输出集合 $\mathcal V_s$ 上 $p_i,q_i,T_i>0$、logits 有限。Teacher 可以具有额外输出行；此时 $T$ 在完整 teacher 词表上归一化，$\sum_{i\in\mathcal V_s}T_i\leq1$。$p,q,m$ 都在 student 支持上归一化。额外行的影响见第 8 节。
 
-数据依据：[PPOTrainer._update_actor](../../../../../verl/trainer/ppo/v1/trainer_base.py#L2200)，2200–2255 行；full 路径只传 token、mask、身份等字段，不传 `rollout_log_probs`。[anchor_scope](../../../../../verl/trainer/distillation/anchor.py#L40)，40–97 行，规定 q 的调用级生命周期。[FSDPEngineWithLMHead._full_vocab_output](../../../../../verl/workers/engine/fsdp/transformer_impl.py#L1217)，1232–1307 行，将这些对象对齐到同一预测位置。
+数据依据：[PPOTrainer._update_actor](../../../../../../verl/trainer/ppo/v1/trainer_base.py#L2200)，2200–2255 行；full 路径只传 token、mask、身份等字段，不传 `rollout_log_probs`。[anchor_scope](../../../../../../verl/trainer/distillation/anchor.py#L40)，40–97 行，规定 q 的调用级生命周期。[FSDPEngineWithLMHead._full_vocab_output](../../../../../../verl/workers/engine/fsdp/transformer_impl.py#L1217)，1232–1307 行，将这些对象对齐到同一预测位置。
 
 ### 1.2 Full 的范围是动作词表
 
@@ -50,7 +50,7 @@ $$
 +\mathbb E_{d_\theta}[\ell_\theta(s)\nabla_\theta\log d_\theta(s)].
 $$
 
-当前实现对固定样本执行左侧内层条件 loss 的梯度，不计算右边第二项的前缀分布导数，也没有给 full loss 乘轨迹重要性权重。Reuse 更新改变 $p$，保持前缀和 q/T 不变。对应控制流是 [PPOTrainer._step_once](../../../../../verl/trainer/ppo/v1/trainer_base.py#L684)，684–736 行，以及 [TrainingWorker.train_mini_batch](../../../../../verl/workers/engine_workers.py#L297)，331–383 行。
+当前实现对固定样本执行左侧内层条件 loss 的梯度，不计算右边第二项的前缀分布导数，也没有给 full loss 乘轨迹重要性权重。Reuse 更新改变 $p$，保持前缀和 q/T 不变。对应控制流是 [PPOTrainer._step_once](../../../../../../verl/trainer/ppo/v1/trainer_base.py#L684)，684–736 行，以及 [TrainingWorker.train_mini_batch](../../../../../../verl/workers/engine_workers.py#L297)，331–383 行。
 
 ```mermaid
 flowchart TB
@@ -74,7 +74,7 @@ flowchart TB
 
 ## 2. 从配置识别实际目标
 
-数学比较以本文第 7 节为准。配置如何形成 `objective/payload_kind/anchor_payload/teacher_only_kl`，按[执行路线第 1–3 项](代码走读.md)核对；普通 Full-KL 的 endpoint 分派逐行解释在[算子篇](full-kl-kernel-walkthrough.md#1-dispatcher-的逐段阅读)。
+数学比较以本文第 7 节为准。配置如何形成 `objective/payload_kind/anchor_payload/teacher_only_kl`，按[执行路线第 1–3 项](../../../infra/architecture/代码走读.md)核对；普通 Full-KL 的 endpoint 分派逐行解释在[算子篇](../../../infra/architecture/full-kl-kernel-walkthrough.md#1-dispatcher-的逐段阅读)。
 
 ## 3. Weighted target 的完整构造
 
@@ -102,7 +102,7 @@ Z=\sum_{j\in\mathcal V_s}e^{b_j},
 m_i=\frac{e^{b_i}}{Z}.
 $$
 
-这是 [mirror_signal](../../../../../verl/trainer/distillation/targets.py#L10)，10–21 行和 [build_log_weights](../../../../../verl/trainer/distillation/targets.py#L24)，24–31 行的直接数学形式。`build_log_weights` 返回 b，未执行 `log_softmax`，并 detach q/T。
+这是 [mirror_signal](../../../../../../verl/trainer/distillation/targets.py#L10)，10–21 行和 [build_log_weights](../../../../../../verl/trainer/distillation/targets.py#L24)，24–31 行的直接数学形式。`build_log_weights` 返回 b，未执行 `log_softmax`，并 detach q/T。
 
 对 $\kappa>0$，将 $r_i$ 代回即可得到 power-mean 形式：
 
@@ -139,11 +139,11 @@ $$
 
 只有师生支持相同且 T 在该支持归一化时，上式才必有 $Z=1$。当 $\eta=1$，所有合法 $\kappa$ 都有 $b_i=\log T_i$；源码直接返回 teacher，跳过 q，避免无意义的计算。BPO 此时仍需要 q 作为方差权重。
 
-参数范围由 [MirrorConfig](../../../../../verl/workers/config/distillation_spec.py#L11)，19–27 行限制为 $\kappa\in[0,1]$、$\eta\in(0,1]$。$\eta=0$ 不是合法配置，讨论零附近的行为时应使用极限。
+参数范围由 [MirrorConfig](../../../../../../verl/workers/config/distillation_spec.py#L11)，19–27 行限制为 $\kappa\in[0,1]$、$\eta\in(0,1]$。$\eta=0$ 不是合法配置，讨论零附近的行为时应使用极限。
 
 ### 3.3 冻结的是目标函数的输入，不是每次都缓存完整 target
 
-本文对 b 求导时将其视为常量。q/T 的捕获与复用协议见[anchor 生命周期](teacher.md#anchor-准备与模型驻留)；每块重建 b 的代码见[dispatcher 与 row kernel](full-kl-kernel-walkthrough.md#1-dispatcher-的逐段阅读)，稳定求值见[target 数值实现](full-kl-kernel-walkthrough.md#6-target-与小残差的数值稳定性)。
+本文对 b 求导时将其视为常量。q/T 的捕获与复用协议见[anchor 生命周期](../../../infra/architecture/teacher.md#anchor-准备与模型驻留)；每块重建 b 的代码见[dispatcher 与 row kernel](../../../infra/architecture/full-kl-kernel-walkthrough.md#1-dispatcher-的逐段阅读)，稳定求值见[target 数值实现](../../../infra/architecture/full-kl-kernel-walkthrough.md#6-target-与小残差的数值稳定性)。
 
 ## 4. Full-KL OPD：从 KL 到每个 logit 的梯度
 
@@ -155,7 +155,7 @@ $$
 K(p,T)=\sum_i p_i(\log p_i-\log T_i).
 $$
 
-求和权重是当前学生 p。对照 [dense_rows](../../../../../verl/trainer/distillation/rows.py#L13)，55–58 行：`lp = student.log_softmax`、`lt = teacher.log_softmax`、`lp.exp() * (lp-lt)`，再沿词表求和。Teacher 投影输入被 detach。
+求和权重是当前学生 p。对照 [dense_rows](../../../../../../verl/trainer/distillation/rows.py#L13)，55–58 行：`lp = student.log_softmax`、`lt = teacher.log_softmax`、`lp.exp() * (lp-lt)`，再沿词表求和。Teacher 投影输入被 detach。
 
 ### 4.2 Softmax 求导中的中心化项
 
@@ -186,13 +186,13 @@ $$
 =p_i\left[(z_i-u_i)-\mathbb E_p(z-u)\right].
 $$
 
-对应 [precompute_kl_rows](../../../../../verl/trainer/distillation/rows.py#L19)，166–175 行使用 log-prob 残差；[RecomputedKL.backward](../../../../../verl/trainer/distillation/reverse_vocab.py#L91)，118–125 行使用 logits gap。二者在精确算术中等价，有限精度路径可能不同。
+对应 [precompute_kl_rows](../../../../../../verl/trainer/distillation/rows.py#L19)，166–175 行使用 log-prob 残差；[RecomputedKL.backward](../../../../../../verl/trainer/distillation/reverse_vocab.py#L91)，118–125 行使用 logits gap。二者在精确算术中等价，有限精度路径可能不同。
 
 ## 5. MDPO：向 weighted target 做 scaled reverse KL
 
 ### 5.1 源码返回的 raw 行值
 
-[full_vocab_rows](../../../../../verl/trainer/distillation/objectives.py#L42)，50–57 行实现：
+[full_vocab_rows](../../../../../../verl/trainer/distillation/objectives.py#L42)，50–57 行实现：
 
 $$
 R_{\mathrm{MD}}(p;b)=\sum_i p_i(\log p_i-b_i).
@@ -211,7 +211,7 @@ $$
 \end{aligned}
 $$
 
-`token_objective` 和 `loss_sum` 保留 raw 行值；[distillation_loss](../../../../../verl/trainer/distillation/losses.py#L234)，234–250 行才应用 $1/\eta$。$\log Z$ 对当前 student 无梯度，去掉它不改变梯度，但会改变打印出的 loss。当前 `target_kl` 诊断会把它加回来，并且不除 eta。
+`token_objective` 和 `loss_sum` 保留 raw 行值；[distillation_loss](../../../../../../verl/trainer/distillation/losses.py#L234)，234–250 行才应用 $1/\eta$。$\log Z$ 对当前 student 无梯度，去掉它不改变梯度，但会改变打印出的 loss。当前 `target_kl` 诊断会把它加回来，并且不除 eta。
 
 在本文允许的 $\kappa\in[0,1]$ 下，逐项 power mean 不超过算术 mean，故 $Z\leq(1-\eta)\sum_iq_i+\eta\sum_iT_i\leq1$。于是精确算术中的 $R_{\mathrm{MD}}\geq0$；“与 KL 相差常数”本身不能推出此实现的 MDPO loss 可以任意为负。小幅负数仍需区分浮点误差与错误。
 
@@ -290,7 +290,7 @@ $$
 \qquad \mu_q=\sum_iq_id_i.
 $$
 
-对照 [full_vocab_rows](../../../../../verl/trainer/distillation/objectives.py#L58)，58–68 行：`q=exp(log_q.detach())`，`d=z-b`，`residual=d-(q*d).sum`，`rows=(q*residual.square()).sum/2`。只有打开 KL 诊断时才额外计算 p。
+对照 [full_vocab_rows](../../../../../../verl/trainer/distillation/objectives.py#L58)，58–68 行：`q=exp(log_q.detach())`，`d=z-b`，`residual=d-(q*d).sum`，`rows=(q*residual.square()).sum/2`。只有打开 KL 诊断时才额外计算 p。
 
 ### 6.2 方差求导
 
@@ -340,7 +340,7 @@ $$
 =\tfrac12\operatorname{Var}_q(\log p-\log T).
 $$
 
-它仍依赖 q，训练 loss 也不等于 $\mathrm{KL}(p\Vert T)$。配置 resolver 因而只给 **MDPO eta=1** 设置 `teacher_only_kl=True`，见 [DistillationLossSettings.teacher_only_kl](../../../../../verl/workers/config/distillation_spec.py#L47)。
+它仍依赖 q，训练 loss 也不等于 $\mathrm{KL}(p\Vert T)$。配置 resolver 因而只给 **MDPO eta=1** 设置 `teacher_only_kl=True`，见 [DistillationLossSettings.teacher_only_kl](../../../../../../verl/workers/config/distillation_spec.py#L47)。
 
 ## 7. 三种方法放到同一次更新中比较
 
@@ -430,7 +430,7 @@ $$
 \end{aligned}
 $$
 
-因为完整求导中额外的 $\sum_i p_i\nabla\log p_i=\nabla\sum_i p_i=0$。源码为 [mdpo_sampled_terms](../../../../../verl/trainer/distillation/objectives.py#L34)，34–39 行及其调用的 `sampled_policy_terms`，8–31 行。这里要求未截断 IS、正确行为概率、固定前缀和足够支持。PPO clipping、log-ratio guard、冻结旧信号都可能破坏这个等式；它也没有补上前缀分布变化的梯度。
+因为完整求导中额外的 $\sum_i p_i\nabla\log p_i=\nabla\sum_i p_i=0$。源码为 [mdpo_sampled_terms](../../../../../../verl/trainer/distillation/objectives.py#L34)，34–39 行及其调用的 `sampled_policy_terms`，8–31 行。这里要求未截断 IS、正确行为概率、固定前缀和足够支持。PPO clipping、log-ratio guard、冻结旧信号都可能破坏这个等式；它也没有补上前缀分布变化的梯度。
 
 ## 8. Teacher 额外输出行的影响
 
@@ -441,18 +441,18 @@ $$
 =\mathrm{KL}(p\Vert\bar T)-\log c.
 $$
 
-普通 OPD 的梯度与使用 $\bar T$ 相同，但 loss 与位置指标必须保留 $-\log c$。源码 [teacher_support_correction](../../../../../verl/trainer/distillation/reverse_vocab.py#L137)，223–244 行计算此常数；[full_reverse_kl_result](../../../../../verl/trainer/distillation/reverse_vocab.py#L184)，277–283 行把它加回。
+普通 OPD 的梯度与使用 $\bar T$ 相同，但 loss 与位置指标必须保留 $-\log c$。源码 [teacher_support_correction](../../../../../../verl/trainer/distillation/reverse_vocab.py#L137)，223–244 行计算此常数；[full_reverse_kl_result](../../../../../../verl/trainer/distillation/reverse_vocab.py#L184)，277–283 行把它加回。
 
-一般 mirror 则先在完整 teacher 支持上 `log_softmax`，再截取 student 对应行，见 [_mirror_rows](../../../../../verl/trainer/distillation/rows.py#L87)，325–330 行。对于 $\kappa=0$，把 T 条件化只给 b 增加一个行常数：MDPO loss 改变，MDPO/BPO 梯度保持不变；BPO 方差值也不变。对于 $\kappa>0$、$\eta<1$，缩放 T 会改变它与 q 的混合比例，一般连 m 和梯度也改变。因此不能通用地“先裁 teacher head 再归一化”。
+一般 mirror 则先在完整 teacher 支持上 `log_softmax`，再截取 student 对应行，见 [_mirror_rows](../../../../../../verl/trainer/distillation/rows.py#L87)，325–330 行。对于 $\kappa=0$，把 T 条件化只给 b 增加一个行常数：MDPO loss 改变，MDPO/BPO 梯度保持不变；BPO 方差值也不变。对于 $\kappa>0$、$\eta<1$，缩放 T 会改变它与 q 的混合比例，一般连 m 和梯度也改变。因此不能通用地“先裁 teacher head 再归一化”。
 
 这也解释了 OPD 在 $V_t>V_s$ 时最小值可能大于零：student 无法为自己不存在的输出行分配质量。
 
 ## 9. 对应到当前 E44–E47 配方
 
-算法与预算只在[训练配方的正式对照表](../training/launch.md#launcher-mirror-comparison)维护；从该表选定 kappa/eta 后，按本文的目标公式解释其含义。预设合并与覆盖顺序见[配置入口](training-loop.md#配置入口)。
+算法与预算只在[训练配方的正式对照表](../../../infra/training/launch.md#launcher-mirror-comparison)维护；从该表选定 kappa/eta 后，按本文的目标公式解释其含义。预设合并与覆盖顺序见[配置入口](../../../infra/architecture/training-loop.md#配置入口)。
 
 ## 10. 继续走读的具体落点
 
-掌握本篇后，沿[执行篇](代码走读.md)追踪一次 actor 调用中 q/T/p 的生命周期，再沿[算子篇](full-kl-kernel-walkthrough.md)确认 `dz → dH/dW → loss.backward()`。逐段复核时应能解释：b 为何未归一化，eta 在哪里只除一次，BPO 为何需要 q，p=q 时哪些梯度相同，以及 `token_objective` 为什么不能拿来再次做可微 token 加权。
+掌握本篇后，沿[执行篇](../../../infra/architecture/代码走读.md)追踪一次 actor 调用中 q/T/p 的生命周期，再沿[算子篇](../../../infra/architecture/full-kl-kernel-walkthrough.md)确认 `dz → dH/dW → loss.backward()`。逐段复核时应能解释：b 为何未归一化，eta 在哪里只除一次，BPO 为何需要 q，p=q 时哪些梯度相同，以及 `token_objective` 为什么不能拿来再次做可微 token 加权。
 
-数学实现的现有检查入口包括 [test_targets_and_sampled_expectation](../../../../../tests/trainer/distillation/test_mirror_on_cpu.py#L44)、[test_full_value_and_both_vjps](../../../../../tests/trainer/distillation/test_mirror_on_cpu.py#L60)、[test_endpoint_uses_original_kernel_without_anchor](../../../../../tests/trainer/distillation/test_mirror_on_cpu.py#L94)。检查内容与实际执行范围见[算子篇的验证记录](full-kl-kernel-walkthrough.md#9-验证入口与本文检查范围)。
+数学实现的现有检查入口包括 [test_targets_and_sampled_expectation](../../../../../../tests/trainer/distillation/test_mirror_on_cpu.py#L44)、[test_full_value_and_both_vjps](../../../../../../tests/trainer/distillation/test_mirror_on_cpu.py#L60)、[test_endpoint_uses_original_kernel_without_anchor](../../../../../../tests/trainer/distillation/test_mirror_on_cpu.py#L94)。检查内容与实际执行范围见[算子篇的验证记录](../../../infra/architecture/full-kl-kernel-walkthrough.md#9-验证入口与本文检查范围)。

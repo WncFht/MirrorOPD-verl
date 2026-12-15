@@ -44,7 +44,7 @@ coordinator 维护有界 ready / waiting-score / finished 状态，不等待全 
 
 ## 最小架构与迁移顺序
 
-选择已有 Trainer、RolloutService、teacher lifecycle、TQ 和 TrainingWorker 作为骨架，只增加请求级 continuation 与增量 scorer adapter，不新增通用工作流系统、scheduler registry 或一套替代 trainer。现状与工作树改动见[实现地图](../../../../docs/infra/architecture/prefix-execution.md)。
+选择已有 Trainer、RolloutService、teacher lifecycle、TQ 和 TrainingWorker 作为骨架，只增加请求级 continuation 与增量 scorer adapter，不新增通用工作流系统、scheduler registry 或一套替代 trainer。现状与工作树改动见[实现地图](../../../../docs/archive/engineering/architecture-snapshots/prefix-execution.md)。
 
 ### 四个职责和两个明确的扩展点
 

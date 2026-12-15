@@ -1,6 +1,6 @@
 # Full-vocab OPD、MDPO、BPO 走读：算子、分块 VJP 与数值实现
 
-本文承接[目标与梯度](full-kl-walkthrough.md)和[训练执行](代码走读.md)，逐段解释 `full_vocab.py`、`objectives.py`、`targets.py` 与 `full_vocab_triton.py`。源码基点与行级引用约定统一见[目标篇说明](full-kl-walkthrough.md)。符号沿用主篇；本篇的 G、dH、dW 默认都是 **未除 eta、未乘 DP/token 缩放** 的 raw objective 梯度。
+本文承接[目标与梯度](../../archive/engineering/architecture-snapshots/full-kl-walkthrough.md)和[训练执行](代码走读.md)，逐段解释 `full_vocab.py`、`objectives.py`、`targets.py` 与 `full_vocab_triton.py`。源码基点与行级引用约定统一见[目标篇说明](../../archive/engineering/architecture-snapshots/full-kl-walkthrough.md)。符号沿用主篇；本篇的 G、dH、dW 默认都是 **未除 eta、未乘 DP/token 缩放** 的 raw objective 梯度。
 
 当前预计算路径的权威循环为 [run_blocks](../../../../../verl/trainer/distillation/vjp.py#L76)。局部目标块由 [rows.py](../../../../../verl/trainer/distillation/rows.py) 准备，future 启用时保留 student logits 和可复用的 native 归一化统计；连续逆序块用分段 suffix 算出系数，再由 [finish_future](../../../../../verl/trainer/distillation/full_vocab_triton.py#L631) 合成 score 与 local 梯度。该 kernel 只重建 score 的 pivot，保留 local VJP 原有舍入；最终梯度仍在参数梯度 GEMM 前执行既有 dtype cast。EOS 合并空间的统计不作为 native score 的统计。下文历史阅读区间以符号定位为准，模块分工以此合同为准。
 
@@ -34,7 +34,7 @@ $$
 
 [full_vocab_rows](../../../../../verl/trainer/distillation/objectives.py#L42)，42–78 行是最短的数学参考。它同时返回 raw row loss、解析 dz 和 detached 诊断。
 
-行值与 logits 梯度的完整公式只在[OPD](full-kl-walkthrough.md#4-full-kl-opd从-kl-到每个-logit-的梯度)、[MDPO](full-kl-walkthrough.md#5-mdpo向-weighted-target-做-scaled-reverse-kl)和[BPO](full-kl-walkthrough.md#6-bpo冻结-q-加权的中心化残差方差)各节维护。这里核对 dense autograd 与优化路径如何消费这些结果。
+行值与 logits 梯度的完整公式只在[OPD](../../archive/engineering/architecture-snapshots/full-kl-walkthrough.md#4-full-kl-opd从-kl-到每个-logit-的梯度)、[MDPO](../../archive/engineering/architecture-snapshots/full-kl-walkthrough.md#5-mdpo向-weighted-target-做-scaled-reverse-kl)和[BPO](../../archive/engineering/architecture-snapshots/full-kl-walkthrough.md#6-bpo冻结-q-加权的中心化残差方差)各节维护。这里核对 dense autograd 与优化路径如何消费这些结果。
 
 OPD 的 dense reference 单独在 [dense_rows](../../../../../verl/trainer/distillation/rows.py#L13)，55–58 行。Dense dispatcher 对 row sum 使用正常 autograd；解析 dz 主要供优化路径使用。这样可以用独立 autograd 检查手写 VJP，避免只用同一个解析表达式验证自身。
 
@@ -235,7 +235,7 @@ $$
 
 [fused_mirror_logits](../../../../../verl/trainer/distillation/full_vocab_triton.py#L442) 调度生产路径。`_split_residual` 按 1024 列生成 residual 和需要的 target normalizer 统计；随后 MDPO 用 student、BPO 用 anchor 作为 `weighted_rows` 的权重来源。MDPO 的优化标量再减去 target 的 `log_z`。
 
-启用 diagnostics 后，生产路径额外计算 target KL、anchor KL 和原生 teacher KL；诊断不改变 BPO 的方差目标。已编码目标的舍入控制由研究工具 [encoded_target_rows](../../../research/studies/precision/encoded_target.py)拥有；生产只接收分开的 logits。
+启用 diagnostics 后，生产路径额外计算 target KL、anchor KL 和原生 teacher KL；诊断不改变 BPO 的方差目标。已编码目标的舍入控制由研究工具 encoded_target_rows（`../../../research/studies/diagnostics/precision/encoded_target.py`）拥有；生产只接收分开的 logits。
 
 投影与 dH/dW 矩阵乘仍使用 PyTorch/cuBLAS；这里的融合主要处理 residual、行统计、loss 和 logit 梯度，不表示 backbone 或全部反传都进入了同一个 Triton kernel。
 
@@ -266,7 +266,7 @@ $$
 =\operatorname{softplus}(\log Z_{T,\mathrm{extra}}-\log Z_{T,\mathrm{shared}}).
 $$
 
-随后 endpoint 递归对公共支持计算 KL，并把 $\Delta$ 加回 scalar 与 token rows；修正对学生无梯度。一般 mirror 使用完整 teacher log-softmax 再截取，不能套用同一个“先裁再加常数”的处理。详细推导见[主篇第 8 节](full-kl-walkthrough.md#8-teacher-额外输出行的影响)。
+随后 endpoint 递归对公共支持计算 KL，并把 $\Delta$ 加回 scalar 与 token rows；修正对学生无梯度。一般 mirror 使用完整 teacher log-softmax 再截取，不能套用同一个“先裁再加常数”的处理。详细推导见[主篇第 8 节](../../archive/engineering/architecture-snapshots/full-kl-walkthrough.md#8-teacher-额外输出行的影响)。
 
 ### 8.3 形状校验与语义校验分别负责什么
 

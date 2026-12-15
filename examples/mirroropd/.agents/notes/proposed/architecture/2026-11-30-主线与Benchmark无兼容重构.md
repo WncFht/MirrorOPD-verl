@@ -12,7 +12,7 @@ Status: proposed
 
 已有文档与本提案的关系：
 
-- [架构入口](../../../../docs/infra/architecture/README.md)、[执行迁移](../../../../docs/archive/engineering/architecture-snapshots/runtime-migration.md)、[Prefix 执行](../../../../docs/infra/architecture/prefix-execution.md)描述当前实现，不把本提案提前写成现状。
+- [架构入口](../../../../docs/infra/architecture/README.md)、[执行迁移](../../../../docs/archive/engineering/architecture-snapshots/runtime-migration.md)、[Prefix 执行](../../../../docs/archive/engineering/architecture-snapshots/prefix-execution.md)描述当前实现，不把本提案提前写成现状。
 - [KL 后端与 VJP 重构](../../implemented/architecture/2026-11-04-KL后端统一执行与VJP重构.md)已实施，继续采用；这里不重做其数值骨架和 engine 拆分。
 - [评估与训练执行重构计划](2026-11-04-评估与训练执行重构计划.md)已完成的 coverage、服务生命周期、公共 VJP 等保持有效。本提案细化其余配置、指标和编排清理，并替代其中保留历史 artifact 适配的实施选择。
 - [Signal 停止与 Chunk 资源边界](2026-11-29-Signal停止与Chunk资源边界.md)继续拥有在线停止、KV、请求和 GPU 生命周期。本提案拥有跨主线/benchmark 的结构整理，并替代其中“保持旧 CLI、schema 和历史 run 可读”的兼容条款；两者均仍为 proposed。
@@ -175,7 +175,7 @@ GPU 验收分别记录阶段 wall time、load/sync/offload、rollout/scoring/upd
 | P4   | 删除双字段、exact wrapper、reload 别名、环境 trace 开关与进度旧转名；完整 resume 缺状态即失败；Ruff/format、当前文档检查通过                      | 未穷尽整个上游 verl 的历史接口；清理限于本提案活动链路                                                                  |
 | P5   | job101：数值探针、冻结源码八卡 collection、full/budget128 各 2 次非零 LR 更新、全 rank 权重变化和 checkpoint；guardian 均完成回收                 | job102 另验收首次更新的八卡 GPU→Parquet：16 shard、40 条无重复轨迹、81920 token；两步冻结批实验不证明训练质量或生产加速 |
 
-完整实验条件、结果和失败环境记录归 [GPU 验收](../../../../docs/infra/performance/prefix-execution.md#结构重构的基础-gpu-验收)，当前合同归 [Prefix 执行](../../../../docs/infra/architecture/prefix-execution.md) 与 [Prefix 统计](../../../../docs/infra/architecture/prefix-statistics.md)。本 Note 仍为 proposed：未覆盖的全局空更新及后续生产 chunk 验收条件保留，不通过目录整理宣布完成。
+完整实验条件、结果和失败环境记录归 [GPU 验收](../../../../docs/infra/performance/prefix-execution.md#结构重构的基础-gpu-验收)，当前合同归 [Prefix 执行](../../../../docs/archive/engineering/architecture-snapshots/prefix-execution.md) 与 [Prefix 统计](../../../../docs/infra/architecture/prefix-statistics.md)。本 Note 仍为 proposed：未覆盖的全局空更新及后续生产 chunk 验收条件保留，不通过目录整理宣布完成。
 
 ## 7. 真实备选、代价与 Review 重点
 

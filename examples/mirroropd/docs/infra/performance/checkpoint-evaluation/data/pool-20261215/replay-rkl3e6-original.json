@@ -1,0 +1,21 @@
+{
+  "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr3e-6-u160-20261214/evals/u160/all",
+  "model_sha256": "1529306f5177d9290e5fa93ac8ef55239ac723f357dc86b575ba3a9fa0431ddf",
+  "suite": "all",
+  "rows_by_worker": [
+    1297,
+    1290,
+    1282,
+    1286,
+    1284,
+    1280,
+    1280,
+    1284
+  ],
+  "rows": 10283,
+  "tokens": 65443279,
+  "rpc_wall_seconds": 328.3507277518511,
+  "publish_seconds": 8.06040895730257,
+  "response_equality": true,
+  "summary_equality": true
+}

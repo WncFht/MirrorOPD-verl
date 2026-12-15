@@ -7,3 +7,5 @@
 | **原生/共同支持、排除质量与 ID 映射**                           | [动作空间与配对合同](action-space.md)                                                      |
 | **Polaris 不同 head 宽度与共享输入**                            | [Polaris 接入](polaris.md)                                                                 |
 | **工程历史归档（MiMo / Olmo3 / LightR1 / E54 / 终止动作诊断）** | [archive/engineering/model-compatibility/](../../archive/engineering/model-compatibility/) |
+
+[Qwen3 CPU 探针的 RoPE 复核](2026-12-14-Qwen3探针的旋转位置编码复核.md)更正跨 Transformers 版本加载检查点后的线性化、读出交换和相干度结果。

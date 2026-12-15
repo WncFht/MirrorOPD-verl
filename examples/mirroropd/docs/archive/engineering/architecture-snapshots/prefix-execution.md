@@ -1,6 +1,6 @@
 # Prefix 执行：代码归属与接入状态
 
-本页用于定位 prefix 统计、动态停止和 GPU 调度的实际代码，区分生产调用链与独立实验。实验材料统一从[证据导航](../performance/prefix-execution.md)进入，统计数学与字段以 [prefix-statistics](prefix-statistics.md) 为准，未来架构与迁移顺序见[资源边界提案](../../../.agents/notes/proposed/architecture/2026-11-29-Signal停止与Chunk资源边界.md)。核对日期为 2026-11-30；源码存在、被生产入口调用、实际作业采用该源码是三个不同状态。
+本页用于定位 prefix 统计、动态停止和 GPU 调度的实际代码，区分生产调用链与独立实验。实验材料统一从[证据导航](../../../infra/performance/prefix-execution.md)进入，统计数学与字段以 [prefix-statistics](../../../infra/architecture/prefix-statistics.md) 为准，未来架构与迁移顺序见[资源边界提案](../../../../.agents/notes/proposed/architecture/2026-11-29-Signal停止与Chunk资源边界.md)。核对日期为 2026-11-30；源码存在、被生产入口调用、实际作业采用该源码是三个不同状态。
 
 ## 当前有两条执行链
 
@@ -59,7 +59,7 @@ R 当前只接受单一 current 模型、full sampling、T1、top-p1、无 top-k
 
 `distillation/teacher_excess/weight`、`weight_p50`、`below_001`、`terminal_p50` 记录训练权重。R 额外将每 outer 的长度、成本、末权重、权重总量和 logprob 误差写入 checkpoint 目录 `excess-weights/`；`timing_s/excess_weight_capture` 单独记录一次性读数成本。CPU 测试覆盖独立公式、先期望后取正、p=q 零成本、严格历史、回答边界、冻结复用、原分母与真实引擎读数到训练的传递；CUDA 验证覆盖现实词表宽度，并记录归约微基准，不能代替端到端 TPS。
 
-完整 rollout 和 backbone 训练仍然存在，权重总量不能推算时间收益或实际梯度缩放倍数。研究定义及 P/R 对照见[信号比较](../../experiments/reuse-budget/prefix-budget/soft-weight-preview.md#扣背景预期异常-rb512-软权重)。配套 sweep 等待已授权 checkpoint 评测及 guardian 回收确认，再依次运行 CUDA 检查和两个 arm；等待阶段不占 GPU，不重启终端监控，失败阻止下游任务。
+完整 rollout 和 backbone 训练仍然存在，权重总量不能推算时间收益或实际梯度缩放倍数。研究定义及 P/R 对照见[信号比较](../../../experiments/reuse-budget/prefix-budget/soft-weight-preview.md#扣背景预期异常-rb512-软权重)。配套 sweep 等待已授权 checkpoint 评测及 guardian 回收确认，再依次运行 CUDA 检查和两个 arm；等待阶段不占 GPU，不重启终端监控，失败阻止下游任务。
 
 ## 本轮研究相关的主线改动在哪里
 
@@ -104,6 +104,6 @@ R 当前只接受单一 current 模型、full sampling、T1、top-p1、无 top-k
 
 ## 当前整理与后续接入的分界
 
-当前已完成代码地图、实验导航，以及 benchmark 的 common 支持、RPC/组批、单 case、Decoder/Scorer 与进程入口拆分，详见[目录合同](../../../benchmarks/README.md)。新运行冻结拆出的 benchmark 包依赖，历史产物保持原位。预算扫描合同显式标记为 `positive_expected_fp64_v1`；沿用 FP64 累计、首次越界排除的定义，不为边界加 epsilon。GPU 验收证据在性能页更新。结构重构的 GPU 生命周期已单独验收，结果与干净 Git 源码复验见上述性能页；生产性能仍需在正式调用链独立测量。
+当前已完成代码地图、实验导航，以及 benchmark 的 common 支持、RPC/组批、单 case、Decoder/Scorer 与进程入口拆分，详见[目录合同](../../../../benchmarks/README.md)。新运行冻结拆出的 benchmark 包依赖，历史产物保持原位。预算扫描合同显式标记为 `positive_expected_fp64_v1`；沿用 FP64 累计、首次越界排除的定义，不为边界加 epsilon。GPU 验收证据在性能页更新。结构重构的 GPU 生命周期已单独验收，结果与干净 Git 源码复验见上述性能页；生产性能仍需在正式调用链独立测量。
 
-下一步按[资源边界提案](../../../.agents/notes/proposed/architecture/2026-11-29-Signal停止与Chunk资源边界.md#最小架构与迁移顺序)逐步收敛：公共契约 → scorer/session adapter → coordinator → 正式在线 rollout 接线。每一步都以固定输入及现有测试验收；模块接入和性能实验分别完成，不能以目录重排宣布生产化。
+下一步按[资源边界提案](../../../../.agents/notes/proposed/architecture/2026-11-29-Signal停止与Chunk资源边界.md#最小架构与迁移顺序)逐步收敛：公共契约 → scorer/session adapter → coordinator → 正式在线 rollout 接线。每一步都以固定输入及现有测试验收；模块接入和性能实验分别完成，不能以目录重排宣布生产化。

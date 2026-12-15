@@ -1,6 +1,6 @@
 # Prefix 与 GPU 执行实验导航
 
-本页整理此前 OPD infra 证据的归属、复算代码和适用边界，不另复制实验数字或排队状态。学习效果与截断调参归[训练实验](../../experiments/rollout-policy/gpu-scheduling/training.md)，工程结果的图、条件和负例归[执行测量](../../experiments/rollout-policy/gpu-scheduling/measurements.md)。代码现状见[实现地图](../architecture/prefix-execution.md)，研究判断见[研究总览](../../experiments/rollout-policy/gpu-scheduling.md)。
+本页整理此前 OPD infra 证据的归属、复算代码和适用边界，不另复制实验数字或排队状态。学习效果与截断调参归[训练实验](../../experiments/rollout-policy/gpu-scheduling/training.md)，工程结果的图、条件和负例归[执行测量](../../experiments/rollout-policy/gpu-scheduling/measurements.md)。代码现状见[实现地图](../../archive/engineering/architecture-snapshots/prefix-execution.md)，研究判断见[研究总览](../../experiments/rollout-policy/gpu-scheduling.md)。
 
 ## 按问题查此前实验
 

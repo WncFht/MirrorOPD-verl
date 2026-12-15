@@ -29,7 +29,7 @@ flowchart TD
 
 **读图说明。** CLI 负责参数、环境和进程边界，case 负责一次实验，adapter 持有模型或 session。共享工具不能导入实验 CLI；正式 `verl/` 不依赖本目录。报告从保存产物读取，不通过构造模型补缺失结果。小型专用 probe 可以保留一个文件，不为目录整齐增加 registry、基类或转发模块。
 
-新增消融首先扩展现有 plan 与 case；只有资源生命周期或输入合同不同，才新增 probe。可复用能力经独立验收后进入已有主线 owner，不将整套 benchmark runtime 搬入生产。当前在线停止的接入范围见[代码地图](../docs/infra/architecture/prefix-execution.md)。
+新增消融首先扩展现有 plan 与 case；只有资源生命周期或输入合同不同，才新增 probe。可复用能力经独立验收后进入已有主线 owner，不将整套 benchmark runtime 搬入生产。当前在线停止的接入范围见[代码地图](../docs/archive/engineering/architecture-snapshots/prefix-execution.md)。
 
 ## 执行、产物与检查
 

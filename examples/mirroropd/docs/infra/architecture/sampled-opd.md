@@ -111,7 +111,7 @@ flowchart TD
 
 ## 与 Full-KL 的梯度关系
 
-固定前缀、正确 behavior 概率、支持覆盖且无 ratio guard/PPO clipping 时，current token-IS 的动作期望梯度等于 full MDPO；令 b=log T 即为普通 Full-KL。完整求导统一见[与 sampled current-IS 的精确联系](full-kl-walkthrough.md#73-与-sampled-current-is-的精确联系)。有限 batch 的梯度不会逐次相同；复用固定动作也不会产生新的独立样本。
+固定前缀、正确 behavior 概率、支持覆盖且无 ratio guard/PPO clipping 时，current token-IS 的动作期望梯度等于 full MDPO；令 b=log T 即为普通 Full-KL。完整求导统一见[与 sampled current-IS 的精确联系](../../archive/engineering/architecture-snapshots/full-kl-walkthrough.md#73-与-sampled-current-is-的精确联系)。有限 batch 的梯度不会逐次相同；复用固定动作也不会产生新的独立样本。
 
 其他组合在复用时有不同含义：
 

@@ -137,7 +137,7 @@ DRY_RUN=1 VAL_REPETITION_MAX_PATTERN=256 \
 - [重复停止参数回放与误停分析](../../archive/engineering/performance/2026-10-30-重复停止参数回放与误停分析.md)：样本来源、全部精确匹配参数、完整步骤与 MD-OPD 压缩规则、人工复核、恢复案例、AUC 边界和复算命令。
 - [验证提前停止方案与实现调研](../../archive/engineering/performance/2026-10-30-验证提前停止方案与实现调研.md)：PUMA、LYNX、DEER、Gemini CLI 等公开实现的实际状态、检测频率与容量估算、尚未接入的方案。
 
-逐条数据、原始来源说明和参考源码快照保留在同目录 `../performance/inference/data/` 下，不随默认参数改变而重写。
+逐条数据、原始来源说明和参考源码快照保留在[历史数据目录](../../archive/engineering/performance/inference-data/)中，不随默认参数改变而重写。
 
 ### 参考文献
 

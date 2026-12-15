@@ -4,6 +4,26 @@
 
 本专题分析导出 checkpoint 的生成与判分效率。优化保留 MATH500×4、AMC23×16、AIME24×16，每个 checkpoint 共 3120 条回答；math 回答上限 24576、temperature=1、top_p=0.95、seed=42 及原重复检测和判分协议保持不变。性能验证使用独立输出目录，正式 accuracy 队列保持暂停。
 
+## 八卡评测池与写盘回放（2026-12-15）
+
+全套 Math5 与 OOD3 共 10,283 条回答。评测池为每个检查点保留一个追加写入流。每条结果刷新后再确认，不重复打开共享文件。重试以检查点和样本槽位为单位。中断恢复时校验模型和采样身份，若末行残缺则先备份再修复。写入完成后关闭文件并校验覆盖率，再发布正式产物。跨检查点执行时，CPU 提前准备下一模型的输入，已完成的回答交给独立进程评分。空闲卡无需等待其他卡结束长回答。
+
+对同一批 RKL 3e-6 u160 的 65,443,279 个生成 token，用八个 CPU 进程重放原始回答。下表中的时间只涵盖进程间传输、写盘和最终发布，未计入生成、模型导入与判分。
+
+| 实现                       | 通信与写盘 s | 发布 s | 逐条回答与指标核对 |
+| -------------------------- | -----------: | -----: | ------------------ |
+| 原实现                     |       328.35 |   8.06 | 一致               |
+| 持续打开文件               |        22.47 |   5.79 | 一致               |
+| 增加进度记录和完整性检查后 |        25.75 |   5.93 | 一致               |
+
+最终版本的通信与写盘耗时约为原来的 7.8%。线上 GPU 解码和写盘会重叠，端到端收益要用相同模型与解码配置的实测墙钟衡量。复算见[评测池回放](../../../../benchmarks/evaluation/README.md)。
+
+### 全套评测的八卡实测
+
+FKL 1e-5 u80 在 8×H800 上生成 10,283 条回答，共 81,288,102 个 token。第一批请求发出至生成结果发布用时 3,474.6 秒，包含最后一张卡上的长回答。各卡解码流累计耗时除以八为 2,841.3 秒。解码流中的结果处理、通信和写盘占各进程累计时间约 0.31%。排队和模型加载在上述生成区间之外。
+
+FKL 1e-4 u80 在上一模型发布前约 975 秒就已开始生成。这个时间是两个模型的生成重叠区间。上一个模型仍占用部分 GPU，因而不能将 975 秒全数计为节约时间。旧版池已经支持跨模型切换，本轮把多个检查点合并进同一个池，额外将输入准备移至后台。实测没有同机同检查点的新旧 GPU 对跑。CPU 回放数据见[原版](data/pool-20261215/replay-rkl3e6-original.json)与[最终版](data/pool-20261215/replay-rkl3e6-final.json)。
+
 ## 执行路径与低利用率来源
 
 离线生成现在使用主线 [OfflineCheckpointEngine](../../../../../../verl/trainer/evaluation/offline.py)，[公共执行器](../../../../../../verl/trainer/evaluation/standalone.py)负责生成、判分和 JSONL 恢复；[配置执行入口](../../../../launchers/offline_evaluation.py)绑定题目清单和 checkpoint 内容身份。训练内的 [NativeGenerator](../../../../../../verl/trainer/evaluation/generation.py) 管理 Ray rollout server 和 Parquet 发布；这里已有导出 HF 模型与冻结的 prompt token IDs，无需额外启动训练服务。两个入口复用原生 vLLM worker 的词表支持；采样参数来自同一个 `GenerationProtocol`。
@@ -60,7 +80,7 @@
 
 Graph128 的 GEMM 与 attention 分别占 kernel 累计时间 42.1% 与 31.5%，sampling 占 9.4%；Graph256 的 attention 占 38.6%、GEMM 占 34.4%、sampling 占 11.9%。逐算子调度消除后，热点转到已有原生计算 kernel。这里没有改写 attention／GEMM，也没有用降低精度、回答上限或采样数换速度。Graph 不启用 Inductor 编译，图捕获约两秒，128 条配置占额外显存约 0.13 GiB；启动总耗时还包含权重读取和 warmup，不能将表中的启动差异全部归因于 Graph。
 
-结果由 [analyze.py](analyze.py) 从未 profile 的计时和单独 trace 生成；[benchmark.py](benchmark.py) 是本专题的 GPU 复算入口。
+结果由 [scripts/analyze.py](scripts/analyze.py) 从未 profile 的计时和单独 trace 生成；[scripts/benchmark.py](scripts/benchmark.py) 是本专题的 GPU 复算入口。
 
 引擎 trace 的 kernel 累计时间可能有重叠；图中 busy time 使用 kernel 时间区间的并集，分母是首个 kernel 到最后一个 kernel 的跨度。这衡量 trace 中 GPU 有 kernel 执行的时间比例，不代表 SM occupancy。父进程 trace 主要包含 IPC 与等待，不能据其 CPU 汇总判断实际 GPU kernel 热点。Profiler 也会放大逐算子 Python 路径的成本，因此 trace 跨度比不能当作实际加速比；性能比只使用未 profile 的轮次。
 
@@ -84,7 +104,7 @@ Graph128 的 GEMM 与 attention 分别占 kernel 累计时间 42.1% 与 31.5%，
 
 ## 长上下文的 kernel 热点
 
-[long_context.py](long_context.py)进一步固定 48 条请求、每条 256 个强制输出 tokens、64 序列上限，只把构造输入长度从 256 改成 12288。输入经过专用性能填充／裁切，结果不进入 accuracy。每种长度两轮未 profile 计时，再单独采集五个 decode step；模型、BF16 KV、采样参数与引擎保持相同。
+[scripts/long_context.py](scripts/long_context.py)进一步固定 48 条请求、每条 256 个强制输出 tokens、64 序列上限，只把构造输入长度从 256 改成 12288。输入经过专用性能填充／裁切，结果不进入 accuracy。每种长度两轮未 profile 计时，再单独采集五个 decode step；模型、BF16 KV、采样参数与引擎保持相同。
 
 | 输入长度 | 预热后输出 tokens/s | 五步 attention 累计（ms） | 五步 GEMM 累计（ms） | attention／kernel 总时间 | kernel 区间并集／跨度 |
 | -------- | ------------------: | ------------------------: | -------------------: | -----------------------: | --------------------: |
@@ -99,7 +119,7 @@ Graph128 的 GEMM 与 attention 分别占 kernel 累计时间 42.1% 与 31.5%，
 
 ## 完整请求池与 CPU 的进一步 profile
 
-[deep_profile.py](deep_profile.py)在相同模型上对比 FlashAttention 3、FlashInfer 与 Inductor 编译，并保留三轮预热后的短／长上下文计时、独立五步 kernel trace 和相同 512 条自然 slot。FA3 与编译路径同期各占一张卡，单次自然运行；启动含共享盘导入、权重和编译，不将其差异全归于编译。
+[scripts/deep_profile.py](scripts/deep_profile.py)在相同模型上对比 FlashAttention 3、FlashInfer 与 Inductor 编译，并保留三轮预热后的短／长上下文计时、独立五步 kernel trace 和相同 512 条自然 slot。FA3 与编译路径同期各占一张卡，单次自然运行；启动含共享盘导入、权重和编译，不将其差异全归于编译。
 
 | 路径                  | 启动（秒） | 自然生成（秒） | 自然输出 tokens | 自然 tokens/s | 启动＋自然生成（秒） |
 | --------------------- | ---------: | -------------: | --------------: | ------------: | -------------------: |
@@ -115,7 +135,7 @@ FA3 最后 10% 请求占 184.97 秒，编译路径占 148.34 秒。完成率到 
 
 FlashInfer 在修复 JIT 工具链并预构建 kernel 后，512 条全部完成；自然吞吐比 FA3 低约 4.9%，短／12K 上下文的预热吞吐也分别低约 6.9%／3.7%。本次不切换后端，保留 vLLM 自动选择的 FA3。FlashInfer 在后续单卡任务中运行，存在运行间噪声；该负结果只适用于本模型和形状。启动计时使用已预构建的 JIT 缓存，不含最初工具链修复和编译成本。精选原始数据见 [三组汇总](data/deep/summary.json)。
 
-CPU [计时记录](data/deep/cpu.json)使用 [cpu_profile.py](cpu_profile.py)从原有 977 条已生成回答中按 seed42 抽 512 条，覆盖 2,137,053 个输出 tokens，六个 grader、每批 64 条，单独 profile；源结果不修改。该集合只包含已经完成的回答，不代表全部 3120 条的长度分布。三次都逐条对照原有主分数、canonical 分数、答案和状态，512 条全部一致。
+CPU [计时记录](data/deep/cpu.json)使用 [scripts/cpu_profile.py](scripts/cpu_profile.py)从原有 977 条已生成回答中按 seed42 抽 512 条，覆盖 2,137,053 个输出 tokens，六个 grader、每批 64 条，单独 profile；源结果不修改。该集合只包含已经完成的回答，不代表全部 3120 条的长度分布。三次都逐条对照原有主分数、canonical 分数、答案和状态，512 条全部一致。
 
 | canonical 回退进程                     | CPU 阶段（秒） | 主 verifier 累计（秒） | canonical 累计（秒） |
 | -------------------------------------- | -------------: | ---------------------: | -------------------: |
@@ -129,7 +149,7 @@ CPU [计时记录](data/deep/cpu.json)使用 [cpu_profile.py](cpu_profile.py)从
 
 ## 恢复、覆盖与复算
 
-正式结果保留原来的 `inputs.json`、`responses.jsonl`、`scores.jsonl`、`metrics.json`。运行预算记录到 `runtime.json` 和 `runtime-history.jsonl`，不进入采样身份；新回答的 `runtime_id` 关联实际预算，history 同时记录恢复前已有回答数。旧回答不补造执行身份。恢复逐条检查 slot、seed、协议与 token 长度；汇总还要求分数 slot 与保存回答一一对应，且回答身份一致。CPU `score` 阶段拒绝不完整的生成产物。具体阶段和环境变量见[研究包接口](../../../../research/studies/rkl_optimizers/README.md#独立-checkpoint-accuracy)。
+正式结果保留原来的 `inputs.json`、`responses.jsonl`、`scores.jsonl`、`metrics.json`。运行预算记录到 `runtime.json` 和 `runtime-history.jsonl`，不进入采样身份；新回答的 `runtime_id` 关联实际预算，history 同时记录恢复前已有回答数。旧回答不补造执行身份。恢复逐条检查 slot、seed、协议与 token 长度；汇总还要求分数 slot 与保存回答一一对应，且回答身份一致。CPU `score` 阶段拒绝不完整的生成产物。具体阶段和环境变量见研究包接口（`../../../../research/studies/reuse_budget/README.md`）。
 
 CPU 判分的 Linux `score` 配置使用 forkserver，并在独立服务器预加载依赖；`all`／GPU 生成路径保持 spawn，绝不 fork 已初始化的 GPU 引擎。判分启动方式由 `evaluation.json` 的 `grading` 显式声明。40 条相同回答的判分阶段从 spawn 的 57.62 秒降到 forkserver 的 23.56 秒，约 **2.45×**；逐 slot 的主分数、canonical 分数、答案、状态及聚合 metrics 全部一致。两次实际判分函数累计分别约 3.54 秒和 3.37 秒，说明这批 canary 的主要 CPU 成本是进程／依赖启动；这不是 3120 条完整判分的同比加速估计。计时包含 grader pool 生命周期，不包含上层 CLI 的导入和输入校验。
 
@@ -145,17 +165,17 @@ GPU 复算使用已分配的单张 GPU，从仓库根独立运行以下 benchmar
 export LD_LIBRARY_PATH="$PWD/.venv-vllm028/cuda-compat/usr/local/cuda-13.0/compat:/usr/local/nvidia/lib:/usr/local/nvidia/lib64"
 export PYTHONPATH="$PWD" OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=2
 export VLLM_PLUGINS= VLLM_WORKER_MULTIPROC_METHOD=spawn
-.venv-vllm028/bin/python examples/mirroropd/docs/infra/performance/checkpoint-evaluation/benchmark.py \
+.venv-vllm028/bin/python examples/mirroropd/docs/infra/performance/checkpoint-evaluation/scripts/benchmark.py \
   --root runs/eval-infra-repeat --variant graph256
 ```
 
-原始 trace／引擎日志先用 [extract.py](extract.py) 显式提取成标准 JSON，再由绘图脚本读取。提取参数为 `--source <原始JSON> --output <标准JSON>`，可显式指定 `--trace <trace.gz>`、`--engine-log <引擎日志>` 或 `--refresh-case-traces`；输入缺失就失败，不根据本机旧路径是否存在改变绘图结果。原始记录与提取后的标准记录分别保存。
+原始 trace／引擎日志先用 [scripts/extract.py](scripts/extract.py) 显式提取成标准 JSON，再由绘图脚本读取。提取参数为 `--source <原始JSON> --output <标准JSON>`，可显式指定 `--trace <trace.gz>`、`--engine-log <引擎日志>` 或 `--refresh-case-traces`；输入缺失就失败，不根据本机旧路径是否存在改变绘图结果。原始记录与提取后的标准记录分别保存。
 
 精选 JSON 也支持独立重绘，不需要模型、GPU 或原始 trace：
 
 ```bash
 eval_report_dir=examples/mirroropd/docs/infra/performance/checkpoint-evaluation
-.venv-tim/bin/python "$eval_report_dir/analyze.py" \
+.venv-tim/bin/python "$eval_report_dir/scripts/analyze.py" \
   --root "$eval_report_dir/data" --output "$eval_report_dir" \
   --saturation-root "$eval_report_dir/data/saturation" --long-context-root "$eval_report_dir/data" \
   --deep-root "$eval_report_dir/data/deep"
@@ -165,19 +185,19 @@ CPU 判分复算只读取已有回答，输出另取新目录：
 
 ```bash
 CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-  .venv-vllm028/bin/python examples/mirroropd/docs/infra/performance/checkpoint-evaluation/cpu_profile.py \
+  .venv-vllm028/bin/python examples/mirroropd/docs/infra/performance/checkpoint-evaluation/scripts/cpu_profile.py \
   --config /absolute/evaluation.json \
   --output runs/eval-cpu-repeat --nested-fork
 ```
 
 FlashInfer 后端需要完整、版本匹配的 JIT 工具链。本次系统 nvcc 12.6 无法编译 XQA；环境内 nvcc 13.2、CRT 13.3 与 runtime 13.0 也不匹配。验证使用独立目录，固定 `nvidia-cuda-nvcc==13.0.88`、`nvidia-cuda-crt==13.0.88`、`nvidia-nvvm==13.0.88`、`nvidia-cuda-runtime==13.0.96`、`nvidia-curand==10.4.0.35`。pip wheel 的 `lib/` 目录补上 `lib64 -> lib` 和 `lib/libcudart.so -> libcudart.so.13`，不覆盖现有环境中的包。该依赖配置仅用于本报告的 vLLM 0.28／H800 验证，不是跨 CUDA 版本的通用安装方案。
 
-依赖准备好后，先用 CPU-only 的 `--prebuild` 构建本模型所需的 BF16、head_dim=128、GQA=2、page=16 kernel，再通过队列运行 `deep_profile.py --case flashinfer --natural 512`，GPU 任务显式传同一个 `CUDA_HOME`。预编译不需要 GPU reservation；它不推断其他模型形状。
+依赖准备好后，先用 CPU-only 的 `--prebuild` 构建本模型所需的 BF16、head_dim=128、GQA=2、page=16 kernel，再通过队列运行 `scripts/deep_profile.py --case flashinfer --natural 512`，GPU 任务显式传同一个 `CUDA_HOME`。预编译不需要 GPU reservation；它不推断其他模型形状。
 
 ```bash
 CUDA_VISIBLE_DEVICES='' FLASHINFER_CUDA_ARCH_LIST=9.0a \
   CUDA_HOME="$PWD/.venv-vllm028/cuda-toolkit-13.0/nvidia/cu13" \
-  .venv-vllm028/bin/python examples/mirroropd/docs/infra/performance/checkpoint-evaluation/deep_profile.py \
+  .venv-vllm028/bin/python examples/mirroropd/docs/infra/performance/checkpoint-evaluation/scripts/deep_profile.py \
   --root runs/eval-prebuild-repeat --prebuild
 ```
 

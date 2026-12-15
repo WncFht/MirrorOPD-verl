@@ -11,7 +11,7 @@ ISO frame optimizer 的主要成本是每一步对 U、V 各做一次 FP64 SVD�
 | CPU offload 检查 | 只检查 U 的列范数                  | 同时检查 U/V                                                | 补齐原检查范围                       |
 | 旧运行与默认值   | SVD                                | 默认仍为 SVD；新任务可指定 `--retraction newton`            | 冻结队列和已有证据不变               |
 
-实现位于 [retraction.py](../../../research/studies/spectral/iso/retraction.py)、[training.py](../../../research/studies/spectral/iso/training.py)。精确完整权重谱和更新谱仍使用 SVD，这项优化只针对训练中的极分解回缩。
+实现位于 retraction.py（`../../../research/studies/teacher_transfer/spectral/iso/retraction.py`）、training.py（`../../../research/studies/teacher_transfer/spectral/iso/training.py`）。精确完整权重谱和更新谱仍使用 SVD，这项优化只针对训练中的极分解回缩。
 
 ## 数值方法和回退条件
 
@@ -54,12 +54,12 @@ H800、两次同步计时；真实 R1-Distill 1.5B/7B、Qwen、Llama、MiMo 第 
 | 转为 BF16 后不同的权重元素 / 2097152 |          1 |         32 |
 | 同一后端独立重复的最终逐题 RKL 差    |          — |          0 |
 
-FP64 算子和 FP32 权重的一致性通过，但少量权重跨过 BF16 舍入边界后，完整模型读出已出现可测差异。因此保留默认 SVD，新后端显式启用；后续比较长训练时同时记录实际 KL 和回退率，不要求随机轨迹逐 token 永久相同。[配对读出](spectral/data/polar-20261111/online-paired.json)、[真实梯度与权重比较](spectral/data/polar-20261111/online-captured-comparison.json)、[BF16 舍入计数](spectral/data/polar-20261111/online-bf16-rounding.json)保留完整数字。
+FP64 算子和 FP32 权重的一致性通过，但少量权重跨过 BF16 舍入边界后，完整模型读出已出现可测差异。因此保留默认 SVD，新后端显式启用；后续比较长训练时同时记录实际 KL 和回退率，不要求随机轨迹逐 token 永久相同。[配对读出](../../archive/engineering/performance/spectral-data/polar-20261111/online-paired.json)、[真实梯度与权重比较](../../archive/engineering/performance/spectral-data/polar-20261111/online-captured-comparison.json)、[BF16 舍入计数](../../archive/engineering/performance/spectral-data/polar-20261111/online-bf16-rounding.json)保留完整数字。
 
 ## 接入与复算
 
 已有训练入口增加 `--retraction {svd,newton}`，所选路径写入 protocol，每步另记录回缩调用数、Newton 成功数及 SVD 回退数。新方法已经通过 CPU 方阵/高阵/宽阵、退化输入、迭代预算、dtype、梯度链式恒等式与完整研究回归。CPU 回归共 484 项通过。
 
-[逐形状计时与误差](spectral/data/polar-20261111/matrices.json)、[完整优化器四步数据](spectral/data/polar-20261111/optimizer.json)、[输入协议](spectral/data/polar-20261111/protocol.json)与[来源](spectral/data/polar-20261111/provenance.json)均随文档保存。GPU 由现有 broker/guard 预约；两个验收阶段均已确认自动恢复 gpu-occupy。
+[逐形状计时与误差](../../archive/engineering/performance/spectral-data/polar-20261111/matrices.json)、[完整优化器四步数据](../../archive/engineering/performance/spectral-data/polar-20261111/optimizer.json)、[输入协议](../../archive/engineering/performance/spectral-data/polar-20261111/protocol.json)与[来源](../../archive/engineering/performance/spectral-data/polar-20261111/provenance.json)均随文档保存。GPU 由现有 broker/guard 预约；两个验收阶段均已确认自动恢复 gpu-occupy。
 
-可复用 [benchmark_retraction.py](../../../research/studies/spectral/iso/benchmark_retraction.py) 和 [benchmark_optimizer.py](../../../research/studies/spectral/iso/benchmark_optimizer.py) 重新测量，执行仍需外层 broker/guard。下一步扩大选中层和更新步数，比较长程 KL、回退率与端到端时间。当前已有真实 DAPO 两步读出和重复定位；长训练质量仍按实际读出判断。
+可复用 benchmark_retraction.py（`../../../research/studies/teacher_transfer/spectral/iso/benchmark_retraction.py`）和 benchmark_optimizer.py（`../../../research/studies/teacher_transfer/spectral/iso/benchmark_optimizer.py`）重新测量，执行仍需外层 broker/guard。下一步扩大选中层和更新步数，比较长程 KL、回退率与端到端时间。当前已有真实 DAPO 两步读出和重复定位；长训练质量仍按实际读出判断。

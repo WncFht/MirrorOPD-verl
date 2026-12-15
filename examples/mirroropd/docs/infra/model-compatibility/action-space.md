@@ -48,7 +48,7 @@
 2. **Tokenizer 有效 ID**：真实词表与 added token 映射到的 ID 集合，不一定覆盖全部 head 行。
 3. **生成动作支持**：还经过有效 ID mask、禁用项、温度、top-k/top-p 和停止规则处理。
 
-本地已锁定快照的配置与`tokenizer.json`给出以下数量；逐模型 revision 和文件 hash 见[支持集合证据](../architecture/evaluation/data/action-space-review-20261101/model-support.json)：
+本地已锁定快照的配置与`tokenizer.json`给出以下数量；逐模型 revision 和文件 hash 见[支持集合证据](../../archive/engineering/evaluation/architecture-review-data/action-space-review-20261101/model-support.json)：
 
 | 模型                             | Head 行数 | 有效 ID 数 | 无映射行数 |
 | -------------------------------- | --------: | ---------: | ---------: |
@@ -101,7 +101,7 @@ $$
 
 ## 4. CPU 数值核对
 
-[可复现脚本](../../../research/checks/objectives/verify_distribution_spaces.py)用独立概率公式和当前生产入口作 CPU/FP64 检查，没有加载模型或使用 GPU。修复前的结果与源码身份保留在[审查证据](../architecture/evaluation/data/action-space-review-20261101/oracle.json)和[来源清单](../architecture/evaluation/data/action-space-review-20261101/provenance.json)；当前结果见[实现后验算](../architecture/evaluation/data/compatibility-implementation-20261101/oracle.json)。
+[可复现脚本](../../../research/checks/objectives/verify_distribution_spaces.py)用独立概率公式和当前生产入口作 CPU/FP64 检查，没有加载模型或使用 GPU。修复前的结果与源码身份保留在[审查证据](../../archive/engineering/evaluation/architecture-review-data/action-space-review-20261101/oracle.json)和[来源清单](../../archive/engineering/evaluation/architecture-review-data/action-space-review-20261101/provenance.json)；当前结果见[实现后验算](../../archive/engineering/evaluation/architecture-review-data/compatibility-implementation-20261101/oracle.json)。
 
 | 例子                              | 实测结果                                                                            | 含义                               |
 | --------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------- |
@@ -114,7 +114,7 @@ $$
 
 这些例子验证接口应维护的数学关系，不估计真实模型发生问题的频率。
 
-生成修补另有[CPU 与四卡验收记录](../architecture/evaluation/data/action-space-review-20261101/validation.json)。JustRL→R1-1.5B 使用 GPU2／3／4／5、batch4／reuse1／1outer、response cap128，完成一次真实更新及更新前后的全部读出。四 rank 的参数／Adam 只读审计通过；initial 与 current 的实际 prefix token 和 engine contract 相同，8 条生成回答的 token 均在合法支持内。该小样本验收检查执行合同，不用于模型学习效果比较。正式 50outer 使用新银行重新初始化。
+生成修补另有[CPU 与四卡验收记录](../../archive/engineering/evaluation/architecture-review-data/action-space-review-20261101/validation.json)。JustRL→R1-1.5B 使用 GPU2／3／4／5、batch4／reuse1／1outer、response cap128，完成一次真实更新及更新前后的全部读出。四 rank 的参数／Adam 只读审计通过；initial 与 current 的实际 prefix token 和 engine contract 相同，8 条生成回答的 token 均在合法支持内。该小样本验收检查执行合同，不用于模型学习效果比较。正式 50outer 使用新银行重新初始化。
 
 ## 5. 当前结构与扩展边界
 

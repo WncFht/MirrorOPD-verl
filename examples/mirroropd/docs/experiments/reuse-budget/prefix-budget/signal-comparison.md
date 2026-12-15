@@ -512,7 +512,7 @@ CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
 
 [Qwen 发布脚本](../../../../research/studies/rkl_optimizers/qwen_signal_summary.py)核对完成状态、五批来源 SHA、固定 heldout 身份和已完成 outer 后生成图表；[Qwen 证据](data/qwen-signal-comparison.json)包含各 arm 的五个共同观察点与完整离线截点数据。
 
-旧八列图可用 [prefix_signal_report.py](../../../../research/studies/rkl_optimizers/prefix_signal_report.py)按原入口复算。当前接口与数值合同见[配对统计架构](../../../infra/architecture/prefix-statistics.md)和[训练前缀执行](../../../infra/architecture/prefix-execution.md)。
+旧八列图可用 [prefix_signal_report.py](../../../../research/studies/rkl_optimizers/prefix_signal_report.py)按原入口复算。当前接口与数值合同见[配对统计架构](../../../infra/architecture/prefix-statistics.md)和[训练前缀执行](../../../archive/engineering/architecture-snapshots/prefix-execution.md)。
 
 后续非连续监督选择的文献依据见[梯度选择调研](../../../literature/learning-signal/token-gradient-selection.md)，算法定义见[任意 token mask](../../../theory/token-gradient-mask.md)。已有标量信号不能直接恢复参数梯度对齐，新方法尚无本页模型上的训练结果。
 

@@ -1,6 +1,6 @@
 # Paired prefix 统计与预算状态
 
-当前实现从首次更新前的 full-vocab head 计算 teacher 熵、方差，以及 student/teacher 对正 excess 的期望。它复用训练的两个 logits 投影，保存每位置标量并输出少量合并指标；不额外采样 teacher，不做 CPU 模型回放。主线另支持完整生成后按 `training_prefix_budget` 裁剪训练 view，接线与成本见[执行架构](prefix-execution.md#完整生成后的训练-prefix)；在线 chunk rollout 尚未接入。后续资源取舍见 [设计记录](../../../.agents/notes/proposed/architecture/2026-11-29-Signal停止与Chunk资源边界.md)，公开源码比较见 [调研](../../literature/infra/signal-stopping.md)。
+当前实现从首次更新前的 full-vocab head 计算 teacher 熵、方差，以及 student/teacher 对正 excess 的期望。它复用训练的两个 logits 投影，保存每位置标量并输出少量合并指标；不额外采样 teacher，不做 CPU 模型回放。主线另支持完整生成后按 `training_prefix_budget` 裁剪训练 view，接线与成本见[执行架构](../../archive/engineering/architecture-snapshots/prefix-execution.md#完整生成后的训练-prefix)；在线 chunk rollout 尚未接入。后续资源取舍见 [设计记录](../../../.agents/notes/proposed/architecture/2026-11-29-Signal停止与Chunk资源边界.md)，公开源码比较见 [调研](../../literature/infra/signal-stopping.md)。
 
 诊断可另外设置 `full_vocab.prefix_statistics_topk: [8, 16, 32, 128]`，要求同时启用 `prefix_statistics`。它在同一组 logits 上保存各 k 的交集计数及 student/teacher 第 k 与 k+1 名是否同分，并启用逐位置 KL 落盘；不改变 loss、训练 mask 或生成停止。Top-K 只对统计视图的 student 应用生成非法 token mask，teacher 保留原生完整词表。并列按 `torch.topk` 选取；额外词表排序及交集计算会增加诊断用时。扩展字段随 Parquet 保存，manifest 列出 `extra_fields`；默认空列表保持原八列格式。实验比较见[同轨迹信号报告](../../experiments/reuse-budget/prefix-budget/signal-comparison.md#top-k-敏感性与适用边界)。
 

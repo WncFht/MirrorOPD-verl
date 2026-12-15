@@ -2,7 +2,7 @@
 
 本工具比较真实 vLLM 生成、HF teacher forward、全词表统计与训练交接。它是独立性能实验，不替换训练主线，也不启动长期训练。
 
-查已有运行与负结果用[实验导航](../../docs/infra/performance/prefix-execution.md)，查主线与实验的调用边界用[代码地图](../../docs/infra/architecture/prefix-execution.md)，未来接入按[资源边界提案](../../.agents/notes/proposed/architecture/2026-11-29-Signal停止与Chunk资源边界.md)进行。本包不是生产 trainer：当前 scorer GPU 和冻结批选择共用 `PrefixBudgetState`，独立 NumPy 参考仅用于数值验收。
+查已有运行与负结果用[实验导航](../../docs/infra/performance/prefix-execution.md)，查主线与实验的调用边界用[代码地图](../../docs/archive/engineering/architecture-snapshots/prefix-execution.md)，未来接入按[资源边界提案](../../.agents/notes/proposed/architecture/2026-11-29-Signal停止与Chunk资源边界.md)进行。本包不是生产 trainer：当前 scorer GPU 和冻结批选择共用 `PrefixBudgetState`，独立 NumPy 参考仅用于数值验收。
 
 公共测量工具 `common/telemetry.py` 负责八张物理设备的 NVML 采样，`run.py`、`harness/actor.py` 与 `studies/prefix_training.py` 直接调用它；不要为使用该工具反向依赖 CLI driver。字段与采样间隔沿用已有产物。它不拥有 GPU 作业，不计算逐进程 allocator 或精确 kernel bubble。
 

@@ -32,7 +32,7 @@
 u(v)=[-\log q(v)-H(q)]_+,\quad a=\sum_vp(v)u(v),\quad b=\sum_vq(v)u(v),\quad R_t=\sum_{i\le t}[a_i-b_i]_+.
 \]
 
-B 是累计期望异常代理成本的预算，单位为 nats，不是 token 上限。首次严格超过 B 的位置及其后缀不参与训练；每个 outer 首次更新前确定截点，后续 reuse16 不重算。保留视图会实际缩短训练输入。Full 保留完整回答，其图中保留比例定义为 100%。统计与执行合同见[前缀统计](../../../infra/architecture/prefix-statistics.md)和[前缀执行](../../../infra/architecture/prefix-execution.md)。
+B 是累计期望异常代理成本的预算，单位为 nats，不是 token 上限。首次严格超过 B 的位置及其后缀不参与训练；每个 outer 首次更新前确定截点，后续 reuse16 不重算。保留视图会实际缩短训练输入。Full 保留完整回答，其图中保留比例定义为 100%。统计与执行合同见[前缀统计](../../../infra/architecture/prefix-statistics.md)和[前缀执行](../../../archive/engineering/architecture-snapshots/prefix-execution.md)。
 
 [同轨迹信号与等量截断对照](signal-comparison.md)使用另一批已有的完整 48 条初始 JustRL 轨迹，比较实际异常 P、扣背景 Z、扣背景取正和当前 R：分别校准至相近总训练 token 数，再检查逐回答截点差异。它是离线信号分析，不是本节五组长训练的替代结果；逐位置 KL 与 student 参考统计缺失的边界也在那里说明。
 
