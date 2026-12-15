@@ -63,20 +63,20 @@
 
 ## 3. 真实 8×H800 训练闭环：Qwen 5-Outer（`u80`）6 臂对照
 
-基于上述机理，我们构造了**鲁棒近端 Bhattacharyya 蒸馏（`RProx-Bhatt`）**（完整数学推导见[理论综述](../../../paper/2026-12-07-RProx-Bhatt理论推导与文献脉络综述.md)与[通俗推导手册](../../../paper/2026-12-07-给OPD读者的通俗推导手册.md)）：
+基于上述机理，我们构造了**鲁棒近端 Bhattacharyya 蒸馏（`RProx-Bhatt`）**（完整数学推导见[理论综述](../../../paper/archive/rprox-20261207/2026-12-07-RProx-Bhatt理论推导与文献脉络综述.md)与[通俗推导手册](../../../paper/archive/rprox-20261207/2026-12-07-给OPD读者的通俗推导手册.md)）：
 
 $$
 \mathcal{L}_{\mathrm{RProx\text{-}Bhatt}}(\theta;\theta_m)=\frac{1}{N}\sum_{s=1}^{N}\left(\sqrt{2\bigl(B(p_{\theta,s},q_s)+\lambda B(p_{\theta,s},a_{m,s})\bigr)+\varepsilon^2}-\varepsilon\right),
 \qquad B(p,t)=-4\log\sum_{v=1}^{V}\sqrt{p_v t_v}.
 $$
 
-同时测试其解耦变体 **`Decoupled-RProx-Bhatt`**（仅对教师散度套根号，锚点项置于根号外：$\sqrt{2B(p_s,q_s)+\varepsilon^2}-\varepsilon + \lambda B(p_s,a_{m,s})$），在 `Qwen3-1.7B ← Qwen3-4B-Instruct-2507`、batch 256、`reuse=16`、5 outer（`u80`）上完成了全部 9 条新训练臂与 2 条历史基线的严格配对实测（顶部 Fig 6 Panel B–C；**完整 11 臂 `u80` 留出双 KL、320 轨迹受损率、SwanLab 链接与 5 域下游准确率均统一维护在唯一事实源[实验总表与消融路线图 §3](../../../paper/2026-12-07-实验总表与消融路线图.md#3-第一阶段-8h800-5-outer-全量账本唯一事实源)，本页不重复抄表**）。
+同时测试其解耦变体 **`Decoupled-RProx-Bhatt`**（仅对教师散度套根号，锚点项置于根号外：$\sqrt{2B(p_s,q_s)+\varepsilon^2}-\varepsilon + \lambda B(p_s,a_{m,s})$），在 `Qwen3-1.7B ← Qwen3-4B-Instruct-2507`、batch 256、`reuse=16`、5 outer（`u80`）上完成了全部 9 条新训练臂与 2 条历史基线的严格配对实测（顶部 Fig 6 Panel B–C；**完整 11 臂 `u80` 留出双 KL、320 轨迹受损率、SwanLab 链接与 5 域下游准确率均统一维护在唯一事实源[实验总表与消融路线图 §3](../../../paper/archive/rprox-20261207/2026-12-07-实验总表与消融路线图.md#3-第一阶段-8h800-5-outer-全量账本唯一事实源)，本页不重复抄表**）。
 
 这组真实 8×H800 实测直接确立三条因果结论，与 `P3c` 受控共享头结果一致：
 
 1. **三要素 `2×2` 严格缺一不可**：仅换内层 `B` 却去掉外层平方根（`Prox-Bhatt`）或仅保留外层平方根却将内层换回 FKL（`RProx-FKL`），`rkl_t` 均恶化反超未训练 `u0`（`0.4609` / `0.4755` vs `0.4053`），且 Best-25% 已对齐轨迹损伤率达 `42.2%–45.3%`；只有**内层 `B` + 外层平方根 + 滚动锚点**三者同在（`RProx-Bhatt` / `Decoupled-RProx-Bhatt`），才将 Best-25% 损伤压低至 **`12.5%–15.6%`** 并实现双 KL 均衡下降。
 2. **与外部基线正面对照**：`Full-TV` 在 `u80` 四项双 KL 与受损率上均弱于 `RProx-Bhatt`；`EOPD` 与 `Prox-EOPD` 因熵门控切回线性 FKL 仍出现 `rkl_t` 反超初始值；`TOP-D`（`mdpo kappa=1, eta=0.5`）是唯一与 `RProx-Bhatt / Decoupled-RProx-Bhatt` 共处安全 Pareto 前沿的外部对手（FKL 略低、RKL 略弱）。
-3. **当前验收节点**：全部 9 臂 `u80` 训练已完成并核验 SwanLab 在线上传，5 域下游正确率（`MATH-500 / AMC23 / AIME24 / AIME25 / LCBv5` `Avg@k / Pass@k`）正在集群评测中，实测分数与 `20-outer` 续训人选实时更新于[实验总表 §3–§4](../../../paper/2026-12-07-实验总表与消融路线图.md#3-第一阶段-8h800-5-outer-全量账本唯一事实源)。
+3. **当前验收节点**：全部 9 臂 `u80` 训练已完成并核验 SwanLab 在线上传，5 域下游正确率（`MATH-500 / AMC23 / AIME24 / AIME25 / LCBv5` `Avg@k / Pass@k`）正在集群评测中，实测分数与 `20-outer` 续训人选实时更新于[实验总表 §3–§4](../../../paper/archive/rprox-20261207/2026-12-07-实验总表与消融路线图.md#3-第一阶段-8h800-5-outer-全量账本唯一事实源)。
 
 ### 仍需保留的理论与长程边界
 
@@ -99,5 +99,5 @@ $$
 ## 数据与协议索引
 
 - CPU 变分与 Head 护栏基准：[variational-loss-bench-unit.csv](data/rq-mechanisms/variational-loss-bench-unit.csv) · [variational-loss-bench-reuse16.csv](data/rq-mechanisms/variational-loss-bench-reuse16.csv) · [head-guardrail-bench.csv](data/rq-mechanisms/head-guardrail-bench.csv)
-- Qwen 5-outer `v4` 实测与实验总表：[2026-12-07-实验总表与消融路线图.md](../../../paper/2026-12-07-实验总表与消融路线图.md) · `runs/rprox-5outer-pilot-20261206-v4/`
+- Qwen 5-outer `v4` 实测与实验总表：[2026-12-07-实验总表与消融路线图.md](../../../paper/archive/rprox-20261207/2026-12-07-实验总表与消融路线图.md) · `runs/rprox-5outer-pilot-20261206-v4/`
 - 历史 960u checkpoint 清单与短跑对照：[checkpoint-inventory.json](data/checkpoint-inventory.json) · [weighted-targets.md](../weighted-targets.md)
