@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Checkpoint-owned DAPO rollouts and fused full-vocabulary token diagnostics."""
 
 import argparse
@@ -12,7 +14,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .loss_report_paths import OWNER, ROOT
+from ..reuse_budget.loss_report_paths import OWNER, ROOT
 from .qwen_plateau_tokens import write
 
 RUN = ROOT / "runs/qwen-b256-onpolicy-logratio"

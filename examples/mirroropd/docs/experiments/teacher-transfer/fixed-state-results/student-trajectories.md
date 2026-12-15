@@ -369,4 +369,4 @@ export FIGURE_VIZ_MPL=/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 /root/.local/share/mirroropd/venvs/plotting/bin/python -m examples.mirroropd.research.studies.fixed_transfer.plot_student_paths
 ```
 
-可编辑源码为 [plot_student_paths.py](../../../../research/studies/fixed_transfer/plot_student_paths.py)，复用[快照验证与轨迹渲染](../../../../research/studies/fixed_transfer/plot_absorption_paths.py)。只重分析已有日志，不新增训练。
+可编辑源码为 [plot_student_paths.py](../../../../research/studies/teacher_transfer/fixed_transfer/plot_student_paths.py)，复用[快照验证与轨迹渲染](../../../../research/studies/teacher_transfer/fixed_transfer/plot_absorption_paths.py)。只重分析已有日志，不新增训练。

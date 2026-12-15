@@ -12,7 +12,7 @@ RQ2 研究新增轨迹、批内更新与回答长度如何影响学习收益和�
 
 [批内 reuse 专题](inner-bank/README.md)按现象、漂移、预测、干预和刷新策略组织报告，并区分历史冻结窗口与后续完成状态。[原实验设置与回升分布](inner-bank/within-outer/census.md)保存 Qwen3-1.7B ← Qwen3-4B-Instruct-2507 的固定 reuse16 证据；[动态 reuse 方案](inner-bank/rollout-refresh/README.md)记录当前 reuse8 主干 update480 后的四个 160-update 续训分支，以及相关论文、批内早停候选和预算对照。
 
-代码位置、运行资产与多机分工见[研究包](../../../research/studies/rkl_optimizers/README.md)；第二台机器优先执行[online480→640 续训](../../../research/studies/rkl_optimizers/remote-online.md)，该 arm 已从主机队列委派。
+代码位置、运行资产与多机分工见[研究包](../../../research/studies/reuse_budget/README.md)；第二台机器优先执行[online480→640 续训](../../../research/studies/reuse_budget/remote-online.md)，该 arm 已从主机队列委派。
 
 [Power25 真实 prefix 分布](power25-prefix-distribution/README.md)记录从 0 与公共 checkpoint160 新采样、固定 64 条响应复用 32 次的实际权重、质量、深度分配与 ESS 诊断；16K/96K 执行测速归[工程性能专题](../../infra/performance/token-budget.md)。
 

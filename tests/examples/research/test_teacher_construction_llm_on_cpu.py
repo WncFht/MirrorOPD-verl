@@ -8,7 +8,7 @@ import pytest
 import torch
 
 from examples.mirroropd.research.backends import hf_models
-from examples.mirroropd.research.studies.fixed_transfer.teacher_construction_llm import ce_backward
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.teacher_construction_llm import ce_backward
 
 
 @pytest.mark.parametrize("tied", [False, True])

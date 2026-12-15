@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Analytic distribution controls for saturation, coupled probability motion and common descent."""
 
 import hashlib
@@ -8,7 +10,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
 
-from .loss_report_paths import OWNER
+from ..reuse_budget.loss_report_paths import OWNER
 from .qwen_rq_experiments import gradients, metrics, normalize
 
 DATA = OWNER / "data/rq-mechanisms"

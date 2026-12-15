@@ -32,6 +32,6 @@
 
 [JustRL 原始汇总](data/summary.json)、[gap recovery](data/gap-recovery.json)、[离线信号](data/signal-comparison.json)、[Top-K 扩展证据](data/signal-topk-comparison.json)、[Qwen full5 证据](data/qwen-signal-comparison.json)集中于 [data/ 证据索引](data/README.md)，图片与 PDF 保留于 `figures/`；各正文链接对应来源与复算脚本，原始日志和运行输出不移动。
 
-端点图由 [reweight_outer_report.py](../../../../research/studies/rkl_optimizers/reweight_outer_report.py)生成；[同轨迹复算命令](signal-comparison.md#复算与证据)负责离线信号、预览和图册。[Checkpoint 数学评测](../checkpoint-accuracy/README.md)负责准确率、分 bench / macro 生成长度与评测上限截断率，执行进度保留于各自 `runs/`。
+端点图由 [reweight_outer_report.py](../../../../research/studies/reuse_budget/reweight_outer_report.py)生成；[同轨迹复算命令](signal-comparison.md#复算与证据)负责离线信号、预览和图册。[Checkpoint 数学评测](../checkpoint-accuracy/README.md)负责准确率、分 bench / macro 生成长度与评测上限截断率，执行进度保留于各自 `runs/`。
 
 [MaxRL 论文核对](../../../literature/learning-signal/maxrl.md)说明成功条件归一化与当前 token 权重的联系和边界；[token 梯度筛选调研](../../../literature/learning-signal/token-gradient-selection.md)与[任意 token mask 推导](../../../theory/token-gradient-mask.md)承接进一步的选择算法。实现合同见[配对统计](../../../infra/architecture/prefix-statistics.md)与[前缀 / 软权重执行](../../../archive/engineering/architecture-snapshots/prefix-execution.md)，系统计时见[工程性能](../../../infra/performance/prefix-execution.md)。

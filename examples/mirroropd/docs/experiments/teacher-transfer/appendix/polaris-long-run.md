@@ -792,4 +792,4 @@ E48 在 8 张 A100 80GB 上完成。日志记录的训练 outer 计时之和为 
 
 统计位于 `wandb-logs/MirrorOPD-verl/analysis/e49-e51-20261028/` 的 `polaris-windows.csv`、`polaris-evaluation.csv`、`evaluations.csv`。窗口统计按批先计算再平均；第 1 到第 16 次观测跨 15 次更新尝试。
 
-[机制复算脚本](../../../../research/studies/production_precision/motivation_analysis.py)；[基础统计脚本](../../../../research/studies/production_precision/analyze.py)；[累计 RKL 矢量图](../../../archive/experiments/shared-transfer-precision/figures/polaris-transfer.pdf)。共同原始脚本和图留在证据目录，研究结论只在本文维护。
+[机制复算脚本](../../../../research/studies/diagnostics/production_precision/motivation_analysis.py)；[基础统计脚本](../../../../research/studies/diagnostics/production_precision/analyze.py)；[累计 RKL 矢量图](../../../archive/experiments/shared-transfer-precision/figures/polaris-transfer.pdf)。共同原始脚本和图留在证据目录，研究结论只在本文维护。

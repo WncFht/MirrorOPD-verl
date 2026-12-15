@@ -8,8 +8,8 @@ import os
 import pytest
 from omegaconf import OmegaConf
 
-from examples.mirroropd.research.studies.rkl_optimizers.reuse_forks import checkpoint_view
-from examples.mirroropd.research.studies.rkl_optimizers.reuse_inspection import summarize
+from examples.mirroropd.research.studies.reuse_budget.reuse_forks import checkpoint_view
+from examples.mirroropd.research.studies.reuse_budget.reuse_inspection import summarize
 
 
 def test_checkpoint_view_keeps_payload_and_isolates_control(tmp_path, monkeypatch):
@@ -54,7 +54,7 @@ def test_rebound_coordinates_start_at_shared_checkpoint():
 
 
 def test_resume_prefers_progress_after_original_checkpoint_pruned(tmp_path):
-    from examples.mirroropd.research.studies.rkl_optimizers.reuse_forks import initialize_arm
+    from examples.mirroropd.research.studies.reuse_budget.reuse_forks import initialize_arm
 
     (tmp_path / "fork-plan.json").write_text('{"fork_update": 480}')
     run = tmp_path / "reuse8"

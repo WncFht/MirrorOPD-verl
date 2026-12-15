@@ -2,7 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 import numpy as np
 
-from examples.mirroropd.research.studies.teacher_difference.analyze_matrix import describe, panel_statistics
+from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.analyze_matrix import (
+    describe,
+    panel_statistics,
+)
 
 
 def test_cross_panel_prediction_preserves_negative_transfer():
@@ -40,7 +43,7 @@ def test_restored_adam_matches_pytorch_history_and_clipping():
 
     import torch
 
-    from examples.mirroropd.research.studies.teacher_difference.adam_probe import restored_step
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.adam_probe import restored_step
 
     torch.manual_seed(87)
     model = torch.nn.Linear(3, 2)
@@ -70,7 +73,7 @@ def test_restored_adam_matches_pytorch_history_and_clipping():
 
 
 def test_calibration_selection_does_not_use_test_outcomes():
-    from examples.mirroropd.research.studies.teacher_difference.report_crossed import calibrated_test
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.report_crossed import calibrated_test
 
     rows = [
         dict(
@@ -101,7 +104,7 @@ def test_calibration_selection_does_not_use_test_outcomes():
 
 
 def test_adam_prediction_uses_native_test_groups_and_saved_scale():
-    from examples.mirroropd.research.studies.teacher_difference.report_crossed import adam_groups
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.report_crossed import adam_groups
 
     rows = [
         dict(row_id=i, group=g, split=s, loss=2.0)
@@ -128,7 +131,9 @@ def test_adam_prediction_uses_native_test_groups_and_saved_scale():
 def test_factorial_ratios_separate_request_scale_from_student_response(tmp_path):
     import json
 
-    from examples.mirroropd.research.studies.teacher_difference.analyze_matrix import factorial_contrasts
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.analyze_matrix import (
+        factorial_contrasts,
+    )
 
     cells = []
     for student, response in (("justrl", 3.0), ("polaris", 1.0)):
@@ -161,7 +166,9 @@ def test_factorial_ratios_separate_request_scale_from_student_response(tmp_path)
 
 
 def test_paired_cell_contrast_uses_ratio_of_risks_without_pooling_teachers():
-    from examples.mirroropd.research.studies.teacher_difference.report_crossed import paired_cell_contrasts
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.report_crossed import (
+        paired_cell_contrasts,
+    )
 
     rows = [
         dict(

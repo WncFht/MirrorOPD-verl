@@ -11,9 +11,9 @@ from pathlib import Path
 import numpy as np
 from omegaconf import OmegaConf
 
-from .prefix_stopping_metrics import PrefixStoppingReadout
+from ..reuse_budget.prefix_stopping_metrics import PrefixStoppingReadout
+from ..reuse_budget.reuse_compare import ROOT, atomic
 from .qwen_short_cap import copy_fresh_panel
-from .reuse_compare import ROOT, atomic
 
 
 def prompt_identity(ids):

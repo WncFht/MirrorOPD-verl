@@ -11,11 +11,16 @@ import pytest
 from examples.mirroropd.research.core.artifacts import complete, receipt
 from examples.mirroropd.research.core.io import read
 from examples.mirroropd.research.core.paths import MIRROROPD
-from examples.mirroropd.research.studies.fixed_transfer.evaluation import collect
-from examples.mirroropd.research.studies.fixed_transfer.spec import Evaluation, Model, Study, fingerprint
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.evaluation import collect
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.spec import (
+    Evaluation,
+    Model,
+    Study,
+    fingerprint,
+)
 from verl.trainer.evaluation.jsonl import records
 
-PLAN = MIRROROPD / "research/studies/fixed_transfer/plans/qwen3-lineage.json"
+PLAN = MIRROROPD / "research/studies/teacher_transfer/fixed_transfer/plans/qwen3-lineage.json"
 
 
 def test_pinned_protocol_and_budgets():
@@ -97,7 +102,11 @@ def test_collection_retries_identical_requests_and_resumes(tmp_path):
 
 def test_queue_rejects_changed_science_and_mismatched_readout(tmp_path):
     from examples.mirroropd.research.core.io import dump as write
-    from examples.mirroropd.research.studies.fixed_transfer.runner import finished, ready, validate_graph
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.runner import (
+        finished,
+        ready,
+        validate_graph,
+    )
 
     checkpoint = tmp_path / "checkpoint.json"
     result = tmp_path / "evaluation.json"
@@ -127,7 +136,7 @@ def test_external_queue_waits_without_launching_duplicate(tmp_path, monkeypatch)
     from types import SimpleNamespace
 
     from examples.mirroropd.research.core.io import dump as write
-    from examples.mirroropd.research.studies.fixed_transfer import runner
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer import runner
 
     marker = tmp_path / "baseline.json"
     job = dict(name="baseline", marker=str(marker), dependencies=[], external=True)
@@ -192,7 +201,7 @@ def test_status_does_not_confuse_stale_queue_with_live_worker(tmp_path, monkeypa
     from types import SimpleNamespace
 
     from examples.mirroropd.research.core.io import dump as write
-    from examples.mirroropd.research.studies.fixed_transfer import runner
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer import runner
 
     control = tmp_path / "control" / "run"
     control.mkdir(parents=True)
@@ -221,7 +230,7 @@ def test_status_finds_shared_baseline_without_local_alias(tmp_path, monkeypatch)
     from types import SimpleNamespace
 
     from examples.mirroropd.research.core.io import dump as write
-    from examples.mirroropd.research.studies.fixed_transfer import runner
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer import runner
 
     study = SimpleNamespace(
         directory=tmp_path / "study", cache_directory=tmp_path / "cache", name="reused", models={"teacher": None}
@@ -245,7 +254,7 @@ def test_banks_phase_has_no_accuracy_jobs(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
     from examples.mirroropd.research.core.io import dump as write
-    from examples.mirroropd.research.studies.fixed_transfer import runner
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer import runner
 
     write(tmp_path / "prepared/complete.json", dict(bank_key="frozen"))
     monkeypatch.setattr(runner, "bank_directory", lambda study: tmp_path / "bank")
@@ -255,7 +264,10 @@ def test_banks_phase_has_no_accuracy_jobs(tmp_path, monkeypatch):
 
 
 def test_shared_system_prefix_keeps_question_overlap_check_valid():
-    from examples.mirroropd.research.studies.fixed_transfer.data import apply_prompt_policy, user_content
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.data import (
+        apply_prompt_policy,
+        user_content,
+    )
 
     policy = dict(system_prompt="detailed thinking off")
     first = apply_prompt_policy([dict(role="user", content="Question A")], policy)
@@ -269,7 +281,7 @@ def test_shared_system_prefix_keeps_question_overlap_check_valid():
 
 def test_cache_receipt_does_not_hide_missing_required_rows(tmp_path):
     from examples.mirroropd.research.core.io import dump as write
-    from examples.mirroropd.research.studies.fixed_transfer.runner import finished
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.runner import finished
 
     write(tmp_path / "complete.json", {})
     job = dict(name="cache", marker=str(tmp_path / "complete.json"), required_files=[str(tmp_path / "new-row.pt")])
@@ -280,7 +292,7 @@ def test_cache_receipt_does_not_hide_missing_required_rows(tmp_path):
 
 @pytest.mark.parametrize("phase", ["fit", "targets", "full"])
 def test_content_bound_jobs_wait_for_missing_banks(tmp_path, monkeypatch, phase):
-    from examples.mirroropd.research.studies.fixed_transfer import runner
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer import runner
 
     state = {"banks_ready": False}
     calls = []
@@ -309,7 +321,7 @@ def test_content_bound_jobs_wait_for_missing_banks(tmp_path, monkeypatch, phase)
 def test_mode_probes_do_not_require_a_bank_or_accuracy(monkeypatch, tmp_path):
     from types import SimpleNamespace
 
-    from examples.mirroropd.research.studies.fixed_transfer import mode_probe, runner
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer import mode_probe, runner
 
     study = SimpleNamespace(directory=tmp_path, student="student", models={"student": None, "teacher": None})
     monkeypatch.setattr(mode_probe, "probe_inputs", lambda study, name: {"model": name, "prompt": "fixed"})
@@ -325,7 +337,7 @@ def test_endpoint_only_queue_requires_existing_weight_receipts(tmp_path, monkeyp
     from types import SimpleNamespace
 
     from examples.mirroropd.research.core.io import dump
-    from examples.mirroropd.research.studies.fixed_transfer import runner, training
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer import runner, training
 
     checkpoint = tmp_path / "weights/complete.json"
 
@@ -355,7 +367,7 @@ def test_native_template_controls_preserve_student_vocabulary(monkeypatch, tmp_p
 
     import transformers
 
-    from examples.mirroropd.research.studies.fixed_transfer.data import prompt_tokenizers
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.data import prompt_tokenizers
 
     class Tokenizer:
         def __init__(self, template, vocab):

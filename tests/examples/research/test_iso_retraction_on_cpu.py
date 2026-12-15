@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from examples.mirroropd.research.studies.spectral.iso.retraction import retract
+from examples.mirroropd.research.studies.teacher_transfer.spectral.iso.retraction import retract
 
 
 @pytest.mark.parametrize("shape", [(17, 7), (7, 17), (11, 11)])
@@ -41,7 +41,7 @@ def test_low_iteration_budget_falls_back_and_float_dtype_is_preserved():
 
 @pytest.mark.parametrize("shape", [(17, 9), (9, 17), (11, 11)])
 def test_spectrum_gradient_matches_chain_rule(shape):
-    from examples.mirroropd.research.studies.spectral.iso.retraction import spectrum_gradient
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.iso.retraction import spectrum_gradient
 
     torch.manual_seed(19)
     m, n = shape
@@ -53,7 +53,7 @@ def test_spectrum_gradient_matches_chain_rule(shape):
 
 
 def test_factor_optimizer_records_newton_calls_and_fallback():
-    from examples.mirroropd.research.studies.spectral.iso.training import FactorAdam
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.iso.training import FactorAdam
 
     torch.manual_seed(31)
     weight = torch.nn.Parameter(torch.randn(9, 7))

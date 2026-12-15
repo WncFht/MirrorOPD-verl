@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Export, diagnose and compare Qwen forward Full before checkpoint benchmarks."""
 
 import argparse
@@ -174,7 +176,7 @@ def benchmarks(root):
     command = [
         sys.executable,
         "-m",
-        "examples.mirroropd.tools.checkpoint_accuracy_observer",
+        "examples.mirroropd.launchers.checkpoint_accuracy_observer",
         "--root",
         str(out),
         "--seconds",

@@ -7,7 +7,9 @@ import json
 import numpy as np
 import pytest
 
-from examples.mirroropd.research.studies.fixed_transfer import teacher_construction_analysis as analysis
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer import (
+    teacher_construction_analysis as analysis,
+)
 
 
 def test_recovery_is_suppressed_without_teacher_gain():

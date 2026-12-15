@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from examples.mirroropd.tools.reuse_report import block_means, extract, read_live_records
+from examples.mirroropd.research.studies.reuse_budget.reuse_report import block_means, extract, read_live_records
 
 
 def test_report_excludes_development_aggregate_and_preserves_preupdate_coordinate():

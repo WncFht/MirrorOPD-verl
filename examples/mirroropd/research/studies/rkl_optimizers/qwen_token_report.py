@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Token-level casebook and aggregate evidence for Qwen early-prefix residuals."""
 
 import json
@@ -6,7 +8,7 @@ import matplotlib
 import numpy as np
 import pandas as pd
 
-from .prefix_alignment_report import DATA, FIG
+from ..reuse_budget.prefix_alignment_report import DATA, FIG
 from .qwen_early_alignment import write
 from .qwen_token_audit import RUN as AUDIT
 from .qwen_token_audit import SOURCE

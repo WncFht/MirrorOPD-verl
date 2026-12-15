@@ -6,7 +6,7 @@ import pytest
 
 from examples.mirroropd.research.core.artifacts import file_hash
 from examples.mirroropd.research.core.io import dump, read
-from examples.mirroropd.research.studies.fixed_transfer.batch import jobs
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.batch import jobs
 
 
 def test_batch_keeps_each_source_and_plan_and_rejects_changed_source(tmp_path):
@@ -41,7 +41,7 @@ def test_batch_keeps_each_source_and_plan_and_rejects_changed_source(tmp_path):
 def test_queue_honors_worker_gpu_source_and_plan(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    from examples.mirroropd.research.studies.fixed_transfer import runner
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer import runner
 
     captured = []
     tasks = [

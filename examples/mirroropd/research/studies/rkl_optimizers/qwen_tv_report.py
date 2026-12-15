@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Measure full-vocabulary position TV from committed original-prompt replay readouts."""
 
 import hashlib
@@ -8,7 +10,7 @@ import matplotlib
 import numpy as np
 import pandas as pd
 
-from .loss_report_paths import OWNER, ROOT
+from ..reuse_budget.loss_report_paths import OWNER, ROOT
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

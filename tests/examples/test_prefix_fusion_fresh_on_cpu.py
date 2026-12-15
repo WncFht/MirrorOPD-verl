@@ -9,7 +9,7 @@ import pytest
 
 from examples.mirroropd.research.core.artifacts import file_hash, fingerprint, receipt
 from examples.mirroropd.research.core.io import dump
-from examples.mirroropd.research.studies.prefix_fusion.analysis import (
+from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.analysis import (
     Evidence,
     accuracy_values,
     build,
@@ -17,14 +17,14 @@ from examples.mirroropd.research.studies.prefix_fusion.analysis import (
     paired,
     prompt_values,
 )
-from examples.mirroropd.research.studies.prefix_fusion.fresh import (
+from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.fresh import (
     ENDPOINTS,
     load_fresh_bank,
     request_rows,
     study_manifest,
     validate_bank_rows,
 )
-from examples.mirroropd.research.studies.prefix_fusion.protocol import ARMS, PROTOCOL, protocol_identity
+from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.protocol import ARMS, PROTOCOL, protocol_identity
 
 
 def prepared(root):
@@ -256,7 +256,7 @@ def test_trained_endpoint_requires_accepted_fp32_weights(tmp_path, dtype, accept
     import numpy as np
     from safetensors.numpy import save_file
 
-    from examples.mirroropd.research.studies.prefix_fusion.fresh import model_identity
+    from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.fresh import model_identity
 
     root = tmp_path / "study"
     path = tmp_path / "manifest.json"
@@ -305,7 +305,7 @@ def test_trained_endpoint_requires_accepted_fp32_weights(tmp_path, dtype, accept
 
 
 def test_combined_risk_bootstrap_keeps_domain_weights_fixed():
-    from examples.mirroropd.research.studies.prefix_fusion.analysis import fixed_panel_pair
+    from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.analysis import fixed_panel_pair
 
     domains = {i: "math" if i < 64 else "code" if i < 96 else "if" for i in range(128)}
     before = {i: 0.0 for i in domains}

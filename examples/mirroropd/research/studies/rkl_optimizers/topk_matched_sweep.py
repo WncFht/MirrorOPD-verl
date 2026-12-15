@@ -11,12 +11,11 @@ import numpy as np
 import torch
 from omegaconf import OmegaConf
 
+from examples.mirroropd.research.studies.reuse_budget.prefix_signal_report import cuts
+from examples.mirroropd.research.studies.reuse_budget.reuse_compare import atomic
+from examples.mirroropd.research.studies.reuse_budget.reuse_validation import validate_completion
+from examples.mirroropd.research.studies.reuse_budget.topk_signal_report import digest, groups
 from verl.trainer.distillation.prefix_selection import match_topk_batch
-
-from .prefix_signal_report import cuts
-from .reuse_compare import atomic
-from .reuse_validation import validate_completion
-from .topk_signal_report import digest, groups
 
 ARM = "qwen4bi-top16-match-r512"
 CAPTURE = "qwen4bi-full5-signals-top16"

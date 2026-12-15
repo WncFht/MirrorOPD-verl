@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Paired loss attribution, prefix survival and CPU logit interventions on saved Qwen evidence."""
 
 import argparse
@@ -8,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .loss_report_paths import OWNER as REPORT
+from ..reuse_budget.loss_report_paths import OWNER as REPORT
 
 ROOT = Path(__file__).resolve().parents[5]
 OWNER = ROOT / "examples/mirroropd/docs/experiments/reuse-budget/prefix-budget"

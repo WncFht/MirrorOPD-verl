@@ -7,8 +7,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from examples.mirroropd.research.studies.fixed_transfer.spec import Model, fingerprint
-from examples.mirroropd.research.studies.fixed_transfer.stage_assets import selected_files
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.spec import Model, fingerprint
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.stage_assets import selected_files
 
 
 def test_subfolders_are_distinct_and_legacy_identity_is_unchanged():
@@ -35,7 +35,7 @@ def test_only_the_requested_checkpoint_is_in_the_manifest():
 
 
 def test_assets_reject_missing_subfolder_manifest_without_root_fallback(tmp_path, monkeypatch):
-    from examples.mirroropd.research.studies.fixed_transfer import models, stage_assets
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer import models, stage_assets
 
     def forbidden(model):
         pytest.fail("A checkpoint subfolder must never fall back to repository-root assets")

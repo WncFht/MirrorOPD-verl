@@ -31,4 +31,4 @@ outer31 的 4096-prefix anchor ESS，在 inner1/8/16 分别为 16.05%/2.65%/2.44
 
 因此应同时观察同权重执行差异、更新漂移、权重集中和绝对尺度。先对齐 forward、比较更频繁刷新历史，再决定是否采用有偏变换。
 
-逐节点结果见 [原始 prefix 统计](summary.json)与[变换对照表](weight-comparison.csv)。复算入口为 [execution_consistency](../../../../../../research/studies/execution_consistency/README.md) 的 `weights` 命令，传入 `--prefix-data` 指向原 inner-bank 的 `probe-data`；图和 CSV 写入指定 `--output`。
+逐节点结果见 [原始 prefix 统计](summary.json)与[变换对照表](weight-comparison.csv)。复算入口为 [execution_consistency](../../../../../../research/studies/diagnostics/execution_consistency/README.md) 的 `weights` 命令，传入 `--prefix-data` 指向原 inner-bank 的 `probe-data`；图和 CSV 写入指定 `--output`。

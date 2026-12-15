@@ -52,7 +52,7 @@
 
 ## R1 同尺寸：确定性副本
 
-Student 固定为原始 DeepSeek-R1-Distill-Qwen-1.5B，六个训练 teacher 为 JustRL、Nemotron v1、MiniMath、DeepScaleR、BroRL 和 DeepCoder；Math-1.5B 仅做模型基线评测。[执行配置](../../../../research/studies/boundary/plans/r1-samesize-deterministic320.json)绑定各模型身份。
+Student 固定为原始 DeepSeek-R1-Distill-Qwen-1.5B，六个训练 teacher 为 JustRL、Nemotron v1、MiniMath、DeepScaleR、BroRL 和 DeepCoder；Math-1.5B 仅做模型基线评测。[执行配置](../../../../research/studies/teacher_transfer/boundary/plans/r1-samesize-deterministic320.json)绑定各模型身份。
 
 六条副本从原始 student 与 fresh Adam 独立开始，采用确定性 FA2 backward。每次更新前核对 analytic VJP 与 autograd，并检查重复 backward。[重复性记录](../transfer-mechanism/r1/data/budget-audit-20261030/gradient-repeatability.json)和[S0 核对](../transfer-mechanism/r1/data/budget-audit-20261030/deterministic-CONT-J-gate.json)保存验证结果。旧 checkpoint 的严格重放未通过，因此新副本作为独立轨迹记录。
 
@@ -72,7 +72,7 @@ Student 固定为原始 DeepSeek-R1-Distill-Qwen-1.5B，六个训练 teacher 为
 
 ## Qwen：输入模式与模板
 
-同一 Qwen3-1.7B 权重分别建立 thinking 与 non-thinking S0 银行，各银行内 teacher 共用 student 前缀。两种模式在各自银行内比较，模型版本与实际输入见[配置](../../../../research/studies/fixed_transfer/plans/qwen3-mode-protocol.json)及[详细诊断](../appendix/qwen-lineage-evidence.md)。
+同一 Qwen3-1.7B 权重分别建立 thinking 与 non-thinking S0 银行，各银行内 teacher 共用 student 前缀。两种模式在各自银行内比较，模型版本与实际输入见[配置](../../../../research/studies/teacher_transfer/fixed_transfer/plans/qwen3-mode-protocol.json)及[详细诊断](../appendix/qwen-lineage-evidence.md)。
 
 普通 Qwen3-0.6B／4B／8B 具有双模式对照。e3、GRPO-KL 保留 thinking 参照；Thinking-Space 的 SFT/Base-OPD 采用与公开训练条件匹配的 non-thinking 输入，旧 thinking 结果作为模式不匹配条件保留。其他 teacher 的模式能力按发布说明核对。
 
@@ -84,7 +84,7 @@ Student 固定为原始 DeepSeek-R1-Distill-Qwen-1.5B，六个训练 teacher 为
 
 ## Llama：共享输入与支持差异
 
-Student 为 Unsloth 来源的 Llama-3.2-3B-Instruct。原六组 teacher 为 GT、Co-rewarding-I、arithmetic-full SFT、Llama-3.2-1B-Instruct、Llama-3.1-8B-Instruct、Nemotron-Nano-8B-v1；新增组为 Tulu-SFT／DPO／RLVR 与 SimpleRL。身份见[原教师配置](../../../../research/studies/fixed_transfer/plans/llama-lineage-protocol.json)和[阶段配置](../../../../research/studies/fixed_transfer/plans/stage-lineage-models.json)。精确父 revision 的已知范围按各模型资料记录。
+Student 为 Unsloth 来源的 Llama-3.2-3B-Instruct。原六组 teacher 为 GT、Co-rewarding-I、arithmetic-full SFT、Llama-3.2-1B-Instruct、Llama-3.1-8B-Instruct、Nemotron-Nano-8B-v1；新增组为 Tulu-SFT／DPO／RLVR 与 SimpleRL。身份见[原教师配置](../../../../research/studies/teacher_transfer/fixed_transfer/plans/llama-lineage-protocol.json)和[阶段配置](../../../../research/studies/teacher_transfer/fixed_transfer/plans/stage-lineage-models.json)。精确父 revision 的已知范围按各模型资料记录。
 
 各组采用共享 student 模板、固定 off 系统消息与日期、冻结题目和 S0 前缀。Nemotron 的来源为 SFT＋RL＋合并；算术 SFT 保留数据披露范围；Tulu 记录额外 teacher 输出质量；SimpleRL 为输入不匹配条件。原六组的[绝对曲线](../transfer-mechanism/data/equal-budget-20261030/llama-original/equal-budget-rkl.png)与[相对曲线](../transfer-mechanism/data/equal-budget-20261030/llama-original/equal-budget-drop_percent.png)、新增阶段证据均使用各自 0–320 读出。
 

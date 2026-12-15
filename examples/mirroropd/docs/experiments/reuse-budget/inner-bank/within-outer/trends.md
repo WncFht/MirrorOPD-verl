@@ -86,7 +86,7 @@ $$
 
 ## 复算与证据
 
-[研究脚本](../../../../../research/studies/rkl_optimizers/reuse_trends.py)直接读取完整本地原日志，并校验 SHA256 `dbb128915ec4ecb0ce7dd6c8300c70db1370fd482e5f1aad8e132118b1e6a390`。[统计 JSON](trend-analysis/summary.json)保存分组、停止位置与成本汇总，[逐 outer CSV](trend-analysis/outer-trends.csv)保存批次趋势，[图审计](trend-analysis/figure-audit.json)保存机器检查。图中的灰色逐 outer 线属于一个集合，明确豁免单图系列数量上限；仍检查图例覆盖、文字和边界。PNG 与 PDF 均由脚本生成。
+[研究脚本](../../../../../research/studies/reuse_budget/reuse_trends.py)直接读取完整本地原日志，并校验 SHA256 `dbb128915ec4ecb0ce7dd6c8300c70db1370fd482e5f1aad8e132118b1e6a390`。[统计 JSON](trend-analysis/summary.json)保存分组、停止位置与成本汇总，[逐 outer CSV](trend-analysis/outer-trends.csv)保存批次趋势，[图审计](trend-analysis/figure-audit.json)保存机器检查。图中的灰色逐 outer 线属于一个集合，明确豁免单图系列数量上限；仍检查图例覆盖、文字和边界。PNG 与 PDF 均由脚本生成。
 
 从仓库根目录运行，`FIGURE_STYLE_DIR`指定本机 figure-viz 技能的`assets/mpl`目录：
 

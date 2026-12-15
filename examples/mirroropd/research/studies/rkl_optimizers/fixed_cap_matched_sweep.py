@@ -13,8 +13,8 @@ from pathlib import Path
 
 from omegaconf import OmegaConf
 
-from .reuse_compare import atomic
-from .reuse_validation import validate_completion
+from ..reuse_budget.reuse_compare import atomic
+from ..reuse_budget.reuse_validation import validate_completion
 from .topk_matched_sweep import bind_runtime_source, short_ray_temp
 
 ARM = "qwen4bi-fixed-cap-match-r512"
@@ -125,7 +125,7 @@ def validate_gpu(root):
 
 def compare(root):
     """Write observed matching outer endpoints; require identical frozen panels."""
-    from .reweight_outer_report import BANKS, load, signature
+    from ..reuse_budget.reweight_outer_report import BANKS, load, signature
 
     plan = json.loads((root / "campaign-plan.json").read_text())
     runs = [root / ARM, *map(Path, plan["comparisons"])]
@@ -180,7 +180,7 @@ def run_arm(root):
         [
             sys.executable,
             "-m",
-            "examples.mirroropd.research.studies.rkl_optimizers.reuse_compare",
+            "examples.mirroropd.research.studies.reuse_budget.reuse_compare",
             "--root",
             str(root),
             "train",

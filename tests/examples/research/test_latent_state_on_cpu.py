@@ -5,9 +5,9 @@
 import numpy as np
 import pytest
 
-from examples.mirroropd.research.studies.latent_state.data import normalize
-from examples.mirroropd.research.studies.latent_state.geometry import coverage_draws, state_positions
-from examples.mirroropd.research.studies.latent_state.history import load_history
+from examples.mirroropd.research.studies.rollout_sources.latent_state.data import normalize
+from examples.mirroropd.research.studies.rollout_sources.latent_state.geometry import coverage_draws, state_positions
+from examples.mirroropd.research.studies.rollout_sources.latent_state.history import load_history
 
 
 def test_prefix_positions_are_before_actions_and_unique():
@@ -63,7 +63,7 @@ def test_history_keeps_original_policy_timing_and_masks(tmp_path):
 
 
 def test_atomic_cache_rejects_content_changes(tmp_path):
-    from examples.mirroropd.research.studies.latent_state.artifacts import cached, publish
+    from examples.mirroropd.research.studies.rollout_sources.latent_state.artifacts import cached, publish
 
     path = tmp_path / "states.npz"
     assert not cached(path, "a")
@@ -79,7 +79,7 @@ def test_atomic_cache_rejects_content_changes(tmp_path):
 def test_cosine_knn_matches_sklearn():
     from sklearn.neighbors import NearestNeighbors
 
-    from examples.mirroropd.research.studies.latent_state.geometry import cosine_knn
+    from examples.mirroropd.research.studies.rollout_sources.latent_state.geometry import cosine_knn
 
     rng = np.random.default_rng(3)
     reference, query = rng.normal(size=(40, 13)), rng.normal(size=(17, 13))
@@ -91,7 +91,7 @@ def test_batched_left_padding_matches_individual_causal_prefix():
     import torch
     from transformers import LlamaConfig, LlamaModel
 
-    from examples.mirroropd.research.studies.latent_state.extract import signatures
+    from examples.mirroropd.research.studies.rollout_sources.latent_state.extract import signatures
 
     torch.manual_seed(42)
     model = LlamaModel(
@@ -115,8 +115,8 @@ def test_batched_left_padding_matches_individual_causal_prefix():
 
 def test_analysis_fits_training_only_reference_and_scores_query_banks(tmp_path, monkeypatch):
     from examples.mirroropd.research.core.io import dump, read
-    from examples.mirroropd.research.studies.latent_state import analysis
-    from examples.mirroropd.research.studies.latent_state.data import GROUPS
+    from examples.mirroropd.research.studies.rollout_sources.latent_state import analysis
+    from examples.mirroropd.research.studies.rollout_sources.latent_state.data import GROUPS
 
     rng = np.random.default_rng(1)
     # Bank states must never enter fitting; bank queries use every saved response.
@@ -157,7 +157,7 @@ def test_analysis_fits_training_only_reference_and_scores_query_banks(tmp_path, 
 
 
 def test_balanced_js_target_excludes_query_trajectories():
-    from examples.mirroropd.research.studies.latent_state.analysis import balanced_js
+    from examples.mirroropd.research.studies.rollout_sources.latent_state.analysis import balanced_js
 
     groups = ["initial", "outer01_10", "teacher"]
     data = dict(
@@ -173,7 +173,7 @@ def test_balanced_js_target_excludes_query_trajectories():
 
 
 def test_reference_masks_are_invariant_to_bank_state_values():
-    from examples.mirroropd.research.studies.latent_state.analysis import reference_masks
+    from examples.mirroropd.research.studies.rollout_sources.latent_state.analysis import reference_masks
 
     data = dict(
         group=np.array(["initial", "outer01_10", "outer01_10", "teacher"]),
@@ -188,7 +188,7 @@ def test_reference_masks_are_invariant_to_bank_state_values():
 
 def test_report_reads_all_existing_rkl_nodes_and_keeps_domains(tmp_path):
     from examples.mirroropd.research.core.io import dump
-    from examples.mirroropd.research.studies.latent_state.report_data import risk_rows
+    from examples.mirroropd.research.studies.rollout_sources.latent_state.report_data import risk_rows
 
     evaluation = tmp_path / "evaluation"
     for outer in (0, 1, 40):
@@ -218,7 +218,7 @@ def test_report_reads_all_existing_rkl_nodes_and_keeps_domains(tmp_path):
 
 
 def test_teacher_overview_matches_prompts_and_disjoint_calibration():
-    from examples.mirroropd.research.studies.latent_state.overview import teacher_overview
+    from examples.mirroropd.research.studies.rollout_sources.latent_state.overview import teacher_overview
 
     groups = ["initial", "outer01_10", "outer11_20", "outer21_30", "outer31_40", "teacher"]
     points = [

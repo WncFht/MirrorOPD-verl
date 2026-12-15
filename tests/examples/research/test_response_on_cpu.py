@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import torch
 
-from examples.mirroropd.research.studies.teacher_difference.response import (
+from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.response import (
     GradientBank,
     cotangents,
     split_request,
@@ -93,7 +93,10 @@ def test_random_sign_identity_is_paired_across_conditions():
 def test_response_factors_and_four_cross_terms_reconstruct_native(tmp_path):
     import json
 
-    from examples.mirroropd.research.studies.teacher_difference.report_response import component_transfer, factors
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.report_response import (
+        component_transfer,
+        factors,
+    )
 
     rows = [dict(group=str(i), split="train" if i < 2 else "heldout", batch_index=i) for i in range(4)]
     bank = tmp_path / "bank.json"
@@ -138,8 +141,8 @@ def test_response_factors_and_four_cross_terms_reconstruct_native(tmp_path):
 
 
 def test_update_trials_restore_exact_master_and_equal_displacement():
-    from examples.mirroropd.research.studies.teacher_difference.runtime import flatten_tensors
-    from examples.mirroropd.research.studies.teacher_difference.update_probe import restore_step
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.runtime import flatten_tensors
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.update_probe import restore_step
 
     model = torch.nn.Linear(3, 2)
     parameters = tuple(model.parameters())
@@ -156,7 +159,7 @@ def test_update_trials_restore_exact_master_and_equal_displacement():
 
 
 def test_step_selection_uses_calibration_without_test_leakage():
-    from examples.mirroropd.research.studies.teacher_difference.report_updates import analyze_updates
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.report_updates import analyze_updates
 
     vectors = np.array([[2.0, 1.0], [1.0, 0.0], [1.0, 2.0], [0.0, 1.0], [3.0, 1.0], [1.0, 0.0]])
     geometry = dict(groups=[], gram=(vectors @ vectors.T).tolist())
@@ -198,7 +201,9 @@ def test_step_selection_uses_calibration_without_test_leakage():
 
 
 def test_question_sensitivity_preserves_full_panel_and_energy_identity():
-    from examples.mirroropd.research.studies.teacher_difference.report_response import question_sensitivity
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.report_response import (
+        question_sensitivity,
+    )
 
     data = dict(signature=dict(task=dict(cap=4, target="justrl", stage=240), probes=2), records=[])
     for i, (p, u, e) in enumerate(((1.0, 20.0, 4.0), (2.0, 6.0, 2.0), (3.0, 4.0, 1.0))):

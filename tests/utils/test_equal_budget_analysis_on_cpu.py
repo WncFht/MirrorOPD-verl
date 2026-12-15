@@ -4,7 +4,7 @@
 
 import pytest
 
-from examples.mirroropd.research.studies.production import analyze_equal_budget as module
+from examples.mirroropd.research.studies.diagnostics.production import analyze_equal_budget as module
 
 
 def test_budget_caps_outer_and_does_not_double_count_actor_or_checkpoint():

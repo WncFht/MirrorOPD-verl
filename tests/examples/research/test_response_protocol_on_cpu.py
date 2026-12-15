@@ -8,10 +8,13 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from examples.mirroropd.research.studies.teacher_difference.inputs import normalize_records
-from examples.mirroropd.research.studies.teacher_difference.reductions import record_denominator, response_denominator
-from examples.mirroropd.research.studies.teacher_difference.report_response import factors
-from examples.mirroropd.research.studies.teacher_difference.trajectory import tasks
+from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.inputs import normalize_records
+from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.reductions import (
+    record_denominator,
+    response_denominator,
+)
+from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.report_response import factors
+from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.trajectory import tasks
 
 
 def test_variable_length_report_uses_record_diagonal_before_averaging():
@@ -82,7 +85,7 @@ def test_bank_multiple_eos_and_invalid_inputs():
 
 
 def test_independent_source_has_no_future_training_batch_claim():
-    from examples.mirroropd.research.studies.teacher_difference.inputs import (
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.inputs import (
         future_source_groups,
         validate_source_exposure,
     )
@@ -121,7 +124,7 @@ def test_multi_bank_selection_is_explicit(tmp_path):
 
 
 def test_source_group_selection_rejects_silent_negative_indexing():
-    from examples.mirroropd.research.studies.teacher_difference.trajectory import select_source_groups
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.trajectory import select_source_groups
 
     groups = [(("heldout", "receiver"), []), (("train", "source"), ["row"])]
     assert select_source_groups(groups, [0]) == [(("train", "source"), ["row"])]

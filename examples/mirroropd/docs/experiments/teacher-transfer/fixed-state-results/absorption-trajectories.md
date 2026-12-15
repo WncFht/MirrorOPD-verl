@@ -152,7 +152,7 @@ Llama 的 GT-RL 终点训练池／整体留出 RKL 为 0.001846／0.000540，ari
 
 [逐快照 CSV](figures/absorption-paths/snapshots.csv)包含五条 run 的全部 21 个检查点、五个题池，共 525 行；[关键检查点](figures/absorption-paths/endpoints.csv)保留 step0／64／256／320。[R1 共同预算与末段数据](figures/absorption-paths/r1-context.csv)覆盖现有九条 R1-1.5B teacher 条件，按可用性保留这些检查点；其中六条只有原先已验证图集的聚合读数，不在本页重新核对其全程原始快照。
 
-生成器逐文件校验所选五条 run 的 105 个原始快照哈希，验证每条轨迹的冻结身份与组内共享银行，并从逐题 KL 独立复算训练池和四个留出面板，逐点对齐已有单遍图集。原始来源、哈希和指标 CSV 哈希见[来源记录](figures/absorption-paths/provenance.json)。每张图附 PNG、PDF 和 `.audit.json`，源码为 [plot_absorption_paths.py](../../../../research/studies/fixed_transfer/plot_absorption_paths.py)。在仓库根目录运行：
+生成器逐文件校验所选五条 run 的 105 个原始快照哈希，验证每条轨迹的冻结身份与组内共享银行，并从逐题 KL 独立复算训练池和四个留出面板，逐点对齐已有单遍图集。原始来源、哈希和指标 CSV 哈希见[来源记录](figures/absorption-paths/provenance.json)。每张图附 PNG、PDF 和 `.audit.json`，源码为 [plot_absorption_paths.py](../../../../research/studies/teacher_transfer/fixed_transfer/plot_absorption_paths.py)。在仓库根目录运行：
 
 ```bash
 export FIGURE_VIZ_MPL=/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/dotfiles/.agents/skills/figure-viz/assets/mpl

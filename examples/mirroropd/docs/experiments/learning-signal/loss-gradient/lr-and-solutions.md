@@ -51,7 +51,7 @@
 
 ## 3. 新增真实异源 LLM 提高 LR 探针实验（`HQ Job 187`，已完成）
 
-4 臂均已完成 `3 outer = u48`，每臂 `metrics.jsonl` 为 **`53/53` 行（初始评估 1 行、初始化 1 行、inner update 48 行、outer 结算 3 行）**；`train.log` 均记录 `state=complete, returncode=0`，`trainer.log` 均记录 SwanLab `Upload complete`。驱动脚本见 [qwen_lr_probe.py](../../../../research/studies/plateau_rootcause/qwen_lr_probe.py)，原始记录位于 `runs/qwen-lr-probe-20261207/`，冻结源码位于 `../frozen-sources/qwen-lr-probe-20261207`。实际完成作业为 `Job 187`；初版 `Job 183` 未进入训练。
+4 臂均已完成 `3 outer = u48`，每臂 `metrics.jsonl` 为 **`53/53` 行（初始评估 1 行、初始化 1 行、inner update 48 行、outer 结算 3 行）**；`train.log` 均记录 `state=complete, returncode=0`，`trainer.log` 均记录 SwanLab `Upload complete`。驱动脚本见 [qwen_lr_probe.py](../../../../research/studies/coherence_plateau/plateau_rootcause/qwen_lr_probe.py)，原始记录位于 `runs/qwen-lr-probe-20261207/`，冻结源码位于 `../frozen-sources/qwen-lr-probe-20261207`。实际完成作业为 `Job 187`；初版 `Job 183` 未进入训练。
 
 ### 3.1 严格配对协议与双口径基准（同更新数 vs 同 LR-时间）
 

@@ -4,7 +4,7 @@
 
 import pytest
 
-from examples.mirroropd.research.studies.absorption_dynamics.sigma_variation import (
+from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics.sigma_variation import (
     distance,
     distribution,
     measure,
@@ -55,7 +55,9 @@ def test_full_and_update_spectra_are_independent_and_teacher_baseline_guarded():
 
 
 def test_uniform_spectral_scaling_and_energy_entropy():
-    from examples.mirroropd.research.studies.absorption_dynamics.geometry_probes import spectrum_metrics
+    from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics.geometry_probes import (
+        spectrum_metrics,
+    )
 
     initial = dict(step=0, **distribution([3, 3]))
     point = dict(step=16, **distribution([6, 6]))

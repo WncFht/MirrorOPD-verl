@@ -23,4 +23,4 @@
 
 origin160 中，Power25 与 Rational3 在这批数据上的双 bank 末点都比无校正和 geometric 更好；origin0 没有双 bank 一致的唯一赢家。该表只说明历史单批表现，尚未比较相同 GPU 时间下的长期效果，也没有生成准确率支持。
 
-完整数值见[18 组摘要](data/prefix-sweeps-summary.json)，文件身份见[来源 SHA256](data/prefix-sweeps-provenance.json)。原始读数来自`runs/reuse-compare-20261124`的`long/exact/geometric/sweep`分支；[分析器](../../../../../research/studies/rkl_optimizers/analyze_prefix_sweeps.py)复用权重核与多方法统计，继续留在 studies。该历史扫描只取 inner0..32；不要用 long 分支完整 128 更新的终点替换本页基线。
+完整数值见[18 组摘要](data/prefix-sweeps-summary.json)，文件身份见[来源 SHA256](data/prefix-sweeps-provenance.json)。原始读数来自`runs/reuse-compare-20261124`的`long/exact/geometric/sweep`分支；[分析器](../../../../../research/studies/reuse_budget/analyze_prefix_sweeps.py)复用权重核与多方法统计，继续留在 studies。该历史扫描只取 inner0..32；不要用 long 分支完整 128 更新的终点替换本页基线。

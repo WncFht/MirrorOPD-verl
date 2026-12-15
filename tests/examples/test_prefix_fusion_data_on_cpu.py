@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Scientific evaluation questions never enter the dynamic rollout training pool."""
 
-from examples.mirroropd.research.studies.prefix_fusion.data import is_holdout_group, select_training
-from examples.mirroropd.research.studies.prefix_fusion.protocol import ARMS, PROTOCOL
+from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.data import is_holdout_group, select_training
+from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.protocol import ARMS, PROTOCOL
 
 
 def row(text):
@@ -46,7 +46,7 @@ def test_six_dynamic_sources_share_readouts_and_budget():
 
 
 def test_bank_rng_is_per_question_and_short_view_does_not_regenerate():
-    from examples.mirroropd.research.studies.prefix_fusion.banks import bank_request
+    from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.banks import bank_request
 
     math_row = {"id": 321, "domain": "math"}
     code_row = {"id": 512, "domain": "code"}
@@ -81,7 +81,7 @@ def test_seeded_stateful_loader_matches_frozen_order():
 
 
 def test_fixed_short_views_keep_the_same_tokens_and_do_not_mutate_bank():
-    from examples.mirroropd.research.studies.prefix_fusion.scoring import fixed_views
+    from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.scoring import fixed_views
 
     rows = [{"id": 1, "group": "M01", "response_ids": [4, 5, 6, 7], "behavior_log_probs": [-1, -2, -3, -4]}]
     view = fixed_views(rows, 2)[0]

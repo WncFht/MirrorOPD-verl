@@ -4,8 +4,8 @@
 
 import pytest
 
-from examples.mirroropd.research.studies.rkl_optimizers.reuse_compare import PerInnerReadout
-from examples.mirroropd.research.studies.rkl_optimizers.reuse_panel import COUNTS, PREFIX
+from examples.mirroropd.research.studies.reuse_budget.reuse_compare import PerInnerReadout
+from examples.mirroropd.research.studies.reuse_budget.reuse_panel import COUNTS, PREFIX
 
 
 def metrics(scale):

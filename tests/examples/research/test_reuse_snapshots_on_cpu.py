@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from examples.mirroropd.research.studies.rkl_optimizers.reuse_compare import retain_model_snapshots
+from examples.mirroropd.research.studies.reuse_budget.reuse_compare import retain_model_snapshots
 
 
 def checkpoint(root, outer, applied):

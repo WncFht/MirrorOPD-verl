@@ -2,13 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 import torch
 
-from examples.mirroropd.research.studies.teacher_difference.logit_geometry import (
+from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.logit_geometry import (
     LogitJacobian,
     leading_spectrum,
     request_projection,
     response_summary,
 )
-from examples.mirroropd.research.studies.teacher_difference.signals import probability_profile
+from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.signals import probability_profile
 
 
 def test_matrix_free_cross_response_matches_explicit_nonlinear_jacobians():
@@ -57,8 +57,8 @@ def test_probability_profile_preserves_pressure_and_native_support():
 def test_logit_operator_matches_tiny_qwen_parameter_gram():
     from transformers import Qwen2Config, Qwen2ForCausalLM
 
-    from examples.mirroropd.research.studies.teacher_difference.logit_geometry import direction_inner
-    from examples.mirroropd.research.studies.teacher_difference.runtime import prefix_logits
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.logit_geometry import direction_inner
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.runtime import prefix_logits
 
     torch.manual_seed(31)
     model = Qwen2ForCausalLM(
@@ -86,8 +86,8 @@ def test_logit_operator_matches_tiny_qwen_parameter_gram():
 
 
 def test_chunked_direction_dot_preserves_double_precision_and_inactive_parameters():
-    from examples.mirroropd.research.studies.teacher_difference.logit_geometry import direction_inner
-    from examples.mirroropd.research.studies.teacher_difference.metrics import tensor_inner
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.logit_geometry import direction_inner
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.metrics import tensor_inner
 
     a = torch.tensor([1e8, 1, -1e8, 3], dtype=torch.float64)
     b = torch.ones_like(a)
@@ -106,7 +106,7 @@ def test_chunked_direction_dot_preserves_double_precision_and_inactive_parameter
 def test_checkpoint_store_excludes_duplicate_writer_and_rejects_changed_inputs(tmp_path):
     import pytest
 
-    from examples.mirroropd.research.studies.teacher_difference.checkpoints import CheckpointStore
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.checkpoints import CheckpointStore
 
     root = tmp_path / "parts"
     with CheckpointStore(root, dict(prefixes=[("r1", 7)])) as store:
@@ -126,8 +126,8 @@ def test_checkpoint_store_excludes_duplicate_writer_and_rejects_changed_inputs(t
 def test_streamed_cross_panel_resume_matches_dense_and_reuses_symmetric_gram(tmp_path, monkeypatch):
     import pytest
 
-    from examples.mirroropd.research.studies.teacher_difference import logit_probe
-    from examples.mirroropd.research.studies.teacher_difference.checkpoints import CheckpointStore
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference import logit_probe
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.checkpoints import CheckpointStore
 
     torch.manual_seed(41)
     model = torch.nn.Linear(3, 4, bias=False).double()
@@ -181,7 +181,7 @@ def test_streamed_cross_panel_resume_matches_dense_and_reuses_symmetric_gram(tmp
 def test_shared_gram_accepts_memory_mapped_rows_and_progress(tmp_path):
     import numpy as np
 
-    from examples.mirroropd.research.studies.teacher_difference.metrics import chunked_gram
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.metrics import chunked_gram
 
     values = np.random.default_rng(9).normal(size=(4, 17)).astype(np.float32)
     paths = []
@@ -199,7 +199,10 @@ def test_shared_gram_accepts_memory_mapped_rows_and_progress(tmp_path):
 
 def test_lightweight_native_terms_preserve_metrics_and_loss_gradient():
     from examples.mirroropd.research.core.metrics import native_reverse_kl_terms, native_terms
-    from examples.mirroropd.research.studies.teacher_difference.signals import position_signal, profile_and_signal
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.signals import (
+        position_signal,
+        profile_and_signal,
+    )
 
     torch.manual_seed(21)
     student = torch.randn(3, 13, requires_grad=True)
@@ -217,7 +220,7 @@ def test_lightweight_native_terms_preserve_metrics_and_loss_gradient():
 
 
 def test_task_resume_keeps_completed_spectra_and_publishes_compatible_artifacts(tmp_path, monkeypatch):
-    from examples.mirroropd.research.studies.teacher_difference import logit_probe
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference import logit_probe
 
     torch.manual_seed(81)
     model = torch.nn.Linear(3, 5, bias=False)
@@ -265,7 +268,7 @@ def test_task_resume_keeps_completed_spectra_and_publishes_compatible_artifacts(
 
 
 def test_pressure_selection_is_shared_between_teachers_and_balances_questions():
-    from examples.mirroropd.research.studies.teacher_difference.logit_probe import select_indices
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.logit_probe import select_indices
 
     selected = []
     for split in ["train", "heldout"]:
@@ -285,7 +288,10 @@ def test_pressure_selection_is_shared_between_teachers_and_balances_questions():
 def test_logit_report_shared_initial_and_explicit_pair_metadata(tmp_path):
     import json
 
-    from examples.mirroropd.research.studies.teacher_difference.report_logit import collect, panel_summaries
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.report_logit import (
+        collect,
+        panel_summaries,
+    )
 
     fields = {
         f"{teacher}/{mode}": dict(
@@ -353,7 +359,10 @@ def test_logit_report_shared_initial_and_explicit_pair_metadata(tmp_path):
 def test_question_logit_gram_is_invariant_to_duplicate_positions():
     import numpy as np
 
-    from examples.mirroropd.research.studies.teacher_difference.analyze_logit import question_panel, transfer_moments
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.analyze_logit import (
+        question_panel,
+        transfer_moments,
+    )
 
     def panel(replicas):
         vectors = torch.tensor([[1.0, 0.0], [1.0, 1.0], [-1.0, 1.0], [0.0, 2.0]], dtype=torch.float64)
@@ -393,8 +402,11 @@ def test_question_logit_gram_is_invariant_to_duplicate_positions():
 def test_batched_prefix_vjp_matches_mean_of_individual_prefix_gradients():
     from transformers import Qwen2Config, Qwen2ForCausalLM
 
-    from examples.mirroropd.research.studies.teacher_difference.logit_geometry import logit_pullback
-    from examples.mirroropd.research.studies.teacher_difference.runtime import prefix_batch_logits, prefix_logits
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.logit_geometry import logit_pullback
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.runtime import (
+        prefix_batch_logits,
+        prefix_logits,
+    )
 
     torch.manual_seed(81)
     model = Qwen2ForCausalLM(
@@ -427,7 +439,7 @@ def test_batched_prefix_vjp_matches_mean_of_individual_prefix_gradients():
 
 
 def test_uniform_positions_select_independent_questions_deterministically():
-    from examples.mirroropd.research.studies.teacher_difference.prefixes import select
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.prefixes import select
 
     rows = [
         dict(row_id=str(i), domain="math" if i < 20 else "code", split="train", response_ids=list(range(100)))
@@ -444,7 +456,7 @@ def test_uniform_positions_select_independent_questions_deterministically():
 def test_clustered_transfer_bootstrap_keeps_signed_cross_signal():
     import numpy as np
 
-    from examples.mirroropd.research.studies.teacher_difference.report_groups import transfer_bootstrap
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.report_groups import transfer_bootstrap
 
     vectors = np.array([[1.0, 0.0], [1.0, 0.0], [-1.0, 0.0], [-1.0, 0.0]])
     result = transfer_bootstrap(vectors @ vectors.T, [0, 1], [2, 3], np.ones(4), replicates=100)
@@ -454,8 +466,8 @@ def test_clustered_transfer_bootstrap_keeps_signed_cross_signal():
 
 
 def test_streamed_group_gram_matches_dense_and_resumes(tmp_path, monkeypatch):
-    from examples.mirroropd.research.studies.teacher_difference import group_probe
-    from examples.mirroropd.research.studies.teacher_difference.checkpoints import CheckpointStore
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference import group_probe
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.checkpoints import CheckpointStore
 
     selected = [(dict(split="train" if i < 4 else "heldout", group=str(i // 2)), 0) for i in range(6)]
     vectors = torch.tensor(
@@ -482,7 +494,7 @@ def test_streamed_group_gram_matches_dense_and_resumes(tmp_path, monkeypatch):
 def test_large_panel_summary_uses_group_gram_and_prefix_pressure():
     import numpy as np
 
-    from examples.mirroropd.research.studies.teacher_difference.report_groups import summarize
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.report_groups import summarize
 
     vectors = torch.tensor([[1.0, 0.0], [1.0, 0.0], [-1.0, 0.0], [-1.0, 0.0]], dtype=torch.float64)
     sites = [
@@ -506,7 +518,7 @@ def test_large_panel_summary_uses_group_gram_and_prefix_pressure():
 def test_future_transfer_excludes_previously_trained_batches(tmp_path):
     import json
 
-    from examples.mirroropd.research.studies.teacher_difference.report_groups import summarize
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.report_groups import summarize
 
     bank = [dict(group=str(i), batch_index=i, split="train" if i < 3 else "heldout") for i in range(6)]
     path = tmp_path / "bank.json"

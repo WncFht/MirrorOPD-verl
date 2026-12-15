@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Inspect candidate probabilities and exact logit gradients at early fixed histories."""
 
 import argparse
@@ -9,7 +11,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from .prefix_alignment_report import ROOT
+from ..reuse_budget.prefix_alignment_report import ROOT
 from .qwen_early_alignment import write
 
 SOURCE = ROOT / "runs/qwen-early-alignment-20261203"

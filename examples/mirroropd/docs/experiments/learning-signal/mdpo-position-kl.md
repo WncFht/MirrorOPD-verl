@@ -123,7 +123,7 @@ first / last 是同一 outer 中第 1 / 第 16 次 optimizer 操作前的观测�
 
 [逐 outer 首末观测](figures/mdpo-position-20261107/endpoints.csv)、[各实验初始和末 outer first-update 原值](figures/mdpo-position-20261107/profiles.csv)、[形状数值表](figures/mdpo-position-20261107/profile-summary.csv)与[来源哈希和核验](figures/mdpo-position-20261107/provenance.json)使用同一冻结快照。图提供 PNG、PDF、SVG 和 `.audit.txt`。
 
-[生成器](../../../research/studies/weighted_targets/plot_position_profiles.py)默认读取冻结 CSV，同时复画本页和位置形状汇总；`--refresh` 才重新读取运行日志。
+[生成器](../../../research/studies/learning_signal/weighted_targets/plot_position_profiles.py)默认读取冻结 CSV，同时复画本页和位置形状汇总；`--refresh` 才重新读取运行日志。
 
 ```bash
 uv run --no-project --with matplotlib --with numpy python -m examples.mirroropd.research.studies.weighted_targets.plot_position_profiles

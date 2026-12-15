@@ -7,7 +7,7 @@ import torch
 
 from examples.mirroropd.research.backends import hf_rkl as engine
 from examples.mirroropd.research.core.metrics import fixed_metrics, native_metrics
-from examples.mirroropd.research.studies.fixed_transfer.spec import Execution, Training
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.spec import Execution, Training
 
 
 @pytest.mark.parametrize("tied", [False, True])

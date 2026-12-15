@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Compare exact logit gradients on a binary model and audited Qwen histories."""
 
 import json
@@ -6,7 +8,7 @@ import matplotlib
 import numpy as np
 import pandas as pd
 
-from .prefix_alignment_report import DATA, FIG
+from ..reuse_budget.prefix_alignment_report import DATA, FIG
 from .qwen_token_audit import RUN
 
 matplotlib.use("Agg")

@@ -9,8 +9,8 @@ from types import SimpleNamespace
 import pytest
 from omegaconf import OmegaConf
 
-from examples.mirroropd.research.studies.rkl_optimizers import reuse_sources, reuse_weight_sweep
-from examples.mirroropd.research.studies.rkl_optimizers.reuse_compare import PerInnerReadout
+from examples.mirroropd.research.studies.reuse_budget import reuse_sources, reuse_weight_sweep
+from examples.mirroropd.research.studies.reuse_budget.reuse_compare import PerInnerReadout
 
 
 @pytest.mark.parametrize("arm,origin", [("initial_rollout", 480), ("teacher_to_current", 560)])

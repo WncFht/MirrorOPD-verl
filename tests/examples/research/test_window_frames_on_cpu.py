@@ -5,7 +5,7 @@
 import pytest
 import torch
 
-from examples.mirroropd.research.studies.spectral.decomposition import right_frame_components
+from examples.mirroropd.research.studies.teacher_transfer.spectral.decomposition import right_frame_components
 
 
 @pytest.mark.parametrize("shape", [(5, 3), (3, 5), (4, 4)])

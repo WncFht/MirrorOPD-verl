@@ -9,7 +9,7 @@ from pathlib import Path
 
 from omegaconf import OmegaConf
 
-from .reuse_compare import atomic
+from ..reuse_budget.reuse_compare import atomic
 from .topk_matched_sweep import bind_runtime_source, short_ray_temp
 
 

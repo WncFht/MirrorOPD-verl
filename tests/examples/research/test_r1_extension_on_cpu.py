@@ -6,7 +6,7 @@ import random
 
 import torch
 
-from examples.mirroropd.research.studies.boundary import fast_train
+from examples.mirroropd.research.studies.teacher_transfer.boundary import fast_train
 
 
 def test_restore_keeps_adam_and_checks_historical_subset(tmp_path, monkeypatch):

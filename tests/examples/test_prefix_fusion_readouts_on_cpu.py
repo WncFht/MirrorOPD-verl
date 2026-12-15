@@ -11,8 +11,8 @@ import pytest
 import torch
 from omegaconf import OmegaConf
 
-from examples.mirroropd.research.studies.prefix_fusion.callback import preserve_driver_rng
-from examples.mirroropd.research.studies.prefix_fusion.tasks import grade_pending, validate_raw
+from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.callback import preserve_driver_rng
+from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.tasks import grade_pending, validate_raw
 from verl.trainer.ppo.readout_callback import build_readout_callback
 
 
@@ -76,7 +76,7 @@ def test_offline_grade_recovery_checks_raw_text(tmp_path):
 
 
 def test_scientific_audit_rejects_missing_readouts(tmp_path):
-    from examples.mirroropd.research.studies.prefix_fusion.audit import audit_readouts
+    from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.audit import audit_readouts
 
     errors = audit_readouts(tmp_path, "J")
     assert len([e for e in errors if "missing/invalid scientific artifact" in e]) == 9
@@ -84,7 +84,7 @@ def test_scientific_audit_rejects_missing_readouts(tmp_path):
 
 
 def test_queue_keeps_model_pairs_on_allocated_cards():
-    from examples.mirroropd.research.studies.prefix_fusion.queue import execution
+    from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.queue import execution
 
     for pair, gpu, gb in [("J", 6, 24), ("P", 7, 32)]:
         settings = execution(pair, gpu, "/study")
@@ -95,7 +95,7 @@ def test_queue_keeps_model_pairs_on_allocated_cards():
 
 @pytest.mark.parametrize("answer,expected", [(r"\boxed{2}", 1.0), ("The answer is 2.", 1.0), ("The answer is 3.", 0.0)])
 def test_direct_grader_decisions(answer, expected):
-    from examples.mirroropd.research.studies.prefix_fusion.grading import grade
+    from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.grading import grade
 
     _, row, _ = sample()
     scored = grade(row | {"output": answer})
@@ -103,7 +103,7 @@ def test_direct_grader_decisions(answer, expected):
 
 
 def test_direct_grader_propagates_infrastructure_errors(monkeypatch):
-    from examples.mirroropd.research.studies.prefix_fusion.grading import grade
+    from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.grading import grade
     from verl.utils.reward_score import math_verify
 
     def fail(*args):

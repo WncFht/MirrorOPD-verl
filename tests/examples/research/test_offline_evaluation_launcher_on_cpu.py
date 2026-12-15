@@ -181,44 +181,6 @@ def test_nested_math_pool_requires_cpu_visibility_and_preserves_default(monkeypa
     math_grading.close_grader()
 
 
-def test_one_time_import_preserves_answers_and_rejects_changed_identity(tmp_path, monkeypatch):
-    from examples.mirroropd.tools import import_checkpoint_evaluation as importer
-    from verl.trainer.evaluation.artifacts import file_sha256
-
-    source = tmp_path / "old"
-    source.mkdir()
-    questions = source / "questions.json"
-    questions.write_text(json.dumps(QUESTIONS))
-    qhash = file_sha256(questions)
-    p = protocol("math")
-    declared = dict(
-        model="model", questions=qhash, datasets=["MATH-500"], protocols={"math": p.metadata()}, samples={"MATH-500": 4}
-    )
-    plan = dict(
-        jobs=[dict(label="test", phase="math", datasets=["MATH-500"])],
-        questions_sha256=qhash,
-        models=dict(test=dict(path="model", identity="model", files={})),
-        protocols=declared["protocols"],
-        samples=declared["samples"],
-    )
-    (source / "plan.json").write_text(json.dumps(plan))
-    output = source / "results/test/math"
-    output.mkdir(parents=True)
-    (output / "inputs.json").write_text(json.dumps(declared))
-    raw = json.dumps(sample()) + "\n"
-    (output / "responses.jsonl").write_text(raw)
-    monkeypatch.setattr(importer, "model_inventory", lambda _: {})
-    config_path = importer.convert(source, 0, tmp_path / "new")
-    config, _, _ = launcher.read_config(config_path)
-    assert (Path(config["output"]) / "responses.jsonl").read_text() == raw
-    assert (output / "responses.jsonl").read_text() == raw
-    assert json.loads((Path(config["output"]) / "inputs.json").read_text())["schema"] == 1
-    (output / "responses.jsonl").write_text(json.dumps(sample() | dict(seed=1)) + "\n")
-    with pytest.raises(ValueError, match="sampling identity"):
-        importer.convert(source, 0, tmp_path / "invalid")
-    assert not (tmp_path / "invalid").exists()
-
-
 def test_shard_cli_and_legacy_generation_config(tmp_path, monkeypatch):
     import sys
 

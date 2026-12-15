@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """CPU action-logratio readout and paired disagreement/gradient classification."""
 
 import argparse
@@ -10,7 +12,7 @@ import time
 import numpy as np
 import pandas as pd
 
-from .loss_report_paths import OWNER, ROOT
+from ..reuse_budget.loss_report_paths import OWNER, ROOT
 from .qwen_plateau_tokens import check_gradients, selected_hidden, write
 
 BASE = ROOT / "runs/qwen-b256-plateau-cpu-span"
@@ -557,7 +559,7 @@ def render():
         "",
         "已有CPU读数时可加 `--render-only` 只重建表图。",
     ]
-    from .loss_report_paths import annotate_figures, replace_report_section
+    from ..reuse_budget.loss_report_paths import annotate_figures, replace_report_section
 
     body = "\n".join(lines[4:])
     body = re.sub(r"^(#{1,5}) ", r"#\1 ", body, flags=re.MULTILINE)

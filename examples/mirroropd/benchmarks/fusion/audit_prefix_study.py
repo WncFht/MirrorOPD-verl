@@ -70,7 +70,7 @@ def audit(run, reference, pair, arm, mode, exit_code):
     ):
         errors.append("Unexpected validation records or model checkpoints")
     if scientific:
-        from examples.mirroropd.research.studies.prefix_fusion.audit import audit_readouts
+        from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.audit import audit_readouts
 
         errors.extend(audit_readouts(run, pair, smoke=smoke))
     batch = config["data"]["train_batch_size"]

@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """First-order held-fixed-hidden output-head interventions using saved exact gradient Gram matrices."""
 
 import hashlib
@@ -7,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .loss_report_paths import OWNER, ROOT
+from ..reuse_budget.loss_report_paths import OWNER, ROOT
 
 DATA = OWNER / "data/rq-mechanisms"
 FIG = OWNER / "figures/rq-mechanisms"

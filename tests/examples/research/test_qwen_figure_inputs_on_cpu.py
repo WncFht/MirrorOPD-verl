@@ -9,7 +9,7 @@ import json
 import pytest
 
 from examples.mirroropd.research.core.artifacts import fingerprint
-from examples.mirroropd.research.studies.qwen_teachers.figure_inputs import (
+from examples.mirroropd.research.studies.teacher_transfer.qwen_teachers.figure_inputs import (
     DEFAULT_MANIFEST,
     checked_json,
     metric_label,
@@ -115,7 +115,10 @@ def test_receipt_fingerprint_is_checked(tmp_path, evidence, student):
 
 
 def test_config_extraction_preserves_distinct_training_and_eval_settings():
-    from examples.mirroropd.research.studies.qwen_teachers.figure_inputs import config_protocol, setting_label
+    from examples.mirroropd.research.studies.teacher_transfer.qwen_teachers.figure_inputs import (
+        config_protocol,
+        setting_label,
+    )
 
     config = {
         "actor_rollout_ref": {
@@ -161,7 +164,7 @@ def test_config_extraction_preserves_distinct_training_and_eval_settings():
 def test_telemetry_hash_ignores_gzip_container_timestamp(tmp_path):
     import gzip
 
-    from examples.mirroropd.research.studies.qwen_teachers.figure_inputs import check_source
+    from examples.mirroropd.research.studies.teacher_transfer.qwen_teachers.figure_inputs import check_source
 
     raw = b'{"time":1,"gpu":80}\n'
     path = tmp_path / "system.jsonl.gz"
@@ -175,7 +178,7 @@ def test_telemetry_hash_ignores_gzip_container_timestamp(tmp_path):
 
 
 def test_percentage_display_uses_half_up_without_changing_raw_scores():
-    from examples.mirroropd.research.studies.qwen_teachers.figure_inputs import percent_label
+    from examples.mirroropd.research.studies.teacher_transfer.qwen_teachers.figure_inputs import percent_label
 
     assert percent_label(0.95625) == "95.63"
     assert percent_label(0.28125) == "28.13"

@@ -5,7 +5,7 @@
 import numpy as np
 import pytest
 
-from examples.mirroropd.tools.prefix_is_probe import prefix_table, weight_summary
+from examples.mirroropd.research.studies.learning_signal.prefix_is_probe import prefix_table, weight_summary
 
 
 def test_weights_and_clipping_remain_stable_for_extreme_log_ratios():
@@ -42,7 +42,7 @@ def test_initial_validation_restores_rollout_residency():
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    from examples.mirroropd.tools.prefix_is_probe import PrefixISProbe
+    from examples.mirroropd.research.studies.learning_signal.prefix_is_probe import PrefixISProbe
 
     probe = object.__new__(PrefixISProbe)
     probe._banks = Mock(return_value={"rkl": 0.25})
@@ -55,7 +55,7 @@ def test_initial_validation_restores_rollout_residency():
 def test_chunked_token_projection_matches_direct_softmax_with_sparse_support():
     import torch
 
-    from examples.mirroropd.tools.prefix_is_probe import selected_token_log_probs
+    from examples.mirroropd.research.studies.learning_signal.prefix_is_probe import selected_token_log_probs
 
     generator = torch.Generator().manual_seed(42)
     h = torch.randn(7, 3, generator=generator)

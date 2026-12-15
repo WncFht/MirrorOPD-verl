@@ -10,7 +10,7 @@ import psutil
 import pytest
 import torch
 
-from examples.mirroropd.research.studies.rkl_optimizers import reuse_lr
+from examples.mirroropd.research.studies.reuse_budget import reuse_lr
 
 
 def test_lr_change_retains_adam_moments_rng_and_scheduler_progress():

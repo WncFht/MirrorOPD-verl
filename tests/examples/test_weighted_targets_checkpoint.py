@@ -7,8 +7,8 @@ import json
 import pytest
 from omegaconf import OmegaConf
 
-from examples.mirroropd.research.studies.weighted_targets.checkpoint import LatestTrainingState
-from examples.mirroropd.research.studies.weighted_targets.metrics import trusted_metrics
+from examples.mirroropd.research.studies.learning_signal.weighted_targets.checkpoint import LatestTrainingState
+from examples.mirroropd.research.studies.learning_signal.weighted_targets.metrics import trusted_metrics
 
 
 def state(tmp_path, step):

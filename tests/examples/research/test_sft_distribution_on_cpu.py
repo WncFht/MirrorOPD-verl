@@ -14,8 +14,12 @@ import pytest
 import torch
 
 from examples.mirroropd.research.backends import hf_models
-from examples.mirroropd.research.studies.fixed_transfer.sft_distribution import __main__ as cli
-from examples.mirroropd.research.studies.fixed_transfer.sft_distribution import data, objectives, runtime
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.sft_distribution import __main__ as cli
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.sft_distribution import (
+    data,
+    objectives,
+    runtime,
+)
 
 
 class Tiny(torch.nn.Module):
@@ -221,7 +225,7 @@ def test_real_optimizer_resume_matches_uninterrupted_sft(monkeypatch, tmp_path):
     import numpy as np
     import transformers
 
-    from examples.mirroropd.research.studies.fixed_transfer import teacher_construction_llm as old
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer import teacher_construction_llm as old
 
     torch.manual_seed(5)
     initial = Tiny(True)
@@ -390,7 +394,7 @@ def test_generation_quota_resume_and_sampler_density_collection(monkeypatch, tmp
 
 
 def test_acceptance_control_flow_and_dense_comparison_on_tiny_cpu_model(monkeypatch, tmp_path):
-    from examples.mirroropd.research.studies.fixed_transfer import teacher_construction_llm as old
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer import teacher_construction_llm as old
 
     model = Tiny(True)
     model.embed = torch.nn.Embedding(256, 7)

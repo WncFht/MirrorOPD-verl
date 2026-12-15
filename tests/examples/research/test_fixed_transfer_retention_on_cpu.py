@@ -7,7 +7,7 @@ import pytest
 from examples.mirroropd.research.core.artifacts import file_hash, receipt
 from examples.mirroropd.research.core.io import dump as write
 from examples.mirroropd.research.core.io import read
-from examples.mirroropd.research.studies.fixed_transfer.retention import prune_weights
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.retention import prune_weights
 
 
 def fixture(path, transient=True):

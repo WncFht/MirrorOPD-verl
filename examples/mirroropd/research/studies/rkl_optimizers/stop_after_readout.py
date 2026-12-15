@@ -11,7 +11,7 @@ from gpu_guard.scheduler import hq, job_status, wait_job
 from gpu_guard.service import state_root
 from gpu_guard.status import status as guardian_status
 
-from .reuse_handoff import campaign_receipt
+from examples.mirroropd.research.studies.reuse_budget.reuse_handoff import campaign_receipt
 
 
 def run(root, arm, job_id, target):

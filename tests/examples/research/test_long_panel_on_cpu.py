@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import pytest
 
 from examples.mirroropd.research.core.io import dump
-from examples.mirroropd.research.studies.fixed_transfer.data import bank_shard_receipt
-from examples.mirroropd.research.studies.fixed_transfer.long_panel import verify_prefixes
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.data import bank_shard_receipt
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.long_panel import verify_prefixes
 
 
 def test_partial_bank_receipts_are_distinct_from_full_bank(tmp_path):

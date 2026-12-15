@@ -80,9 +80,9 @@ def test_fixed_pool_schedule_and_risk_only_readouts():
     from dataclasses import replace
 
     from examples.mirroropd.research.core.paths import MIRROROPD
-    from examples.mirroropd.research.studies.fixed_transfer.spec import Arm, Study
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.spec import Arm, Study
 
-    base = Study.load(MIRROROPD / "research/studies/fixed_transfer/plans/qwen3-lineage.json")
+    base = Study.load(MIRROROPD / "research/studies/teacher_transfer/fixed_transfer/plans/qwen3-lineage.json")
     study = replace(base, continuation={"pool_batches": 20, "save_resume": True, "accuracy_gate": False})
     assert [study.training_group(s) for s in [1, 16, 17, 320, 321, 640, 641, 1280]] == [
         "A",
@@ -106,7 +106,7 @@ def test_cross_size_numerical_reference_uses_matching_layout(monkeypatch):
 
     from transformers import AutoConfig
 
-    from examples.mirroropd.research.studies.fixed_transfer.training import validation_teacher
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.training import validation_teacher
 
     common = dict(
         model_type="qwen3",

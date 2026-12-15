@@ -121,6 +121,7 @@ def test_polaris_e48_retains_e20_budget_and_supports_independent_validation():
 
 
 def test_exec_preserves_literal_arguments_and_separator(monkeypatch, tmp_path):
+    monkeypatch.setenv("DRY_RUN", "1")
     captured = []
     monkeypatch.setattr(planner.os, "execvpe", lambda program, args, env: captured.append((program, args, env)))
     marker = tmp_path / "must-not-exist"
@@ -294,7 +295,7 @@ def test_qwen_native_banks_are_required_only_for_actual_launch(tmp_path):
 def test_qwen_bootstrap_resources_keep_capture_shapes_within_replica_limit(tmp_path):
     from omegaconf import OmegaConf
 
-    from examples.mirroropd.research.studies.prefix_fusion.prepare_native import configs
+    from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.prepare_native import configs
 
     source = tmp_path / "input.yaml"
     OmegaConf.save(

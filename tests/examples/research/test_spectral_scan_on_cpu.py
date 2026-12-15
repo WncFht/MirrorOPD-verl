@@ -8,8 +8,8 @@ import pytest
 import torch
 from safetensors.torch import save_file
 
-from examples.mirroropd.research.studies.spectral.decomposition import weight_summary
-from examples.mirroropd.research.studies.spectral.scan import iso_scalars, scan, thin_svd
+from examples.mirroropd.research.studies.teacher_transfer.spectral.decomposition import weight_summary
+from examples.mirroropd.research.studies.teacher_transfer.spectral.scan import iso_scalars, scan, thin_svd
 from tests.examples.research.test_spectral_on_cpu import make_checkpoint
 
 

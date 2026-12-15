@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Matched Qwen KL/LR controls with dual fixed-bank readouts only at outer boundaries."""
 
 import argparse
@@ -10,9 +12,9 @@ from pathlib import Path
 
 from omegaconf import OmegaConf
 
+from ..reuse_budget.reuse_compare import atomic
+from ..reuse_budget.reuse_validation import validate_completion
 from .qwen_forward_full import check_panel
-from .reuse_compare import atomic
-from .reuse_validation import validate_completion
 from .topk_matched_sweep import bind_runtime_source, short_ray_temp
 
 MODULE = "examples.mirroropd.research.studies.rkl_optimizers.qwen_kl_outer"
@@ -231,7 +233,13 @@ def handoff(root):
             CUDA_VISIBLE_DEVICES="",
             PYTHONPATH=f"{plan['repository']}:{Path(plan['repository']).parent}/cluster_tools",
         )
-        command = [sys.executable, "-m", "examples.mirroropd.tools.checkpoint_accuracy_observer", "--root", str(out)]
+        command = [
+            sys.executable,
+            "-m",
+            "examples.mirroropd.launchers.checkpoint_accuracy_observer",
+            "--root",
+            str(out),
+        ]
         with (out / "observer.log").open("ab") as log:
             observer = subprocess.Popen(
                 command,

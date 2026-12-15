@@ -243,7 +243,7 @@ Current 的终点生成耗时约 1.81 小时，平均回答约 3808 token，17/2
 
 ## 图表与复现
 
-[分析和绘图代码](../../../research/studies/prefix_fusion/report_qwen.py)先核对 40 轮/640 次更新、请求数、按题回答完整性、官方 accuracy 均值和阶段计时残差，再导出 CSV、统计区间与图形。此前 LM/PM 完整结果的四张图均调用 figure-viz 审计并进行目检，[图形审计记录](figures/qwen-prefix-20261101/figure-audit.json)无错误或警告。PNG 之外，同目录保留可缩放的 PDF、SVG；原始实验日志和回答不复制进正文。
+[分析和绘图代码](../../../research/studies/rollout_sources/prefix_fusion/report_qwen.py)先核对 40 轮/640 次更新、请求数、按题回答完整性、官方 accuracy 均值和阶段计时残差，再导出 CSV、统计区间与图形。此前 LM/PM 完整结果的四张图均调用 figure-viz 审计并进行目检，[图形审计记录](figures/qwen-prefix-20261101/figure-audit.json)无错误或警告。PNG 之外，同目录保留可缩放的 PDF、SVG；原始实验日志和回答不复制进正文。
 
 在主仓库根目录运行；`FIGURE_VIZ_MPL` 指向本机 figure-viz 技能的 `assets/mpl` 目录，`PYTHON_BIN` 使用已安装 numpy、matplotlib 的环境。输出放新的运行目录，避免覆盖本文冻结快照。
 
@@ -255,7 +255,7 @@ Current 的终点生成耗时约 1.81 小时，平均回答约 3808 token，17/2
   --style "$FIGURE_VIZ_MPL"
 ```
 
-[六组快照脚本](../../../research/studies/prefix_fusion/report_qwen_snapshot.py)允许不同分支处于不同进度，核对更新序列、固定状态成员、H1024 口径以及完整终点的配对 accuracy。四张快照图的[审计记录](figures/qwen-prefix-final-20261103/figure-audit.json)与 PNG/PDF/SVG 一同保存。快照输入保持冻结；重画直接读取 CSV，不再读取原始训练日志：
+[六组快照脚本](../../../research/studies/rollout_sources/prefix_fusion/report_qwen_snapshot.py)允许不同分支处于不同进度，核对更新序列、固定状态成员、H1024 口径以及完整终点的配对 accuracy。四张快照图的[审计记录](figures/qwen-prefix-final-20261103/figure-audit.json)与 PNG/PDF/SVG 一同保存。快照输入保持冻结；重画直接读取 CSV，不再读取原始训练日志：
 
 ```bash
 "$PYTHON_BIN" -m examples.mirroropd.research.studies.prefix_fusion.report_qwen_snapshot \

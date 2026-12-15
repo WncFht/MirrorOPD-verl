@@ -5,7 +5,7 @@
 import pytest
 from omegaconf import OmegaConf
 
-from examples.mirroropd.research.studies.rkl_optimizers.reuse_compare import bootstrap_config
+from examples.mirroropd.research.studies.reuse_budget.reuse_compare import bootstrap_config
 from verl.trainer.evaluation.config import EvaluationConfig
 from verl.trainer.evaluation.coordinator import EvaluationCoordinator
 from verl.trainer.ppo.readout_callback import readout_options
@@ -16,7 +16,7 @@ def test_bootstrap_projection_preserves_training_config_and_strict_validation():
         {
             "trainer": {
                 "evaluation": {
-                    "_target_": "examples.mirroropd.research.studies.rkl_optimizers.reuse_compare.PerInnerReadout",
+                    "_target_": "examples.mirroropd.research.studies.reuse_budget.reuse_compare.PerInnerReadout",
                     "bootstrap": "banks",
                     "output": "readout",
                     "datasets": [],

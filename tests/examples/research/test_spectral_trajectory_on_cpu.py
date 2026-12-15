@@ -8,8 +8,10 @@ import json
 import pytest
 import torch
 
-from examples.mirroropd.research.studies.spectral.right_dynamics import measure as historical_measure
-from examples.mirroropd.research.studies.spectral.trajectory import measure, run
+from examples.mirroropd.research.studies.teacher_transfer.spectral.right_dynamics import (
+    measure as historical_measure,
+)
+from examples.mirroropd.research.studies.teacher_transfer.spectral.trajectory import measure, run
 from tests.examples.research.test_spectral_on_cpu import make_checkpoint
 
 
@@ -67,7 +69,9 @@ def test_invalid_plan_and_failed_task_are_not_success(tmp_path):
 
 
 def test_resume_preserves_records_and_rejects_changed_protocol(tmp_path):
-    from examples.mirroropd.research.studies.spectral.trajectory import resume_records
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.trajectory import (
+        resume_records,
+    )
 
     task = dict(condition="test", points=[[16, "checkpoint"]])
     plan = dict(tasks=[task])
@@ -86,7 +90,7 @@ def test_resume_preserves_records_and_rejects_changed_protocol(tmp_path):
 
 
 def test_stop_does_not_dispatch_queued_tasks(tmp_path, monkeypatch):
-    from examples.mirroropd.research.studies.spectral import trajectory
+    from examples.mirroropd.research.studies.teacher_transfer.spectral import trajectory
 
     original = trajectory.resume_records
 
@@ -105,7 +109,9 @@ def test_stop_does_not_dispatch_queued_tasks(tmp_path, monkeypatch):
 
 
 def test_cross_gram_and_shared_projection_match_direct():
-    from examples.mirroropd.research.studies.spectral.right_dynamics import angle_metrics
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.right_dynamics import (
+        angle_metrics,
+    )
 
     torch.manual_seed(123)
     a = torch.linalg.qr(torch.randn(19, 7, dtype=torch.float64))[0]

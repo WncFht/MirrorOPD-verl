@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Reconcile all long-run heldout deciles and observed optimizer gradients."""
 
 import hashlib
@@ -7,8 +9,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .loss_report_paths import OWNER as REPORT
-from .loss_report_paths import rebase_links
+from ..reuse_budget.loss_report_paths import OWNER as REPORT
+from ..reuse_budget.loss_report_paths import rebase_links
 
 ROOT = Path(__file__).resolve().parents[5]
 TRAIN = ROOT / "runs/qwen-full-kl-b256-r16-960u-20261204"
@@ -328,7 +330,7 @@ def render():
     component_path = OUT / "component-section.md"
     if component_path.exists():
         lines += [component_path.read_text(), ""]
-    from .loss_report_paths import report_input
+    from ..reuse_budget.loss_report_paths import report_input
 
     target = report_input("training.md")
     text = target.read_text()
@@ -344,7 +346,7 @@ def render():
         before, after = text.split(marker, 1)
         text = before + section + "\n\n" + marker + after
     target.write_text(text)
-    from .loss_report_paths import annotate_figures
+    from ..reuse_budget.loss_report_paths import annotate_figures
 
     annotate_figures(target)
     (OUT / "sources.json").write_text(

@@ -72,7 +72,7 @@ JustRL 的 initial bank **30/30 outer 最低点都在 inner16**；teacher bank �
 
 ## 来源、脚本与复算
 
-原统计函数来自 [reuse_feasible.py](../../../../../../research/studies/rkl_optimizers/reuse_feasible.py)：加载实际更新集合、检查完整 outer、取包含 inner0 的最早 argmin。[reuse_long_curves.py](../../../../../../research/studies/rkl_optimizers/reuse_long_curves.py)添加 initial256／teacher64 完整覆盖校验；本页生成器 [plot.py](plot.py)复用这两者，统一输出图、逐 outer CSV、完整路径 JSON 与输入 SHA256。
+原统计函数来自 [reuse_feasible.py](../../../../../../research/studies/reuse_budget/reuse_feasible.py)：加载实际更新集合、检查完整 outer、取包含 inner0 的最早 argmin。[reuse_long_curves.py](../../../../../../research/studies/reuse_budget/reuse_long_curves.py)添加 initial256／teacher64 完整覆盖校验；本页生成器 [plot.py](plot.py)复用这两者，统一输出图、逐 outer CSV、完整路径 JSON 与输入 SHA256。
 
 从仓库根目录运行，只读本地日志，不启动 GPU：
 

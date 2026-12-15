@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Isolated target-token fitting probes; never export or replace campaign checkpoints."""
 
 import argparse
@@ -7,7 +9,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
-from .prefix_alignment_report import ROOT
+from ..reuse_budget.prefix_alignment_report import ROOT
 from .qwen_early_alignment import write
 from .qwen_token_audit import RUN as AUDIT
 from .qwen_token_audit import SOURCE

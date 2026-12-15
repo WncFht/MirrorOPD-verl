@@ -256,7 +256,7 @@ $\widehat N$ 是均值梯度噪声的估计，$G/\widehat N$ 可作为“当前 
 
 ## 7. 原日志能验证什么，下一步应记录什么
 
-[训练代理分析](../../experiments/reuse-budget/inner-bank/stopping-signals/data/training-signals.json)与[复算脚本](../../../research/studies/rkl_optimizers/reuse_training_signals.py)检查原 fixed16 全日志。after8 的决定仅使用已完成 8 次更新中产生的 pre-update 记录，即 $\theta_0,\ldots,\theta_7$；离线对照为主 Math 的 $K_{16}-K_8$。该对照只用于事后验证，不参与控制。
+[训练代理分析](../../experiments/reuse-budget/inner-bank/stopping-signals/data/training-signals.json)与[复算脚本](../../../research/studies/reuse_budget/reuse_training_signals.py)检查原 fixed16 全日志。after8 的决定仅使用已完成 8 次更新中产生的 pre-update 记录，即 $\theta_0,\ldots,\theta_7$；离线对照为主 Math 的 $K_{16}-K_8$。该对照只用于事后验证，不参与控制。
 
 | 仅 training 的 after8 特征     | 旧平台 22 批 Pearson | 新增后段 45 批 Pearson |
 | ------------------------------ | -------------------- | ---------------------- |

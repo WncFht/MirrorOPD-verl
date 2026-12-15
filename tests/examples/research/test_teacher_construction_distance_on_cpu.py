@@ -4,7 +4,7 @@
 
 import pytest
 
-from examples.mirroropd.research.studies.fixed_transfer.teacher_construction_distance import aggregate
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.teacher_construction_distance import aggregate
 
 
 def test_variable_lengths_preserve_three_distinct_fkl_statistics():

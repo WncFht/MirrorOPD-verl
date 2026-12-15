@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from examples.mirroropd.research.studies.absorption_dynamics.geometry_readouts import collect, compact
+from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics.geometry_readouts import collect, compact
 
 
 def test_spectral_readout_preserves_energy_and_raw_input():

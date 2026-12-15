@@ -8,8 +8,8 @@ from types import SimpleNamespace
 import pytest
 from omegaconf import OmegaConf
 
-from examples.mirroropd.research.studies.rkl_optimizers import reuse_handoff, reuse_long
-from examples.mirroropd.research.studies.rkl_optimizers.reuse_compare import PerInnerReadout
+from examples.mirroropd.research.studies.reuse_budget import reuse_handoff, reuse_long
+from examples.mirroropd.research.studies.reuse_budget.reuse_compare import PerInnerReadout
 from verl.trainer.ppo.v1.reuse import UpdateBudget
 
 

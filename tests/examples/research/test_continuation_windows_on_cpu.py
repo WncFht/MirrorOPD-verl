@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 
 from examples.mirroropd.research.core.io import dump
-from examples.mirroropd.research.studies.fixed_transfer.continuation import compare_windows
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.continuation import compare_windows
 
 
 def test_windows_keep_short_eos_budget_and_validate_paired_states(tmp_path):

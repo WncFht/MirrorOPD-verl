@@ -7,14 +7,13 @@ from pathlib import Path
 
 import numpy as np
 
+from examples.mirroropd.research.studies.reuse_budget.prefix_stopping_metrics import PrefixStoppingReadout
 from verl.trainer.evaluation.surprisal import (
     PrefixScoreConfig,
     TeacherStatisticsBudget,
     capture_teacher_statistics,
     surprisal_metrics,
 )
-
-from .prefix_stopping_metrics import PrefixStoppingReadout
 
 
 class TrainingSurprisalReadout(PrefixStoppingReadout):

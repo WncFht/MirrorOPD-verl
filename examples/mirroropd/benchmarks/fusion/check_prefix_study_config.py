@@ -89,7 +89,7 @@ def check(config, reference, pair, arm, outers=40, *, smoke=False, scientific=Fa
     if scientific:
         from examples.mirroropd.research.core.artifacts import file_hash
         from examples.mirroropd.research.core.io import read
-        from examples.mirroropd.research.studies.prefix_fusion.protocol import protocol_identity
+        from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.protocol import protocol_identity
 
         settings = config["trainer"].get("evaluation", {})
         root = Path(settings.get("root", ""))
@@ -99,7 +99,7 @@ def check(config, reference, pair, arm, outers=40, *, smoke=False, scientific=Fa
                 "trainer.save_freq": 1 if smoke else 20,
                 "trainer.max_actor_ckpt_to_keep": 2 if smoke else 1,
                 "trainer.evaluation._target_": (
-                    "examples.mirroropd.research.studies.prefix_fusion.callback.ScientificReadout"
+                    "examples.mirroropd.research.studies.rollout_sources.prefix_fusion.callback.ScientificReadout"
                 ),
                 "trainer.evaluation.pair": pair,
                 "trainer.evaluation.smoke": smoke,

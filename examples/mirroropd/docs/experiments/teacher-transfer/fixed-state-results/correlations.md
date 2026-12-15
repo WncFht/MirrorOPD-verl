@@ -349,4 +349,4 @@ export FIGURE_VIZ_MPL=/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 /root/.local/share/mirroropd/venvs/plotting/bin/python -m examples.mirroropd.research.studies.fixed_transfer.plot_correlations
 ```
 
-可编辑源码为 [plot_correlations.py](../../../../research/studies/fixed_transfer/plot_correlations.py)，输出 PNG、PDF、逐点数据、相关系数表及输入哈希。原始日志到端点的流程见[单遍诊断复算](../reproduction.md#clean-diagnostics)。
+可编辑源码为 [plot_correlations.py](../../../../research/studies/teacher_transfer/fixed_transfer/plot_correlations.py)，输出 PNG、PDF、逐点数据、相关系数表及输入哈希。原始日志到端点的流程见[单遍诊断复算](../reproduction.md#clean-diagnostics)。

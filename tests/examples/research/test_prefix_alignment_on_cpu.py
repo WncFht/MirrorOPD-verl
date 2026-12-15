@@ -1,9 +1,11 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Absolute-window claims must remain valid for arbitrary within-bin KL."""
 
 import numpy as np
 import pytest
 
-from examples.mirroropd.research.studies.rkl_optimizers.prefix_alignment_report import window_bounds
+from examples.mirroropd.research.studies.reuse_budget.prefix_alignment_report import window_bounds
 
 
 def test_absolute_bounds_cover_adversarial_within_bin_concentrations():

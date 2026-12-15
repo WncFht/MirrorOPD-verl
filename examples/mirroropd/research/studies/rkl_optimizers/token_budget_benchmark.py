@@ -16,7 +16,7 @@ from omegaconf import OmegaConf
 
 from verl.trainer.ppo.readout_callback import ReadoutCallback
 
-from .reuse_compare import ROOT, _env, atomic
+from ..reuse_budget.reuse_compare import ROOT, _env, atomic
 
 MODULE = "examples.mirroropd.research.studies.rkl_optimizers.token_budget_benchmark"
 HOOK = "examples.mirroropd.research.studies.rkl_optimizers.token_budget_hooks"

@@ -11,8 +11,8 @@ from gpu_guard import lock, read
 from gpu_guard.scheduler import hq, job_status, wait_job
 from gpu_guard.status import status as guardian_status
 
-from .reuse_compare import atomic
-from .reuse_handoff import campaign_receipt
+from ..reuse_budget.reuse_compare import atomic
+from ..reuse_budget.reuse_handoff import campaign_receipt
 
 
 def main():

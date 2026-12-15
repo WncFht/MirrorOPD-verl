@@ -13,8 +13,8 @@ from scipy.stats import rankdata
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from .prefix_signal_report import calibrate, cuts
-from .topk_signal_report import groups
+from ..reuse_budget.prefix_signal_report import calibrate, cuts
+from ..reuse_budget.topk_signal_report import groups
 
 ROOT = Path(__file__).resolve().parents[5]
 SOURCE = ROOT / "runs/prefix-budget-followup-20261201"

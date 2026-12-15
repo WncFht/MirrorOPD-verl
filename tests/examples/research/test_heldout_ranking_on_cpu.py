@@ -4,7 +4,7 @@
 
 import pytest
 
-from examples.mirroropd.research.studies.fixed_transfer.overview import heldout_summary
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.overview import heldout_summary
 
 
 def test_pooled_risk_is_not_mean_of_domain_percentages():
@@ -39,7 +39,7 @@ def test_pooled_risk_is_not_mean_of_domain_percentages():
 
 
 def test_generated_report_blocks_preserve_interpretation_and_reject_ambiguous_markers():
-    from examples.mirroropd.research.studies.fixed_transfer.overview import replace_block
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.overview import replace_block
 
     original = "interpretation\n<!-- generated:x:start -->\nold\n<!-- generated:x:end -->\nlimitations"
     result = replace_block(original, "x", "new measurements")

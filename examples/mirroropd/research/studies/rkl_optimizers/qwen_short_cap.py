@@ -9,8 +9,8 @@ from pathlib import Path
 
 from omegaconf import OmegaConf
 
-from .prefix_stopping_metrics import THRESHOLDS
-from .reuse_compare import ROOT, atomic
+from ..reuse_budget.prefix_stopping_metrics import THRESHOLDS
+from ..reuse_budget.reuse_compare import ROOT, atomic
 
 
 def copy_fresh_panel(source, destination):
@@ -43,10 +43,10 @@ def prepare(root):
     copy_fresh_panel(original.trainer.evaluation.compact_panel, shared / "heldout-256-64.json")
     config.trainer.evaluation.compact_panel = str(shared / "heldout-256-64.json")
     config.trainer.evaluation._target_ = (
-        "examples.mirroropd.research.studies.rkl_optimizers.prefix_stopping_metrics.PrefixStoppingReadout"
+        "examples.mirroropd.research.studies.reuse_budget.prefix_stopping_metrics.PrefixStoppingReadout"
     )
     config.actor_rollout_ref.model.external_lib = [
-        "examples.mirroropd.research.studies.rkl_optimizers.teacher_student_trace"
+        "examples.mirroropd.research.studies.reuse_budget.teacher_student_trace"
     ]
     config.ray_kwargs.ray_init.runtime_env.env_vars.MIRROR_TEACHER_STUDENT_TRACE_DIR = str(run / "student-traces")
     config.ray_kwargs.ray_init._temp_dir = "/run/mopd-qwen-cap1024-r16-glrm7"

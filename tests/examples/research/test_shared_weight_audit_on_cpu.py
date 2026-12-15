@@ -8,7 +8,7 @@ import pytest
 import torch
 from safetensors.torch import save_file
 
-from examples.mirroropd.research.studies.fixed_transfer.models import audit_shared_weights
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.models import audit_shared_weights
 
 
 def test_serialized_shared_weights_across_shards(tmp_path):

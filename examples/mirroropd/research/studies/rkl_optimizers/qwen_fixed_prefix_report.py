@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Paired fixed-position analysis; generated prose stays in the existing loss/gradient owner."""
 
 import json
@@ -7,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from examples.mirroropd.research.studies.rkl_optimizers.loss_report_paths import OWNER, replace_report_section
+from examples.mirroropd.research.studies.reuse_budget.loss_report_paths import OWNER, replace_report_section
 from examples.mirroropd.research.studies.rkl_optimizers.qwen_onpolicy_groups import read, sha, write
 
 ROOT = Path(__file__).resolve().parents[5] if "research/studies" in str(__file__) else Path.cwd()
@@ -657,7 +659,7 @@ def prose():
                 f"RKL {chosen.initial_rkl:.5f}→{chosen.final_rkl:.5f}，"
                 f"FKL {chosen.initial_fkl:.5f}→{chosen.final_fkl:.5f}。"
             )
-    content = (Path(__file__).parent / "report_templates/fixed-prefix.md.in").read_text()
+    content = (Path(__file__).parents[1] / "reuse_budget/report_templates/fixed-prefix.md.in").read_text()
     values = dict(
         HISTORIES=str(pool["histories"]),
         SOURCES=str(pool["sources"]),

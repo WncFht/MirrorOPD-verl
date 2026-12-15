@@ -4,7 +4,7 @@
 
 import torch
 
-from examples.mirroropd.research.studies.execution_consistency.trainable import visible_forward
+from examples.mirroropd.research.studies.diagnostics.execution_consistency.trainable import visible_forward
 
 
 def test_visible_value_and_original_parameter_gradients():

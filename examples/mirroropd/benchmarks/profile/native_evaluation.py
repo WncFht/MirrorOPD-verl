@@ -41,6 +41,7 @@ class ProbeOptions:
 
 class NativeRKLProbe(ReadoutCallback):
     handles_validation = True
+    requires_full_vocab_readout = True
     uses_validation_dataset = False
 
     def __init__(self, *, config, options):

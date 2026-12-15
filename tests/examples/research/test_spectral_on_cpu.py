@@ -8,7 +8,7 @@ import pytest
 import torch
 from safetensors.torch import save_file
 
-from examples.mirroropd.research.studies.spectral.decomposition import (
+from examples.mirroropd.research.studies.teacher_transfer.spectral.decomposition import (
     energy,
     frame_components,
     head_terms,
@@ -16,14 +16,14 @@ from examples.mirroropd.research.studies.spectral.decomposition import (
     top_fraction,
     weight_summary,
 )
-from examples.mirroropd.research.studies.spectral.residuals import (
+from examples.mirroropd.research.studies.teacher_transfer.spectral.residuals import (
     ResidualBank,
     analyze,
     fisher_residual,
     fit_right_basis,
     score_bands,
 )
-from examples.mirroropd.research.studies.spectral.weights import TensorCheckpoint, reconstruct
+from examples.mirroropd.research.studies.teacher_transfer.spectral.weights import TensorCheckpoint, reconstruct
 
 
 def test_frame_components_are_orthogonal_and_null_is_rectangular():
@@ -176,7 +176,7 @@ def test_output_pipeline_and_support_mismatch(tmp_path):
 
 
 def test_exact_head_identity_and_centering():
-    from examples.mirroropd.research.studies.spectral.representations import head_band_summary
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.representations import head_band_summary
 
     torch.manual_seed(7)
     h0, ht, ho = [torch.randn(5, 3, dtype=torch.float64) for _ in range(3)]
@@ -191,7 +191,7 @@ def test_exact_head_identity_and_centering():
 def test_extraction_prediction_offsets_hooks_and_complete_marker(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    from examples.mirroropd.research.studies.spectral.extract import extract
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.extract import extract
 
     class Decoder(torch.nn.Module):
         def __init__(self):
@@ -219,7 +219,9 @@ def test_extraction_prediction_offsets_hooks_and_complete_marker(tmp_path, monke
     path = make_checkpoint(tmp_path / "model", {"weight": torch.eye(3)})
     bank = tmp_path / "bank.json"
     bank.write_text(json.dumps([dict(prompt_ids=[1, 2], response_ids=[3, 4, 5], split="train", row_id="q")]))
-    monkeypatch.setattr("examples.mirroropd.research.studies.spectral.extract.load_model", lambda *a, **k: model)
+    monkeypatch.setattr(
+        "examples.mirroropd.research.studies.teacher_transfer.spectral.extract.load_model", lambda *a, **k: model
+    )
     import sys
 
     monkeypatch.setitem(
@@ -264,7 +266,7 @@ def test_teacher_extra_support_is_preserved_in_native_rkl(tmp_path):
 
 
 def test_fisher_full_residual_reconstructs_teacher():
-    from examples.mirroropd.research.studies.spectral.residuals import residual_distribution
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.residuals import residual_distribution
 
     b = torch.randn(4, 8, dtype=torch.float64).log_softmax(-1)
     t = torch.randn(4, 8, dtype=torch.float64).log_softmax(-1)
@@ -278,7 +280,7 @@ def test_native_score_matches_dense_rkl_with_extra_teacher_support(tmp_path, mon
     import sys
     from types import SimpleNamespace
 
-    from examples.mirroropd.research.studies.spectral.scoring import score
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.scoring import score
 
     importlib.import_module("verl.trainer.distillation.reverse_vocab")
 
@@ -305,9 +307,15 @@ def test_native_score_matches_dense_rkl_with_extra_teacher_support(tmp_path, mon
         execution_policies.append(student)
         return dict(hidden={"q": ht}, head=wt, identity={})
 
-    monkeypatch.setattr("examples.mirroropd.research.studies.spectral.scoring.teacher_cache", cached_teacher)
-    monkeypatch.setattr("examples.mirroropd.research.studies.spectral.scoring.load_model", lambda *a, **k: model)
-    monkeypatch.setattr("examples.mirroropd.research.studies.spectral.scoring.response_hidden", lambda *a: hs)
+    monkeypatch.setattr(
+        "examples.mirroropd.research.studies.teacher_transfer.spectral.scoring.teacher_cache", cached_teacher
+    )
+    monkeypatch.setattr(
+        "examples.mirroropd.research.studies.teacher_transfer.spectral.scoring.load_model", lambda *a, **k: model
+    )
+    monkeypatch.setattr(
+        "examples.mirroropd.research.studies.teacher_transfer.spectral.scoring.response_hidden", lambda *a: hs
+    )
     output = tmp_path / "risk.json"
     score(
         checkpoint,
@@ -334,10 +342,10 @@ def test_tiny_hf_no_edit_pipeline_preserves_ties_and_native_risk(tmp_path):
     from tokenizers.models import WordLevel
     from transformers import PreTrainedTokenizerFast, Qwen2Config, Qwen2ForCausalLM
 
-    from examples.mirroropd.research.studies.spectral.extract import extract
-    from examples.mirroropd.research.studies.spectral.representations import analyze as hidden_analysis
-    from examples.mirroropd.research.studies.spectral.representations import analyze_head
-    from examples.mirroropd.research.studies.spectral.scoring import score
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.extract import extract
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.representations import analyze as hidden_analysis
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.representations import analyze_head
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.scoring import score
 
     path = tmp_path / "model"
     model = Qwen2ForCausalLM(
@@ -403,7 +411,7 @@ def test_omitted_tied_head_alias_has_identical_coordinates(tmp_path):
 
 
 def test_weight_reference_cache_and_resume_validate_content(tmp_path, monkeypatch):
-    from examples.mirroropd.research.studies.spectral.weights import analyze as weight_analysis
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.weights import analyze as weight_analysis
 
     key = "model.layers.0.mlp.up_proj.weight"
     generator = torch.Generator().manual_seed(61)
@@ -443,7 +451,7 @@ def test_weight_reference_cache_and_resume_validate_content(tmp_path, monkeypatc
 
 
 def test_precomputed_singular_values_preserve_exact_diagnostics():
-    from examples.mirroropd.research.studies.spectral.decomposition import spectrum_summary
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.decomposition import spectrum_summary
 
     x = torch.randn(9, 4, dtype=torch.float64)
     singular = torch.linalg.svdvals(x)

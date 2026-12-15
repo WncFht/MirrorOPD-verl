@@ -11,7 +11,7 @@ from pathlib import Path
 from gpu_guard.scheduler import job_status
 from omegaconf import OmegaConf
 
-from .reuse_compare import ROOT, atomic
+from ..reuse_budget.reuse_compare import ROOT, atomic
 
 MODULE = "examples.mirroropd.research.studies.rkl_optimizers.r1_justrl"
 
@@ -29,10 +29,10 @@ def prepare(root):
     config = OmegaConf.create(OmegaConf.to_yaml(config).replace(str(source), str(root)))
     config.distillation.teacher_models.teacher_model.model_path = str(teacher)
     config.actor_rollout_ref.model.external_lib = [
-        "examples.mirroropd.research.studies.rkl_optimizers.teacher_student_trace"
+        "examples.mirroropd.research.studies.reuse_budget.teacher_student_trace"
     ]
     config.trainer.evaluation._target_ = (
-        "examples.mirroropd.research.studies.rkl_optimizers.prefix_stopping_metrics.PrefixStoppingReadout"
+        "examples.mirroropd.research.studies.reuse_budget.prefix_stopping_metrics.PrefixStoppingReadout"
     )
     config.trainer.experiment_name = f"r1-justrl-unweighted-reuse16-480u-{socket.gethostname()}"
     config.ray_kwargs.ray_init._temp_dir = "/run/mopd-r1-justrl-r16-glrm7"
@@ -96,7 +96,7 @@ def watch(root, state, job):
     from gpu_guard import lock
     from gpu_guard.status import status as guardian_status
 
-    from .reuse_monitor import tick
+    from ..reuse_budget.reuse_monitor import tick
 
     directory = root / "monitor" / socket.gethostname()
     directory.mkdir(parents=True, exist_ok=True)

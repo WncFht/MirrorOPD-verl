@@ -6,7 +6,7 @@ import pytest
 import torch
 
 from examples.mirroropd.research.backends.direction_projection import DirectionProjector, reduce_projection
-from examples.mirroropd.research.studies.spectral.absorption.protocol import RunContext
+from examples.mirroropd.research.studies.teacher_transfer.spectral.absorption.protocol import RunContext
 
 
 def test_signed_projection_and_zero_direction():
@@ -44,8 +44,8 @@ def test_explicit_stop_roots(tmp_path):
 
 
 def test_group_journal_requires_identity_and_complete_tensor(tmp_path):
-    from examples.mirroropd.research.studies.spectral.absorption.journal import GroupJournal
-    from examples.mirroropd.research.studies.spectral.absorption.protocol import save_tensor
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.absorption.journal import GroupJournal
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.absorption.protocol import save_tensor
 
     journal = GroupJournal(tmp_path, {"checkpoint": "frozen-a"})
     save_tensor(tmp_path / "domain-gradient-sums/train_math.pt", torch.ones(2))
@@ -64,7 +64,7 @@ def test_claim_unique_and_waits_prerequisite(tmp_path):
     from concurrent.futures import ThreadPoolExecutor
 
     from examples.mirroropd.research.core.io import dump, read
-    from examples.mirroropd.research.studies.spectral.absorption.queue import claim
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.absorption.queue import claim
 
     dump(
         tmp_path / "queue.json",
@@ -85,7 +85,7 @@ def test_claim_unique_and_waits_prerequisite(tmp_path):
 
 
 def test_analysis_separates_cross_layer_from_state_cancellation():
-    from examples.mirroropd.research.studies.spectral.absorption.analyze_gradients import aggregate
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.absorption.analyze_gradients import aggregate
 
     # Each layer has a consistent sign across sites; concatenating layers cancels.
     rows = []
@@ -113,7 +113,7 @@ def test_analysis_separates_cross_layer_from_state_cancellation():
 
 def test_claim_records_logical_lane_without_selecting_a_physical_gpu(tmp_path):
     from examples.mirroropd.research.core.io import dump
-    from examples.mirroropd.research.studies.spectral.absorption.queue import claim
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.absorption.queue import claim
 
     dump(tmp_path / "settings.json", dict(stop_paths=[]))
     dump(tmp_path / "queue.json", dict(jobs=[dict(task_id=0, status="pending")]))

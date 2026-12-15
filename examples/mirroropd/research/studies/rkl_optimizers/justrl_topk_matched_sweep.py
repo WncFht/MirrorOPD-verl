@@ -13,7 +13,7 @@ from pathlib import Path
 
 from omegaconf import OmegaConf
 
-from .reuse_compare import atomic
+from ..reuse_budget.reuse_compare import atomic
 from .topk_matched_sweep import bind_runtime_source, short_ray_temp, validate
 
 ARM = "justrl-top16-match-r512"
@@ -144,7 +144,7 @@ def run_arm(root):
         [
             sys.executable,
             "-m",
-            "examples.mirroropd.research.studies.rkl_optimizers.reuse_compare",
+            "examples.mirroropd.research.studies.reuse_budget.reuse_compare",
             "--root",
             str(root),
             "train",

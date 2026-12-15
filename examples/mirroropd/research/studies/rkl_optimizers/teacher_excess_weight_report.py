@@ -11,7 +11,7 @@ import matplotlib
 import numpy as np
 import pyarrow.parquet as pq
 
-from examples.mirroropd.research.studies.rkl_optimizers.prefix_report_paths import evidence_directory
+from examples.mirroropd.research.studies.reuse_budget.prefix_report_paths import evidence_directory
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

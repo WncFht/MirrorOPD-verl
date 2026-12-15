@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Analyze exact Qwen short-prefix readouts and historical first-decile parity."""
 
 import json
@@ -7,7 +9,7 @@ import matplotlib
 import numpy as np
 import pandas as pd
 
-from .prefix_alignment_report import DATA, FIG, ROOT
+from ..reuse_budget.prefix_alignment_report import DATA, FIG, ROOT
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Stratify audited Qwen positions and compare both logit gradients against RKL."""
 
 import argparse
@@ -9,7 +11,7 @@ import matplotlib
 import numpy as np
 import pandas as pd
 
-from .prefix_alignment_report import DATA, FIG, ROOT
+from ..reuse_budget.prefix_alignment_report import DATA, FIG, ROOT
 from .qwen_token_audit import RUN
 
 matplotlib.use("Agg")

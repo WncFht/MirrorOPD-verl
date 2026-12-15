@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Publish the shared loss/gradient report from committed readouts, without GPU work."""
 
 import json
@@ -7,9 +9,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from .loss_report_paths import OWNER, ROOT, refresh_rq_reports, report_input
+from ..reuse_budget.loss_report_paths import OWNER, ROOT, refresh_rq_reports, report_input
 
-TEMPLATE = Path(__file__).with_name("report_templates") / "token-composition.md.in"
+TEMPLATE = Path(__file__).parents[1] / "reuse_budget/report_templates" / "token-composition.md.in"
 
 
 def image(path, alt, caption):

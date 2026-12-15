@@ -11,7 +11,7 @@ from transformers import AutoTokenizer
 
 from examples.mirroropd.launchers.accuracy_protocols import SPECS, protocol
 from examples.mirroropd.launchers.offline_evaluation import read_config, workload
-from examples.mirroropd.research.studies.rkl_optimizers import rprox_5outer_pilot as pilot
+from examples.mirroropd.research.studies.reuse_budget import rprox_5outer_pilot as pilot
 
 
 @pytest.fixture(scope="module")

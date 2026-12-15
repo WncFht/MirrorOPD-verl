@@ -158,7 +158,7 @@ Qwen Base 缺少的定义是 `<tool_response>`、`</tool_response>`、`<think>`�
 
 公共入口仍是 `run_math_opd_ablation_fsdp2.sh E112` 至 `E123`，需要已准备的题单和完成的对应双 bank；登记编号不会自动提交训练。配对表、长度、预算与停止协议统一由 [absorption launcher](../../../../launchers/absorption.py) 提供；[队列](../../../../tools/absorption_queue.py) 按实际 prepared manifest 分组，兼容原 18 组、全 30 组与子集，不重排历史组的分配。`queue prepare --pairs E105 ... E123` 只准备显式选中的未完成组；未指定 `--pairs` 时保留完整面板入口。
 
-[CPU 接入工具](../../../../research/studies/absorption_dynamics/acceptance.py) 接受 `--questions`、`--experiments` 与新的 `--output`，可用于后续增补；只读本地模型和题单，不分配 GPU，不接受覆盖已有验收记录。Base 协议资产由 `python -m examples.mirroropd.assets.stage_protocols --models Qwen3-Base-AbsorptionProtocol` 构建，原始资产不被修改。
+[CPU 接入工具](../../../../research/studies/teacher_transfer/absorption_dynamics/acceptance.py) 接受 `--questions`、`--experiments` 与新的 `--output`，可用于后续增补；只读本地模型和题单，不分配 GPU，不接受覆盖已有验收记录。Base 协议资产由 `python -m examples.mirroropd.assets.stage_protocols --models Qwen3-Base-AbsorptionProtocol` 构建，原始资产不被修改。
 
 正式执行还需逐 student 验收生成／评分／更新／导出：确认 native/remote-code 加载、有效响应 token、EOS 与截断比例、finite loss/grad、16更新/outer、双bank512行和FP32导出重载。Base 出现空响应、很早 EOS 或高截断率时先查模板和停止身份，不能临时改变停止符后继续拼接同一条曲线。未实测的 student 并发 32；已实测的 R1-1.5B 用 128，既有 Qwen3-1.7B 用 64；Base1.7B 是不同生成协议，暂用 32。
 
@@ -680,7 +680,7 @@ E95 的 initial-bank IF，从前 10% 的 0.0178 升至最后 10% 的 0.646；tea
 
 ### 数据与图的复算
 
-分析与绘图入口为[metric_synthesis.py](../../../../research/studies/absorption_dynamics/metric_synthesis.py)。下面命令只读取文档附近的自包含数据，不分配 GPU，不改变训练；输出五张综合图，全部同时保存 PNG/PDF 及机器审计。
+分析与绘图入口为[metric_synthesis.py](../../../../research/studies/teacher_transfer/absorption_dynamics/metric_synthesis.py)。下面命令只读取文档附近的自包含数据，不分配 GPU，不改变训练；输出五张综合图，全部同时保存 PNG/PDF 及机器审计。
 
 ```bash
 python -m examples.mirroropd.research.studies.absorption_dynamics.metric_synthesis \
@@ -688,11 +688,11 @@ python -m examples.mirroropd.research.studies.absorption_dynamics.metric_synthes
   --figures examples/mirroropd/docs/experiments/teacher-transfer/checkpoint-dynamics/figures/metric-synthesis
 ```
 
-重画前按仓库绘图约定设置 `FIGURE_VIZ_MPL`。teacher 来源、Math-vs-all 与全层散点三图由现有[cohort_comparison.py](../../../../research/studies/absorption_dynamics/cohort_comparison.py)读取`data/cohort-comparison-20261113.json`复算。原有逐 pair 全部指标图仍见[图集](图集.md)。
+重画前按仓库绘图约定设置 `FIGURE_VIZ_MPL`。teacher 来源、Math-vs-all 与全层散点三图由现有[cohort_comparison.py](../../../../research/studies/teacher_transfer/absorption_dynamics/cohort_comparison.py)读取`data/cohort-comparison-20261113.json`复算。原有逐 pair 全部指标图仍见[图集](图集.md)。
 
 ## 已保存 rollout 的状态对照
 
-本地生成的交互报告 `latent-state.html` 以完整训练 student rollout 建立固定参考空间，比较 E100、E102、E109 的训练阶段和 initial／teacher 回答。代码位于 [research/studies/latent_state](../../../../research/studies/latent_state/README.md)，运行证据位于 `examples/mirroropd/research-evidence/latent-state/state-training-reference-e100-e102-e109/`。以下主结果替代六来源 pooled 首版；旧结果和协议单独保留，簇编号及数值不能混用。
+本地生成的交互报告 `latent-state.html` 以完整训练 student rollout 建立固定参考空间，比较 E100、E102、E109 的训练阶段和 initial／teacher 回答。代码位于 [research/studies/latent_state](../../../../research/studies/rollout_sources/latent_state/README.md)，运行证据位于 `examples/mirroropd/research-evidence/latent-state/state-training-reference-e100-e102-e109/`。以下主结果替代六来源 pooled 首版；旧结果和协议单独保留，簇编号及数值不能混用。
 
 ### 实际设置与参考构造
 
@@ -750,7 +750,7 @@ RKL 来自 128 道训练 held-out Math 题，每题由 initial／teacher 各生�
 | E102 |                              39.85% |                              34.72% |             0.181 ± 0.015 |                0.162 ± 0.016 |        0.108 ± 0.022 |
 | E109 |                               8.69% |                              51.02% |             0.714 ± 0.044 |                0.194 ± 0.021 |        0.103 ± 0.017 |
 
-JS 单位为 bits；标准差描述抽样波动，不是总体置信区间。RKL 来自原有固定 bank 评估，状态指标来自所选回答的测试 prompt，二者统计单位不同。完整 K=50／100／200 表、独立 pair 地图和平均回答长度见本地生成的旧 pooled 报告 `latent-state-pooled.html`，复算入口与字段约定见[状态分析模块](../../../../research/studies/latent_state/README.md)。
+JS 单位为 bits；标准差描述抽样波动，不是总体置信区间。RKL 来自原有固定 bank 评估，状态指标来自所选回答的测试 prompt，二者统计单位不同。完整 K=50／100／200 表、独立 pair 地图和平均回答长度见本地生成的旧 pooled 报告 `latent-state-pooled.html`，复算入口与字段约定见[状态分析模块](../../../../research/studies/rollout_sources/latent_state/README.md)。
 
 E100 的等预算 JS 接近 teacher 拆半基线；K100 的 initial／末段／teacher 分别为 0.241／0.245／0.242，没有状态占用明显偏离的证据。E102 的 K50 和 K100 仍有部分分布差异，但 K200 的末段 JS 为 0.383，teacher 基线为 0.381；增加簇数放大了有限样本误差，不能直接把更高 JS 解释为吸收更差。E102 的 initial 平均回答长 1744 tokens，teacher 为 3679，四个训练阶段约 5038–5561，长度也是状态分布比较的混杂因素。
 

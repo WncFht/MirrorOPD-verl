@@ -8,7 +8,7 @@ import pytest
 
 from examples.mirroropd.research.core.artifacts import file_hash, fingerprint
 from examples.mirroropd.research.core.io import dump, read
-from examples.mirroropd.research.studies.boundary import same_size_analysis as audit
+from examples.mirroropd.research.studies.teacher_transfer.boundary import same_size_analysis as audit
 
 
 @pytest.mark.parametrize("replica", [False, True])

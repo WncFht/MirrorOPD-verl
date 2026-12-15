@@ -5,7 +5,7 @@
 import numpy as np
 import pytest
 
-from examples.mirroropd.research.studies.rkl_optimizers.prefix_stopping_metrics import stopping_metrics
+from examples.mirroropd.research.studies.reuse_budget.prefix_stopping_metrics import stopping_metrics
 
 
 def record(diff):
@@ -43,8 +43,8 @@ def test_censoring_strict_crossing_and_token_saving_are_distinct_from_response_m
 def test_readout_aggregates_pre_update_states_and_rejects_missing_responses(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    from examples.mirroropd.research.studies.rkl_optimizers.prefix_stopping_metrics import PrefixStoppingReadout
-    from examples.mirroropd.research.studies.rkl_optimizers.reuse_compare import PerInnerReadout
+    from examples.mirroropd.research.studies.reuse_budget.prefix_stopping_metrics import PrefixStoppingReadout
+    from examples.mirroropd.research.studies.reuse_budget.reuse_compare import PerInnerReadout
 
     monkeypatch.setattr(PerInnerReadout, "on_optimizer_update", lambda *args: {"existing": 1})
     run = tmp_path / "run"

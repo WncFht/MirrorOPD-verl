@@ -35,7 +35,7 @@ def test_zero_stage_change_and_incomplete_student_support():
 
 
 def test_paired_projection_uses_common_states_and_aggregated_moments():
-    from examples.mirroropd.research.studies.fixed_transfer.stage_preferences import summarize
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.stage_preferences import summarize
 
     records = []
     for a, b in [("L1", "L2"), ("L2", "L3")]:

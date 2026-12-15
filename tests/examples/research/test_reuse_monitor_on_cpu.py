@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Notification gating is independent of stale campaign status files."""
 
-from examples.mirroropd.research.studies.rkl_optimizers.reuse_monitor import decision
+from examples.mirroropd.research.studies.reuse_budget.reuse_monitor import decision
 
 
 def test_no_periodic_hooks_without_owned_training():
@@ -23,7 +23,7 @@ def test_successful_delivery_persists_timer_and_exit_ack(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    from examples.mirroropd.research.studies.rkl_optimizers import reuse_monitor as m
+    from examples.mirroropd.research.studies.reuse_budget import reuse_monitor as m
 
     monkeypatch.setattr(m, "scope", lambda: {"host": "test"})
     monkeypatch.setattr(m, "state_root", lambda: tmp_path / "queue")
@@ -49,7 +49,7 @@ def test_failed_notification_remains_due_and_foreign_state_is_reset(tmp_path, mo
     from types import SimpleNamespace
     from unittest.mock import Mock
 
-    from examples.mirroropd.research.studies.rkl_optimizers import reuse_monitor as m
+    from examples.mirroropd.research.studies.reuse_budget import reuse_monitor as m
 
     monkeypatch.setattr(m, "scope", lambda: {"host": "test"})
     monkeypatch.setattr(m, "state_root", lambda: tmp_path / "queue")
@@ -69,7 +69,7 @@ def test_state_directory_override_does_not_bypass_singleton(tmp_path):
     import pytest
     from gpu_guard import lock
 
-    from examples.mirroropd.research.studies.rkl_optimizers.reuse_monitor import monitor
+    from examples.mirroropd.research.studies.reuse_budget.reuse_monitor import monitor
 
     with lock(tmp_path / "monitor" / socket.gethostname() / "monitor.lock", wait=False):
         with pytest.raises(BlockingIOError):
@@ -79,7 +79,7 @@ def test_state_directory_override_does_not_bypass_singleton(tmp_path):
 def test_terminal_owned_job_stops_monitor_after_exit_ack(tmp_path, monkeypatch):
     from gpu_guard import scheduler
 
-    from examples.mirroropd.research.studies.rkl_optimizers import reuse_monitor as m
+    from examples.mirroropd.research.studies.reuse_budget import reuse_monitor as m
 
     monkeypatch.setattr(m, "tick", lambda *a, **k: {"previous": None, "hook_sent": "exit_check"})
     monkeypatch.setattr(scheduler, "job_status", lambda _: {"state": "finished"})

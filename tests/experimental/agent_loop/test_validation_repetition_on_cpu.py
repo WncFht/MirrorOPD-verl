@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from omegaconf import OmegaConf
 
-from examples.mirroropd.research.studies.termination.replay_repetition import first_repetitions
+from examples.mirroropd.research.studies.diagnostics.termination.replay_repetition import first_repetitions
 from verl.workers.config.rollout import RolloutConfig, SamplingConfig, validation_repetition_detection
 
 

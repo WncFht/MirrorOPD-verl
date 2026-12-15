@@ -4,7 +4,7 @@
 
 import pytest
 
-from examples.mirroropd.research.studies.prefix_fusion.scoring import require_allocated_gpu
+from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.scoring import require_allocated_gpu
 
 
 @pytest.mark.parametrize("device", [str(i) for i in range(8)])

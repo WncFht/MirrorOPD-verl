@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Causal evidence boundaries and protection of changing mathematical content."""
 
-from examples.mirroropd.research.studies.termination.compare_repetition_rules import (
+from examples.mirroropd.research.studies.diagnostics.termination.compare_repetition_rules import (
     completed_blocks,
     review_auc,
     step_stops,

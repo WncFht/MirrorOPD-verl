@@ -9,8 +9,8 @@ import pytest
 
 from examples.mirroropd.research.core.artifacts import file_hash, fingerprint
 from examples.mirroropd.research.core.io import dump, read
-from examples.mirroropd.research.studies.fixed_transfer import training, validation
-from examples.mirroropd.research.studies.fixed_transfer.spec import Execution
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer import training, validation
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.spec import Execution
 
 
 def test_resume_inherits_validated_execution_and_preserves_retuning(tmp_path, monkeypatch):

@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Check native forwards, fused gradients, and prompt-template sensitivity on audit cases."""
 
 import gc
@@ -5,7 +7,7 @@ import json
 
 import pandas as pd
 
-from .prefix_alignment_report import ROOT
+from ..reuse_budget.prefix_alignment_report import ROOT
 from .qwen_early_alignment import write
 from .qwen_token_probe import RUN as PROBE
 from .qwen_token_probe import SOURCE

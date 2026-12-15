@@ -12,7 +12,7 @@
 python examples/mirroropd/research/studies/off_policy/plot_corrections.py
 ```
 
-绘图源码见 [plot_corrections.py](../../../research/studies/off_policy/plot_corrections.py)。
+绘图源码见 [plot_corrections.py](../../../research/studies/learning_signal/off_policy/plot_corrections.py)。
 
 ## 1. 统一符号与阅读约定
 

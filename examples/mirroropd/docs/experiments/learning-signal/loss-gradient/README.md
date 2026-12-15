@@ -68,5 +68,5 @@ flowchart LR
 
 - 全套新图与重绘脚本（已通过 `fv.audit` 零问题校验）：[figures/v2/build_figures.py](figures/v2/build_figures.py)
 - 平台根因理论、42 配对审计、960 位置量化与 81/82 臂受控产物：[data/rootcause-and-solutions/](data/rootcause-and-solutions/theory_derivation.md)
-- 整理后的研究与实验驱动脚本：[examples/mirroropd/research/studies/plateau_rootcause/](../../../../research/studies/plateau_rootcause/)
+- 整理后的研究与实验驱动脚本：[examples/mirroropd/research/studies/plateau_rootcause/](../../../../research/studies/coherence_plateau/plateau_rootcause)
 - 历史平台本质与策略/损失分叉数据：[data/plateau-essence/summary.json](data/plateau-essence/summary.json) · [data/justrl-qwen-validation/REPORT.md](data/justrl-qwen-validation/REPORT.md)

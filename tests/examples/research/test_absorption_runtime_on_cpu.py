@@ -10,7 +10,7 @@ import pytest
 
 from examples.mirroropd.research.core.io import dump, read
 from examples.mirroropd.research.runtime.processes import identity
-from examples.mirroropd.research.studies.spectral.absorption.queue import reconcile_running
+from examples.mirroropd.research.studies.teacher_transfer.spectral.absorption.queue import reconcile_running
 
 
 def test_recovery_refuses_live_worker_or_child_and_pid_reuse(tmp_path):
@@ -33,7 +33,7 @@ def test_recovery_refuses_live_worker_or_child_and_pid_reuse(tmp_path):
 
 
 def test_same_size_group_corruption_is_rejected(tmp_path):
-    from examples.mirroropd.research.studies.spectral.absorption.journal import GroupJournal
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.absorption.journal import GroupJournal
 
     tensor = tmp_path / "domain-gradient-sums/g.pt"
     tensor.parent.mkdir()
@@ -46,7 +46,7 @@ def test_same_size_group_corruption_is_rejected(tmp_path):
 
 
 def test_performance_exclusive_phases_and_wall_gaps(tmp_path):
-    from examples.mirroropd.research.studies.spectral.absorption.performance import PerformanceLedger
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.absorption.performance import PerformanceLedger
 
     now = [0.0]
     ledger = PerformanceLedger(tmp_path, clock=lambda: now[0])
@@ -66,7 +66,7 @@ def test_performance_exclusive_phases_and_wall_gaps(tmp_path):
 
 
 def test_external_stop_prevents_claim(tmp_path):
-    from examples.mirroropd.research.studies.spectral.absorption.queue import claim
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.absorption.queue import claim
 
     external = tmp_path / "predecessor-STOP"
     dump(tmp_path / "settings.json", dict(stop_paths=[str(external)]))
@@ -79,8 +79,8 @@ def test_external_stop_prevents_claim(tmp_path):
 def test_gradient_pipeline_keeps_results_and_resumes_committed_group(tmp_path, monkeypatch):
     import torch
 
-    from examples.mirroropd.research.studies.spectral.absorption import gradients as module
-    from examples.mirroropd.research.studies.spectral.absorption.protocol import RunContext
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.absorption import gradients as module
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.absorption.protocol import RunContext
 
     class TinyModel(torch.nn.Module):
         def __init__(self):
@@ -137,7 +137,7 @@ def test_gradient_pipeline_keeps_results_and_resumes_committed_group(tmp_path, m
 
 
 def test_worker_timeout_reaps_child_and_preserves_failed_attempt(tmp_path, monkeypatch):
-    from examples.mirroropd.research.studies.spectral.absorption.queue import worker
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.absorption.queue import worker
 
     out = tmp_path / "attempt-001"
     dump(tmp_path / "source-hashes.json", {})
@@ -177,8 +177,8 @@ def test_stage_scope_releases_parameters_before_next_model(tmp_path, monkeypatch
 
     import torch
 
-    from examples.mirroropd.research.studies.spectral.absorption import gradients as module
-    from examples.mirroropd.research.studies.spectral.absorption.protocol import RunContext
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.absorption import gradients as module
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.absorption.protocol import RunContext
 
     previous_parameters = []
 

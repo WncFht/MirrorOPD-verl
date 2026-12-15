@@ -4,7 +4,7 @@
 
 import json
 
-from examples.mirroropd.research.studies.execution_consistency.campaign import inspect
+from examples.mirroropd.research.studies.diagnostics.execution_consistency.campaign import inspect
 
 
 def test_inspection_keeps_latest_update_metrics_with_outer_timing(tmp_path):

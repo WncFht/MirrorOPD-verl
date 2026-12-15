@@ -8,7 +8,7 @@ import torch
 
 from examples.mirroropd.research.core.artifacts import file_hash
 from examples.mirroropd.research.core.io import dump
-from examples.mirroropd.research.studies.boundary import fast_engine as engine
+from examples.mirroropd.research.studies.teacher_transfer.boundary import fast_engine as engine
 
 
 def test_expansion_reuses_history_and_generates_only_missing_rows(tmp_path, monkeypatch):

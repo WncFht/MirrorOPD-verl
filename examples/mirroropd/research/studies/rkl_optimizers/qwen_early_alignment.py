@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Exact short-prefix Qwen readouts on the original fixed heldout histories."""
 
 import argparse
@@ -10,7 +12,7 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from .prefix_alignment_report import ROOT, sources
+from ..reuse_budget.prefix_alignment_report import ROOT, sources
 
 MODULE = "examples.mirroropd.research.studies.rkl_optimizers.qwen_early_alignment"
 

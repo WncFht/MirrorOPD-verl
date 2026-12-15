@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from examples.mirroropd.research.studies.spectral.iso.math import compose, polar, tangent, transport
+from examples.mirroropd.research.studies.teacher_transfer.spectral.iso.math import compose, polar, tangent, transport
 
 
 @pytest.mark.parametrize("shape", [(7, 7), (5, 9), (9, 5)])
@@ -40,7 +40,7 @@ def test_merger_preserves_base_spectrum_and_sign_invariance():
 
 @pytest.mark.parametrize("offload", [False, True])
 def test_factor_adam_preserves_fixed_spectrum_and_spectrum_only_frames(offload):
-    from examples.mirroropd.research.studies.spectral.iso.training import FactorAdam
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.iso.training import FactorAdam
 
     torch.manual_seed(23)
     value = torch.randn(7, 5)
@@ -49,10 +49,10 @@ def test_factor_adam_preserves_fixed_spectrum_and_spectrum_only_frames(offload):
         # CPU reference uses the same factor updates; GPU SVD helper is replaced only for initialization.
         import unittest.mock
 
-        from examples.mirroropd.research.studies.spectral.scan import thin_svd
+        from examples.mirroropd.research.studies.teacher_transfer.spectral.scan import thin_svd
 
         with unittest.mock.patch(
-            "examples.mirroropd.research.studies.spectral.iso.training.thin_svd",
+            "examples.mirroropd.research.studies.teacher_transfer.spectral.iso.training.thin_svd",
             side_effect=lambda x, **kw: thin_svd(x),
         ):
             optimizer = FactorAdam([("matrix", parameter)], 1e-3, mode)
@@ -73,7 +73,7 @@ def test_extension_queue_creates_separate_module_result(tmp_path):
     import hashlib
     import json
 
-    from examples.mirroropd.research.studies.spectral.absorption.queue import worker
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.absorption.queue import worker
 
     source = tmp_path / "source"
     source.mkdir()
@@ -109,7 +109,7 @@ def test_extension_queue_creates_separate_module_result(tmp_path):
 def test_analysis_uses_active_queue_instead_of_superseded_queue(tmp_path):
     import json
 
-    from examples.mirroropd.research.studies.spectral.iso.analyze import summarize
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.iso.analyze import summarize
 
     (tmp_path / "offline-manifest.json").write_text(json.dumps(dict(jobs=[])))
     active = tmp_path / "offline-v2"
@@ -131,7 +131,7 @@ def test_analysis_uses_active_queue_instead_of_superseded_queue(tmp_path):
 
 @pytest.mark.parametrize("scale_only", [True, False])
 def test_saved_spectra_recover_radial_projection(scale_only):
-    from examples.mirroropd.research.studies.spectral.iso.analyze import radial_statistics
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.iso.analyze import radial_statistics
 
     torch.manual_seed(71)
     base = torch.randn(9, 5, dtype=torch.float64)
@@ -154,7 +154,7 @@ def test_saved_spectra_recover_radial_projection(scale_only):
 
 
 def test_scale_and_shape_interventions_have_distinct_invariants():
-    from examples.mirroropd.research.studies.spectral.iso.math import spectrum_edit
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.iso.math import spectrum_edit
 
     torch.manual_seed(64)
     base = torch.randn(7, 5, dtype=torch.float64)
@@ -175,7 +175,7 @@ def test_scale_and_shape_interventions_have_distinct_invariants():
 def test_completed_functional_analysis_ignores_progress_sidecars(tmp_path):
     import json
 
-    from examples.mirroropd.research.studies.spectral.iso.analyze import summarize
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.iso.analyze import summarize
 
     (tmp_path / "offline-manifest.json").write_text(json.dumps(dict(jobs=[])))
     queue = tmp_path / "offline-v2"
@@ -198,7 +198,7 @@ def test_completed_functional_analysis_ignores_progress_sidecars(tmp_path):
 
 
 def test_native_online_kl_matches_dense_loss_and_hidden_gradient():
-    from examples.mirroropd.research.studies.spectral.iso.training import online_loss
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.iso.training import online_loss
 
     torch.manual_seed(91)
     hs = torch.randn(7, 5, dtype=torch.float64, requires_grad=True)
@@ -216,7 +216,7 @@ def test_native_online_kl_matches_dense_loss_and_hidden_gradient():
 def test_training_contract_rejects_diagnostic_fallback_and_heldout_overlap(tmp_path):
     import json
 
-    from examples.mirroropd.research.studies.spectral.iso.training import load_training_prompts
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.iso.training import load_training_prompts
 
     path = tmp_path / "prompts.json"
     row = dict(row_id="dapo:1", prompt_ids=[1, 2], domain="math", eos_token_id=0)
@@ -233,7 +233,7 @@ def test_training_contract_rejects_diagnostic_fallback_and_heldout_overlap(tmp_p
 def test_continuation_only_accepts_audited_setting_cancellations(tmp_path):
     import json
 
-    from examples.mirroropd.research.studies.spectral.iso.continue_queue import predecessor_ready
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.iso.continue_queue import predecessor_ready
 
     predecessor = tmp_path / "queue"
     task = dict(
@@ -250,7 +250,7 @@ def test_continuation_only_accepts_audited_setting_cancellations(tmp_path):
 
 def test_predecessor_gpu_policy_interrupt_requires_matching_successful_replacement(tmp_path):
     from examples.mirroropd.research.core.io import dump
-    from examples.mirroropd.research.studies.spectral.iso.continue_queue import predecessor_ready
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.iso.continue_queue import predecessor_ready
 
     predecessor = tmp_path / "queue"
     predecessor.mkdir()
@@ -266,7 +266,7 @@ def test_predecessor_gpu_policy_interrupt_requires_matching_successful_replaceme
 
 def test_dapo_training_is_kept_separate_from_calibration_pilot(tmp_path):
     from examples.mirroropd.research.core.io import dump
-    from examples.mirroropd.research.studies.spectral.iso.analyze import summarize
+    from examples.mirroropd.research.studies.teacher_transfer.spectral.iso.analyze import summarize
 
     dump(tmp_path / "offline-manifest.json", dict(jobs=[]))
     queue = tmp_path / "offline-v2"

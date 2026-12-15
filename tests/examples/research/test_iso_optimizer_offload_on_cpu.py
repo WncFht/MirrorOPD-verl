@@ -5,7 +5,7 @@
 import pytest
 import torch
 
-from examples.mirroropd.research.studies.spectral.iso.optimizers import WeightAdam
+from examples.mirroropd.research.studies.teacher_transfer.spectral.iso.optimizers import WeightAdam
 
 
 def test_offloaded_adam_matches_native_history_and_does_not_alias_master():

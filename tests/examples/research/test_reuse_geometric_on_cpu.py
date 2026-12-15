@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from examples.mirroropd.research.studies.rkl_optimizers import reuse_geometric
+from examples.mirroropd.research.studies.reuse_budget import reuse_geometric
 
 
 @pytest.mark.parametrize("prioritized", [False, True])

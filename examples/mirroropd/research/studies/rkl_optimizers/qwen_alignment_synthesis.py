@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Render paired loss/logit-gradient attribution and the prefix-alignment report tables."""
 
 import hashlib
@@ -353,7 +355,7 @@ def render():
     p.columns = ["目标", "更新", "Bank", "RKL", "Top1 一致 %", "连续前缀均值", "中位数"]
     deciles = read("outer-deciles")
     last = int(deciles.loc[deciles.run == "longrun/RKL", "outer"].max())
-    from .loss_report_paths import report_input
+    from ..reuse_budget.loss_report_paths import report_input
 
     target = report_input("training.md")
     text = target.read_text()
@@ -372,7 +374,7 @@ def render():
         _, after = tail.split(end, 1)
         text = before + start + "\n\n" + content + "\n\n" + end + after
     target.write_text(text)
-    from .loss_report_paths import annotate_figures
+    from ..reuse_budget.loss_report_paths import annotate_figures
 
     annotate_figures(target)
     inputs = (

@@ -3,13 +3,20 @@
 import pytest
 import torch
 
-from examples.mirroropd.research.studies.teacher_difference.inputs import normalize_records, validate_records
-from examples.mirroropd.research.studies.teacher_difference.metrics import batch_summary, gram_summary, pac_summary
-from examples.mirroropd.research.studies.teacher_difference.pac import position_signal
+from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.inputs import (
+    normalize_records,
+    validate_records,
+)
+from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.metrics import (
+    batch_summary,
+    gram_summary,
+    pac_summary,
+)
+from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.pac import position_signal
 
 
 def test_prefix_branch_selection_does_not_confuse_teacher_with_student_path():
-    from examples.mirroropd.research.studies.teacher_difference.point_probe import branch_tasks
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.point_probe import branch_tasks
 
     native = dict(id="r1-polaris-b20", target="polaris", student="polaris-checkpoint")
     swapped = dict(id="r1-justrl-b20-target-polaris", target="polaris", student="justrl-checkpoint")
@@ -53,7 +60,7 @@ def test_position_signal_is_zero_when_distributions_match():
 
 
 def test_streaming_moments_and_chunked_gram_match_dense():
-    from examples.mirroropd.research.studies.teacher_difference.metrics import chunked_gram
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.metrics import chunked_gram
 
     torch.manual_seed(17)
     g = torch.randn(7, 19, dtype=torch.float64)
@@ -76,8 +83,10 @@ def test_streaming_moments_and_chunked_gram_match_dense():
 def test_full_parameter_native_kernel_matches_dense_and_streaming(reduction):
     from transformers import Qwen2Config, Qwen2ForCausalLM
 
-    from examples.mirroropd.research.studies.teacher_difference.pac import _flatten_grad, compute_batch
-    from examples.mirroropd.research.studies.teacher_difference.runtime import response_hidden as _hidden
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.pac import _flatten_grad, compute_batch
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.runtime import (
+        response_hidden as _hidden,
+    )
 
     torch.manual_seed(5)
     cfg = Qwen2Config(
@@ -140,7 +149,7 @@ def test_position_derivative_keeps_teacher_extra_support():
 def test_span_upper_bound_distinguishes_cancellation_from_missing_span():
     import numpy as np
 
-    from examples.mirroropd.research.studies.teacher_difference.geometry import span_diagnostics
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.geometry import span_diagnostics
 
     vectors = np.array([[1.0, 0.0, 0.0], [-1.0, 1.0, 0.0], [0.0, 1.0, 1.0]])
     gram = vectors @ vectors.T
@@ -152,7 +161,7 @@ def test_span_upper_bound_distinguishes_cancellation_from_missing_span():
 
 
 def test_fisher_attenuation_and_native_support_floor_identity():
-    from examples.mirroropd.research.studies.teacher_difference.pac import fisher_diagnostics
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.pac import fisher_diagnostics
 
     z = torch.tensor([[1.0, -1.0, 0.5]])
     q = torch.tensor([[-1.0, 0.3, 2.0, 4.0]])
@@ -174,7 +183,9 @@ def test_fisher_attenuation_and_native_support_floor_identity():
 def test_cross_receiver_correction_removes_orthogonal_receiver_noise():
     import numpy as np
 
-    from examples.mirroropd.research.studies.teacher_difference.geometry import cross_receiver_projection
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.geometry import (
+        cross_receiver_projection,
+    )
 
     # Four receivers share e0 and have mutually orthogonal idiosyncratic parts.
     vectors = np.zeros((6, 5))
@@ -196,8 +207,8 @@ def test_compiled_matrix_tracks_inputs_and_rejects_changed_bank(tmp_path):
 
     import pytest
 
-    from examples.mirroropd.research.studies.teacher_difference.batch import compile_plan, status
-    from examples.mirroropd.research.studies.teacher_difference.stages import run
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.batch import compile_plan, status
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.stages import run
 
     for name in ["student", "teacher"]:
         directory = tmp_path / name
@@ -247,7 +258,7 @@ def test_checkpoint_preflight_rejects_deleted_indexed_shards(tmp_path):
 
     import pytest
 
-    from examples.mirroropd.research.studies.teacher_difference.runtime import checkpoint_identity
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.runtime import checkpoint_identity
 
     (tmp_path / "config.json").write_text("{}")
     (tmp_path / "model.safetensors.index.json").write_text(json.dumps(dict(weight_map={"w": "missing.safetensors"})))
@@ -258,7 +269,7 @@ def test_checkpoint_preflight_rejects_deleted_indexed_shards(tmp_path):
 def test_shared_loader_and_teacher_cache_preserve_values_and_invalidate(tmp_path):
     from transformers import Qwen2Config, Qwen2ForCausalLM
 
-    from examples.mirroropd.research.studies.teacher_difference.runtime import (
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.runtime import (
         checkpoint_identity,
         load_model,
         response_hidden,
@@ -300,7 +311,7 @@ def test_sweep_resumes_only_unfinished_lanes_and_checks_completion(tmp_path):
     import sys
     from pathlib import Path
 
-    from examples.mirroropd.research.studies.teacher_difference.runtime import write_json
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.runtime import write_json
 
     directory = tmp_path / "model"
     directory.mkdir()
@@ -327,7 +338,7 @@ def test_sweep_resumes_only_unfinished_lanes_and_checks_completion(tmp_path):
     command = [
         sys.executable,
         "-m",
-        "examples.mirroropd.research.studies.teacher_difference",
+        "examples.mirroropd.research.studies.teacher_transfer.teacher_difference",
         "sweep",
         "--manifest",
         str(manifest),
@@ -359,7 +370,10 @@ def test_sweep_resumes_only_unfinished_lanes_and_checks_completion(tmp_path):
 def test_joint_analysis_preserves_negative_transfer_and_paired_prefix_ratios():
     import numpy as np
 
-    from examples.mirroropd.research.studies.teacher_difference.analyze_transfer import gram_stats, prefix_ratios
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.analyze_transfer import (
+        gram_stats,
+        prefix_ratios,
+    )
 
     gradients = np.array([[1.0, 0.0], [-1.0, 0.0], [0.0, 2.0]])
     data = {"geometry": {"gram": (gradients @ gradients.T).tolist()}}
@@ -385,7 +399,7 @@ def test_joint_analysis_preserves_negative_transfer_and_paired_prefix_ratios():
 
 @pytest.mark.parametrize("reduction,denominator", [("fixed_cap", 4), ("valid_tokens", 2)])
 def test_trajectory_frozen_vjp_matches_dense_tied_head_and_scaling(reduction, denominator):
-    from examples.mirroropd.research.studies.teacher_difference.requests import trajectory_projection
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.requests import trajectory_projection
     from verl.trainer.distillation.numerics import kl_rows
 
     torch.manual_seed(31)

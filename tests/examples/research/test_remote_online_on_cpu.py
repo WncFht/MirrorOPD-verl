@@ -7,7 +7,7 @@ import json
 import pytest
 from omegaconf import OmegaConf
 
-from examples.mirroropd.research.studies.rkl_optimizers.remote_online import configure, run, verify
+from examples.mirroropd.research.studies.reuse_budget.remote_online import configure, run, verify
 
 
 def test_remote_config_isolates_writes_and_retains_shared_inputs(tmp_path):
@@ -117,7 +117,7 @@ def test_successful_process_cannot_mask_incomplete_science(tmp_path, defect):
 
 
 def test_sparse_heldout_schedule_is_explicit_and_strict(tmp_path):
-    from examples.mirroropd.research.studies.rkl_optimizers.reuse_validation import validate_completion
+    from examples.mirroropd.research.studies.reuse_budget.reuse_validation import validate_completion
 
     make_checkpoint(tmp_path)
     run = tmp_path / "online"

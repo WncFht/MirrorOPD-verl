@@ -86,7 +86,7 @@ Teacher 列中的数字是累计训练更新数。7B 两行只有原有 step064 
 | 7B      | Polaris / 64      | 65.775 | 75.785  | 68.842 | 3.067   | 30.64       | [-0.27, 53.39]   |
 | 7B      | Light / 64        | 65.775 | 66.417  | 68.085 | 2.310   | 360.00†     | 不报告           |
 
-完整的 75 个单任务比值和 15 个 macro5 比值，以及三组准确率、分母区间、准确率增益区间、无界情况和重采样零分母比例，见[GapRecovery CSV](../../../../../../../wandb-logs/MirrorOPD-verl/analysis/teacher-boundary-20261029/analysis/gap-recovery.csv)。各模型的平均回答长度和截断比例见[任务准确率与长度表](../../../../../../../wandb-logs/MirrorOPD-verl/analysis/teacher-boundary-20261029/analysis/accuracies.csv)，完整性核验见[验证记录](../../../../../../../wandb-logs/MirrorOPD-verl/analysis/teacher-boundary-20261029/analysis/verification.json)。本节由[round2_tables.py](../../../../research/studies/boundary/round2_tables.py)从已核验汇总生成。
+完整的 75 个单任务比值和 15 个 macro5 比值，以及三组准确率、分母区间、准确率增益区间、无界情况和重采样零分母比例，见[GapRecovery CSV](../../../../../../../wandb-logs/MirrorOPD-verl/analysis/teacher-boundary-20261029/analysis/gap-recovery.csv)。各模型的平均回答长度和截断比例见[任务准确率与长度表](../../../../../../../wandb-logs/MirrorOPD-verl/analysis/teacher-boundary-20261029/analysis/accuracies.csv)，完整性核验见[验证记录](../../../../../../../wandb-logs/MirrorOPD-verl/analysis/teacher-boundary-20261029/analysis/verification.json)。本节由[round2_tables.py](../../../../research/studies/teacher_transfer/boundary/round2_tables.py)从已核验汇总生成。
 
 ### 8.5 额外 64 次更新的准确率变化
 

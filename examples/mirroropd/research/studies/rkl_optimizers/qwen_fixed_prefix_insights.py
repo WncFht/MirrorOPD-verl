@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Interpret committed fixed-prefix results; pair endpoint bootstrap and vocabulary transitions."""
 
 import argparse
@@ -7,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .loss_report_paths import OWNER, replace_report_section, report_input
+from ..reuse_budget.loss_report_paths import OWNER, replace_report_section, report_input
 from .qwen_fixed_prefix_report import table
 from .qwen_onpolicy_groups import ROOT, read, sha, write
 
@@ -185,7 +187,7 @@ def publish(intervals):
                 f"{100 * back / early.mass.sum():.2f}%",
             ]
         )
-    template = Path(__file__).parent / "report_templates/fixed-prefix-insights.md.in"
+    template = Path(__file__).parents[1] / "reuse_budget/report_templates/fixed-prefix-insights.md.in"
     content = template.read_text()
     values = dict(
         ENDPOINT_TABLE=table(

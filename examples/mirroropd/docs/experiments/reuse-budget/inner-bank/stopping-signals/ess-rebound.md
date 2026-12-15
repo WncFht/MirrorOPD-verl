@@ -70,7 +70,7 @@ OPD 主图用 TIM 对齐的三个普通未加权 `none` 分支，而非混合不
 
 ### 可复算产物与当前解释
 
-[口径对齐脚本](../../../../../research/studies/rkl_optimizers/ess_alignment.py)保存[定义、SHA 和全部统计](ess-alignment/summary.json)、[OPD 曲线 CSV](ess-alignment/opd-curves.csv)、[RL 图上数值 CSV](ess-alignment/rl-figure4b.csv)，以及可导出的 [PDF 图](ess-alignment/rl-vs-opd.pdf)。复算使用已经保存的源 SVG，无需重新联网：
+[口径对齐脚本](../../../../../research/studies/reuse_budget/ess_alignment.py)保存[定义、SHA 和全部统计](ess-alignment/summary.json)、[OPD 曲线 CSV](ess-alignment/opd-curves.csv)、[RL 图上数值 CSV](ess-alignment/rl-figure4b.csv)，以及可导出的 [PDF 图](ess-alignment/rl-vs-opd.pdf)。复算使用已经保存的源 SVG，无需重新联网：
 
 ```bash
 python3 examples/mirroropd/research/studies/rkl_optimizers/ess_alignment.py
@@ -154,11 +154,11 @@ Rollout32 的 ESS 比 31 更低，后续 initial 面板却没有回升。样本�
 
 另有同起点、几乎相同 ESS 却相反结果的例子：rollout31，step8 的 CTPO 分支 raw ESS 为 5.38556%，后 8 步 initial 面板改善 0.001080；ESS80 分支 raw ESS 为 5.38628%，却变差 0.000539。二者使用相同 bank，后续训练方法不同。这个例子说明 ESS 不决定更新方向；它不是在同一个 OPD 算法内否定 ESS 的所有预测价值。
 
-[分支分析脚本](../../../../../research/studies/rkl_optimizers/ess_branch_rebound.py)读取各分支原始 metrics 并保存 SHA，[分支统计](ess-analysis/ess-branches.json)包含按起点、方法族、长度、bank 和预测窗口拆分的结果，[分支配对 CSV](ess-analysis/ess-branches.csv)保留 1440 行交叉视图。1440 行是重复读取相同分支的多个视图，不增加独立训练样本。
+[分支分析脚本](../../../../../research/studies/reuse_budget/ess_branch_rebound.py)读取各分支原始 metrics 并保存 SHA，[分支统计](ess-analysis/ess-branches.json)包含按起点、方法族、长度、bank 和预测窗口拆分的结果，[分支配对 CSV](ess-analysis/ess-branches.csv)保留 1440 行交叉视图。1440 行是重复读取相同分支的多个视图，不增加独立训练样本。
 
 ## 证据、复算与下一步
 
-[分析脚本](../../../../../research/studies/rkl_optimizers/ess_rebound.py)校验历史输入 SHA、从逐 token 数据复算 ESS 并生成图；[统计 JSON](ess-analysis/ess-rebound.json)保存输入 hash、全部截面、阈值网格和停止敏感性，[配对 CSV](ess-analysis/ess-rebound-pairs.csv)保留当前 ESS 与后续标签。运行：
+[分析脚本](../../../../../research/studies/reuse_budget/ess_rebound.py)校验历史输入 SHA、从逐 token 数据复算 ESS 并生成图；[统计 JSON](ess-analysis/ess-rebound.json)保存输入 hash、全部截面、阈值网格和停止敏感性，[配对 CSV](ess-analysis/ess-rebound-pairs.csv)保留当前 ESS 与后续标签。运行：
 
 ```bash
 python3 examples/mirroropd/research/studies/rkl_optimizers/ess_rebound.py

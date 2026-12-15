@@ -9,7 +9,7 @@ import torch
 
 
 def test_pearson_global_reference_hits_budget_and_is_shift_invariant():
-    from examples.mirroropd.research.studies.off_policy.prefix_references import pearson_projection
+    from examples.mirroropd.research.studies.learning_signal.off_policy.prefix_references import pearson_projection
 
     u = torch.tensor([-20.0, -2.0, 0.0, 10.0])
     a = pearson_projection(u, rho=0.75)
@@ -20,7 +20,9 @@ def test_pearson_global_reference_hits_budget_and_is_shift_invariant():
 
 
 def test_conditional_reference_preserves_population_mass_and_per_depth_budget():
-    from examples.mirroropd.research.studies.off_policy.prefix_references import conditional_prefix_weights
+    from examples.mirroropd.research.studies.learning_signal.off_policy.prefix_references import (
+        conditional_prefix_weights,
+    )
 
     paths = torch.tensor(list(itertools.product((0, 1), repeat=3)))
     p = torch.tensor([0.3, 0.7]).double()

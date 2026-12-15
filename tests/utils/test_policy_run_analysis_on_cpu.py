@@ -14,7 +14,7 @@ from examples.mirroropd.research.core import logs
 from examples.mirroropd.research.core.io import read_rows
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPTS = ROOT / "examples/mirroropd/research/studies/production"
+SCRIPTS = ROOT / "examples/mirroropd/research/studies/diagnostics/production"
 DATA = (
     Path(os.environ.get("WANDB_LOGS_REPO", ROOT.parent / "wandb-logs"))
     / "MirrorOPD-verl/analysis/e15-krkmq098-20261023"
@@ -128,7 +128,7 @@ def test_frozen_e15_axes_and_accounting(analyze):
 
 
 def test_gpu_missing_observations_not_zero_filled(monkeypatch):
-    from examples.mirroropd.research.studies.production import plot_policy_run
+    from examples.mirroropd.research.studies.diagnostics.production import plot_policy_run
 
     full = {"_timestamp": 1, **{f"system.gpu.{i}.gpu": 50 for i in range(8)}}
     partial = {"_timestamp": 2, "system.gpu.0.gpu": 0}

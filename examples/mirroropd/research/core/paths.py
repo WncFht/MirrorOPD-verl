@@ -2,13 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """Source and workspace locations, independent of a study's package depth."""
 
-import os
-from pathlib import Path
+from examples.mirroropd.paths import MIRROROPD_ROOT as MIRROROPD
+from examples.mirroropd.paths import REPO_ROOT as REPO
+from examples.mirroropd.paths import workspace_root as workspace
 
-REPO = Path(__file__).resolve().parents[4]
-MIRROROPD = REPO / "examples/mirroropd"
-
-
-def workspace():
-    """Frozen workers keep data and resources in the original workspace."""
-    return Path(os.environ.get("MIRROROPD_WORKSPACE", REPO.parent)).resolve()
+__all__ = ["MIRROROPD", "REPO", "workspace"]

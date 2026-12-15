@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 import numpy as np
 
-from examples.mirroropd.research.studies.teacher_difference.report_trajectory import statistics
+from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.report_trajectory import statistics
 
 
 def test_remaining_risk_normalization_removes_pure_amplitude_scaling():
@@ -28,7 +28,9 @@ def test_remaining_risk_normalization_removes_pure_amplitude_scaling():
 def test_token_alignment_separates_rescaling_rotation_and_reversal():
     import torch
 
-    from examples.mirroropd.research.studies.teacher_difference.alignment_probe import alignment_moments
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.alignment_probe import (
+        alignment_moments,
+    )
 
     initial = torch.tensor([[1.0, 0.0], [0.0, 1.0], [0.0, 0.0]])
     live = torch.tensor([[0.1, 0.0], [0.0, 2.0], [0.0, 0.0]])
@@ -42,7 +44,7 @@ def test_token_alignment_separates_rescaling_rotation_and_reversal():
 
 
 def test_cross_field_components_close_for_arbitrary_requests():
-    from examples.mirroropd.research.studies.teacher_difference.report_trajectory import decomposition
+    from examples.mirroropd.research.studies.teacher_transfer.teacher_difference.report_trajectory import decomposition
 
     rng = np.random.default_rng(11)
     live, frozen = rng.normal(size=(4, 7)), rng.normal(size=(4, 7))

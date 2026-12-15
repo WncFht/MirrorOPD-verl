@@ -623,7 +623,7 @@ CONFIG_ONLY=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E17
 
 ### 复核与复现
 
-统计程序为 [compare_policy_runs.py](../../../research/studies/production/compare_policy_runs.py)，使用日志内的 metric definitions 定义横轴；绘图为 [plot_policy_comparison.py](../../../research/studies/production/plot_policy_comparison.py)。复现命令、来源提交与完整性记录见[数据 README](../../../../../../wandb-logs/MirrorOPD-verl/analysis/five-run-comparison-20261024/README.md)。
+统计程序为 [compare_policy_runs.py](../../../research/studies/diagnostics/production/compare_policy_runs.py)，使用日志内的 metric definitions 定义横轴；绘图为 [plot_policy_comparison.py](../../../research/studies/diagnostics/production/plot_policy_comparison.py)。复现命令、来源提交与完整性记录见[数据 README](../../../../../../wandb-logs/MirrorOPD-verl/analysis/five-run-comparison-20261024/README.md)。
 
 硬件与软件信息从对应 writer 的 environment 记录恢复，来源保存在冻结输入中。图表均输出 PNG/PDF/SVG 并经过 figure-viz 审计；不同数据集的独立纵轴、误差条端帽和同色双柱带来的警告已按图面语义复核。
 
@@ -670,6 +670,6 @@ CONFIG_ONLY=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E17
 
 ### 师生参考与有限分布验算
 
-所有派生数值在 [references.json](../../../../../../wandb-logs/MirrorOPD-verl/analysis/teacher-convergence-20261024/references.json)，有限分布验算在 [mathematical-checks.json](../../../../../../wandb-logs/MirrorOPD-verl/analysis/teacher-convergence-20261024/mathematical-checks.json)。提取脚本为 [compare_teacher_references.py](../../../research/studies/production/compare_teacher_references.py)，验证脚本为 [verify_sequence_kl.py](../../../research/checks/objectives/verify_sequence_kl.py)。复现命令集中在[分析复现](../维护说明.md)。
+所有派生数值在 [references.json](../../../../../../wandb-logs/MirrorOPD-verl/analysis/teacher-convergence-20261024/references.json)，有限分布验算在 [mathematical-checks.json](../../../../../../wandb-logs/MirrorOPD-verl/analysis/teacher-convergence-20261024/mathematical-checks.json)。提取脚本为 [compare_teacher_references.py](../../../research/studies/diagnostics/production/compare_teacher_references.py)，验证脚本为 [verify_sequence_kl.py](../../../research/checks/objectives/verify_sequence_kl.py)。复现命令集中在[分析复现](../维护说明.md)。
 
 验收包括历史 mean/budget/缺失字段逐项核对、固定窗口统计复核、有限分布链式法则与反例、既有分析/导出测试 14 项通过，以及四个 Python 脚本的 Ruff 检查。独立临时目录只放一个 HTML，以浏览器 offline 模式确认 mean 显示 7 条线、其他指标保持 5 条、参考开关有效、E17@200 保持缺失、批内图保留 16 个点，无页面错误或网络请求。PNG 与页面截图已检查；图审计的独立纵轴提示在图注中说明。

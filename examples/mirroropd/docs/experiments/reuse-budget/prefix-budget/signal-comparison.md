@@ -482,7 +482,7 @@ Teacher-P 指数权重的预览只读取保存数组，不加载模型：
   --output examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/figures/individual-r
 ```
 
-[signal_path_trends.py](../../../../research/studies/rkl_optimizers/signal_path_trends.py)检查每批 64 条唯一完整轨迹、数值有限性和固定窗口总量守恒。分析没有重新生成或更新模型，也没有用 token 均值替代累计量。
+[signal_path_trends.py](../../../../research/studies/reuse_budget/signal_path_trends.py)检查每批 64 条唯一完整轨迹、数值有限性和固定窗口总量守恒。分析没有重新生成或更新模型，也没有用 token 均值替代累计量。
 
 CPU 复算联合图、ECDF、四档 R 总量以及 Top16 固定 100/200 的对照：
 
@@ -493,7 +493,7 @@ CPU 复算联合图、ECDF、四档 R 总量以及 Top16 固定 100/200 的对�
   --expected-batches 1
 ```
 
-[topk_signal_report.py](../../../../research/studies/rkl_optimizers/topk_signal_report.py)的 collect 需要受调度保护的 GPU；analyze 不加载模型。Qwen 使用其 `checkpoints/prefix-statistics` 为 source，`--expected-batches 5` 检查五个 outer，每个 outer 必须有 64 条不重复完整回答。来源、label SHA 和补采一致性在[扩展证据](data/signal-topk-comparison.json)；图中的选样及所有逐回答截点同样可查，不把完整逐 token 明细复制到 Git。
+[topk_signal_report.py](../../../../research/studies/reuse_budget/topk_signal_report.py)的 collect 需要受调度保护的 GPU；analyze 不加载模型。Qwen 使用其 `checkpoints/prefix-statistics` 为 source，`--expected-batches 5` 检查五个 outer，每个 outer 必须有 64 条不重复完整回答。来源、label SHA 和补采一致性在[扩展证据](data/signal-topk-comparison.json)；图中的选样及所有逐回答截点同样可查，不把完整逐 token 明细复制到 Git。
 
 Qwen 五批离线分析与本文图表可在 CPU 上复算：
 
@@ -510,9 +510,9 @@ CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
   --output examples/mirroropd/docs/experiments/reuse-budget/prefix-budget
 ```
 
-[Qwen 发布脚本](../../../../research/studies/rkl_optimizers/qwen_signal_summary.py)核对完成状态、五批来源 SHA、固定 heldout 身份和已完成 outer 后生成图表；[Qwen 证据](data/qwen-signal-comparison.json)包含各 arm 的五个共同观察点与完整离线截点数据。
+[Qwen 发布脚本](../../../../research/studies/reuse_budget/qwen_signal_summary.py)核对完成状态、五批来源 SHA、固定 heldout 身份和已完成 outer 后生成图表；[Qwen 证据](data/qwen-signal-comparison.json)包含各 arm 的五个共同观察点与完整离线截点数据。
 
-旧八列图可用 [prefix_signal_report.py](../../../../research/studies/rkl_optimizers/prefix_signal_report.py)按原入口复算。当前接口与数值合同见[配对统计架构](../../../infra/architecture/prefix-statistics.md)和[训练前缀执行](../../../archive/engineering/architecture-snapshots/prefix-execution.md)。
+旧八列图可用 [prefix_signal_report.py](../../../../research/studies/reuse_budget/prefix_signal_report.py)按原入口复算。当前接口与数值合同见[配对统计架构](../../../infra/architecture/prefix-statistics.md)和[训练前缀执行](../../../archive/engineering/architecture-snapshots/prefix-execution.md)。
 
 后续非连续监督选择的文献依据见[梯度选择调研](../../../literature/learning-signal/token-gradient-selection.md)，算法定义见[任意 token mask](../../../theory/token-gradient-mask.md)。已有标量信号不能直接恢复参数梯度对齐，新方法尚无本页模型上的训练结果。
 

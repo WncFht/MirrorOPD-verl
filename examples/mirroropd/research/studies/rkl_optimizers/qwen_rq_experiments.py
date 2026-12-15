@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """CPU interventions and cross-validated empirical logit-span controls on committed distributions."""
 
 import hashlib
@@ -10,7 +12,7 @@ import numpy as np
 import pandas as pd
 import torch
 
-from .loss_report_paths import OWNER, ROOT
+from ..reuse_budget.loss_report_paths import OWNER, ROOT
 
 RUN = ROOT / "runs/qwen-b256-rq-analysis"
 INPUT = ROOT / "runs/qwen-b256-fixed-prefix-transitions"

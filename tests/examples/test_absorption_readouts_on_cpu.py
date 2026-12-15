@@ -6,7 +6,7 @@ import json
 import sys
 from types import SimpleNamespace
 
-from examples.mirroropd.research.studies.absorption_dynamics.readouts import collect, records
+from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics.readouts import collect, records
 
 
 def test_live_rows_wait_for_newline_and_preserve_same_step_records(tmp_path):
@@ -22,7 +22,7 @@ def test_live_rows_wait_for_newline_and_preserve_same_step_records(tmp_path):
 
 
 def test_mirror_commits_last_record_without_waiting_for_next_outer(tmp_path, monkeypatch):
-    from examples.mirroropd.research.studies.absorption_dynamics import readouts
+    from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics import readouts
 
     lane = tmp_path / "absorption-front4"
     path = lane / "training/E94/metrics.jsonl"
@@ -65,7 +65,7 @@ def test_mirror_commits_last_record_without_waiting_for_next_outer(tmp_path, mon
 def test_completed_pair_mirror_finishes_before_rest_of_lane(tmp_path, monkeypatch):
     import pytest
 
-    from examples.mirroropd.research.studies.absorption_dynamics import readouts
+    from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics import readouts
 
     lane = tmp_path / "absorption-front4"
     path = lane / "training/E94/metrics.jsonl"
@@ -104,7 +104,7 @@ def test_completed_pair_mirror_finishes_before_rest_of_lane(tmp_path, monkeypatc
 def test_watch_handles_empty_metrics_during_pair_handoff(tmp_path, monkeypatch):
     import pytest
 
-    from examples.mirroropd.research.studies.absorption_dynamics import readouts
+    from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics import readouts
 
     lane = tmp_path / "absorption-front4"
     path = lane / "training/E100/metrics.jsonl"

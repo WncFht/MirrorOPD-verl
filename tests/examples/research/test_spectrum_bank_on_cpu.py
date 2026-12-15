@@ -5,14 +5,19 @@
 import pytest
 import torch
 
-from examples.mirroropd.research.studies.absorption_dynamics.spectrum_bank_inputs import validate_rows
-from examples.mirroropd.research.studies.absorption_dynamics.spectrum_bank_worker import paired_summary, restore_sigma0
+from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics.spectrum_bank_inputs import validate_rows
+from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics.spectrum_bank_worker import (
+    paired_summary,
+    restore_sigma0,
+)
 from verl.trainer.evaluation.reporting import evaluation_metrics
 
 
 @pytest.mark.parametrize("shape", [(9, 5), (5, 9), (7, 7)])
 def test_gram_restoration_matches_svd_without_truncation(shape):
-    from examples.mirroropd.research.studies.absorption_dynamics.spectrum_bank_acceleration import gram_restore
+    from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics.spectrum_bank_acceleration import (
+        gram_restore,
+    )
 
     torch.manual_seed(55)
     w = torch.randn(shape, dtype=torch.float64)
@@ -25,7 +30,9 @@ def test_gram_restoration_matches_svd_without_truncation(shape):
 
 
 def test_gram_restoration_falls_back_for_near_null_directions():
-    from examples.mirroropd.research.studies.absorption_dynamics.spectrum_bank_acceleration import gram_restore
+    from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics.spectrum_bank_acceleration import (
+        gram_restore,
+    )
 
     w = torch.diag(torch.tensor([1.0, 0.1, 1e-12], dtype=torch.float64))
     s0 = torch.tensor([1.1, 0.12, 1e-10], dtype=torch.float64)
@@ -36,7 +43,9 @@ def test_gram_restoration_falls_back_for_near_null_directions():
 
 
 def test_reference_device_cache_is_bounded_and_validates_row_identity(tmp_path):
-    from examples.mirroropd.research.studies.absorption_dynamics.spectrum_bank_acceleration import ReferenceCache
+    from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics.spectrum_bank_acceleration import (
+        ReferenceCache,
+    )
     from verl.trainer.evaluation.artifacts import identity
 
     torch.save(torch.zeros(2, 2), tmp_path / "head.pt")
@@ -124,7 +133,7 @@ def test_fixed_bank_rejects_duplicate_or_changed_masks():
 def test_functional_collector_rejects_pilot(tmp_path):
     import json
 
-    from examples.mirroropd.research.studies.absorption_dynamics.spectrum_bank_report import collect
+    from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics.spectrum_bank_report import collect
 
     source = tmp_path / "pilot"
     source.mkdir()
@@ -136,7 +145,7 @@ def test_functional_collector_rejects_pilot(tmp_path):
 def test_hidden_mask_keeps_original_prediction_positions():
     from types import SimpleNamespace
 
-    from examples.mirroropd.research.studies.absorption_dynamics.spectrum_bank_worker import hidden
+    from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics.spectrum_bank_worker import hidden
 
     class FakeModel:
         def get_input_embeddings(self):

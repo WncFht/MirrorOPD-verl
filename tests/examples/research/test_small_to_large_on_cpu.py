@@ -4,7 +4,7 @@
 
 import torch
 
-from examples.mirroropd.research.studies.boundary import small_to_large as study
+from examples.mirroropd.research.studies.teacher_transfer.boundary import small_to_large as study
 
 
 class Toy(torch.nn.Module):
@@ -37,7 +37,7 @@ def test_two_gpu_jobs_leave_one_gpu_and_advance_dependencies(tmp_path, monkeypat
     from types import SimpleNamespace
 
     from examples.mirroropd.research.core.io import dump
-    from examples.mirroropd.research.studies.fixed_transfer import runner
+    from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer import runner
 
     jobs = [
         dict(
@@ -71,7 +71,8 @@ def test_long_replay_preserves_fixed_pool_and_protects_old_outputs(tmp_path, mon
 
     for key in ["OUT", "CACHE", "UPDATES", "TRAIN_GROUPS", "SCORE_GROUPS", "SAVE_RESUME", "RUN_AUXILIARY"]:
         monkeypatch.setattr(study, key, getattr(study, key))
-    path = study.REPO / "examples/mirroropd/research/studies/boundary/plans/small-to-large-stage320.json"
+    plan_rel = "examples/mirroropd/research/studies/teacher_transfer/boundary/plans/small-to-large-stage320.json"
+    path = study.REPO / plan_rel
     plan = json.loads(path.read_text())
     candidate = tmp_path / "plan.json"
     plan["output"] = str(study.BASE_OUT)
@@ -109,9 +110,8 @@ def test_diagnostic_replay_requires_measured_deterministic_gradients(tmp_path, m
     ]:
         monkeypatch.setattr(study, key, getattr(study, key))
     monkeypatch.setenv("FLASH_ATTENTION_DETERMINISTIC", "0")
-    plan = json.loads(
-        (study.REPO / "examples/mirroropd/research/studies/boundary/plans/small-to-large-stage320.json").read_text()
-    )
+    plan_rel = "examples/mirroropd/research/studies/teacher_transfer/boundary/plans/small-to-large-stage320.json"
+    plan = json.loads((study.REPO / plan_rel).read_text())
     plan.update(output=str(tmp_path / "science"), cache=str(tmp_path / "cache"), replay_reference_policy="diagnostic")
     path = tmp_path / "plan.json"
     path.write_text(json.dumps(plan))

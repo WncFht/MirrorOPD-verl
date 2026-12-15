@@ -7,7 +7,7 @@ import pytest
 from examples.mirroropd.research.core.artifacts import file_hash, fingerprint, receipt
 from examples.mirroropd.research.core.io import dump as write
 from examples.mirroropd.research.core.io import read
-from examples.mirroropd.research.studies.fixed_transfer.training import validate_checkpoint
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.training import validate_checkpoint
 
 
 def make_checkpoint(path, step=64):

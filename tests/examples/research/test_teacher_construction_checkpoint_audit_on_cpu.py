@@ -10,7 +10,9 @@ import pytest
 import torch
 from safetensors.torch import save_file
 
-from examples.mirroropd.research.studies.fixed_transfer import teacher_construction_checkpoint_audit as audit
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer import (
+    teacher_construction_checkpoint_audit as audit,
+)
 
 
 @pytest.fixture

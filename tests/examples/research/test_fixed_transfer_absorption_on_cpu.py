@@ -6,7 +6,7 @@ import math
 
 import pytest
 
-from examples.mirroropd.research.studies.fixed_transfer.quantify_absorption import diagnose
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.quantify_absorption import diagnose
 
 
 def make_run(train, held):

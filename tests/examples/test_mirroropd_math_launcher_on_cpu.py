@@ -825,6 +825,7 @@ def test_source_archive_launch_saves_both_log_streams_and_training_exit_status(
     script = checkout / "examples/mirroropd" / entry.name
     script.parent.mkdir(parents=True)
     shutil.copy2(entry, script)
+    shutil.copy2(SCRIPT.parent / "paths.py", script.parent / "paths.py")
     shutil.copytree(SCRIPT.parent / "launchers", script.parent / "launchers")
     shutil.copytree(SCRIPT.parent / "assets", script.parent / "assets")
     datasets = {
@@ -1286,7 +1287,7 @@ def test_forward_smoke_is_small_and_records_file_metrics(tmp_path):
     assert cfg.distillation.distillation_loss.loss_mode == "full_forward_kl"
     assert cfg.distillation.distillation_loss.full_vocab.forward_teacher_support == "student"
     assert cfg.trainer.total_training_steps == 2 and not cfg.trainer.val_before_train
-    assert list(cfg.trainer.logger) == ["console", "file"]
+    assert list(cfg.trainer.logger) == ["console"]
     assert cfg.data.train_batch_size == 8 and cfg.actor_rollout_ref.actor.ppo_epochs == 2
     assert cfg.distillation.shared_teacher.infer_max_token_len_per_gpu == 32768
 

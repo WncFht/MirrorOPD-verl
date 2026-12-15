@@ -10,7 +10,7 @@ Semi-OPD 论文表 3 的 pair (e) 也测过 Qwen3-1.7B ← Qwen3-8B non-thinking
 
 完整检索输出原样保存于[论文检索报告](../../../../../../../wandb-logs/MirrorOPD-verl/analysis/e39-qwen3base-validation-20261027-step140/2026-10-27-paper-search-original.md)，含三个条目与来源统计；三个 arXiv 标识均成功解析。
 
-完整 teacher 验证入口是 [run_teacher_validation.sh](../../../../research/studies/qwen_base/run_teacher_validation.sh)。从仓库根目录运行：
+完整 teacher 验证入口是 [run_teacher_validation.sh](../../../../research/studies/teacher_transfer/qwen_base/run_teacher_validation.sh)。从仓库根目录运行：
 
 ```bash
 CUDA_VISIBLE_DEVICES=0,1,2,3 \

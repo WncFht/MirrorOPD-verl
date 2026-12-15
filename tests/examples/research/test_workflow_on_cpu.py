@@ -15,19 +15,19 @@ from examples.mirroropd.research.core.paths import REPO
 from examples.mirroropd.research.runtime.source import environment, freeze
 
 
-@pytest.mark.parametrize("command", [None, "fixed_transfer", "production.plot_policy_run"])
+@pytest.mark.parametrize("command", [None, "teacher_transfer.fixed_transfer", "diagnostics.production.plot_policy_run"])
 def test_discovery_and_help_need_only_standard_library(command):
     args = [sys.executable, "-S", "-m", "examples.mirroropd.research"]
     if command:
         args += [command, "--help"]
     result = subprocess.run(args, cwd=REPO, capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stderr
-    assert "usage:" in result.stdout if command else "fixed_transfer" in result.stdout
+    assert "usage:" in result.stdout if command else "teacher_transfer.fixed_transfer" in result.stdout
 
 
 def test_removed_entrypoints_have_no_aliases():
     names = commands()
-    assert "cross_batch.long_batch_transfer" in names
+    assert "teacher_transfer.cross_batch.long_batch_transfer" in names
     for old in ("transfer", "precision", "analysis", "common", "objectives", "rollout_policy"):
         assert old not in names
         assert not (REPO / "examples/mirroropd/research" / old).exists()

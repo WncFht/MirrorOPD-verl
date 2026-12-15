@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import pytest
 from omegaconf import OmegaConf
 
-from examples.mirroropd.research.studies.rkl_optimizers.reuse_compare import PerInnerReadout
+from examples.mirroropd.research.studies.reuse_budget.reuse_compare import PerInnerReadout
 from verl.trainer.evaluation.coordinator import EvaluationCoordinator
 
 
@@ -24,15 +24,17 @@ def test_default_scores_initial_and_completed_outer_without_inner(monkeypatch):
     c.validate = lambda trainer: calls.append((trainer.actor_optimizer_step, c.pending_outer, c.before_sync)) or {
         "KL": 1
     }
-    trainer = SimpleNamespace(actor_optimizer_step=0)
+    trainer = SimpleNamespace(actor_optimizer_step=0, update_budget=None, total_training_steps=2)
     c.pending_outer, c.before_sync = 0, False
     c.completed, c.pending_events = set(), {}
-    assert EvaluationCoordinator.on_readout(c, trainer, 0) == {"KL": 1}
+    assert c.requires_full_vocab_readout
+    assert c.on_readout(trainer, 0) == {"KL": 1}
     for update in range(1, 17):
         trainer.actor_optimizer_step = update
         assert c.on_optimizer_update(trainer) == {}
     assert len(calls) == 1
     assert c.on_before_weight_sync(trainer, None, 1) == {"KL": 1}
+    assert c.on_readout(trainer, 1) == {}
     assert calls == [(0, 0, False), (16, 1, True)]
     assert c.before_sync is False
 

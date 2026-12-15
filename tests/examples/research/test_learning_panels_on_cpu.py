@@ -4,7 +4,7 @@
 
 import pytest
 
-from examples.mirroropd.research.studies.fixed_transfer.plot_learning import panel_means
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.plot_learning import panel_means
 
 
 def test_fixed_panels_use_prompt_weighting_and_require_complete_support():

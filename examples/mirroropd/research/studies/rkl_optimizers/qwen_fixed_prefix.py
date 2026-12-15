@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Frozen unseen-prompt history pool and paired full-vocabulary checkpoint transitions."""
 
 import argparse
@@ -719,7 +721,7 @@ def submit():
     own_files = [
         Path(__file__),
         Path(__file__).with_name("qwen_fixed_prefix_report.py"),
-        Path(__file__).parent / "report_templates/fixed-prefix.md.in",
+        Path(__file__).parents[1] / "reuse_budget/report_templates/fixed-prefix.md.in",
     ]
     for source in own_files:
         target = source_dir / source.relative_to(Path(__file__).parent)

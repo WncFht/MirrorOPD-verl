@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Train Qwen Full with optimized forward KL, matched to historical reverse Full."""
 
 import argparse
@@ -11,8 +13,8 @@ from pathlib import Path
 
 from omegaconf import OmegaConf
 
-from .reuse_compare import atomic
-from .reuse_validation import validate_completion
+from ..reuse_budget.reuse_compare import atomic
+from ..reuse_budget.reuse_validation import validate_completion
 from .topk_matched_sweep import bind_runtime_source, short_ray_temp
 
 ARM = "qwen4bi-forward-kl-full"
@@ -133,7 +135,7 @@ def run_arm(root):
         [
             sys.executable,
             "-m",
-            "examples.mirroropd.research.studies.rkl_optimizers.reuse_compare",
+            "examples.mirroropd.research.studies.reuse_budget.reuse_compare",
             "--root",
             str(root),
             "train",

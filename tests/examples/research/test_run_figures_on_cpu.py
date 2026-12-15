@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from examples.mirroropd.research.studies.fixed_transfer.figure_data import load_run
+from examples.mirroropd.research.studies.teacher_transfer.fixed_transfer.figure_data import load_run
 
 
 def fixture_run(tmp_path):

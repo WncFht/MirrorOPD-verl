@@ -4,7 +4,7 @@
 
 import pytest
 
-from examples.mirroropd.research.studies.production import compare_policy_runs as module
+from examples.mirroropd.research.studies.diagnostics.production import compare_policy_runs as module
 
 
 def test_recorded_axis_preserves_within_batch_updates():

@@ -571,7 +571,7 @@ export FIGURE_VIZ_MPL=/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/
 
 ### E16/E17冻结读出
 
-数据、图、审计文件与复现命令见[数据目录](../../../../../../wandb-logs/MirrorOPD-verl/analysis/position-convergence-20261024/README.md)，分析脚本为 [analyze_convergence_positions.py](../../../research/studies/production/analyze_convergence_positions.py)。正文的首末下降与历史[批内收敛补充报告](../learning-signal/sampled-full.md#reference)一致，这里进一步拆分了新批起点、同批末点及位置指标覆盖范围。
+数据、图、审计文件与复现命令见[数据目录](../../../../../../wandb-logs/MirrorOPD-verl/analysis/position-convergence-20261024/README.md)，分析脚本为 [analyze_convergence_positions.py](../../../research/studies/diagnostics/production/analyze_convergence_positions.py)。正文的首末下降与历史[批内收敛补充报告](../learning-signal/sampled-full.md#reference)一致，这里进一步拆分了新批起点、同批末点及位置指标覆盖范围。
 
 <a id="within-batch-参考文献"></a>
 

@@ -10,13 +10,16 @@ from hydra.core.override_parser.overrides_parser import OverridesParser
 
 from examples.mirroropd.launchers import math_experiment as planner
 from examples.mirroropd.launchers.qwen_prefix import SOURCE_PROTOCOL, evaluation
-from examples.mirroropd.research.studies.prefix_fusion.native_source_queue import choose_devices, reserve_all
+from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.native_source_queue import (
+    choose_devices,
+    reserve_all,
+)
 from verl.trainer.evaluation.config import EvaluationConfig
 from verl.trainer.evaluation.plan import compile_plan
 
 
 def test_source_queue_inherits_repetition_defaults_and_explicit_opt_out(monkeypatch, tmp_path):
-    from examples.mirroropd.research.studies.prefix_fusion.native_source_queue import environment
+    from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.native_source_queue import environment
 
     for key in ("TRAIN_REPETITION_DETECTION", "VAL_REPETITION_DETECTION"):
         monkeypatch.delenv(key, raising=False)
@@ -148,7 +151,7 @@ def test_question_preparation_freezes_12800_distinct_prompts(tmp_path, monkeypat
     from transformers import AutoTokenizer
 
     from examples.mirroropd.research.core.artifacts import file_hash
-    from examples.mirroropd.research.studies.prefix_fusion.prepare_native import prepare
+    from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.prepare_native import prepare
 
     def tokens(messages, **kwargs):
         assert kwargs["enable_thinking"] is False and kwargs["add_generation_prompt"]
@@ -191,7 +194,7 @@ def test_question_preparation_freezes_12800_distinct_prompts(tmp_path, monkeypat
 def test_queue_keeps_the_virtualenv_interpreter_path(tmp_path, monkeypatch):
     import sys
 
-    from examples.mirroropd.research.studies.prefix_fusion import native_source_queue as queue
+    from examples.mirroropd.research.studies.rollout_sources.prefix_fusion import native_source_queue as queue
 
     interpreter = tmp_path / "venv-python"
     interpreter.symlink_to(sys.executable)
@@ -238,7 +241,7 @@ def test_reservation_race_rolls_back_only_our_cards():
 def test_training_audit_uses_verified_optimizer_artifacts_without_file_logger(tmp_path, failure):
     import pyarrow as pa
 
-    from examples.mirroropd.research.studies.prefix_fusion.native_source_queue import audit_training
+    from examples.mirroropd.research.studies.rollout_sources.prefix_fusion.native_source_queue import audit_training
     from verl.trainer.evaluation.artifacts import ArtifactStore
 
     root = tmp_path / "gate/training/E78/evaluation"
@@ -279,7 +282,7 @@ def test_training_audit_uses_verified_optimizer_artifacts_without_file_logger(tm
 def test_config_only_enables_local_metrics_and_creates_its_parent(tmp_path, monkeypatch):
     import yaml
 
-    from examples.mirroropd.research.studies.prefix_fusion import native_source_queue as queue
+    from examples.mirroropd.research.studies.rollout_sources.prefix_fusion import native_source_queue as queue
 
     config = {"trainer": {"logger": ["console", "wandb"]}, "ray_kwargs": {"ray_init": {}}}
     monkeypatch.setattr(

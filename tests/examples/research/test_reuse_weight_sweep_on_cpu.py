@@ -7,8 +7,8 @@ from types import SimpleNamespace
 import pytest
 from omegaconf import OmegaConf
 
-from examples.mirroropd.research.studies.rkl_optimizers.reuse_compare import PerInnerReadout
-from examples.mirroropd.research.studies.rkl_optimizers.reuse_weight_sweep import VARIANTS, SweepReadout
+from examples.mirroropd.research.studies.reuse_budget.reuse_compare import PerInnerReadout
+from examples.mirroropd.research.studies.reuse_budget.reuse_weight_sweep import VARIANTS, SweepReadout
 from verl.trainer.ppo.v1.reuse import UpdateBudget
 
 
@@ -39,7 +39,7 @@ def test_sweep_update_count_and_readout(tmp_path, monkeypatch, origin):
 def test_sweep_runner_stops_on_failure_and_preserves_arm_order(tmp_path, monkeypatch, fail):
     import json
 
-    from examples.mirroropd.research.studies.rkl_optimizers import reuse_weight_sweep
+    from examples.mirroropd.research.studies.reuse_budget import reuse_weight_sweep
 
     (tmp_path / "weight-sweep-plan.json").write_text(json.dumps({"arms": [["first", 32], ["second", 32]]}))
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0,1,2,3,4,5,6,7")
@@ -64,7 +64,7 @@ def test_sweep_runner_stops_on_failure_and_preserves_arm_order(tmp_path, monkeyp
 
 
 def test_delegation_selects_only_owned_arms_and_preserves_order():
-    from examples.mirroropd.research.studies.rkl_optimizers.reuse_weight_sweep import sweep_arms
+    from examples.mirroropd.research.studies.reuse_budget.reuse_weight_sweep import sweep_arms
 
     plan = {
         "arms": [["done", 32], ["a", 32], ["b", 32]],
@@ -80,7 +80,7 @@ def test_delegation_selects_only_owned_arms_and_preserves_order():
 
 
 def test_writer_lease_excludes_another_host_and_releases_on_failure(tmp_path):
-    from examples.mirroropd.research.studies.rkl_optimizers.reuse_weight_sweep import writer_lock
+    from examples.mirroropd.research.studies.reuse_budget.reuse_weight_sweep import writer_lock
 
     with pytest.raises(ValueError):
         with writer_lock(tmp_path):
@@ -92,7 +92,7 @@ def test_writer_lease_excludes_another_host_and_releases_on_failure(tmp_path):
 
 
 def test_raw_run_is_rejected_without_queue(tmp_path, monkeypatch):
-    from examples.mirroropd.research.studies.rkl_optimizers.reuse_weight_sweep import run
+    from examples.mirroropd.research.studies.reuse_budget.reuse_weight_sweep import run
 
     monkeypatch.delenv("GPU_GUARD_EXECUTION", raising=False)
     with pytest.raises(RuntimeError, match="HyperQueue"):
@@ -105,7 +105,7 @@ def test_launch_is_durable_and_idempotent_without_a_supervisor(tmp_path, monkeyp
 
     from gpu_guard import scheduler
 
-    from examples.mirroropd.research.studies.rkl_optimizers.reuse_weight_sweep import launch
+    from examples.mirroropd.research.studies.reuse_budget.reuse_weight_sweep import launch
 
     (tmp_path / "weight-sweep-plan.json").write_text(json.dumps({"arms": [["a", 32]]}))
     submit = Mock(return_value={"job_id": 42})
@@ -121,7 +121,7 @@ def test_sweep_eta_counts_only_selected_arms_and_includes_startup(tmp_path):
     import json
     import os
 
-    from examples.mirroropd.research.studies.rkl_optimizers.reuse_inspection import sweep_eta
+    from examples.mirroropd.research.studies.reuse_budget.reuse_inspection import sweep_eta
 
     for arm, times in [("done", [100, 110, 120]), ("active", [150, 160])]:
         for step, timestamp in enumerate(times):

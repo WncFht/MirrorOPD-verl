@@ -13,8 +13,8 @@ from pathlib import Path
 
 from omegaconf import OmegaConf
 
-from .reuse_compare import atomic
-from .reuse_validation import validate_completion
+from ..reuse_budget.reuse_compare import atomic
+from ..reuse_budget.reuse_validation import validate_completion
 from .topk_matched_sweep import bind_runtime_source, short_ray_temp
 
 ARMS = (("justrl-excess-r512", "justrl-budget1024"), ("qwen4bi-excess-r512", "qwen4bi-full"))
@@ -262,7 +262,7 @@ def run_arm(root, arm):
             [
                 sys.executable,
                 "-m",
-                "examples.mirroropd.research.studies.rkl_optimizers.reuse_compare",
+                "examples.mirroropd.research.studies.reuse_budget.reuse_compare",
                 "--root",
                 str(root),
                 "train",

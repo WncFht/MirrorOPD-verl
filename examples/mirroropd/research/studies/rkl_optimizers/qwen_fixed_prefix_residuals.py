@@ -1,3 +1,5 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
 """Residual attribution on identical positions, with fixed confidence and alignment transitions."""
 
 import time
@@ -6,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .loss_report_paths import OWNER, replace_report_section, report_input
+from ..reuse_budget.loss_report_paths import OWNER, replace_report_section, report_input
 from .qwen_fixed_prefix_report import table, weight
 from .qwen_onpolicy_groups import ROOT, read, sha, write
 

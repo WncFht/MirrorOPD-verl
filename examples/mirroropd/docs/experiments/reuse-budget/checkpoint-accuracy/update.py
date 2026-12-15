@@ -403,13 +403,13 @@ def qwen_batch256_summary(data, output=None):
         ),
         "",
     ]
-    from examples.mirroropd.research.studies.rkl_optimizers.qwen_accuracy_uncertainty import report
+    from examples.mirroropd.research.studies.reuse_budget.qwen_accuracy_uncertainty import report
 
     lines += report(series, output)
-    from examples.mirroropd.research.studies.rkl_optimizers.qwen_benchmark_dynamics import report as dynamics_report
+    from examples.mirroropd.research.studies.reuse_budget.qwen_benchmark_dynamics import report as dynamics_report
 
     lines += dynamics_report(series, output)
-    from examples.mirroropd.research.studies.rkl_optimizers.qwen_passk import report as passk_report
+    from examples.mirroropd.research.studies.reuse_budget.qwen_passk import report as passk_report
 
     lines += passk_report(series, output)
     return lines
@@ -1005,7 +1005,7 @@ def e48_e49_accuracy(repository, output):
 
 def historical_accuracy(repository, output):
     """Keep older local-log protocols visible without pooling incompatible scores."""
-    from examples.mirroropd.research.studies.rkl_optimizers.historical_accuracy_report import render as history_report
+    from examples.mirroropd.research.studies.reuse_budget.historical_accuracy_report import render as history_report
 
     source = repository.parent / "wandb-logs/derived/MirrorOPD-verl/inventory/inventory.json"
     snapshot = output / "data/historical-accuracy.json"
@@ -1154,7 +1154,7 @@ def variation_summary(data):
         "增加独立评测 seed，再对关键训练条件做多 seed 复现。当前未额外启动这些实验。",
         "",
         "[完整相邻配对统计](data/nonmonotonic-audit.json)记录逐 bench 的正确→错误、错误→正确计数及区间；"
-        "[复算代码](../../../../research/studies/rkl_optimizers/checkpoint_accuracy_variation.py)校验评分来源后生成统计。",
+        "[复算代码](../../../../research/studies/reuse_budget/checkpoint_accuracy_variation.py)校验评分来源后生成统计。",
         "",
     ]
     return lines

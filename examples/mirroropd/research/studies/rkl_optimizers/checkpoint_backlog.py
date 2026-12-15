@@ -13,7 +13,7 @@ from examples.mirroropd.launchers.evaluation_runtime import PYTHON
 from examples.mirroropd.launchers.offline_evaluation import workload
 from verl.trainer.evaluation.jsonl import dump
 
-from .reuse_validation import validate_completion
+from ..reuse_budget.reuse_validation import validate_completion
 
 
 def read(path):
