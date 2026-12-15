@@ -342,3 +342,6 @@ outputs
 # HyperQueue per-job stdio directories when submitted from repo root.
 /job-*/
 
+
+# Repository-local experiment store is external data.
+/mirroropd_store/

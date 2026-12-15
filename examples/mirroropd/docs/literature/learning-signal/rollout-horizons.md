@@ -1,6 +1,6 @@
 # OPD 的生成长度与监督长度控制
 
-截至 2026-11-25，已有论文用固定截断、训练进度、teacher/student 相容性、prefix/full 梯度对齐和随机 horizon 减少 OPD 计算。它们通常同时缩短生成、teacher scoring 和学生更新；不能把报告的总加速比直接套到“先生成完整轨迹，再只缩短 reuse update”的方案。后者的数学分析见[同批 reuse 前缀](../../theory/mirror-descent/reuse-horizon.md)，本地耗时证据见[训练性能](../../infra/performance/full-vocab/training.md#更新-token-数与-actor-耗时)。
+截至 2026-11-25，已有论文用固定截断、训练进度、teacher/student 相容性、prefix/full 梯度对齐和随机 horizon 减少 OPD 计算。它们通常同时缩短生成、teacher scoring 和学生更新；不能把报告的总加速比直接套到“先生成完整轨迹，再只缩短 reuse update”的方案。后者的数学分析见[同批 reuse 前缀](../../theory/mirror-descent/reuse-horizon.md)，本地耗时证据见[训练性能](../../infra/performance/full-vocab/training.md)。
 
 ## 控制信号与最接近的工作
 

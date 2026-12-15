@@ -2,7 +2,7 @@
 
 同一批完整轨迹先做 full-length update，再逐次缩短参与更新的前缀，是一个可分析的 reuse 策略。它有机会降低旧状态造成的偏差和训练计算量，但会同时丢失后段独有的监督；因此不能从“误差随位置累计”直接推出“越用越短一定更好”。长度应由可信状态范围、更新方向和实际耗时共同决定。本文分析 full-vocab 条件 KL 的固定前缀训练，记号与[reuse 残差](reuse-residuals.md)一致。
 
-相关论文已经研究固定、渐增、自适应和随机 horizon；尤其 ADWIN 已用 prefix/full 梯度对齐控制长度。本文讨论的额外问题是**同一行为批次内部，随参数偏离行为策略而调整更新前缀及刷新时机**，不主张一般的 prefix truncation 是新方法。逐篇信号见[长度控制文献](../../literature/learning-signal/rollout-horizons.md)，时间证据见[actor 成本分析](../../infra/performance/full-vocab/training.md#更新-token-数与-actor-耗时)。
+相关论文已经研究固定、渐增、自适应和随机 horizon；尤其 ADWIN 已用 prefix/full 梯度对齐控制长度。本文讨论的额外问题是**同一行为批次内部，随参数偏离行为策略而调整更新前缀及刷新时机**，不主张一般的 prefix truncation 是新方法。逐篇信号见[长度控制文献](../../literature/learning-signal/rollout-horizons.md)，时间证据见[actor 成本分析](../../infra/performance/full-vocab/training.md)。
 
 ## 1. 被截断的目标是什么
 

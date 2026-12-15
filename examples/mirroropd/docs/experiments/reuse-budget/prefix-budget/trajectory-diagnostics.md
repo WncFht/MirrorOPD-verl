@@ -99,7 +99,7 @@ Full5 每批全部保留，平均 retained prefix 长度等于表中 generated �
 
 上图明确展示 outer5 中“末窗减首窗”最大、排序上中位、最小的三条回答，分别用于查看尾部上升、居中变化和下降的不同形状；两端是事后选取的极端例，不代表典型回答。左列直接显示每个 token 的 R 增量，中列是完整累计 R，右列是完整 512-token 窗口总量。B256/512/1024 竖线标记首次严格越界的 token，它会被训练 prefix 排除；未越界的预算不画竖线。**预算截点表示累计量耗尽，不自动表示后续每个 token 都进入更差的区域。** 此处没有测得 token 训练效用，也未按自然 EOS 与长度 cap 分层，不能从末窗形状单独判定结束监督或失稳的原因。
 
-完整图册保留所有回答，每批 16 页、每页四条，UUID 与图中行号可在[逐回答证据](data/individual-r/qwen-r-individual-trends.json)核对：[outer1](figures/individual-r/outer-000001-all-paths.pdf)、[outer2](figures/individual-r/outer-000002-all-paths.pdf)、[outer3](figures/individual-r/outer-000003-all-paths.pdf)、[outer4](figures/individual-r/outer-000004-all-paths.pdf)、[outer5](figures/individual-r/outer-000005-all-paths.pdf)。证据包含每个完整窗口的总量、每条路径的截点、首末窗配对差值、尖峰贡献率、输入和生成器 SHA256；原始逐 token 数组保留在上述 full5 的 Parquet 中。旧的相对位置聚合图只用于描述分布，不作为单条路径累积速度的证据。
+完整图册保留所有回答，每批 16 页、每页四条，UUID 与图中行号可在[逐回答证据](data/individual-r/qwen-r-individual-trends.json)核对：outer1（本地文件 `figures/individual-r/outer-000001-all-paths.pdf`）、outer2（本地文件 `figures/individual-r/outer-000002-all-paths.pdf`）、outer3（本地文件 `figures/individual-r/outer-000003-all-paths.pdf`）、outer4（本地文件 `figures/individual-r/outer-000004-all-paths.pdf`）、outer5（本地文件 `figures/individual-r/outer-000005-all-paths.pdf`）。证据包含每个完整窗口的总量、每条路径的截点、首末窗配对差值、尖峰贡献率、输入和生成器 SHA256；原始逐 token 数组保留在上述 full5 的 Parquet 中。旧的相对位置聚合图只用于描述分布，不作为单条路径累积速度的证据。
 
 ## 复算
 

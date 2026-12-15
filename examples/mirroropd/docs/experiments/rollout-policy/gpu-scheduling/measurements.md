@@ -287,4 +287,4 @@ $$
 
 配置、冻结源码及 hash、逐卡采样、失败与 guardian 回收收据保存在`runs/gpu-scheduling-20261129/`；图由[实验分析工具](../../../../benchmarks/gpu_scheduling/README.md)生成。运行完成、数值验收通过、假设得到支持是三种不同状态。失败和容量限制保留，未完成 case 不填估计值；新增结果更新所属结论，自动进度区只展示已落盘计数及完成后的比较图。
 
-原生主线的阶段 profile 和生成长尾另见[训练性能](../../../infra/performance/full-vocab/training.md#八卡放置与-chunk-调度消融2026-11-29)。性能脚手架的实际 actor 墙钟保存在`actor-exit.json`，热更新及上下卡保存在`actor/summary.json`；`actor_non_update_wall_seconds`含启动、上下卡及步间记录，不全称为启动成本。
+原生主线的阶段 profile 和生成长尾另见[训练性能](../../../infra/performance/full-vocab/training.md)。性能脚手架的实际 actor 墙钟保存在`actor-exit.json`，热更新及上下卡保存在`actor/summary.json`；`actor_non_update_wall_seconds`含启动、上下卡及步间记录，不全称为启动成本。

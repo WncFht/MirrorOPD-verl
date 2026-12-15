@@ -304,7 +304,7 @@ $$\nabla_\theta \widehat{H}^2_a(y) = 2\left(\frac{p_y}{a_y} - \sqrt{\frac{p_y}{a
 配套三联精确解析机理对比图已通过 `figure-viz` 渲染并通过零报错零警告审计：
 
 - 渲染脚本：[plot_fig1_mechanism.py](figures/plot_fig1_mechanism.py)
-- 预览与矢量产物：[fig1-mechanism-comparison.png](figures/fig1-mechanism-comparison.png)、[fig1-mechanism-comparison.pdf](figures/fig1-mechanism-comparison.pdf)、[fig1-mechanism-comparison.svg](figures/fig1-mechanism-comparison.svg)
+- 预览与矢量产物：[fig1-mechanism-comparison.png](figures/fig1-mechanism-comparison.png)、fig1-mechanism-comparison.pdf（本地文件 `figures/fig1-mechanism-comparison.pdf`）、fig1-mechanism-comparison.svg（本地文件 `figures/fig1-mechanism-comparison.svg`）
 
 ---
 
@@ -341,7 +341,7 @@ $$B(p, q) + B(p, a) \;=\; \underbrace{-4\log\frac{1+c}{2}}_{\displaystyle h^\sta
         - **真 Huber**[^huber64]：对 $d$ 在 $\delta$ 处截断，$w(h) = \min(1, \delta/d)$，在 $d \le \delta$ 区间保持精确线性二次碗形、零畸变，仅在超过阈值 $\delta$ 后按 $\delta/d$ 封顶。真实 960 行 Qwen 梯度预算实测（第 8.2 节）表明真 Huber（$\delta=0.1$）给出了与 `rprox-bhatt` 几乎一致的健康梯度分配（中等区 `51.15%`、前 5% 劫持 `23.90%`、$N_{\mathrm{eff}}/N = 0.314$）。
 4. **Log-Cauchy / Student-$t$（真 Redescending 势函数）**：
     - 公式：$\rho_\tau^{\mathrm{C}}(h) = \frac{\tau}{2}\log(1 + 2h/\tau)$[^barron19][^hampel74]，行权重 $w(h) = (1+2h/\tau)^{-1}$ 按 $h^{-1}$ 衰减，残差得分 $\psi(d) = d/(1+d^2/\tau) \approx \tau/d \to 0$ 在大误差处真正归零且具负曲率。
-    - 适用边界：适合可辨识的脏教师/污染前缀场景；在强外部推理教师下，真实 Qwen 960 行中极低重叠子集（`C < 0.5`）包含关键解题停步分叉（`<|im_end|>` vs ` But`），Log-Cauchy（$\tau=0.05$）把该子集梯度份额压至仅 `5.52%`，存在过早放弃高难推理分叉的风险。
+    - 适用边界：适合可辨识的脏教师/污染前缀场景；在强外部推理教师下，真实 Qwen 960 行中极低重叠子集（`C < 0.5`）包含关键解题停步分叉（`<|im_end|>` vs `But`），Log-Cauchy（$\tau=0.05$）把该子集梯度份额压至仅 `5.52%`，存在过早放弃高难推理分叉的风险。
 5. **负倾斜 TERM（Tilted Empirical Risk Minimization, Li et al., ICLR 2021）[^li21term]**：
     - 公式（取 $t = -b, b > 0$）：
       $$L_{-b} = -\frac{1}{b}\log\left(\frac{1}{N}\sum_{s=1}^{N} e^{-b h_s}\right) = \min_{\pi \in \Delta_N}\left\{\sum_{s=1}^{N}\pi_s h_s + \frac{1}{b}\mathrm{KL}(\pi \Vert u)\right\}, \qquad \nabla L_{-b} = \sum_{s=1}^{N}\frac{e^{-b h_s}}{\sum_j e^{-b h_j}}\nabla h_s.$$

@@ -128,4 +128,4 @@ python examples/mirroropd/research/studies/rkl_optimizers/reuse_predictors.py
 
 默认使用首次保存的新训练日志快照；只有显式传入 `--refresh-snapshots` 才更新该部分证据。历史与分支源不改写，全部统计、候选阈值及方向保存在 summary，逐样本数值在 CSV。
 
-如果控制变量从“停止 reuse”扩展为“逐步缩短更新前缀”，见[漂移、截断与下降方向分析](../../../../theory/mirror-descent/reuse-horizon.md)；真实主干裁短能否省时，见[既有 actor 计时证据](../../../../infra/performance/full-vocab/training.md#更新-token-数与-actor-耗时)。
+如果控制变量从“停止 reuse”扩展为“逐步缩短更新前缀”，见[漂移、截断与下降方向分析](../../../../theory/mirror-descent/reuse-horizon.md)；真实主干裁短能否省时，见[既有 actor 计时证据](../../../../infra/performance/full-vocab/training.md)。
