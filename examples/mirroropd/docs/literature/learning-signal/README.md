@@ -32,3 +32,5 @@ TIM、SC、低精度、IS 与 OPD 见[分类论文清单](../paper-list.md)，�
 [Token 梯度选择调研](token-gradient-selection.md)先核对 ADWIN，再比较预训练 Rho-1/DoGE、梯度匹配、LESS 和选择性蒸馏；任意 token mask 的推导见[理论](../../theory/token-gradient-mask.md)。
 
 [MaxRL 的目标与归一化](maxrl.md)核对同题成功轨迹估计器、有限采样对应的目标及其与 R token 权重的差别；不把 teacher 异常代理当作正确性概率。
+
+[EOPD 后续竞争工作与改进机制综述](2026-12-08-EOPD后续竞争工作与改进机制综述.md)梳理 2026 年直接挑战 EOPD 的四条实质路线（师生分歧路由、信任域与访问状态分布、熵调控、轨迹过滤与高复用校正），剥离 top-k 截断修复与不同算力混杂因素，评估真实提升幅度与对 MirrorOPD 理论的启示。

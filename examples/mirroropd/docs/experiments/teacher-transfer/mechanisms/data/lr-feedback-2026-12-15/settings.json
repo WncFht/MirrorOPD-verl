@@ -1,0 +1,15 @@
+{
+  "arms": {
+    "fkl-1e-5": "qwen-fkl-lr1e5-u240-20261214",
+    "fkl-1e-4": "qwen-fkl-lr1e4-u240-20261214",
+    "rkl-2e-6": "qwen-rkl-lr2e6-u160-20261214-v2",
+    "fkl-3e-6": "qwen-fkl-lr3e-6-u160-20261214",
+    "rkl-3e-6": "qwen-rkl-lr3e-6-u160-20261214"
+  },
+  "sampling_seed": 20261215,
+  "bootstrap_draws": 20000,
+  "resampling": "prompt within outer",
+  "policy_update": "16 * (outer - 1)",
+  "target": "integer equality with last boxed answer",
+  "clean": "box match and finish reason stop"
+}

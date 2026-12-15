@@ -1,0 +1,644 @@
+{
+  "rkl-2e-6-u160-vs-rkl-1e-6-u160": {
+    "source": "runs/diagnosis-20261214/metrics/lr-accuracy/rkl-2e-6-u160-vs-rkl-1e-6-u160-ood3.json",
+    "candidate": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr2e6-u160-20261214-v2/evals/u160/all",
+    "baseline": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-rkl-opt-ablation-20261209/multidomain/baseline-eps1e-8-u160-ood/results",
+    "macro": {
+      "score": {
+        "delta": 0.023443882708386914,
+        "ci95": [
+          0.006848527585998517,
+          0.04009194274648779
+        ],
+        "tasks": [
+          "GPQA-Diamond",
+          "IFEval",
+          "LCBv5"
+        ],
+        "weighting": "equal task, then paired question bootstrap"
+      },
+      "strict_stop_score": {
+        "delta": 0.022962326542912078,
+        "ci95": [
+          0.00618830263961741,
+          0.03985442644198828
+        ],
+        "tasks": [
+          "GPQA-Diamond",
+          "IFEval",
+          "LCBv5"
+        ],
+        "weighting": "equal task, then paired question bootstrap"
+      },
+      "natural_stop": {
+        "delta": -0.03063477178318273,
+        "ci95": [
+          -0.04095408374886343,
+          -0.02035297007902249
+        ],
+        "tasks": [
+          "GPQA-Diamond",
+          "IFEval",
+          "LCBv5"
+        ],
+        "weighting": "equal task, then paired question bootstrap"
+      },
+      "length_cap": {
+        "delta": 0.04394388100189781,
+        "ci95": [
+          0.03484447196409065,
+          0.05343920579897114
+        ],
+        "tasks": [
+          "GPQA-Diamond",
+          "IFEval",
+          "LCBv5"
+        ],
+        "weighting": "equal task, then paired question bootstrap"
+      },
+      "repetition": {
+        "delta": -0.013309109218715085,
+        "ci95": [
+          -0.02116388190232177,
+          -0.005937708731221341
+        ],
+        "tasks": [
+          "GPQA-Diamond",
+          "IFEval",
+          "LCBv5"
+        ],
+        "weighting": "equal task, then paired question bootstrap"
+      }
+    },
+    "per_task": {
+      "GPQA-Diamond": {
+        "questions": 198,
+        "candidate": {
+          "score": 0.2222222222222222,
+          "strict_stop_score": 0.2058080808080808,
+          "natural_stop": 0.9116161616161617,
+          "length_cap": 0.0707070707070707,
+          "repetition": 0.017676767676767676
+        },
+        "baseline": {
+          "score": 0.19065656565656566,
+          "strict_stop_score": 0.1830808080808081,
+          "natural_stop": 0.952020202020202,
+          "length_cap": 0.005050505050505051,
+          "repetition": 0.04292929292929293
+        },
+        "delta": {
+          "score": 0.03156565656565657,
+          "strict_stop_score": 0.022727272727272728,
+          "natural_stop": -0.04040404040404041,
+          "length_cap": 0.06565656565656566,
+          "repetition": -0.025252525252525252
+        },
+        "ci95": {
+          "score": [
+            -0.005050505050505051,
+            0.06818181818181818
+          ],
+          "strict_stop_score": [
+            -0.012626262626262626,
+            0.05808080808080808
+          ],
+          "natural_stop": [
+            -0.06313131313131314,
+            -0.01893939393939394
+          ],
+          "length_cap": [
+            0.045454545454545456,
+            0.08838383838383838
+          ],
+          "repetition": [
+            -0.04292929292929293,
+            -0.008838383838383838
+          ]
+        }
+      },
+      "IFEval": {
+        "questions": 541,
+        "candidate": {
+          "score": 0.6857670979667283,
+          "strict_stop_score": 0.6654343807763401,
+          "natural_stop": 0.9611829944547134,
+          "length_cap": 0.0166358595194085,
+          "repetition": 0.022181146025878003
+        },
+        "baseline": {
+          "score": 0.6839186691312384,
+          "strict_stop_score": 0.6561922365988909,
+          "natural_stop": 0.9574861367837338,
+          "length_cap": 0.009242144177449169,
+          "repetition": 0.033271719038817
+        },
+        "delta": {
+          "score": 0.0018484288354898336,
+          "strict_stop_score": 0.009242144177449169,
+          "natural_stop": 0.0036968576709796672,
+          "length_cap": 0.0073937153419593345,
+          "repetition": -0.011090573012939002
+        },
+        "ci95": {
+          "score": [
+            -0.027726432532347505,
+            0.031423290203327174
+          ],
+          "strict_stop_score": [
+            -0.022181146025878003,
+            0.04066543438077634
+          ],
+          "natural_stop": [
+            -0.012939001848428836,
+            0.02033271719038817
+          ],
+          "length_cap": [
+            -0.0018484288354898336,
+            0.018484288354898338
+          ],
+          "repetition": [
+            -0.025878003696857672,
+            0.0018484288354898336
+          ]
+        }
+      },
+      "LCBv5": {
+        "questions": 279,
+        "candidate": {
+          "score": 0.25806451612903225,
+          "strict_stop_score": 0.25806451612903225,
+          "natural_stop": 0.9043010752688172,
+          "length_cap": 0.0831541218637993,
+          "repetition": 0.012544802867383515
+        },
+        "baseline": {
+          "score": 0.22114695340501794,
+          "strict_stop_score": 0.22114695340501794,
+          "natural_stop": 0.9594982078853048,
+          "length_cap": 0.024372759856630823,
+          "repetition": 0.016129032258064516
+        },
+        "delta": {
+          "score": 0.036917562724014336,
+          "strict_stop_score": 0.036917562724014336,
+          "natural_stop": -0.05519713261648745,
+          "length_cap": 0.05878136200716846,
+          "repetition": -0.0035842293906810036
+        },
+        "ci95": {
+          "score": [
+            0.021505376344086023,
+            0.05268817204301075
+          ],
+          "strict_stop_score": [
+            0.021505376344086023,
+            0.05268817204301075
+          ],
+          "natural_stop": [
+            -0.06954301075268818,
+            -0.04157706093189964
+          ],
+          "length_cap": [
+            0.044444444444444446,
+            0.07419354838709677
+          ],
+          "repetition": [
+            -0.010035842293906812,
+            0.002508960573476703
+          ]
+        }
+      }
+    },
+    "seed": 20261214,
+    "bootstrap_samples": 20000
+  },
+  "rkl-3e-6-u160-vs-rkl-1e-6-u160": {
+    "source": "runs/diagnosis-20261214/metrics/lr-accuracy/rkl-3e-6-u160-vs-rkl-1e-6-u160-ood3.json",
+    "candidate": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr3e-6-u160-20261214/evals/u160/all",
+    "baseline": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-rkl-opt-ablation-20261209/multidomain/baseline-eps1e-8-u160-ood/results",
+    "macro": {
+      "score": {
+        "delta": 0.03308470289121413,
+        "ci95": [
+          0.01654248972141465,
+          0.04952911014423445
+        ],
+        "tasks": [
+          "GPQA-Diamond",
+          "IFEval",
+          "LCBv5"
+        ],
+        "weighting": "equal task, then paired question bootstrap"
+      },
+      "strict_stop_score": {
+        "delta": 0.03273962068160387,
+        "ci95": [
+          0.01618233406852899,
+          0.04961119226972483
+        ],
+        "tasks": [
+          "GPQA-Diamond",
+          "IFEval",
+          "LCBv5"
+        ],
+        "weighting": "equal task, then paired question bootstrap"
+      },
+      "natural_stop": {
+        "delta": -0.011372018236546289,
+        "ci95": [
+          -0.02105644837559303,
+          -0.0018107036316296406
+        ],
+        "tasks": [
+          "GPQA-Diamond",
+          "IFEval",
+          "LCBv5"
+        ],
+        "weighting": "equal task, then paired question bootstrap"
+      },
+      "length_cap": {
+        "delta": 0.028260397989394476,
+        "ci95": [
+          0.0201150560119912,
+          0.036946195979832896
+        ],
+        "tasks": [
+          "GPQA-Diamond",
+          "IFEval",
+          "LCBv5"
+        ],
+        "weighting": "equal task, then paired question bootstrap"
+      },
+      "repetition": {
+        "delta": -0.01688837975284818,
+        "ci95": [
+          -0.0251070503195451,
+          -0.008900809719037615
+        ],
+        "tasks": [
+          "GPQA-Diamond",
+          "IFEval",
+          "LCBv5"
+        ],
+        "weighting": "equal task, then paired question bootstrap"
+      }
+    },
+    "per_task": {
+      "GPQA-Diamond": {
+        "questions": 198,
+        "candidate": {
+          "score": 0.25757575757575757,
+          "strict_stop_score": 0.2474747474747475,
+          "natural_stop": 0.9608585858585859,
+          "length_cap": 0.036616161616161616,
+          "repetition": 0.0025252525252525255
+        },
+        "baseline": {
+          "score": 0.19065656565656566,
+          "strict_stop_score": 0.1830808080808081,
+          "natural_stop": 0.952020202020202,
+          "length_cap": 0.005050505050505051,
+          "repetition": 0.04292929292929293
+        },
+        "delta": {
+          "score": 0.06691919191919192,
+          "strict_stop_score": 0.06439393939393939,
+          "natural_stop": 0.008838383838383838,
+          "length_cap": 0.03156565656565657,
+          "repetition": -0.04040404040404041
+        },
+        "ci95": {
+          "score": [
+            0.030303030303030304,
+            0.10353535353535354
+          ],
+          "strict_stop_score": [
+            0.02904040404040404,
+            0.09974747474747475
+          ],
+          "natural_stop": [
+            -0.010101010101010102,
+            0.027777777777777776
+          ],
+          "length_cap": [
+            0.016414141414141416,
+            0.04924242424242424
+          ],
+          "repetition": [
+            -0.05808080808080808,
+            -0.023989898989898988
+          ]
+        }
+      },
+      "IFEval": {
+        "questions": 541,
+        "candidate": {
+          "score": 0.6746765249537893,
+          "strict_stop_score": 0.6487985212569316,
+          "natural_stop": 0.9593345656192237,
+          "length_cap": 0.014787430683918669,
+          "repetition": 0.025878003696857672
+        },
+        "baseline": {
+          "score": 0.6839186691312384,
+          "strict_stop_score": 0.6561922365988909,
+          "natural_stop": 0.9574861367837338,
+          "length_cap": 0.009242144177449169,
+          "repetition": 0.033271719038817
+        },
+        "delta": {
+          "score": -0.009242144177449169,
+          "strict_stop_score": -0.0073937153419593345,
+          "natural_stop": 0.0018484288354898336,
+          "length_cap": 0.005545286506469501,
+          "repetition": -0.0073937153419593345
+        },
+        "ci95": {
+          "score": [
+            -0.038817005545286505,
+            0.022181146025878003
+          ],
+          "strict_stop_score": [
+            -0.038817005545286505,
+            0.024029574861367836
+          ],
+          "natural_stop": [
+            -0.014787430683918669,
+            0.02033271719038817
+          ],
+          "length_cap": [
+            -0.0073937153419593345,
+            0.018484288354898338
+          ],
+          "repetition": [
+            -0.024029574861367836,
+            0.009242144177449169
+          ]
+        }
+      },
+      "LCBv5": {
+        "questions": 279,
+        "candidate": {
+          "score": 0.26272401433691756,
+          "strict_stop_score": 0.2623655913978495,
+          "natural_stop": 0.9146953405017921,
+          "length_cap": 0.07204301075268818,
+          "repetition": 0.013261648745519715
+        },
+        "baseline": {
+          "score": 0.22114695340501794,
+          "strict_stop_score": 0.22114695340501794,
+          "natural_stop": 0.9594982078853048,
+          "length_cap": 0.024372759856630823,
+          "repetition": 0.016129032258064516
+        },
+        "delta": {
+          "score": 0.04157706093189963,
+          "strict_stop_score": 0.04121863799283154,
+          "natural_stop": -0.044802867383512544,
+          "length_cap": 0.04767025089605735,
+          "repetition": -0.0028673835125448024
+        },
+        "ci95": {
+          "score": [
+            0.025089605734767026,
+            0.05842293906810036
+          ],
+          "strict_stop_score": [
+            0.025080645161290323,
+            0.058064516129032254
+          ],
+          "natural_stop": [
+            -0.058064516129032254,
+            -0.03225806451612903
+          ],
+          "length_cap": [
+            0.03512544802867384,
+            0.06093189964157706
+          ],
+          "repetition": [
+            -0.00967741935483871,
+            0.003942652329749104
+          ]
+        }
+      }
+    },
+    "seed": 20261214,
+    "bootstrap_samples": 20000
+  },
+  "rkl-3e-6-u160-vs-rkl-2e-6-u160": {
+    "source": "runs/diagnosis-20261214/metrics/lr-accuracy/rkl-3e-6-u160-vs-rkl-2e-6-u160.json",
+    "candidate": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr3e-6-u160-20261214/evals/u160/all",
+    "baseline": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr2e6-u160-20261214-v2/evals/u160/all",
+    "macro": {
+      "score": {
+        "delta": 0.009640820182827218,
+        "ci95": [
+          -0.006181418336365863,
+          0.025452751633361016
+        ],
+        "tasks": [
+          "GPQA-Diamond",
+          "IFEval",
+          "LCBv5"
+        ],
+        "weighting": "equal task, then paired question bootstrap"
+      },
+      "strict_stop_score": {
+        "delta": 0.009777294138691788,
+        "ci95": [
+          -0.005947319401757123,
+          0.025459956907135067
+        ],
+        "tasks": [
+          "GPQA-Diamond",
+          "IFEval",
+          "LCBv5"
+        ],
+        "weighting": "equal task, then paired question bootstrap"
+      },
+      "natural_stop": {
+        "delta": 0.019262753546636435,
+        "ci95": [
+          0.009448492086006247,
+          0.02913457651565843
+        ],
+        "tasks": [
+          "GPQA-Diamond",
+          "IFEval",
+          "LCBv5"
+        ],
+        "weighting": "equal task, then paired question bootstrap"
+      },
+      "length_cap": {
+        "delta": -0.015683483012503347,
+        "ci95": [
+          -0.02496470968002928,
+          -0.006538739209718877
+        ],
+        "tasks": [
+          "GPQA-Diamond",
+          "IFEval",
+          "LCBv5"
+        ],
+        "weighting": "equal task, then paired question bootstrap"
+      },
+      "repetition": {
+        "delta": -0.003579270534133095,
+        "ci95": [
+          -0.009563166396539481,
+          0.0023136513907785674
+        ],
+        "tasks": [
+          "GPQA-Diamond",
+          "IFEval",
+          "LCBv5"
+        ],
+        "weighting": "equal task, then paired question bootstrap"
+      }
+    },
+    "per_task": {
+      "GPQA-Diamond": {
+        "questions": 198,
+        "candidate": {
+          "score": 0.25757575757575757,
+          "strict_stop_score": 0.2474747474747475,
+          "natural_stop": 0.9608585858585859,
+          "length_cap": 0.036616161616161616,
+          "repetition": 0.0025252525252525255
+        },
+        "baseline": {
+          "score": 0.2222222222222222,
+          "strict_stop_score": 0.2058080808080808,
+          "natural_stop": 0.9116161616161617,
+          "length_cap": 0.0707070707070707,
+          "repetition": 0.017676767676767676
+        },
+        "delta": {
+          "score": 0.03535353535353535,
+          "strict_stop_score": 0.041666666666666664,
+          "natural_stop": 0.04924242424242424,
+          "length_cap": -0.03409090909090909,
+          "repetition": -0.015151515151515152
+        },
+        "ci95": {
+          "score": [
+            0.0,
+            0.0707070707070707
+          ],
+          "strict_stop_score": [
+            0.007575757575757576,
+            0.07575757575757576
+          ],
+          "natural_stop": [
+            0.027777777777777776,
+            0.07196969696969698
+          ],
+          "length_cap": [
+            -0.05555555555555555,
+            -0.013888888888888888
+          ],
+          "repetition": [
+            -0.025252525252525252,
+            -0.006313131313131313
+          ]
+        }
+      },
+      "IFEval": {
+        "questions": 541,
+        "candidate": {
+          "score": 0.6746765249537893,
+          "strict_stop_score": 0.6487985212569316,
+          "natural_stop": 0.9593345656192237,
+          "length_cap": 0.014787430683918669,
+          "repetition": 0.025878003696857672
+        },
+        "baseline": {
+          "score": 0.6857670979667283,
+          "strict_stop_score": 0.6654343807763401,
+          "natural_stop": 0.9611829944547134,
+          "length_cap": 0.0166358595194085,
+          "repetition": 0.022181146025878003
+        },
+        "delta": {
+          "score": -0.011090573012939002,
+          "strict_stop_score": -0.0166358595194085,
+          "natural_stop": -0.0018484288354898336,
+          "length_cap": -0.0018484288354898336,
+          "repetition": 0.0036968576709796672
+        },
+        "ci95": {
+          "score": [
+            -0.038817005545286505,
+            0.0166358595194085
+          ],
+          "strict_stop_score": [
+            -0.04621072088724584,
+            0.012939001848428836
+          ],
+          "natural_stop": [
+            -0.0166358595194085,
+            0.012939001848428836
+          ],
+          "length_cap": [
+            -0.014787430683918669,
+            0.009242144177449169
+          ],
+          "repetition": [
+            -0.009242144177449169,
+            0.0166358595194085
+          ]
+        }
+      },
+      "LCBv5": {
+        "questions": 279,
+        "candidate": {
+          "score": 0.26272401433691756,
+          "strict_stop_score": 0.2623655913978495,
+          "natural_stop": 0.9146953405017921,
+          "length_cap": 0.07204301075268818,
+          "repetition": 0.013261648745519715
+        },
+        "baseline": {
+          "score": 0.25806451612903225,
+          "strict_stop_score": 0.25806451612903225,
+          "natural_stop": 0.9043010752688172,
+          "length_cap": 0.0831541218637993,
+          "repetition": 0.012544802867383515
+        },
+        "delta": {
+          "score": 0.004659498207885304,
+          "strict_stop_score": 0.004301075268817204,
+          "natural_stop": 0.010394265232974905,
+          "length_cap": -0.011111111111111113,
+          "repetition": 0.0007168458781362002
+        },
+        "ci95": {
+          "score": [
+            -0.008960573476702509,
+            0.01827956989247312
+          ],
+          "strict_stop_score": [
+            -0.009318996415770608,
+            0.017921146953405014
+          ],
+          "natural_stop": [
+            -0.0021505376344086043,
+            0.02329749103942652
+          ],
+          "length_cap": [
+            -0.024014336917562724,
+            0.0010752688172043024
+          ],
+          "repetition": [
+            -0.005376344086021506,
+            0.007168458781362007
+          ]
+        }
+      }
+    },
+    "seed": 20261214,
+    "bootstrap_samples": 20000
+  }
+}

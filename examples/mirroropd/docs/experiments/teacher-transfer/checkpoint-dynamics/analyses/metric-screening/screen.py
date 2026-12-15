@@ -24,8 +24,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pair_identity as identity  # noqa: E402
 
 from examples.mirroropd.research.core.plotting import save_figure  # noqa: E402
-from examples.mirroropd.research.studies.absorption_dynamics.cohort_comparison import place_labels  # noqa: E402
-from examples.mirroropd.research.studies.absorption_dynamics.geometry_plotting import setup  # noqa: E402
+from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics.cohort_comparison import place_labels  # noqa: E402
+from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics.geometry_plotting import setup  # noqa: E402
 
 OUT = Path(__file__).resolve().parent
 SOURCE = (

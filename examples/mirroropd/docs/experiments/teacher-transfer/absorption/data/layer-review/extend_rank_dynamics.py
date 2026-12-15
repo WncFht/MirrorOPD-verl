@@ -81,7 +81,7 @@ print("rank extension", len(rows), "rows", flush=True)
 
 import torch  # noqa: E402
 
-from examples.mirroropd.research.studies.spectral.weights import TensorCheckpoint, tensor_digest  # noqa: E402
+from examples.mirroropd.research.studies.teacher_transfer.spectral.weights import TensorCheckpoint, tensor_digest  # noqa: E402
 
 torch.set_num_threads(2)
 configs = json.loads((args.temporal_run / "manifest.json").read_text())["configs"]

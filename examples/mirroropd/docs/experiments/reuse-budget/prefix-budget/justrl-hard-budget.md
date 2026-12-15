@@ -184,4 +184,4 @@ B128 少训练 68.28% 的生成 token，完整 outer 时间仅观察到约 4.19%
 - 独立评测：`runs/prefix-budget-followup-20261201/justrl50-evaluations/checkpoints/`，50 份 `complete.json` 与 `metrics.json` 均已核对；各实际评测配置的 SHA 随证据保存。
 - [summary.json](data/summary.json)保存逐更新 RKL、逐 outer 长度和计时、全部 50 个 checkpoint 分数及原始输入 SHA256；不复制回答文本或权重。历史原始日志保持不动。
 - [gap-recovery.json](data/gap-recovery.json)保存两端基线、50 个对齐点及整体、同一步数、逐预算和最终步相关系数。两端基线来自 `runs/checkpoint-accuracy-20261129-bases-longitudinal-bsud-quicksilver-glrm-7/checkpoints/{base-r1-distill-qwen-1.5b,teacher-justrl-deepseek-1.5b}`；原始配置、题目文件、完成回执和分数文件的 SHA256 均已记录。
-- [分析与绘图源码](../../../../research/studies/reuse_budget/justrl_budget_report.py)从本地日志复算。仓库根执行 `.venv-vllm028/bin/python -m examples.mirroropd.research.studies.rkl_optimizers.justrl_budget_report`，无需 GPU。
+- [分析与绘图源码](../../../../research/studies/reuse_budget/justrl_budget_report.py)从本地日志复算。仓库根执行 `.venv-vllm028/bin/python -m examples.mirroropd.research.studies.reuse_budget.justrl_budget_report`，无需 GPU。

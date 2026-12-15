@@ -9,8 +9,8 @@ from pathlib import Path
 import matplotlib
 import numpy as np
 
-from examples.mirroropd.research.studies.rkl_optimizers.reuse_feasible import census, draw_path, load
-from examples.mirroropd.research.studies.rkl_optimizers.reuse_long_curves import measured
+from examples.mirroropd.research.studies.reuse_budget.reuse_feasible import census, draw_path, load
+from examples.mirroropd.research.studies.reuse_budget.reuse_long_curves import measured
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

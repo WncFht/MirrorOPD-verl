@@ -2,6 +2,10 @@
 
 本目录整理论文、公开实现与模型卡，记录版本、设置、原文位置和适用范围。项目自己的结果见[实验研究](../experiments/README.md)，数学推导见[理论](../theory/README.md)，当前接口见[工程](../infra/README.md)。
 
+[OPD 平台、特征学习与重加权](opd/2026-12-14-OPD平台、特征学习与重加权.md)区分已有特征的使用变化、训练权重和跨题迁移，核对教师预热与初始学生回放的可比条件。
+
+[初始学生回放与教师可达性](opd/rollout-feedback.md)比较 Semi-OPD、FastOPD、Flash-OPD、Relay-OPD、学习动力学与统计流形研究。
+
 按信号停止和 chunk rollout 的请求、KV、版本与 GPU 所有权实现比较，见 [vLLM / SGLang / verl / AReaL / slime / KAT 调研](infra/signal-stopping.md)。
 
 ## 统一论文清单

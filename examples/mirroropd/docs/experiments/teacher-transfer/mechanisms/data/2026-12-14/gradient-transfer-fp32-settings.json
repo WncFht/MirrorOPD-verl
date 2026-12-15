@@ -1,0 +1,49 @@
+{
+  "panels": {
+    "ci": {
+      "checkpoint": "C80",
+      "objective": "rkl",
+      "dtype": "torch.float32",
+      "budget": 512,
+      "modes": [
+        "full"
+      ],
+      "cap": 4096
+    },
+    "screened-C80-strict": {
+      "checkpoint": "C80",
+      "modes": [
+        "full"
+      ],
+      "outcome": "strict",
+      "folds": 8,
+      "screened": true,
+      "dtype": "torch.float32 (promoted reference gradient)"
+    }
+  },
+  "dimensions": {
+    "projections": 71303168,
+    "early": 20971520,
+    "attention": 33554432,
+    "middle": 25165824,
+    "late": 25165824,
+    "mlp": 37748736,
+    "norms": 123904
+  },
+  "error": {
+    "o02": 5.530831119242608e-07,
+    "o06": 4.360402059203998e-07,
+    "o09": 4.460788938355928e-07,
+    "o13": 4.879360147346475e-07,
+    "o16": 4.83384998679697e-07,
+    "o20": 5.5132873321106e-07,
+    "o23": 5.31349702524447e-07,
+    "o27": 3.113803466211083e-07,
+    "down03": 5.464658762548685e-07,
+    "down14": 4.918261287082415e-07,
+    "down24": 1.0182626475810908e-07,
+    "norms": 3.1619294835682393e-07
+  },
+  "n": 40,
+  "torch": "2.6.0+cu124"
+}

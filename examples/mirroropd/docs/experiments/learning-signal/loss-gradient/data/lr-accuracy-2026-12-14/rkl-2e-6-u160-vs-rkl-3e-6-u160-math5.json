@@ -1,0 +1,550 @@
+{
+  "candidate": {
+    "directory": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr2e6-u160-20261214-v2/evals/u160/all",
+    "inputs": {
+      "schema": 1,
+      "inputs": {
+        "model": "237c8714472b31b89932a4af77d4a762c58af4e9715e8678d7279a2bc0bf76b3",
+        "questions": "b29b686e5fa045c2d724b09f8b3fae1c8601484be48f3eb0dc020f31e93ce951:f8d8591d51743b8e1f273ca6f5208d481ed11b09536d8dee725bc6b6d8a2f30e",
+        "canonical": true,
+        "primary_sample0": []
+      },
+      "protocols": {
+        "math": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": -1,
+          "max_new_tokens": 24576,
+          "prompt_limit": 8192,
+          "repetition_penalty": 1.0,
+          "repetition_detection": {
+            "min_pattern_size": 16,
+            "max_pattern_size": 128,
+            "min_count": 8
+          },
+          "seed": 42,
+          "model_family": "auto",
+          "template_json": "{}",
+          "stop_token_ids": [
+            151643
+          ],
+          "answer_channel": "after_thinking"
+        },
+        "science": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": -1,
+          "max_new_tokens": 24576,
+          "prompt_limit": 8192,
+          "repetition_penalty": 1.0,
+          "repetition_detection": {
+            "min_pattern_size": 16,
+            "max_pattern_size": 128,
+            "min_count": 8
+          },
+          "seed": 42,
+          "model_family": "auto",
+          "template_json": "{}",
+          "stop_token_ids": [
+            151643
+          ],
+          "answer_channel": "after_thinking"
+        },
+        "if": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": -1,
+          "max_new_tokens": 8192,
+          "prompt_limit": 8192,
+          "repetition_penalty": 1.0,
+          "repetition_detection": {
+            "min_pattern_size": 16,
+            "max_pattern_size": 128,
+            "min_count": 8
+          },
+          "seed": 42,
+          "model_family": "auto",
+          "template_json": "{}",
+          "stop_token_ids": [
+            151643
+          ],
+          "answer_channel": "after_thinking"
+        },
+        "code": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": -1,
+          "max_new_tokens": 24576,
+          "prompt_limit": 8192,
+          "repetition_penalty": 1.0,
+          "repetition_detection": {
+            "min_pattern_size": 16,
+            "max_pattern_size": 128,
+            "min_count": 8
+          },
+          "seed": 42,
+          "model_family": "auto",
+          "template_json": "{}",
+          "stop_token_ids": [
+            151643
+          ],
+          "answer_channel": "after_thinking"
+        }
+      },
+      "datasets": {
+        "AIME24": {
+          "domain": "math",
+          "verifier": "math",
+          "n": 32,
+          "protocol": "math"
+        },
+        "AIME25": {
+          "domain": "math",
+          "verifier": "math",
+          "n": 32,
+          "protocol": "math"
+        },
+        "AIME26": {
+          "domain": "math",
+          "verifier": "math",
+          "n": 32,
+          "protocol": "math"
+        },
+        "AMC23": {
+          "domain": "math",
+          "verifier": "math",
+          "n": 32,
+          "protocol": "math"
+        },
+        "MATH-500": {
+          "domain": "math",
+          "verifier": "math",
+          "n": 4,
+          "protocol": "math"
+        },
+        "GPQA-Diamond": {
+          "domain": "science",
+          "verifier": "gpqa",
+          "n": 4,
+          "protocol": "science"
+        },
+        "IFEval": {
+          "domain": "if",
+          "verifier": "ifeval",
+          "n": 1,
+          "protocol": "if"
+        },
+        "LCBv5": {
+          "domain": "code",
+          "verifier": "lcb",
+          "n": 10,
+          "protocol": "code"
+        }
+      }
+    },
+    "scores_sha256": "aa99e29799a30a651e1f8fe9e5f0795bdaff574b5c8eb15f132499c37f9527ed"
+  },
+  "baseline": {
+    "directory": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr3e-6-u160-20261214/evals/u160/all",
+    "inputs": {
+      "schema": 1,
+      "inputs": {
+        "model": "1529306f5177d9290e5fa93ac8ef55239ac723f357dc86b575ba3a9fa0431ddf",
+        "questions": "b29b686e5fa045c2d724b09f8b3fae1c8601484be48f3eb0dc020f31e93ce951:f8d8591d51743b8e1f273ca6f5208d481ed11b09536d8dee725bc6b6d8a2f30e",
+        "canonical": true,
+        "primary_sample0": []
+      },
+      "protocols": {
+        "math": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": -1,
+          "max_new_tokens": 24576,
+          "prompt_limit": 8192,
+          "repetition_penalty": 1.0,
+          "repetition_detection": {
+            "min_pattern_size": 16,
+            "max_pattern_size": 128,
+            "min_count": 8
+          },
+          "seed": 42,
+          "model_family": "auto",
+          "template_json": "{}",
+          "stop_token_ids": [
+            151643
+          ],
+          "answer_channel": "after_thinking"
+        },
+        "science": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": -1,
+          "max_new_tokens": 24576,
+          "prompt_limit": 8192,
+          "repetition_penalty": 1.0,
+          "repetition_detection": {
+            "min_pattern_size": 16,
+            "max_pattern_size": 128,
+            "min_count": 8
+          },
+          "seed": 42,
+          "model_family": "auto",
+          "template_json": "{}",
+          "stop_token_ids": [
+            151643
+          ],
+          "answer_channel": "after_thinking"
+        },
+        "if": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": -1,
+          "max_new_tokens": 8192,
+          "prompt_limit": 8192,
+          "repetition_penalty": 1.0,
+          "repetition_detection": {
+            "min_pattern_size": 16,
+            "max_pattern_size": 128,
+            "min_count": 8
+          },
+          "seed": 42,
+          "model_family": "auto",
+          "template_json": "{}",
+          "stop_token_ids": [
+            151643
+          ],
+          "answer_channel": "after_thinking"
+        },
+        "code": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": -1,
+          "max_new_tokens": 24576,
+          "prompt_limit": 8192,
+          "repetition_penalty": 1.0,
+          "repetition_detection": {
+            "min_pattern_size": 16,
+            "max_pattern_size": 128,
+            "min_count": 8
+          },
+          "seed": 42,
+          "model_family": "auto",
+          "template_json": "{}",
+          "stop_token_ids": [
+            151643
+          ],
+          "answer_channel": "after_thinking"
+        }
+      },
+      "datasets": {
+        "AIME24": {
+          "domain": "math",
+          "verifier": "math",
+          "n": 32,
+          "protocol": "math"
+        },
+        "AIME25": {
+          "domain": "math",
+          "verifier": "math",
+          "n": 32,
+          "protocol": "math"
+        },
+        "AIME26": {
+          "domain": "math",
+          "verifier": "math",
+          "n": 32,
+          "protocol": "math"
+        },
+        "AMC23": {
+          "domain": "math",
+          "verifier": "math",
+          "n": 32,
+          "protocol": "math"
+        },
+        "MATH-500": {
+          "domain": "math",
+          "verifier": "math",
+          "n": 4,
+          "protocol": "math"
+        },
+        "GPQA-Diamond": {
+          "domain": "science",
+          "verifier": "gpqa",
+          "n": 4,
+          "protocol": "science"
+        },
+        "IFEval": {
+          "domain": "if",
+          "verifier": "ifeval",
+          "n": 1,
+          "protocol": "if"
+        },
+        "LCBv5": {
+          "domain": "code",
+          "verifier": "lcb",
+          "n": 10,
+          "protocol": "code"
+        }
+      }
+    },
+    "scores_sha256": "c21d9d9f4cb09d6b68d6a0c66604d775f7f33998147d0cc7fbcf60a244eef7b9"
+  },
+  "dataset_filter": [
+    "AIME24",
+    "AIME25",
+    "AIME26",
+    "AMC23",
+    "MATH-500"
+  ],
+  "bootstrap_seed": 20261214,
+  "bootstrap_samples": 20000,
+  "per_task": [
+    {
+      "dataset": "AIME24",
+      "candidate_questions": 30,
+      "baseline_questions": 30,
+      "shared_questions": 30,
+      "candidate_n": 32,
+      "baseline_n": 32,
+      "candidate_avg_at_n": 0.3177083333333333,
+      "candidate_strict_stop_avg_at_n": 0.3177083333333333,
+      "candidate_natural_stop": 0.9229166666666667,
+      "candidate_length_cap": 0.06458333333333334,
+      "candidate_repetition": 0.0125,
+      "baseline_avg_at_n": 0.3260416666666667,
+      "paired_samples_per_shared_question_first": 32,
+      "paired_score_delta": -0.008333333333333333,
+      "paired_score_ci95": [
+        -0.036458333333333336,
+        0.01875
+      ],
+      "paired_strict_stop_score_delta": -0.008333333333333333,
+      "paired_strict_stop_score_ci95": [
+        -0.036458333333333336,
+        0.019791666666666666
+      ],
+      "paired_natural_stop_delta": -0.00625,
+      "paired_natural_stop_ci95": [
+        -0.029166666666666667,
+        0.01875
+      ],
+      "paired_length_cap_delta": 0.00625,
+      "paired_length_cap_ci95": [
+        -0.015625,
+        0.027083333333333334
+      ],
+      "paired_repetition_delta": 0.0,
+      "paired_repetition_ci95": [
+        -0.010416666666666666,
+        0.009375
+      ]
+    },
+    {
+      "dataset": "AIME25",
+      "candidate_questions": 30,
+      "baseline_questions": 30,
+      "shared_questions": 30,
+      "candidate_n": 32,
+      "baseline_n": 32,
+      "candidate_avg_at_n": 0.240625,
+      "candidate_strict_stop_avg_at_n": 0.240625,
+      "candidate_natural_stop": 0.9354166666666667,
+      "candidate_length_cap": 0.04791666666666667,
+      "candidate_repetition": 0.016666666666666666,
+      "baseline_avg_at_n": 0.225,
+      "paired_samples_per_shared_question_first": 32,
+      "paired_score_delta": 0.015625,
+      "paired_score_ci95": [
+        -0.010416666666666666,
+        0.040625
+      ],
+      "paired_strict_stop_score_delta": 0.015625,
+      "paired_strict_stop_score_ci95": [
+        -0.010416666666666666,
+        0.040625
+      ],
+      "paired_natural_stop_delta": -0.027083333333333334,
+      "paired_natural_stop_ci95": [
+        -0.051041666666666666,
+        -0.00625
+      ],
+      "paired_length_cap_delta": 0.017708333333333333,
+      "paired_length_cap_ci95": [
+        0.0,
+        0.0375
+      ],
+      "paired_repetition_delta": 0.009375,
+      "paired_repetition_ci95": [
+        -0.0020833333333333333,
+        0.022916666666666665
+      ]
+    },
+    {
+      "dataset": "AIME26",
+      "candidate_questions": 30,
+      "baseline_questions": 30,
+      "shared_questions": 30,
+      "candidate_n": 32,
+      "baseline_n": 32,
+      "candidate_avg_at_n": 0.2375,
+      "candidate_strict_stop_avg_at_n": 0.23645833333333333,
+      "candidate_natural_stop": 0.9427083333333334,
+      "candidate_length_cap": 0.03333333333333333,
+      "candidate_repetition": 0.023958333333333335,
+      "baseline_avg_at_n": 0.24166666666666667,
+      "paired_samples_per_shared_question_first": 32,
+      "paired_score_delta": -0.004166666666666667,
+      "paired_score_ci95": [
+        -0.022916666666666665,
+        0.0125
+      ],
+      "paired_strict_stop_score_delta": -0.005208333333333333,
+      "paired_strict_stop_score_ci95": [
+        -0.023958333333333335,
+        0.010416666666666666
+      ],
+      "paired_natural_stop_delta": -0.03125,
+      "paired_natural_stop_ci95": [
+        -0.051041666666666666,
+        -0.013541666666666667
+      ],
+      "paired_length_cap_delta": 0.019791666666666666,
+      "paired_length_cap_ci95": [
+        0.005208333333333333,
+        0.036458333333333336
+      ],
+      "paired_repetition_delta": 0.011458333333333333,
+      "paired_repetition_ci95": [
+        0.004166666666666667,
+        0.019791666666666666
+      ]
+    },
+    {
+      "dataset": "AMC23",
+      "candidate_questions": 40,
+      "baseline_questions": 40,
+      "shared_questions": 40,
+      "candidate_n": 32,
+      "baseline_n": 32,
+      "candidate_avg_at_n": 0.7140625,
+      "candidate_strict_stop_avg_at_n": 0.7140625,
+      "candidate_natural_stop": 0.9765625,
+      "candidate_length_cap": 0.0171875,
+      "candidate_repetition": 0.00625,
+      "baseline_avg_at_n": 0.728125,
+      "paired_samples_per_shared_question_first": 32,
+      "paired_score_delta": -0.0140625,
+      "paired_score_ci95": [
+        -0.05,
+        0.02109375
+      ],
+      "paired_strict_stop_score_delta": -0.01328125,
+      "paired_strict_stop_score_ci95": [
+        -0.05,
+        0.02109375
+      ],
+      "paired_natural_stop_delta": -0.01015625,
+      "paired_natural_stop_ci95": [
+        -0.02265625,
+        0.0015625
+      ],
+      "paired_length_cap_delta": 0.0046875,
+      "paired_length_cap_ci95": [
+        -0.00390625,
+        0.01328125
+      ],
+      "paired_repetition_delta": 0.00546875,
+      "paired_repetition_ci95": [
+        0.0,
+        0.0125
+      ]
+    },
+    {
+      "dataset": "MATH-500",
+      "candidate_questions": 500,
+      "baseline_questions": 500,
+      "shared_questions": 500,
+      "candidate_n": 4,
+      "baseline_n": 4,
+      "candidate_avg_at_n": 0.8655,
+      "candidate_strict_stop_avg_at_n": 0.8645,
+      "candidate_natural_stop": 0.9825,
+      "candidate_length_cap": 0.0125,
+      "candidate_repetition": 0.005,
+      "baseline_avg_at_n": 0.8595,
+      "paired_samples_per_shared_question_first": 4,
+      "paired_score_delta": 0.006,
+      "paired_score_ci95": [
+        -0.0075,
+        0.0205
+      ],
+      "paired_strict_stop_score_delta": 0.0055,
+      "paired_strict_stop_score_ci95": [
+        -0.0085,
+        0.02
+      ],
+      "paired_natural_stop_delta": 0.004,
+      "paired_natural_stop_ci95": [
+        -0.003,
+        0.0115
+      ],
+      "paired_length_cap_delta": -0.004,
+      "paired_length_cap_ci95": [
+        -0.011,
+        0.0025
+      ],
+      "paired_repetition_delta": 0.0,
+      "paired_repetition_ci95": [
+        -0.004,
+        0.004
+      ]
+    }
+  ],
+  "paired_equal_task_macro": {
+    "score": {
+      "delta": -0.0009874999999999999,
+      "ci95": [
+        -0.012158385416666667,
+        0.010192135416666626
+      ],
+      "task_count": 5,
+      "weighting": "equal task, then question-level paired bootstrap within task"
+    },
+    "strict_stop_score": {
+      "delta": -0.0011395833333333332,
+      "ci95": [
+        -0.01246875,
+        0.009933489583333321
+      ],
+      "task_count": 5,
+      "weighting": "equal task, then question-level paired bootstrap within task"
+    },
+    "natural_stop": {
+      "delta": -0.014147916666666666,
+      "ci95": [
+        -0.02228140625,
+        -0.006139479166666677
+      ],
+      "task_count": 5,
+      "weighting": "equal task, then question-level paired bootstrap within task"
+    },
+    "length_cap": {
+      "delta": 0.008887499999999998,
+      "ci95": [
+        0.0021728645833333335,
+        0.015702135416666662
+      ],
+      "task_count": 5,
+      "weighting": "equal task, then question-level paired bootstrap within task"
+    },
+    "repetition": {
+      "delta": 0.005260416666666666,
+      "ci95": [
+        0.001558333333333333,
+        0.009233333333333333
+      ],
+      "task_count": 5,
+      "weighting": "equal task, then question-level paired bootstrap within task"
+    }
+  }
+}

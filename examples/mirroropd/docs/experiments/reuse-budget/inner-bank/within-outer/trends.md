@@ -91,7 +91,7 @@ $$
 从仓库根目录运行，`FIGURE_STYLE_DIR`指定本机 figure-viz 技能的`assets/mpl`目录：
 
 ```bash
-python3 examples/mirroropd/research/studies/rkl_optimizers/reuse_trends.py --style "$FIGURE_STYLE_DIR"
+python3 examples/mirroropd/research/studies/reuse_budget/reuse_trends.py --style "$FIGURE_STYLE_DIR"
 ```
 
 结果来自一个 seed，outer 连续相关，不能用批次数冒充独立重复次数。本文为历史数据分析，未启动新的训练。

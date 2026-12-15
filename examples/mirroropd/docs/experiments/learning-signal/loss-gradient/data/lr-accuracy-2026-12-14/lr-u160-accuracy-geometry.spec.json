@@ -1,0 +1,455 @@
+{
+  "version": 1,
+  "theme": "paper",
+  "rc": {
+    "font": "serif",
+    "base": 7.6
+  },
+  "size": {
+    "slot": "full",
+    "height": 7.5
+  },
+  "colors": {
+    "registries": {
+      "rate": {
+        "1e-6": "vgray",
+        "2e-6": "vblue",
+        "3e-6": "vcoral"
+      }
+    }
+  },
+  "data": {
+    "accuracy": [
+      {
+        "domain": "Math5",
+        "rate": "1e-6",
+        "position": 0,
+        "delta_pp": 0.0,
+        "err_low_pp": 0.0,
+        "err_high_pp": 0.0
+      },
+      {
+        "domain": "Math5",
+        "rate": "2e-6",
+        "position": 1,
+        "delta_pp": -1.1189583333333333,
+        "err_low_pp": 1.4175052083333337,
+        "err_high_pp": 1.358338541666666
+      },
+      {
+        "domain": "Math5",
+        "rate": "3e-6",
+        "position": 2,
+        "delta_pp": -1.0202083333333334,
+        "err_low_pp": 1.5175104166666669,
+        "err_high_pp": 1.4881302083333328
+      },
+      {
+        "domain": "OOD3",
+        "rate": "1e-6",
+        "position": 0,
+        "delta_pp": 0.0,
+        "err_low_pp": 0.0,
+        "err_high_pp": 0.0
+      },
+      {
+        "domain": "OOD3",
+        "rate": "2e-6",
+        "position": 1,
+        "delta_pp": 2.3443882708386914,
+        "err_low_pp": 1.6515091788033176,
+        "err_high_pp": 1.6474521640992021
+      },
+      {
+        "domain": "OOD3",
+        "rate": "3e-6",
+        "position": 2,
+        "delta_pp": 3.3084702891214133,
+        "err_low_pp": 1.6721701190948706,
+        "err_high_pp": 1.6502794526466311
+      }
+    ],
+    "geometry": [
+      {
+        "rate": "1e-6",
+        "position": 0,
+        "net_displacement_pct": 0.08387915843103745,
+        "bf16_changed_pct": 31.1560826164195,
+        "coordinates_with_delta_le_1e-6_pct": 13.313142652610566,
+        "mpa64_degrees": 7.601712303900875,
+        "activation_cka": 0.9947950300205148
+      },
+      {
+        "rate": "2e-6",
+        "position": 1,
+        "net_displacement_pct": 0.12894144101006136,
+        "bf16_changed_pct": 41.56844409435372,
+        "coordinates_with_delta_le_1e-6_pct": 11.77160332012175,
+        "mpa64_degrees": 9.65769339319909,
+        "activation_cka": 0.9909611692967291
+      },
+      {
+        "rate": "3e-6",
+        "position": 2,
+        "net_displacement_pct": 0.16810625311768704,
+        "bf16_changed_pct": 48.045787165975845,
+        "coordinates_with_delta_le_1e-6_pct": 10.243089110230091,
+        "mpa64_degrees": 9.936293917921848,
+        "activation_cka": 0.9874150715169
+      }
+    ]
+  },
+  "meta": {
+    "ledger": "Panels a-b show equal-task Math5/OOD3 score differences from same-update 1e-6 RKL, with paired-question 95% bootstrap x-intervals. Panels c-f show u160 FP32 master-weight displacement, BF16 coordinate changes, and fixed-prefix activation MPA/CKA. Each point is one LR.",
+    "caption": "u160, one seed, question-only bootstrap intervals"
+  },
+  "layout": {
+    "kind": "grid",
+    "shape": [
+      3,
+      2
+    ],
+    "cells": [
+      [
+        "math",
+        "ood"
+      ],
+      [
+        "displacement",
+        "bf16"
+      ],
+      [
+        "mpa",
+        "cka"
+      ]
+    ],
+    "tags": true
+  },
+  "panels": {
+    "math": {
+      "title": "Math5 accuracy",
+      "xaxis": {
+        "label": "paired accuracy change (pp)",
+        "lim": [
+          -3.5,
+          3.5
+        ]
+      },
+      "yaxis": {
+        "label": "LR",
+        "ticks": [
+          0,
+          1,
+          2
+        ],
+        "tick_labels": [
+          "1e-6",
+          "2e-6",
+          "3e-6"
+        ],
+        "lim": [
+          -0.35,
+          2.35
+        ]
+      },
+      "grid": "x-only",
+      "series": [
+        {
+          "kind": "scatter",
+          "from": "accuracy",
+          "where": {
+            "domain": "Math5"
+          },
+          "by": "rate",
+          "x": "delta_pp",
+          "y": "position",
+          "xerr": {
+            "lo": "err_low_pp",
+            "hi": "err_high_pp"
+          },
+          "errprops": {
+            "capsize": 2.0,
+            "elinewidth": 0.8
+          },
+          "color": "rate",
+          "s": 24,
+          "alpha": 0.95,
+          "label": {
+            "1e-6": "1e-6",
+            "2e-6": "2e-6",
+            "3e-6": "3e-6"
+          }
+        },
+        {
+          "kind": "ref",
+          "dir": "v",
+          "at": 0,
+          "color": "vink",
+          "ls": "--",
+          "lw": 0.7
+        }
+      ]
+    },
+    "ood": {
+      "title": "OOD3 accuracy",
+      "xaxis": {
+        "label": "paired accuracy change (pp)",
+        "lim": [
+          -1,
+          6
+        ]
+      },
+      "yaxis": {
+        "label": "LR",
+        "ticks": [
+          0,
+          1,
+          2
+        ],
+        "tick_labels": [
+          "1e-6",
+          "2e-6",
+          "3e-6"
+        ],
+        "lim": [
+          -0.35,
+          2.35
+        ]
+      },
+      "grid": "x-only",
+      "series": [
+        {
+          "kind": "scatter",
+          "from": "accuracy",
+          "where": {
+            "domain": "OOD3"
+          },
+          "by": "rate",
+          "x": "delta_pp",
+          "y": "position",
+          "xerr": {
+            "lo": "err_low_pp",
+            "hi": "err_high_pp"
+          },
+          "errprops": {
+            "capsize": 2.0,
+            "elinewidth": 0.8
+          },
+          "color": "rate",
+          "s": 24,
+          "alpha": 0.95,
+          "label": {
+            "1e-6": "1e-6",
+            "2e-6": "2e-6",
+            "3e-6": "3e-6"
+          }
+        },
+        {
+          "kind": "ref",
+          "dir": "v",
+          "at": 0,
+          "color": "vink",
+          "ls": "--",
+          "lw": 0.7
+        }
+      ]
+    },
+    "displacement": {
+      "title": "Net weight displacement",
+      "xaxis": {
+        "label": "relative L2 (%)",
+        "lim": [
+          0,
+          0.19
+        ]
+      },
+      "yaxis": {
+        "label": "LR",
+        "ticks": [
+          0,
+          1,
+          2
+        ],
+        "tick_labels": [
+          "1e-6",
+          "2e-6",
+          "3e-6"
+        ],
+        "lim": [
+          -0.35,
+          2.35
+        ]
+      },
+      "grid": "x-only",
+      "series": [
+        {
+          "kind": "scatter",
+          "from": "geometry",
+          "by": "rate",
+          "x": "net_displacement_pct",
+          "y": "position",
+          "color": "rate",
+          "s": 24,
+          "alpha": 0.95
+        }
+      ]
+    },
+    "bf16": {
+      "title": "BF16-visible weight coordinates",
+      "xaxis": {
+        "label": "changed coordinates (%)",
+        "lim": [
+          0,
+          55
+        ]
+      },
+      "yaxis": {
+        "label": "LR",
+        "ticks": [
+          0,
+          1,
+          2
+        ],
+        "tick_labels": [
+          "1e-6",
+          "2e-6",
+          "3e-6"
+        ],
+        "lim": [
+          -0.35,
+          2.35
+        ]
+      },
+      "grid": "x-only",
+      "series": [
+        {
+          "kind": "scatter",
+          "from": "geometry",
+          "by": "rate",
+          "x": "bf16_changed_pct",
+          "y": "position",
+          "color": "rate",
+          "s": 24,
+          "alpha": 0.95
+        }
+      ]
+    },
+    "mpa": {
+      "title": "Activation subspace drift",
+      "xaxis": {
+        "label": "MPA (deg)",
+        "lim": [
+          5,
+          12
+        ],
+        "ticks": [
+          6,
+          8,
+          10,
+          12
+        ]
+      },
+      "yaxis": {
+        "label": "LR",
+        "ticks": [
+          0,
+          1,
+          2
+        ],
+        "tick_labels": [
+          "1e-6",
+          "2e-6",
+          "3e-6"
+        ],
+        "lim": [
+          -0.35,
+          2.35
+        ]
+      },
+      "grid": "x-only",
+      "series": [
+        {
+          "kind": "scatter",
+          "from": "geometry",
+          "by": "rate",
+          "x": "mpa64_degrees",
+          "y": "position",
+          "color": "rate",
+          "s": 24,
+          "alpha": 0.95
+        }
+      ]
+    },
+    "cka": {
+      "title": "Activation similarity",
+      "xaxis": {
+        "label": "CKA",
+        "lim": [
+          0.985,
+          1.0
+        ],
+        "ticks": [
+          0.985,
+          0.99,
+          0.995,
+          1.0
+        ],
+        "tick_labels": [
+          "0.985",
+          "0.990",
+          "0.995",
+          "1.000"
+        ]
+      },
+      "yaxis": {
+        "label": "LR",
+        "ticks": [
+          0,
+          1,
+          2
+        ],
+        "tick_labels": [
+          "1e-6",
+          "2e-6",
+          "3e-6"
+        ],
+        "lim": [
+          -0.35,
+          2.35
+        ]
+      },
+      "grid": "x-only",
+      "series": [
+        {
+          "kind": "scatter",
+          "from": "geometry",
+          "by": "rate",
+          "x": "activation_cka",
+          "y": "position",
+          "color": "rate",
+          "s": 24,
+          "alpha": 0.95
+        }
+      ]
+    }
+  },
+  "legend": {
+    "where": "below",
+    "from": [
+      "math"
+    ],
+    "ncol": 3,
+    "fontsize": 6.8
+  },
+  "arrange": {
+    "engine": "tight",
+    "rect": [
+      0,
+      0.12,
+      1,
+      1
+    ],
+    "w_pad": 0.35,
+    "h_pad": 0.4
+  }
+}

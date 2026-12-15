@@ -185,4 +185,4 @@ $$
 - 42 组师生容量证伪与 81 臂可实现实验数据：[data/rootcause-and-solutions/realizable-81arm-and-42pairs/](data/rootcause-and-solutions/realizable-81arm-and-42pairs/report.md)
 - 真实 Qwen 960×151,936 隐式测度与定量归因表：[data/rootcause-and-solutions/real-llm-quantification/](data/rootcause-and-solutions/real-llm-quantification/real_llm_quantification.md)
 - 历史 `u480` 策略分叉、翻转与 `P3c` 数据：[data/plateau-essence/](data/plateau-essence/summary.json)
-- 全部整理后的研究脚本：[examples/mirroropd/research/studies/plateau_rootcause/](../../../../research/studies/coherence_plateau/plateau_rootcause)
+- 全部整理后的研究脚本：[examples/mirroropd/research/studies/coherence_plateau/plateau_rootcause/](../../../../research/studies/coherence_plateau/plateau_rootcause/)

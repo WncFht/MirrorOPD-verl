@@ -156,7 +156,7 @@ Qwen Base 缺少的定义是 `<tool_response>`、`</tool_response>`、`<think>`�
 
 ### 接入与开训前检查
 
-公共入口仍是 `run_math_opd_ablation_fsdp2.sh E112` 至 `E123`，需要已准备的题单和完成的对应双 bank；登记编号不会自动提交训练。配对表、长度、预算与停止协议统一由 [absorption launcher](../../../../launchers/absorption.py) 提供；[队列](../../../../tools/absorption_queue.py) 按实际 prepared manifest 分组，兼容原 18 组、全 30 组与子集，不重排历史组的分配。`queue prepare --pairs E105 ... E123` 只准备显式选中的未完成组；未指定 `--pairs` 时保留完整面板入口。
+公共入口仍是 `run_math_opd_ablation_fsdp2.sh E112` 至 `E123`，需要已准备的题单和完成的对应双 bank；登记编号不会自动提交训练。配对表、长度、预算与停止协议统一由 [absorption launcher](../../../../launchers/absorption.py) 提供；队列 按实际 prepared manifest 分组，兼容原 18 组、全 30 组与子集，不重排历史组的分配。`queue prepare --pairs E105 ... E123` 只准备显式选中的未完成组；未指定 `--pairs` 时保留完整面板入口。
 
 [CPU 接入工具](../../../../research/studies/teacher_transfer/absorption_dynamics/acceptance.py) 接受 `--questions`、`--experiments` 与新的 `--output`，可用于后续增补；只读本地模型和题单，不分配 GPU，不接受覆盖已有验收记录。Base 协议资产由 `python -m examples.mirroropd.assets.stage_protocols --models Qwen3-Base-AbsorptionProtocol` 构建，原始资产不被修改。
 
@@ -692,7 +692,7 @@ python -m examples.mirroropd.research.studies.absorption_dynamics.metric_synthes
 
 ## 已保存 rollout 的状态对照
 
-本地生成的交互报告 `latent-state.html` 以完整训练 student rollout 建立固定参考空间，比较 E100、E102、E109 的训练阶段和 initial／teacher 回答。代码位于 [research/studies/latent_state](../../../../research/studies/rollout_sources/latent_state/README.md)，运行证据位于 `examples/mirroropd/research-evidence/latent-state/state-training-reference-e100-e102-e109/`。以下主结果替代六来源 pooled 首版；旧结果和协议单独保留，簇编号及数值不能混用。
+本地生成的交互报告 `latent-state.html` 以完整训练 student rollout 建立固定参考空间，比较 E100、E102、E109 的训练阶段和 initial／teacher 回答。代码位于 [research/studies/rollout_sources/latent_state](../../../../research/studies/rollout_sources/latent_state/README.md)，运行证据位于 `examples/mirroropd/research-evidence/latent-state/state-training-reference-e100-e102-e109/`。以下主结果替代六来源 pooled 首版；旧结果和协议单独保留，簇编号及数值不能混用。
 
 ### 实际设置与参考构造
 
@@ -758,7 +758,7 @@ E109 的 initial 与 teacher 状态占用差异最大；训练轨迹明显改变
 
 K200 等预算 coverage，E100 initial／末段／teacher 为 0.517／0.533／0.528，E102 为 0.487／0.501／0.515，E109 为 0.256／0.535／0.491。E109 训练末段访问范围增大，但 coverage 超过 teacher 不表示更接近 teacher。原空间 10NN cosine 距离同样不能单独排序：E109 initial 距离为 0.265，teacher 测试为 0.447，尽管前者的簇占用 JS 明显更高；局部近邻与全局占用回答不同问题。
 
-输入身份、完整指标和 PCA／簇中心保存在 `examples/mirroropd/research-evidence/latent-state/state-pooled-e100-e102-e109/`；可执行代码位于 `research/studies/latent_state/`，上游冻结来源随包保存。提取使用同一 H800 单卡、bf16 decoder-only SDPA，按长度在 padded-token budget16384 内组批、最大 batch8；记录分片缓存和因果 prefix 对齐检查。报告中 t-SNE 仅用于展示，不参与 JS、coverage 或原空间距离。
+输入身份、完整指标和 PCA／簇中心保存在 `examples/mirroropd/research-evidence/latent-state/state-pooled-e100-e102-e109/`；可执行代码位于 `research/studies/rollout_sources/latent_state/`，上游冻结来源随包保存。提取使用同一 H800 单卡、bf16 decoder-only SDPA，按长度在 padded-token budget16384 内组批、最大 batch8；记录分片缓存和因果 prefix 对齐检查。报告中 t-SNE 仅用于展示，不参与 JS、coverage 或原空间距离。
 
 首版取点适合初步识别 E109 这样的大差异，尚不足以确认细小变化。每 pair 现用 4608 个展示点，其中最多 4032 个进入指标候选；均衡 reference 仅 1428–1680 状态，K200 平均每簇约 7–8 个，且同回答的状态相关。全部训练回答可从现有 320 条扩到 2560 条，但 initial／teacher Math bank 仍各只有 128 条；只扩训练来源，无法消除 teacher 测试集 50–54 条与等预算 JS 每次 25–27 条的限制。后续优先讨论增加独立回答／题目、固定 reference 与整题重采样稳定性，再决定是否加密每回答位置；旧报告保持原取点。
 

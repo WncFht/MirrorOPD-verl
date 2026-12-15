@@ -12,7 +12,7 @@
 
 令固定前缀上 student 分布为 $p=\operatorname{softmax}(z)$、冻结 teacher 为 $q$、滚动锚点为 $p_{\rm old}$、对数概率比 $r_v=\log(q_v/p_v)$（正值表示 teacher 更偏好，负值表示 student 高估）。下表在同一坐标系内对照六类典型局部信号（完整推导见[蒸馏几何理论](../../../theory/distillation-geometry.md)与[镜像下降理论](../../../theory/mirror-descent/objectives.md)）：
 
-信号响应曲线对比：RKL / TOP-D / BinaryOPD(TV) / FKL / 死区平滑符号（本地文件 `figures/rq-mechanisms/signal-shaping-comparison.svg`）
+信号响应曲线对比：RKL / TOP-D / BinaryOPD(TV) / FKL / 死区平滑符号（`figures/rq-mechanisms/signal-shaping-comparison.svg`）
 
 | 目标 / 方法                             | 精确 logit 梯度或信号形式                                                                       | 对偶幅值 $A(r)$ 特性                                                            | 几何优势与核心盲区                                                                                                    |
 | :-------------------------------------- | :---------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------- |

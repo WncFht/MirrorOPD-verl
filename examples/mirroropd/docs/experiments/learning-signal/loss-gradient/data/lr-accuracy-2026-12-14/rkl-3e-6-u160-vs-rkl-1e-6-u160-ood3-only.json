@@ -1,0 +1,444 @@
+{
+  "candidate": {
+    "directory": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr3e-6-u160-20261214/evals/u160/all",
+    "inputs": {
+      "schema": 1,
+      "inputs": {
+        "model": "1529306f5177d9290e5fa93ac8ef55239ac723f357dc86b575ba3a9fa0431ddf",
+        "questions": "b29b686e5fa045c2d724b09f8b3fae1c8601484be48f3eb0dc020f31e93ce951:f8d8591d51743b8e1f273ca6f5208d481ed11b09536d8dee725bc6b6d8a2f30e",
+        "canonical": true,
+        "primary_sample0": []
+      },
+      "protocols": {
+        "math": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": -1,
+          "max_new_tokens": 24576,
+          "prompt_limit": 8192,
+          "repetition_penalty": 1.0,
+          "repetition_detection": {
+            "min_pattern_size": 16,
+            "max_pattern_size": 128,
+            "min_count": 8
+          },
+          "seed": 42,
+          "model_family": "auto",
+          "template_json": "{}",
+          "stop_token_ids": [
+            151643
+          ],
+          "answer_channel": "after_thinking"
+        },
+        "science": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": -1,
+          "max_new_tokens": 24576,
+          "prompt_limit": 8192,
+          "repetition_penalty": 1.0,
+          "repetition_detection": {
+            "min_pattern_size": 16,
+            "max_pattern_size": 128,
+            "min_count": 8
+          },
+          "seed": 42,
+          "model_family": "auto",
+          "template_json": "{}",
+          "stop_token_ids": [
+            151643
+          ],
+          "answer_channel": "after_thinking"
+        },
+        "if": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": -1,
+          "max_new_tokens": 8192,
+          "prompt_limit": 8192,
+          "repetition_penalty": 1.0,
+          "repetition_detection": {
+            "min_pattern_size": 16,
+            "max_pattern_size": 128,
+            "min_count": 8
+          },
+          "seed": 42,
+          "model_family": "auto",
+          "template_json": "{}",
+          "stop_token_ids": [
+            151643
+          ],
+          "answer_channel": "after_thinking"
+        },
+        "code": {
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": -1,
+          "max_new_tokens": 24576,
+          "prompt_limit": 8192,
+          "repetition_penalty": 1.0,
+          "repetition_detection": {
+            "min_pattern_size": 16,
+            "max_pattern_size": 128,
+            "min_count": 8
+          },
+          "seed": 42,
+          "model_family": "auto",
+          "template_json": "{}",
+          "stop_token_ids": [
+            151643
+          ],
+          "answer_channel": "after_thinking"
+        }
+      },
+      "datasets": {
+        "AIME24": {
+          "domain": "math",
+          "verifier": "math",
+          "n": 32,
+          "protocol": "math"
+        },
+        "AIME25": {
+          "domain": "math",
+          "verifier": "math",
+          "n": 32,
+          "protocol": "math"
+        },
+        "AIME26": {
+          "domain": "math",
+          "verifier": "math",
+          "n": 32,
+          "protocol": "math"
+        },
+        "AMC23": {
+          "domain": "math",
+          "verifier": "math",
+          "n": 32,
+          "protocol": "math"
+        },
+        "MATH-500": {
+          "domain": "math",
+          "verifier": "math",
+          "n": 4,
+          "protocol": "math"
+        },
+        "GPQA-Diamond": {
+          "domain": "science",
+          "verifier": "gpqa",
+          "n": 4,
+          "protocol": "science"
+        },
+        "IFEval": {
+          "domain": "if",
+          "verifier": "ifeval",
+          "n": 1,
+          "protocol": "if"
+        },
+        "LCBv5": {
+          "domain": "code",
+          "verifier": "lcb",
+          "n": 10,
+          "protocol": "code"
+        }
+      }
+    },
+    "scores_sha256": "c21d9d9f4cb09d6b68d6a0c66604d775f7f33998147d0cc7fbcf60a244eef7b9"
+  },
+  "baseline": {
+    "directory": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-rkl-opt-ablation-20261209/multidomain/baseline-eps1e-8-u160-ood/results",
+    "inputs": {
+      "schema": 1,
+      "inputs": {
+        "model": "93b3058302c67c0a22e0a832721569b0fef0407f7320d7617bd607b651cb793a",
+        "questions": "6722408f3ac82a320bfdd456c348b7afab35eceb189cb0b22ca357181adc00ae",
+        "canonical": true,
+        "primary_sample0": []
+      },
+      "protocols": {
+        "math": {
+          "temperature": 1,
+          "top_p": 0.95,
+          "top_k": -1,
+          "max_new_tokens": 24576,
+          "prompt_limit": 8192,
+          "repetition_penalty": 1.0,
+          "repetition_detection": {
+            "min_pattern_size": 16,
+            "max_pattern_size": 128,
+            "min_count": 8
+          },
+          "seed": 42,
+          "model_family": "auto",
+          "template_json": "{}",
+          "stop_token_ids": [
+            151643
+          ],
+          "answer_channel": "after_thinking"
+        },
+        "code": {
+          "temperature": 1,
+          "top_p": 0.95,
+          "top_k": -1,
+          "max_new_tokens": 24576,
+          "prompt_limit": 8192,
+          "repetition_penalty": 1.0,
+          "repetition_detection": {
+            "min_pattern_size": 16,
+            "max_pattern_size": 128,
+            "min_count": 8
+          },
+          "seed": 42,
+          "model_family": "auto",
+          "template_json": "{}",
+          "stop_token_ids": [
+            151643
+          ],
+          "answer_channel": "after_thinking"
+        },
+        "if": {
+          "temperature": 1,
+          "top_p": 0.95,
+          "top_k": -1,
+          "max_new_tokens": 8192,
+          "prompt_limit": 8192,
+          "repetition_penalty": 1.0,
+          "repetition_detection": {
+            "min_pattern_size": 16,
+            "max_pattern_size": 128,
+            "min_count": 8
+          },
+          "seed": 42,
+          "model_family": "auto",
+          "template_json": "{}",
+          "stop_token_ids": [
+            151643
+          ],
+          "answer_channel": "after_thinking"
+        },
+        "science": {
+          "temperature": 1,
+          "top_p": 0.95,
+          "top_k": -1,
+          "max_new_tokens": 24576,
+          "prompt_limit": 8192,
+          "repetition_penalty": 1.0,
+          "repetition_detection": {
+            "min_pattern_size": 16,
+            "max_pattern_size": 128,
+            "min_count": 8
+          },
+          "seed": 42,
+          "model_family": "auto",
+          "template_json": "{}",
+          "stop_token_ids": [
+            151643
+          ],
+          "answer_channel": "after_thinking"
+        }
+      },
+      "datasets": {
+        "AIME25": {
+          "domain": "math",
+          "verifier": "math",
+          "n": 16,
+          "protocol": "math"
+        },
+        "LCBv5": {
+          "domain": "code",
+          "verifier": "lcb",
+          "n": 10,
+          "protocol": "code"
+        },
+        "IFEval": {
+          "domain": "if",
+          "verifier": "ifeval",
+          "n": 1,
+          "protocol": "if"
+        },
+        "GPQA-Diamond": {
+          "domain": "science",
+          "verifier": "gpqa",
+          "n": 4,
+          "protocol": "science"
+        }
+      }
+    },
+    "scores_sha256": "d755aced46e4b471f08a2b1a120b5f2073d03e91c71207da3eb05dbc2e5cf325"
+  },
+  "dataset_filter": [
+    "GPQA-Diamond",
+    "IFEval",
+    "LCBv5"
+  ],
+  "bootstrap_seed": 20261214,
+  "bootstrap_samples": 20000,
+  "per_task": [
+    {
+      "dataset": "GPQA-Diamond",
+      "candidate_questions": 198,
+      "baseline_questions": 198,
+      "shared_questions": 198,
+      "candidate_n": 4,
+      "baseline_n": 4,
+      "candidate_avg_at_n": 0.25757575757575757,
+      "candidate_strict_stop_avg_at_n": 0.2474747474747475,
+      "candidate_natural_stop": 0.9608585858585859,
+      "candidate_length_cap": 0.036616161616161616,
+      "candidate_repetition": 0.0025252525252525255,
+      "baseline_avg_at_n": 0.19065656565656566,
+      "paired_samples_per_shared_question_first": 4,
+      "paired_score_delta": 0.06691919191919192,
+      "paired_score_ci95": [
+        0.030303030303030304,
+        0.10353535353535354
+      ],
+      "paired_strict_stop_score_delta": 0.06439393939393939,
+      "paired_strict_stop_score_ci95": [
+        0.027777777777777776,
+        0.09974747474747475
+      ],
+      "paired_natural_stop_delta": 0.008838383838383838,
+      "paired_natural_stop_ci95": [
+        -0.010101010101010102,
+        0.027777777777777776
+      ],
+      "paired_length_cap_delta": 0.03156565656565657,
+      "paired_length_cap_ci95": [
+        0.016414141414141416,
+        0.04924242424242424
+      ],
+      "paired_repetition_delta": -0.04040404040404041,
+      "paired_repetition_ci95": [
+        -0.05808080808080808,
+        -0.023989898989898988
+      ]
+    },
+    {
+      "dataset": "IFEval",
+      "candidate_questions": 541,
+      "baseline_questions": 541,
+      "shared_questions": 541,
+      "candidate_n": 1,
+      "baseline_n": 1,
+      "candidate_avg_at_n": 0.6746765249537893,
+      "candidate_strict_stop_avg_at_n": 0.6487985212569316,
+      "candidate_natural_stop": 0.9593345656192237,
+      "candidate_length_cap": 0.014787430683918669,
+      "candidate_repetition": 0.025878003696857672,
+      "baseline_avg_at_n": 0.6839186691312384,
+      "paired_samples_per_shared_question_first": 1,
+      "paired_score_delta": -0.009242144177449169,
+      "paired_score_ci95": [
+        -0.038817005545286505,
+        0.02033271719038817
+      ],
+      "paired_strict_stop_score_delta": -0.0073937153419593345,
+      "paired_strict_stop_score_ci95": [
+        -0.04066543438077634,
+        0.024029574861367836
+      ],
+      "paired_natural_stop_delta": 0.0018484288354898336,
+      "paired_natural_stop_ci95": [
+        -0.014787430683918669,
+        0.02033271719038817
+      ],
+      "paired_length_cap_delta": 0.005545286506469501,
+      "paired_length_cap_ci95": [
+        -0.0073937153419593345,
+        0.018484288354898338
+      ],
+      "paired_repetition_delta": -0.0073937153419593345,
+      "paired_repetition_ci95": [
+        -0.024029574861367836,
+        0.009242144177449169
+      ]
+    },
+    {
+      "dataset": "LCBv5",
+      "candidate_questions": 279,
+      "baseline_questions": 279,
+      "shared_questions": 279,
+      "candidate_n": 10,
+      "baseline_n": 10,
+      "candidate_avg_at_n": 0.26272401433691756,
+      "candidate_strict_stop_avg_at_n": 0.2623655913978495,
+      "candidate_natural_stop": 0.9146953405017921,
+      "candidate_length_cap": 0.07204301075268818,
+      "candidate_repetition": 0.013261648745519715,
+      "baseline_avg_at_n": 0.22114695340501794,
+      "paired_samples_per_shared_question_first": 10,
+      "paired_score_delta": 0.04157706093189963,
+      "paired_score_ci95": [
+        0.025448028673835124,
+        0.05842293906810036
+      ],
+      "paired_strict_stop_score_delta": 0.04121863799283154,
+      "paired_strict_stop_score_ci95": [
+        0.024731182795698928,
+        0.05770609318996416
+      ],
+      "paired_natural_stop_delta": -0.044802867383512544,
+      "paired_natural_stop_ci95": [
+        -0.05770609318996416,
+        -0.03225806451612903
+      ],
+      "paired_length_cap_delta": 0.04767025089605735,
+      "paired_length_cap_ci95": [
+        0.03512544802867384,
+        0.06057347670250897
+      ],
+      "paired_repetition_delta": -0.0028673835125448024,
+      "paired_repetition_ci95": [
+        -0.00967741935483871,
+        0.003942652329749104
+      ]
+    }
+  ],
+  "paired_equal_task_macro": {
+    "score": {
+      "delta": 0.03308470289121413,
+      "ci95": [
+        0.016363001700265428,
+        0.04958749741768045
+      ],
+      "task_count": 3,
+      "weighting": "equal task, then question-level paired bootstrap within task"
+    },
+    "strict_stop_score": {
+      "delta": 0.03273962068160387,
+      "ci95": [
+        0.01572070492755753,
+        0.04974213556971739
+      ],
+      "task_count": 3,
+      "weighting": "equal task, then question-level paired bootstrap within task"
+    },
+    "natural_stop": {
+      "delta": -0.011372018236546289,
+      "ci95": [
+        -0.021089745867636275,
+        -0.0017665773369816096
+      ],
+      "task_count": 3,
+      "weighting": "equal task, then question-level paired bootstrap within task"
+    },
+    "length_cap": {
+      "delta": 0.028260397989394476,
+      "ci95": [
+        0.020298766338880225,
+        0.03675622333987219
+      ],
+      "task_count": 3,
+      "weighting": "equal task, then question-level paired bootstrap within task"
+    },
+    "repetition": {
+      "delta": -0.01688837975284818,
+      "ci95": [
+        -0.025137923844209997,
+        -0.00896142559195598
+      ],
+      "task_count": 3,
+      "weighting": "equal task, then question-level paired bootstrap within task"
+    }
+  }
+}

@@ -156,7 +156,7 @@ def markdown_table(names):
 
 def place_labels(fig, ax, points):
     """Keep pair labels unambiguous when nearby points share color and shape."""
-    from examples.mirroropd.research.studies.absorption_dynamics.cohort_comparison import place_labels as original
+    from examples.mirroropd.research.studies.teacher_transfer.absorption_dynamics.cohort_comparison import place_labels as original
 
     before = set(ax.texts)
     original(fig, ax, points)

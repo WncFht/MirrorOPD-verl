@@ -49,7 +49,7 @@ Reuse8 在 update160 的完整恢复点切换，恢复 model、optimizer、RNG�
 
 配额比较使用固定子集的 1,000 次离线抽样。Update72–96 的最近三个完整 outer 上，initial 推荐配额的单步变化绝对误差第 95 百分位约 0.000311；全量变化绝对值至少 0.0001 时，方向一致率约 97.4%。Teacher64 对应误差约 0.000755、方向一致率约 88.1%。这些是相对原 886 题面板的抽样敏感性，不是训练 seed 的置信区间，也未验证其他训练臂的排名稳定性。按回答 token 估算，新面板约保留 16% 的原评分 token，当时估计单次约 15 秒；切换前实测全量约 53.5 秒。15 秒仍是历史预测，本页未新增聚合后续面板实测计时，不能用它推断当前吞吐或 ETA。
 
-实现入口：[固定题单与历史重算](../../../../../research/studies/reuse_budget/reuse_panel.py)、[安全切换](../../../../../research/studies/reuse_budget/reuse_panel_switch.py)、[训练与逐 inner 读出](../../../../../research/studies/rkl_optimizers/reuse_compare.py)。
+实现入口：[固定题单与历史重算](../../../../../research/studies/reuse_budget/reuse_panel.py)、[安全切换](../../../../../research/studies/reuse_budget/reuse_panel_switch.py)、[训练与逐 inner 读出](../../../../../research/studies/reuse_budget/reuse_compare.py)。
 
 ### 共同 checkpoint 的续训设计
 

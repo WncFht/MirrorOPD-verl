@@ -19,7 +19,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "source"))
-from examples.mirroropd.research.studies.spectral.weights import TensorCheckpoint  # noqa: E402
+from examples.mirroropd.research.studies.teacher_transfer.spectral.weights import TensorCheckpoint  # noqa: E402
 
 sys.path.insert(0, str(ROOT.parents[2] / "dotfiles/.agents/skills/figure-viz/assets/mpl"))
 import fvstyle as fv  # noqa: E402

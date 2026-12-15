@@ -61,6 +61,6 @@ ESS=(sum w)^2/sum(w^2)，raw 使用 log 域稳定计算的 exp(log omega)，appl
 原始证据：仓库根目录 `runs/power25-prefix-distribution-rope-fixed-20261128-bsud-quicksilver-glrm-7`；本页 `summary.json` 为全部 64 个采集状态的派生统计。
 
 ```bash
-.venv-tim/bin/python -m examples.mirroropd.research.studies.rkl_optimizers.analyze_prefix_capture \
+.venv-tim/bin/python -m examples.mirroropd.research.studies.reuse_budget.analyze_prefix_capture \
   --root runs/power25-prefix-distribution-rope-fixed-20261128-bsud-quicksilver-glrm-7
 ```

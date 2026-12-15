@@ -1,0 +1,61 @@
+{
+  "panels": {
+    "ci": {
+      "checkpoint": "C80",
+      "objective": "rkl",
+      "dtype": "torch.bfloat16",
+      "budget": 512,
+      "modes": [
+        "full",
+        "hard",
+        "soft",
+        "rank"
+      ],
+      "cap": 4096
+    },
+    "unseen": {
+      "checkpoint": "C80",
+      "objective": "rkl",
+      "dtype": "torch.bfloat16",
+      "budget": 512,
+      "modes": [
+        "full"
+      ],
+      "cap": 4096
+    },
+    "screened-C80-strict": {
+      "checkpoint": "C80",
+      "modes": [
+        "full"
+      ],
+      "outcome": "strict",
+      "folds": 8,
+      "screened": true
+    }
+  },
+  "dimensions": {
+    "projections": 71303168,
+    "early": 20971520,
+    "attention": 33554432,
+    "middle": 25165824,
+    "late": 25165824,
+    "mlp": 37748736,
+    "norms": 123904
+  },
+  "error": {
+    "o02": 4.065181973356547e-07,
+    "o06": 3.636263488873433e-07,
+    "o09": 4.0628039369952635e-07,
+    "o13": 4.183460193855483e-07,
+    "o16": 3.7831459336268277e-07,
+    "o20": 4.778672977127876e-07,
+    "o23": 4.264759959042685e-07,
+    "o27": 2.754496555517736e-07,
+    "down03": 3.8562004313741615e-07,
+    "down14": 3.7480860714110815e-07,
+    "down24": 3.0106555224168024e-08,
+    "norms": 2.7110761556082954e-07
+  },
+  "n": 1160,
+  "torch": "2.6.0+cu124"
+}

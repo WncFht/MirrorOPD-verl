@@ -46,7 +46,7 @@ R soft B512 使用历史累计成本的指数权重，不删 token、不按权�
 
 目标尺度、软硬截断差异和计算成本见[结果分析](reweight-analysis.md)。本次 20 个 checkpoint 的统一评测位于 `runs/r512-soft-20-evaluations-20261202`。
 
-刷新：`.venv-vllm028/bin/python -m examples.mirroropd.research.studies.rkl_optimizers.reweight_outer_report`。
+刷新：`.venv-vllm028/bin/python -m examples.mirroropd.research.studies.reuse_budget.reweight_outer_report`。
 
 ## 完整逐 outer 明细
 

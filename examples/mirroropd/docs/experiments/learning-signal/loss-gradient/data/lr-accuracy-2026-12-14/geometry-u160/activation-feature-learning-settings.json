@@ -1,0 +1,50 @@
+{
+  "base_model": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "base_revision": "Qwen/Qwen3-1.7B@70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "models": {
+    "rkl-1e-6-u160": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204-evaluations/checkpoints/qwen4bi-rkl-full-b256-r16-u160/model",
+    "rkl-2e-6-u160": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr2e6-u160-20261214-v2/ckpts/global_step_10/hf",
+    "rkl-3e-6-u160": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr3e-6-u160-20261214/ckpts/u160/hf"
+  },
+  "model_weight_sha256": {
+    "rkl-1e-6-u160": "d5db50fa6ffad874587ef7bcdd76506c9c3d7740b8b24cf1ba81cf6051c297a0",
+    "rkl-2e-6-u160": "475cd92e59edb00d4e91c8cc566dfa637ab6b82749a330dbcba087ebbf402c65",
+    "rkl-3e-6-u160": "23068671adab88e0a28126a97a4e8b50516a2a4d4a30609b0cbb0310e8da4397"
+  },
+  "training_source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr2e6-u160-20261214-v2/rollouts/raw/outer-000001",
+  "panels": {
+    "heldout_math5_s0": {
+      "count": 16,
+      "response_positions_per_prompt": 16,
+      "ids_sha256": "109a3e6030861f5da8713d921265291acc11f91155cff7532ac1c4a3fcd573b8",
+      "token_digest": "0b458b3739fa1f89e28e2c456c3596661e5a3bafa7f859cbf8fe239045610966",
+      "selection": "fixed S0 Math5 prefixes in qwen_probe"
+    },
+    "train_rollout_outer": {
+      "count": 16,
+      "response_positions_per_prompt": 16,
+      "ids_sha256": "e1814d100b2c8532865c694014d28c6840f11a5e046b18be098ce34c6cee6dde",
+      "token_digest": "848538cf29da99ac79f5be9130ea0d29038fbcd1d65fad78d1060aa49e9a1fe4",
+      "selection": "first 16 distinct u0 prompts by sorted raw filename"
+    }
+  },
+  "forward_dtype": "BF16; activations accumulated and SVD evaluated in FP64",
+  "layers_zero_based": [
+    0,
+    7,
+    14,
+    20,
+    27
+  ],
+  "ranks": [
+    16,
+    32,
+    64,
+    128
+  ],
+  "limits": [
+    "MPA is sampled activation-subspace drift, not a task-performance measure.",
+    "The training panel consists of a small set of complete prompts and prefixes from one raw rollout batch.",
+    "This static-prefix audit does not differentiate through the policy-induced visitation distribution."
+  ]
+}

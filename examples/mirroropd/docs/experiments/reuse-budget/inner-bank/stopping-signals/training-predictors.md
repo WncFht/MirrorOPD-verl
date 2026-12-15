@@ -123,7 +123,7 @@ PCGR 的累计 teacher/student discrepancy 也尚未精确验证：已保存 sco
 复算：
 
 ```bash
-python examples/mirroropd/research/studies/rkl_optimizers/reuse_predictors.py
+python examples/mirroropd/research/studies/reuse_budget/reuse_predictors.py
 ```
 
 默认使用首次保存的新训练日志快照；只有显式传入 `--refresh-snapshots` 才更新该部分证据。历史与分支源不改写，全部统计、候选阈值及方向保存在 summary，逐样本数值在 CSV。

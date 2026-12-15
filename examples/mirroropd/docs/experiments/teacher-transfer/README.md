@@ -1,5 +1,7 @@
 # 教师吸收：失败复现与原因诊断
 
+[有限更新内的教师邻域](neighborhood.md)比较固定前缀、跨模型位移与学生隐状态近邻上的相反监督，并检验早期改善对后续学习的预测力。
+
 [师生配对 RKL 总览：R1、Qwen3、Llama](fixed-state-results/README.md)汇集已有配对的训练与留出结果。
 
 [Checkpoint 动力学与 30 组配对面板](checkpoint-dynamics/README.md#扩展至-30-组的配对面板)维护当前谱／frame 测量与新增 12 组的来源核查；E105–E123 已通过 CPU 协议与训练设置验收，按四卡两队列执行。
@@ -29,14 +31,15 @@
 
 [Teacher 吸收专题](absorption/README.md)统一整理输出分布、全层参数谱、函数干预、PAC 与 ISO。先读[实际设置](absorption/设置与指标.md)和[训练审计](absorption/附录-定义与复算.md)，再查[全层与功能结果](absorption/跨模型结果.md)；完成项、缺项与诊断 pilot 分开解释。
 
-| 读者问题                                   | 主要证据                                                                                                                                                              |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 训练域改善能否推广到其他 domain            | [跨域迁移](cross-domain-transfer.md)，已完成的 JustRL 数学分支及其 Math/Code/Science/IF 读出；其他域没有完整结果时保持缺测                                            |
-| 当前 batch 学习能否传播，旧 batch 是否遗忘 | [跨 batch 迁移](cross-batch-transfer.md)，当前/旧/未来批、永久留出及固定/fresh 状态分别解释                                                                           |
-| 可学习内容与知识遗忘的解释是否成立         | [能力筛选干预](mechanisms/capability-filter.md)，保留随机映射、温度、IF 及截断续写反例                                                                                |
-| 共享更新方向与留出传播是否相关             | [谱诊断](mechanisms/spectral.md)，loss-gradient Gram 不等于完整 NTK                                                                                                   |
-| 剩余 teacher 差异为何难以跨 batch 传播     | [Teacher difference 的 PAC 与噪声底诊断](absorption/README.md)：真实训练、完整轨迹 PAC、请求方向与谱对照；已拆分 A 的局部响应与题内聚合，并完成分量传播与实际小步干预 |
-| 平台是否仅来自数值或 optimizer             | 引用[工程实验](../../archive/engineering/numerics-optimization/README.md)，不在本研究线重复维护精度与求解报告                                                         |
+| 读者问题                                               | 主要证据                                                                                                                                                              |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 训练域改善能否推广到其他 domain                        | [跨域迁移](cross-domain-transfer.md)，已完成的 JustRL 数学分支及其 Math/Code/Science/IF 读出；其他域没有完整结果时保持缺测                                            |
+| 当前 batch 学习能否传播，旧 batch 是否遗忘             | [跨 batch 迁移](cross-batch-transfer.md)，当前/旧/未来批、永久留出及固定/fresh 状态分别解释                                                                           |
+| 可学习内容与知识遗忘的解释是否成立                     | [能力筛选干预](mechanisms/capability-filter.md)，保留随机映射、温度、IF 及截断续写反例                                                                                |
+| 共享更新方向与留出传播是否相关                         | [谱诊断](mechanisms/spectral.md)，loss-gradient Gram 不等于完整 NTK                                                                                                   |
+| Qwen3 长程 OPD 的平台有多少来自 rollout 反馈与迁移不足 | [跨题迁移与自回归反馈](mechanisms/2026-12-14-OPD平台的跨题迁移与自回归反馈.md)，汇集原始日志复算、独立成功分支、固定前缀交叉评分和特征探针修正                        |
+| 剩余 teacher 差异为何难以跨 batch 传播                 | [Teacher difference 的 PAC 与噪声底诊断](absorption/README.md)：真实训练、完整轨迹 PAC、请求方向与谱对照；已拆分 A 的局部响应与题内聚合，并完成分量传播与实际小步干预 |
+| 平台是否仅来自数值或 optimizer                         | 引用[工程实验](../../archive/engineering/numerics-optimization/README.md)，不在本研究线重复维护精度与求解报告                                                         |
 
 当前批能拟合而未见批改善弱，不自动意味着旧批遗忘；换批 loss 锯齿也不能代替旧批复评。跨域改善弱首先描述迁移边界，表示与容量解释仍需对应证据。来源策略的最终效果由[Rollout 研究](../rollout-policy/README.md)维护；这里使用来源控制来解释迁移。
 

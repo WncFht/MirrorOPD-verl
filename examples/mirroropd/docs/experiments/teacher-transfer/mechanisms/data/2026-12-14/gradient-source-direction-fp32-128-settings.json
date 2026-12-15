@@ -1,0 +1,44 @@
+{
+  "panels": {
+    "ci": {
+      "checkpoint": "C80",
+      "objective": "rkl",
+      "dtype": "torch.float32",
+      "budget": 512,
+      "modes": [
+        "full"
+      ],
+      "cap": 4096
+    }
+  },
+  "dimensions": {
+    "projections": 71303168,
+    "early": 20971520,
+    "attention": 33554432,
+    "middle": 25165824,
+    "late": 25165824,
+    "mlp": 37748736,
+    "norms": 123904
+  },
+  "error": {
+    "o02": 1.2034095330319774e-08,
+    "o06": 4.656242360382581e-09,
+    "o09": 6.039873046835189e-09,
+    "o13": 1.739700175734328e-08,
+    "o16": 1.2132334979950373e-08,
+    "o20": 1.0878996764623657e-08,
+    "o23": 1.1383608655173513e-08,
+    "o27": 1.3028616287760642e-08,
+    "down03": 9.426999995753391e-09,
+    "down14": 1.4800156709978497e-08,
+    "down24": 8.40825927909593e-08,
+    "norms": 1.9763426864060244e-07
+  },
+  "n": 256,
+  "torch": "2.13.0+cu130",
+  "analysis": "Coordinate-space gradient direction cosine between C7/current-rollout and I7/initial-rollout RKL updates on identical training prompts",
+  "pairs": 128,
+  "responses": 256,
+  "vjp_precision": "full FP32 weights, hidden states, log-softmax and master-gradient accumulation",
+  "reference_limit": "This compares the two source-conditioned OPD gradients. It is not alignment with task-success gradients or an accuracy endpoint."
+}

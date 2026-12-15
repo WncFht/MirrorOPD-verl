@@ -53,7 +53,7 @@ $$
 
 研究协议与最终统计、图保存在本专题；执行日志、独立 source 和恢复快照放 `examples/mirroropd/research-evidence/reuse-and-optimizers/prefix-is-inner-bank-20261116`。未实际完成前不填写 ESS 数字。完成凭据须核对 3 批×7 个 inner 评分、每次 64 条轨迹、48 次成功更新及双 bank 覆盖；任何失败保留原始证据，重试另立 attempt。
 
-实现入口为 [prefix_is_probe.py](../../../../../tools/prefix_is_probe.py)；独立 source 在训练循环中加入更新前回调。带诊断标记的概率评分使用原生 hidden/head 回调：在与 vLLM 一致的 tokenizer 支持集上，按 128 个位置分块，以 FP32 投影和 log-sum-exp 计算所选 token 的概率；既不构建全部序列的词表 logits，也不经过普通 sampled-token 概率内核。差异保存在[probe-source.patch](probe-source.patch)。[prefix_is_report.py](../../../../../tools/prefix_is_report.py)将原始概率读数保留到本专题 `probe-data/`，生成图并写入本机 Trackio `prefix-is` 项目；绝不上传。原始矩和截断统计仍可从逐 token 概率复算。
+实现入口为 [prefix_is_probe.py](../../../../../research/studies/learning_signal/prefix_is_probe.py)；独立 source 在训练循环中加入更新前回调。带诊断标记的概率评分使用原生 hidden/head 回调：在与 vLLM 一致的 tokenizer 支持集上，按 128 个位置分块，以 FP32 投影和 log-sum-exp 计算所选 token 的概率；既不构建全部序列的词表 logits，也不经过普通 sampled-token 概率内核。差异保存在[probe-source.patch](probe-source.patch)。[prefix_is_report.py](../../../../../research/studies/learning_signal/prefix_is_report.py)将原始概率读数保留到本专题 `probe-data/`，生成图并写入本机 Trackio `prefix-is` 项目；绝不上传。原始矩和截断统计仍可从逐 token 概率复算。
 
 执行中的科学设置以独立配置及输入快照为准。已有两次零新增更新的失败：初始 bank 评分后未恢复 rollout residency，以及保存 64 条 rollout 后，普通 sampled-token 评分 RPC 出现 CUDA illegal access。后者的异步 CUDA 根因尚未定位；原生分块投影用于绕过该执行路径。失败不计入训练样本或成功更新。评分后恢复 residency、prefix 动作索引、权重数值稳定性与分块投影等价性均有 CPU 回归检查；GPU 概率读数仍以实际保存的观测为准。执行与清理凭据保留在运行目录。
 

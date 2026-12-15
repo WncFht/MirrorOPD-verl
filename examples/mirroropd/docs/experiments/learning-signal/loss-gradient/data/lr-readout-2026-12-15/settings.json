@@ -1,0 +1,183 @@
+{
+  "source": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/analyses/lr-plateau-20261214/readout-630",
+  "source_sha256": {
+    "settings": "0269ab4e0218d903cc15fba1b6cee75af48be3131875f21fb8274f058b60da1e",
+    "heldout": "99a11994076c757ced84b2ec930dfe013ab03c27f983bc3e41252ac7e313c607"
+  },
+  "source_scores_sha256": "5078c9a71416b22ece21537ffc31319fcbcdb83a8d50e3bb1f501528a78f72bc",
+  "source_responses_sha256": "32d4fcfc7834e9b96f8f0e9214c0650ab81b5f106befc912fe13746b7c3abd4d",
+  "source_panel_sha256": "3dfe529947a9933b02ae1fa6092f22347d83cbdcee6d9e95249d0672a3d80406",
+  "models": {
+    "s0": {
+      "batch_size": 8,
+      "checkpoint": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+      "forward_dtype": "float32",
+      "input_sha256": "32d4fcfc7834e9b96f8f0e9214c0650ab81b5f106befc912fe13746b7c3abd4d",
+      "layers": [
+        0,
+        7,
+        14,
+        20,
+        27
+      ],
+      "model": "88c207b27733caa38ed2f62ed62d25aa5eca4c6f48395c1692e58d8a02f54912",
+      "name": "s0",
+      "panel": "3dfe529947a9933b02ae1fa6092f22347d83cbdcee6d9e95249d0672a3d80406",
+      "positions": 16,
+      "prefix": "mean over final prompt and first 15 response tokens",
+      "prompt": "final prompt token only",
+      "samples": 630
+    },
+    "fkl1e6u160": {
+      "batch_size": 8,
+      "checkpoint": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-fkl-lr1e-6-baseline-20261214/ckpts/u160/hf",
+      "forward_dtype": "float32",
+      "input_sha256": "32d4fcfc7834e9b96f8f0e9214c0650ab81b5f106befc912fe13746b7c3abd4d",
+      "layers": [
+        0,
+        7,
+        14,
+        20,
+        27
+      ],
+      "model": "a9727d60c379e08432fd912b2c38de6f3ee57bf3741e143c1be747fe7414cd9b",
+      "name": "fkl1e6u160",
+      "panel": "3dfe529947a9933b02ae1fa6092f22347d83cbdcee6d9e95249d0672a3d80406",
+      "positions": 16,
+      "prefix": "mean over final prompt and first 15 response tokens",
+      "prompt": "final prompt token only",
+      "samples": 630
+    },
+    "fkl3e6u160": {
+      "batch_size": 8,
+      "checkpoint": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-fkl-lr3e-6-u160-20261214/ckpts/u160/hf",
+      "forward_dtype": "float32",
+      "input_sha256": "32d4fcfc7834e9b96f8f0e9214c0650ab81b5f106befc912fe13746b7c3abd4d",
+      "layers": [
+        0,
+        7,
+        14,
+        20,
+        27
+      ],
+      "model": "2f45f5f7fc33d13eeca338dab1d45a03c61b282ce1f86fdb2433f43cd027cd76",
+      "name": "fkl3e6u160",
+      "panel": "3dfe529947a9933b02ae1fa6092f22347d83cbdcee6d9e95249d0672a3d80406",
+      "positions": 16,
+      "prefix": "mean over final prompt and first 15 response tokens",
+      "prompt": "final prompt token only",
+      "samples": 630
+    },
+    "fkl1e5u160": {
+      "batch_size": 8,
+      "checkpoint": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-fkl-lr1e5-u240-20261214/ckpts/u160/hf",
+      "forward_dtype": "float32",
+      "input_sha256": "32d4fcfc7834e9b96f8f0e9214c0650ab81b5f106befc912fe13746b7c3abd4d",
+      "layers": [
+        0,
+        7,
+        14,
+        20,
+        27
+      ],
+      "model": "61cd932c6b6dcf6c16d63f7951c013b60beabf5078939cddd7252d5468e7de4f",
+      "name": "fkl1e5u160",
+      "panel": "3dfe529947a9933b02ae1fa6092f22347d83cbdcee6d9e95249d0672a3d80406",
+      "positions": 16,
+      "prefix": "mean over final prompt and first 15 response tokens",
+      "prompt": "final prompt token only",
+      "samples": 630
+    },
+    "fkl1e4u160": {
+      "batch_size": 8,
+      "checkpoint": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-fkl-lr1e4-u240-20261214/ckpts/u160/hf",
+      "forward_dtype": "float32",
+      "input_sha256": "32d4fcfc7834e9b96f8f0e9214c0650ab81b5f106befc912fe13746b7c3abd4d",
+      "layers": [
+        0,
+        7,
+        14,
+        20,
+        27
+      ],
+      "model": "02dfb558e1734690b2215a10b797447152f80be22085f12a6636f971111e235e",
+      "name": "fkl1e4u160",
+      "panel": "3dfe529947a9933b02ae1fa6092f22347d83cbdcee6d9e95249d0672a3d80406",
+      "positions": 16,
+      "prefix": "mean over final prompt and first 15 response tokens",
+      "prompt": "final prompt token only",
+      "samples": 630
+    },
+    "rkl1e6u160": {
+      "batch_size": 8,
+      "checkpoint": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr1e-6-baseline-20261214/ckpts/u160/hf",
+      "forward_dtype": "float32",
+      "input_sha256": "32d4fcfc7834e9b96f8f0e9214c0650ab81b5f106befc912fe13746b7c3abd4d",
+      "layers": [
+        0,
+        7,
+        14,
+        20,
+        27
+      ],
+      "model": "6bd048c0dde09f0f112268140fa7fa9cc27fc57558a696525405382c134d35d5",
+      "name": "rkl1e6u160",
+      "panel": "3dfe529947a9933b02ae1fa6092f22347d83cbdcee6d9e95249d0672a3d80406",
+      "positions": 16,
+      "prefix": "mean over final prompt and first 15 response tokens",
+      "prompt": "final prompt token only",
+      "samples": 630
+    },
+    "rkl2e6u160": {
+      "batch_size": 8,
+      "checkpoint": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr2e6-u160-20261214-v2/ckpts/global_step_10/hf",
+      "forward_dtype": "float32",
+      "input_sha256": "32d4fcfc7834e9b96f8f0e9214c0650ab81b5f106befc912fe13746b7c3abd4d",
+      "layers": [
+        0,
+        7,
+        14,
+        20,
+        27
+      ],
+      "model": "237c8714472b31b89932a4af77d4a762c58af4e9715e8678d7279a2bc0bf76b3",
+      "name": "rkl2e6u160",
+      "panel": "3dfe529947a9933b02ae1fa6092f22347d83cbdcee6d9e95249d0672a3d80406",
+      "positions": 16,
+      "prefix": "mean over final prompt and first 15 response tokens",
+      "prompt": "final prompt token only",
+      "samples": 630
+    },
+    "rkl3e6u160": {
+      "batch_size": 8,
+      "checkpoint": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr3e-6-u160-20261214/ckpts/u160/hf",
+      "forward_dtype": "float32",
+      "input_sha256": "32d4fcfc7834e9b96f8f0e9214c0650ab81b5f106befc912fe13746b7c3abd4d",
+      "layers": [
+        0,
+        7,
+        14,
+        20,
+        27
+      ],
+      "model": "1529306f5177d9290e5fa93ac8ef55239ac723f357dc86b575ba3a9fa0431ddf",
+      "name": "rkl3e6u160",
+      "panel": "3dfe529947a9933b02ae1fa6092f22347d83cbdcee6d9e95249d0672a3d80406",
+      "positions": 16,
+      "prefix": "mean over final prompt and first 15 response tokens",
+      "prompt": "final prompt token only",
+      "samples": 630
+    }
+  },
+  "label": "S0 sample 0, canonical_score == 1 and finish_reason == stop",
+  "protocol": "Within task: stratified nested CV (up to 5 outer and 4 inner folds), mean within-fold AUC. Cross task: fit on MATH-500 with internal CV, transfer to each of four other tasks. Equal task weights, bootstrap classes within task and held-out fold, fits fixed.",
+  "draws": 5000,
+  "derived_designs": {
+    "all630": "Cross-task readout fits on 500 MATH-500 examples and tests the four other tasks. Within-task readout uses nested stratified CV on all 630 examples.",
+    "hash_test_fit500": "Uses the same 500-example MATH-trained cross-task readout and evaluates only the fixed hash-selected 30 examples in each of four held-out tasks.",
+    "hash_test_fit30": "Fits the cross-task readout on 30 hash-selected MATH-500 examples and evaluates the same hash-selected held-out task examples.",
+    "hash150": "Within-task nested CV using the fixed hash-selected 30 examples per task."
+  },
+  "bootstrap": "Class-stratified within each task and evaluation fold. Scores and fitted readouts are fixed.",
+  "reference_validation": "56 original summary entries and 392 AUC, difference and interval values reproduced."
+}

@@ -1,0 +1,284 @@
+{
+  "u240": {
+    "schema": 1,
+    "inputs": {
+      "model": "d6c7e9e5d23eeb38ac634e508982b42c696a6f7cbcef150d68031a1411688fe7",
+      "questions": "b29b686e5fa045c2d724b09f8b3fae1c8601484be48f3eb0dc020f31e93ce951:f8d8591d51743b8e1f273ca6f5208d481ed11b09536d8dee725bc6b6d8a2f30e",
+      "canonical": true,
+      "primary_sample0": []
+    },
+    "protocols": {
+      "math": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": -1,
+        "max_new_tokens": 24576,
+        "prompt_limit": 8192,
+        "repetition_penalty": 1.0,
+        "repetition_detection": {
+          "min_pattern_size": 16,
+          "max_pattern_size": 128,
+          "min_count": 8
+        },
+        "seed": 42,
+        "model_family": "auto",
+        "template_json": "{}",
+        "stop_token_ids": [
+          151643
+        ],
+        "answer_channel": "after_thinking"
+      },
+      "science": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": -1,
+        "max_new_tokens": 24576,
+        "prompt_limit": 8192,
+        "repetition_penalty": 1.0,
+        "repetition_detection": {
+          "min_pattern_size": 16,
+          "max_pattern_size": 128,
+          "min_count": 8
+        },
+        "seed": 42,
+        "model_family": "auto",
+        "template_json": "{}",
+        "stop_token_ids": [
+          151643
+        ],
+        "answer_channel": "after_thinking"
+      },
+      "if": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": -1,
+        "max_new_tokens": 8192,
+        "prompt_limit": 8192,
+        "repetition_penalty": 1.0,
+        "repetition_detection": {
+          "min_pattern_size": 16,
+          "max_pattern_size": 128,
+          "min_count": 8
+        },
+        "seed": 42,
+        "model_family": "auto",
+        "template_json": "{}",
+        "stop_token_ids": [
+          151643
+        ],
+        "answer_channel": "after_thinking"
+      },
+      "code": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": -1,
+        "max_new_tokens": 24576,
+        "prompt_limit": 8192,
+        "repetition_penalty": 1.0,
+        "repetition_detection": {
+          "min_pattern_size": 16,
+          "max_pattern_size": 128,
+          "min_count": 8
+        },
+        "seed": 42,
+        "model_family": "auto",
+        "template_json": "{}",
+        "stop_token_ids": [
+          151643
+        ],
+        "answer_channel": "after_thinking"
+      }
+    },
+    "datasets": {
+      "AIME24": {
+        "domain": "math",
+        "verifier": "math",
+        "n": 32,
+        "protocol": "math"
+      },
+      "AIME25": {
+        "domain": "math",
+        "verifier": "math",
+        "n": 32,
+        "protocol": "math"
+      },
+      "AIME26": {
+        "domain": "math",
+        "verifier": "math",
+        "n": 32,
+        "protocol": "math"
+      },
+      "AMC23": {
+        "domain": "math",
+        "verifier": "math",
+        "n": 32,
+        "protocol": "math"
+      },
+      "MATH-500": {
+        "domain": "math",
+        "verifier": "math",
+        "n": 4,
+        "protocol": "math"
+      },
+      "GPQA-Diamond": {
+        "domain": "science",
+        "verifier": "gpqa",
+        "n": 4,
+        "protocol": "science"
+      },
+      "IFEval": {
+        "domain": "if",
+        "verifier": "ifeval",
+        "n": 1,
+        "protocol": "if"
+      },
+      "LCBv5": {
+        "domain": "code",
+        "verifier": "lcb",
+        "n": 10,
+        "protocol": "code"
+      }
+    }
+  },
+  "u480": {
+    "schema": 1,
+    "inputs": {
+      "model": "cae9bf81401dfd1ce70cca5bc3581bd12f9b5c545aad448ec7418c999525fa3a",
+      "questions": "b29b686e5fa045c2d724b09f8b3fae1c8601484be48f3eb0dc020f31e93ce951:f8d8591d51743b8e1f273ca6f5208d481ed11b09536d8dee725bc6b6d8a2f30e",
+      "canonical": true,
+      "primary_sample0": []
+    },
+    "protocols": {
+      "math": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": -1,
+        "max_new_tokens": 24576,
+        "prompt_limit": 8192,
+        "repetition_penalty": 1.0,
+        "repetition_detection": {
+          "min_pattern_size": 16,
+          "max_pattern_size": 128,
+          "min_count": 8
+        },
+        "seed": 42,
+        "model_family": "auto",
+        "template_json": "{}",
+        "stop_token_ids": [
+          151643
+        ],
+        "answer_channel": "after_thinking"
+      },
+      "science": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": -1,
+        "max_new_tokens": 24576,
+        "prompt_limit": 8192,
+        "repetition_penalty": 1.0,
+        "repetition_detection": {
+          "min_pattern_size": 16,
+          "max_pattern_size": 128,
+          "min_count": 8
+        },
+        "seed": 42,
+        "model_family": "auto",
+        "template_json": "{}",
+        "stop_token_ids": [
+          151643
+        ],
+        "answer_channel": "after_thinking"
+      },
+      "if": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": -1,
+        "max_new_tokens": 8192,
+        "prompt_limit": 8192,
+        "repetition_penalty": 1.0,
+        "repetition_detection": {
+          "min_pattern_size": 16,
+          "max_pattern_size": 128,
+          "min_count": 8
+        },
+        "seed": 42,
+        "model_family": "auto",
+        "template_json": "{}",
+        "stop_token_ids": [
+          151643
+        ],
+        "answer_channel": "after_thinking"
+      },
+      "code": {
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": -1,
+        "max_new_tokens": 24576,
+        "prompt_limit": 8192,
+        "repetition_penalty": 1.0,
+        "repetition_detection": {
+          "min_pattern_size": 16,
+          "max_pattern_size": 128,
+          "min_count": 8
+        },
+        "seed": 42,
+        "model_family": "auto",
+        "template_json": "{}",
+        "stop_token_ids": [
+          151643
+        ],
+        "answer_channel": "after_thinking"
+      }
+    },
+    "datasets": {
+      "AIME24": {
+        "domain": "math",
+        "verifier": "math",
+        "n": 32,
+        "protocol": "math"
+      },
+      "AIME25": {
+        "domain": "math",
+        "verifier": "math",
+        "n": 32,
+        "protocol": "math"
+      },
+      "AIME26": {
+        "domain": "math",
+        "verifier": "math",
+        "n": 32,
+        "protocol": "math"
+      },
+      "AMC23": {
+        "domain": "math",
+        "verifier": "math",
+        "n": 32,
+        "protocol": "math"
+      },
+      "MATH-500": {
+        "domain": "math",
+        "verifier": "math",
+        "n": 4,
+        "protocol": "math"
+      },
+      "GPQA-Diamond": {
+        "domain": "science",
+        "verifier": "gpqa",
+        "n": 4,
+        "protocol": "science"
+      },
+      "IFEval": {
+        "domain": "if",
+        "verifier": "ifeval",
+        "n": 1,
+        "protocol": "if"
+      },
+      "LCBv5": {
+        "domain": "code",
+        "verifier": "lcb",
+        "n": 10,
+        "protocol": "code"
+      }
+    }
+  }
+}

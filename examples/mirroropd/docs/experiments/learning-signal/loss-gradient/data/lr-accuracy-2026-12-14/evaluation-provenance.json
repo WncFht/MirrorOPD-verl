@@ -1,0 +1,15 @@
+{
+  "job_u32_all": 559,
+  "job_rkl_3e-6_u80_math5": 562,
+  "job_rkl_2e-6_u80_math5": 565,
+  "job_rkl_2e-6_u160_all": 566,
+  "generation": "HQ eval_pool, 8 H800 workers, one worker per GPU",
+  "scoring": "CPU verifier after generation completes",
+  "u32_all_generation_seconds": 1328,
+  "u32_all_scoring_seconds": 264,
+  "u80_rkl_3e-6_generation_seconds": 1140,
+  "u80_rkl_3e-6_scoring_seconds": 53,
+  "u80_rkl_2e-6_generation_seconds": 1247,
+  "u80_rkl_2e-6_scoring_seconds": 48,
+  "protocol": "canonical math5_n32 and all suites, fixed prompts, deterministic per-slot seeds, BF16_FAST generation"
+}

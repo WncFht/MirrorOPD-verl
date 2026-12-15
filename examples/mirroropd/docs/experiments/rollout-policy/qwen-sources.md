@@ -248,7 +248,7 @@ Current 的终点生成耗时约 1.81 小时，平均回答约 3808 token，17/2
 在主仓库根目录运行；`FIGURE_VIZ_MPL` 指向本机 figure-viz 技能的 `assets/mpl` 目录，`PYTHON_BIN` 使用已安装 numpy、matplotlib 的环境。输出放新的运行目录，避免覆盖本文冻结快照。
 
 ```bash
-"$PYTHON_BIN" examples/mirroropd/research/studies/prefix_fusion/report_qwen.py \
+"$PYTHON_BIN" examples/mirroropd/research/studies/rollout_sources/prefix_fusion/report_qwen.py \
   --root examples/mirroropd/research-evidence/qwen-prefix-six \
   --out ./rebuild/qwen-prefix-report-rebuild/data \
   --figures ./rebuild/qwen-prefix-report-rebuild/figures \

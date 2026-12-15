@@ -477,7 +477,7 @@ Teacher-P 指数权重的预览只读取保存数组，不加载模型：
 逐回答 R 路径分析不加载模型，使用 PyArrow 24.0.0 读取保存的 Parquet，在 CPU 上生成全部图册：
 
 ```bash
-.venv-vllm028/bin/python -m examples.mirroropd.research.studies.rkl_optimizers.signal_path_trends \
+.venv-vllm028/bin/python -m examples.mirroropd.research.studies.reuse_budget.signal_path_trends \
   --source runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics \
   --output examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/figures/individual-r
 ```
@@ -487,7 +487,7 @@ Teacher-P 指数权重的预览只读取保存数组，不加载模型：
 CPU 复算联合图、ECDF、四档 R 总量以及 Top16 固定 100/200 的对照：
 
 ```bash
-.venv-vllm028/bin/python -m examples.mirroropd.research.studies.rkl_optimizers.topk_signal_report analyze \
+.venv-vllm028/bin/python -m examples.mirroropd.research.studies.reuse_budget.topk_signal_report analyze \
   --source runs/prefix-budget-followup-20261201/top16-signal-priority/justrl-replay \
   --output runs/prefix-budget-followup-20261201/top16-signal-priority/justrl-report-v2 \
   --expected-batches 1
@@ -499,12 +499,12 @@ Qwen 五批离线分析与本文图表可在 CPU 上复算：
 
 ```bash
 CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-.venv-vllm028/bin/python -m examples.mirroropd.research.studies.rkl_optimizers.topk_signal_report analyze \
+.venv-vllm028/bin/python -m examples.mirroropd.research.studies.reuse_budget.topk_signal_report analyze \
   --source runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/checkpoints/prefix-statistics \
   --output runs/prefix-budget-followup-20261201/top16-match-priority/qwen5-report-published \
   --expected-batches 5
 CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
-.venv-vllm028/bin/python -m examples.mirroropd.research.studies.rkl_optimizers.qwen_signal_summary \
+.venv-vllm028/bin/python -m examples.mirroropd.research.studies.reuse_budget.qwen_signal_summary \
   --root runs/prefix-budget-followup-20261201 \
   --analysis runs/prefix-budget-followup-20261201/top16-match-priority/qwen5-report-published \
   --output examples/mirroropd/docs/experiments/reuse-budget/prefix-budget
@@ -519,7 +519,7 @@ CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
 R 权重预览复算：
 
 ```bash
-.venv-vllm028/bin/python examples/mirroropd/research/studies/rkl_optimizers/teacher_excess_weight_report.py \
+.venv-vllm028/bin/python examples/mirroropd/research/legacy/rkl_optimizers/teacher_excess_weight_report.py \
   --root runs/prefix-budget-followup-20261201 \
   --output examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/figures/teacher-excess \
   --signal r --budget 512

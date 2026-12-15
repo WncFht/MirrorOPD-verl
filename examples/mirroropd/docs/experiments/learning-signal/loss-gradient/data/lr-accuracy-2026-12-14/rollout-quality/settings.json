@@ -1,0 +1,25 @@
+{
+  "arms": {
+    "rkl-2e-6": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr2e6-u160-20261214-v2",
+    "rkl-3e-6": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr3e-6-u160-20261214"
+  },
+  "paired_outer_ids": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "updates_covered": "outer 4–9; policy versions correspond to updates 48–128 before each outer update",
+  "paired_rollouts_per_arm": 1536,
+  "matching": "exact prompt digest and target digest, checked by quality.paired",
+  "answer_proxy": "numeric boxed final answer and final number compared to training target",
+  "bootstrap_draws": 20000,
+  "bootstrap_seed": 20261214,
+  "limits": [
+    "Training-rollout correctness proxies do not estimate held-out task accuracy.",
+    "Length, stop, repeat and correctness shifts are observational and confounded by prompt difficulty and model state.",
+    "The comparison has one seed and does not identify the causal effect of autoregressive feedback."
+  ]
+}

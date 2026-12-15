@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-14",
+  "scope": "Question-level and condition-level summaries from archived scoring, plus protocol identity JSON. Raw responses and source hashes are preserved with source archives.",
+  "files": [
+    {
+      "name": "bf16-fp32-vjp-comparison.csv",
+      "bytes": 37949,
+      "sha256": "9e36f471550c721d51bf83934062916a624353f19a6116021527bcc5fbcae8b8"
+    },
+    {
+      "name": "branch-gains-by-task.csv",
+      "bytes": 25249,
+      "sha256": "2b20021c8169feec7c5aec41b74c10edbf53f80c84f2f77c1d7ebf95423ab406"
+    },
+    {
+      "name": "branch-gains-clean-math5.csv",
+      "bytes": 26804,
+      "sha256": "3ee4d13bd1a4f160682a45d0b21a33cb520041aadd7f2a28e79f2eb32ff4cd37"
+    },
+    {
+      "name": "fixed-prefix-by-arm.csv",
+      "bytes": 115959,
+      "sha256": "e9a9df3bb11ff6aa1280eae4ae43903396bd95340e033dac9ace6dd8f798152b"
+    },
+    {
+      "name": "fixed-prefix-crossover.csv",
+      "bytes": 504554,
+      "sha256": "0bc02f623c01877167cbd30e4a5d1783b27850a72da1758565c17e0a5da1565e"
+    },
+    {
+      "name": "fkl-teacher-current-branch-inputs.json",
+      "bytes": 6928,
+      "sha256": "6301c40ba1c88ee0c6f29aaae3ac19b3ed262573a8c8d7a0fa549fd29170b50d"
+    },
+    {
+      "name": "fkl-teacher-current-branch.csv",
+      "bytes": 9749,
+      "sha256": "b9d0681193774a0c20f6026ab5d7f45de3746cc513ae17db1722a5dd2d45f2fd"
+    },
+    {
+      "name": "gradient-transfer-bf16.csv",
+      "bytes": 365863,
+      "sha256": "bb73d2ebb76ebaa5187bea56482b2b0b529b0db898563383c25ceedc114c5a97"
+    },
+    {
+      "name": "gradient-transfer-fp32-settings.json",
+      "bytes": 1098,
+      "sha256": "473c951835820167cc954e73ac4b6987cb21a646cd7bb9fb12f98ea785584a04"
+    },
+    {
+      "name": "gradient-transfer-fp32-subsample.csv",
+      "bytes": 30670,
+      "sha256": "a43effd82563848aab6f6149e073af246220f3c0413103d6d5e11d709938f009"
+    },
+    {
+      "name": "gradient-transfer-settings.json",
+      "bytes": 1284,
+      "sha256": "9baba540bf17bb5fb4612f7501a34cac320aecfb3657f0998bf01f04b5821821"
+    },
+    {
+      "name": "gradient-weighting-differences.csv",
+      "bytes": 1738,
+      "sha256": "4cad0b9d1f1e87e2efc9c4b5d245b9cf5a26b7c9706b5bd5dfa7536a9f524dc8"
+    },
+    {
+      "name": "gradient-weighting.csv",
+      "bytes": 8126,
+      "sha256": "d1e5327fc7b79b5600eff36054a9c599797d4d7a875e4560985f090a17d0129b"
+    },
+    {
+      "name": "long-run-question-motion.csv",
+      "bytes": 7687,
+      "sha256": "f02f4ca3cf8530df511ab79cccefa4ab4e61a7ffd1d0ac4212d639d0f8912eca"
+    },
+    {
+      "name": "math5-existing-pair-means.csv",
+      "bytes": 27043,
+      "sha256": "21991671d293530d30b7bf0e76920c57788cbc102a7651914f684480e0a61fe6"
+    },
+    {
+      "name": "on-policy-middle-late.csv",
+      "bytes": 2128,
+      "sha256": "3291fb596e1a0e29ba4a80359cc03f7b36e503c7c930048ffae76622b5b6bf45"
+    },
+    {
+      "name": "on-policy-trajectory-means.csv",
+      "bytes": 8071,
+      "sha256": "92f463e5ca7044aede076bc66bb379468082c138852e7646d056788d98b96683"
+    },
+    {
+      "name": "ood-existing-pair-means.csv",
+      "bytes": 28305,
+      "sha256": "cecc1e00059d14a7d7f45007492acc31599e70df04421224c2a85a211779eaaa"
+    }
+  ]
+}

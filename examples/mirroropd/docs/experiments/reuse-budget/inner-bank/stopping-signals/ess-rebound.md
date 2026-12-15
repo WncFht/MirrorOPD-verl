@@ -73,7 +73,7 @@ OPD 主图用 TIM 对齐的三个普通未加权 `none` 分支，而非混合不
 [口径对齐脚本](../../../../../research/studies/reuse_budget/ess_alignment.py)保存[定义、SHA 和全部统计](ess-alignment/summary.json)、[OPD 曲线 CSV](ess-alignment/opd-curves.csv)、[RL 图上数值 CSV](ess-alignment/rl-figure4b.csv)，以及可导出的 [PDF 图](ess-alignment/rl-vs-opd.pdf)。复算使用已经保存的源 SVG，无需重新联网：
 
 ```bash
-python3 examples/mirroropd/research/studies/rkl_optimizers/ess_alignment.py
+python3 examples/mirroropd/research/studies/reuse_budget/ess_alignment.py
 ```
 
 这些曲线说明，当前设置下 OPD 的单 token 漂移比这条 RL 基线慢，但 prefix 漂移很快。它们不能证明所有 OPD 都比 RL 稳定，也不能把论文 token ESS 的 50% 阈值移植成我们的 4096-prefix 阈值。即使 token ESS 很高，旧历史上的拟合和跨状态泛化仍可能变差；即使 prefix ESS 已很低，也未定位收益转折点。停止信号是否有效仍需当前 ESS 与后续 RKL 的配对检验，见以下结果。
@@ -161,7 +161,7 @@ Rollout32 的 ESS 比 31 更低，后续 initial 面板却没有回升。样本�
 [分析脚本](../../../../../research/studies/reuse_budget/ess_rebound.py)校验历史输入 SHA、从逐 token 数据复算 ESS 并生成图；[统计 JSON](ess-analysis/ess-rebound.json)保存输入 hash、全部截面、阈值网格和停止敏感性，[配对 CSV](ess-analysis/ess-rebound-pairs.csv)保留当前 ESS 与后续标签。运行：
 
 ```bash
-python3 examples/mirroropd/research/studies/rkl_optimizers/ess_rebound.py
+python3 examples/mirroropd/research/studies/reuse_budget/ess_rebound.py
 ```
 
 当前结果足以支持测量 ESS，但不足以冻结停止阈值。下一轮有判别力的训练实验应保持原 OPD 和固定 16 诊断路径，在更多新 batch 保存 inner4/8/12 的训练概率，并在少量固定读出点离线检验后续 rebound；在线控制最终只读取 ESS。分析应在相同 inner 内比较低 ESS 和较高 ESS 的 batch，并与固定 8/12 停止匹配预算，避免把训练阶段或 inner 时钟当作 ESS 的预测收益。若低 ESS 在所有 batch 都很早饱和，则应选更短 prefix 或承认该量不足以动态分配 reuse。

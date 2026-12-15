@@ -115,12 +115,12 @@ Adam 对整个历史都一致的常数倍梯度，在 epsilon 可忽略、没有
 从源码仓库根目录执行，只读取本地日志并写分析产物：
 
 ```bash
-python examples/mirroropd/research/studies/normalization/audit_token_mean.py \
+python examples/mirroropd/research/studies/learning_signal/normalization/audit_token_mean.py \
     --logs ../wandb-logs \
     --output examples/mirroropd/docs/experiments/learning-signal/data/token-mean-20261031
 
 uv run --no-project --with matplotlib --with numpy python \
-    examples/mirroropd/research/studies/normalization/plot_token_mean.py \
+    examples/mirroropd/research/studies/learning_signal/normalization/plot_token_mean.py \
     --data examples/mirroropd/docs/experiments/learning-signal/data/token-mean-20261031 \
     --output examples/mirroropd/docs/experiments/learning-signal/figures/token-mean-20261031 \
     --style ../.agents/skills/figure-viz/assets/mpl

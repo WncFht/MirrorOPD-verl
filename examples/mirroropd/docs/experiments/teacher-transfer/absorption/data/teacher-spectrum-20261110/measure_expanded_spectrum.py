@@ -18,7 +18,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "source"))
-from examples.mirroropd.research.studies.spectral.weights import TensorCheckpoint, tensor_digest  # noqa: E402
+from examples.mirroropd.research.studies.teacher_transfer.spectral.weights import TensorCheckpoint, tensor_digest  # noqa: E402
 
 OUT = ROOT / "spectrum-expanded-v4"
 

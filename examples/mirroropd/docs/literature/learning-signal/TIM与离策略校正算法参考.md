@@ -9,7 +9,7 @@
 复现全部图片：
 
 ```bash
-python examples/mirroropd/research/studies/off_policy/plot_corrections.py
+python examples/mirroropd/research/studies/learning_signal/off_policy/plot_corrections.py
 ```
 
 绘图源码见 [plot_corrections.py](../../../research/studies/learning_signal/off_policy/plot_corrections.py)。

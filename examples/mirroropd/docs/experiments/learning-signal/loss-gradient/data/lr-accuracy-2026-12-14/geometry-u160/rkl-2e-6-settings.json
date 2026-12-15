@@ -1,0 +1,30 @@
+{
+  "base_checkpoint": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/Qwen--Qwen3-1.7B/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "base_model_revision": "Qwen/Qwen3-1.7B@70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+  "tie_word_embeddings": true,
+  "parameter_count_unique": 1720574976,
+  "checkpoints": [
+    {
+      "arm": "rkl-2e-6-u48",
+      "step": 48,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr2e6-u160-20261214-v2/ckpts/global_step_3"
+    },
+    {
+      "arm": "rkl-2e-6-u80",
+      "step": 80,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr2e6-u160-20261214-v2/ckpts/global_step_5"
+    },
+    {
+      "arm": "rkl-2e-6-u160",
+      "step": 160,
+      "path": "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr2e6-u160-20261214-v2/ckpts/global_step_10"
+    }
+  ],
+  "weight_dtype": "FP32 FSDP2 master weights",
+  "spectral_sketch": "For layers 0,7,14,20,27 and q_proj/down_proj only, fixed SHA256-seeded row/column subsampled block up to 256x256; the SVD is descriptive, not a full-matrix spectrum.",
+  "limits": [
+    "Checkpoint net displacement does not reveal within-checkpoint path curvature or updates that cancel before a save.",
+    "BF16 visible fraction is quantization sensitivity, not evidence of functional or accuracy change.",
+    "Subsampled matrix spectra and layer norms measure geometry, not whether a new direction is useful for task success."
+  ]
+}

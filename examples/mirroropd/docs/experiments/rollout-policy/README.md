@@ -2,6 +2,8 @@
 
 本研究线比较同一 learner 配方下，current、initial、teacher、逐 token logit/probability fusion 和 trajectory mixture 对学习与最终 accuracy 的影响。来源不同会改变训练状态分布，不能仅按各自 rollout loss 排序；比较使用共同状态读出与纯 student 任务评测。
 
+[S₀ 和 R512 的共同收益](prefix-feedback.md)核对实际训练配置、逐题变化与教师输出秩，给出隔离生成器反馈的两轮分叉实验。
+
 ## 实验报告与协议边界
 
 [Flash-OPD 配对的 GPU 调度实验](gpu-scheduling.md)维护四个原始 pair 与 MoE 扩展的放置、chunk、评分与更新成本对照，持续补充比较图和实测结论。

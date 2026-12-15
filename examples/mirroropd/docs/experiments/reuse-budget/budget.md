@@ -555,13 +555,13 @@ for RUN_ID in 9hx3uegm d6jhh378 lwgb5eex; do
 done
 
 ANALYSIS=./rebuild/equal-budget-reanalysis
-python3 -m examples.mirroropd.research.studies.production.analyze_equal_budget \
+python3 -m examples.mirroropd.research.studies.diagnostics.production.analyze_equal_budget \
   --logs-repo ../wandb-logs --out "$ANALYSIS"
 
 # 使用现有分析 Python；可按本机安装位置覆盖。
 ANALYSIS_PY=/root/.local/share/mirroropd/venvs/profile-cu128/bin/python
 export FIGURE_VIZ_MPL=/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/dotfiles/.agents/skills/figure-viz/assets/mpl
-"$ANALYSIS_PY" -m examples.mirroropd.research.studies.production.plot_equal_budget \
+"$ANALYSIS_PY" -m examples.mirroropd.research.studies.diagnostics.production.plot_equal_budget \
   --data "$ANALYSIS" --out "$ANALYSIS/figures"
 ```
 
