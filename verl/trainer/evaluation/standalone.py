@@ -102,6 +102,49 @@ def shard_questions(questions, datasets, protocols, shard_index, num_shards):
     return _question_shards(questions, datasets, protocols, num_shards)[shard_index]
 
 
+def _slot_shards(questions, datasets, protocols, num_shards):
+    """Split large-n questions evenly across shards (round-robin sample_index) while keeping small-n groups intact."""
+    if type(num_shards) is not int or num_shards < 1:
+        raise ValueError("num_shards must be a positive integer")
+
+    def cost(q):
+        spec = datasets[q["dataset"]]
+        return len(q["prompt_ids"]) + spec.n * protocols[spec.protocol].max_new_tokens
+
+    shard_qs = [[] for _ in range(num_shards)]
+    shard_slot_sets = [set() for _ in range(num_shards)]
+    loads = [(0, index) for index in range(num_shards)]
+
+    for q in sorted(questions, key=lambda q: (-cost(q), q["dataset"], q["id"])):
+        spec = datasets[q["dataset"]]
+        max_new = protocols[spec.protocol].max_new_tokens
+        if spec.n > num_shards:
+            # Split sample slots evenly across all shards so no single GPU inherits a 32x straggler question.
+            for idx in range(num_shards):
+                assigned = {(q["dataset"], q["id"], i) for i in range(spec.n) if i % num_shards == idx}
+                if assigned:
+                    shard_qs[idx].append(q)
+                    shard_slot_sets[idx].update(assigned)
+            # Keep heap balanced after uniform addition.
+            per_shard_cost = len(q["prompt_ids"]) + (spec.n // num_shards) * max_new
+            loads = [(load + per_shard_cost, idx) for load, idx in loads]
+            heapq.heapify(loads)
+        else:
+            load, idx = loads[0]
+            shard_qs[idx].append(q)
+            shard_slot_sets[idx].update((q["dataset"], q["id"], i) for i in range(spec.n))
+            heapq.heapreplace(loads, (load + cost(q), idx))
+
+    return list(zip(shard_qs, shard_slot_sets, strict=True))
+
+
+def shard_slots(questions, datasets, protocols, shard_index, num_shards):
+    """Return (questions_subset, expected_slot_set) for slot-balanced sharded generation."""
+    if type(shard_index) is not int or type(num_shards) is not int or not 0 <= shard_index < num_shards:
+        raise ValueError("Invalid shard_index or num_shards")
+    return _slot_shards(questions, datasets, protocols, num_shards)[shard_index]
+
+
 def _generation_tasks(pending, questions, datasets, protocols, order):
     if order == "shuffled":
         tasks = sorted(pending)
@@ -125,8 +168,8 @@ def slot(row):
     return row["dataset"], row["source_id"], row["sample_index"]
 
 
-def validate_rows(rows, questions, datasets, protocols):
-    expected = slots(questions, datasets)
+def validate_rows(rows, questions, datasets, protocols, *, expected=None):
+    expected = slots(questions, datasets) if expected is None else set(expected)
     seen = set()
     lookup = {(q["dataset"], q["id"]): q for q in questions}
     for row in rows:
@@ -201,23 +244,37 @@ def _copy_shard_rows(directory, merged, model, runtime_ids):
 
 
 def merge_generation_shards(shard_dirs, output, questions, datasets, protocols, inputs):
-    """Validate whole-question coverage and atomically publish the response stream for scoring."""
+    """Validate shard coverage (question-level or slot-level) and atomically publish responses for scoring."""
     dest = Path(output)
     shard_dirs = list(map(Path, shard_dirs))
     questions = list(questions)
-    assignments = _question_shards(questions, datasets, protocols, len(shard_dirs))
     binding = input_binding(inputs, datasets, protocols)
     bound = json.loads(json.dumps(binding))
     ordered = {}
+    modes = set()
     for directory in shard_dirs:
         saved = json.loads((directory / "inputs.json").read_text())
         shard = saved.pop("shard", {})
         index = shard.get("index")
-        if saved != bound or type(index) is not int or shard != dict(index=index, count=len(shard_dirs)):
+        mode = shard.get("mode", "question")
+        expected_shard = (
+            dict(index=index, count=len(shard_dirs), mode="slot")
+            if mode == "slot"
+            else dict(index=index, count=len(shard_dirs))
+        )
+        if saved != bound or type(index) is not int or shard != expected_shard:
             raise ValueError("Shard input binding disagrees with workload")
         if not 0 <= index < len(shard_dirs) or index in ordered:
             raise ValueError("Invalid or duplicate shard index")
+        modes.add(mode)
         ordered[index] = directory
+    if len(modes) != 1:
+        raise ValueError("Mixed shard modes across shard directories")
+    shard_mode = next(iter(modes))
+    if shard_mode == "slot":
+        assignments = _slot_shards(questions, datasets, protocols, len(shard_dirs))
+    else:
+        assignments = [(group, None) for group in _question_shards(questions, datasets, protocols, len(shard_dirs))]
 
     dest.mkdir(parents=True, exist_ok=True)
     _check_output_binding(dest, binding)
@@ -226,7 +283,7 @@ def merge_generation_shards(shard_dirs, output, questions, datasets, protocols, 
     seen = set()
     timings = []
     with tempfile.NamedTemporaryFile(dir=dest) as merged:
-        for index, group in enumerate(assignments):
+        for index, (group, group_slots) in enumerate(assignments):
             directory = ordered[index]
             complete = json.loads((directory / "generation-complete.json").read_text())
             timing = json.loads((directory / "generation-timing.json").read_text())
@@ -239,7 +296,7 @@ def merge_generation_shards(shard_dirs, output, questions, datasets, protocols, 
                     raise ValueError("Shard runtime identity changed")
             timings.append(dict(index=index, runtime=runtime, runtime_history=history, **timing))
             rows = _copy_shard_rows(directory, merged, inputs["model"], {r["id"] for r in history})
-            observed, assigned = validate_rows(rows, group, datasets, protocols)
+            observed, assigned = validate_rows(rows, group, datasets, protocols, expected=group_slots)
             if (
                 observed != assigned
                 or seen & observed
@@ -279,6 +336,7 @@ def evaluate_checkpoint(
     extra_metrics=None,
     shard=None,
     shard_output=None,
+    shard_mode="question",
 ):
     """Execute one explicit workload; callbacks must be multiprocessing-picklable.
 
@@ -306,21 +364,28 @@ def evaluate_checkpoint(
             raise ValueError("Question domain or prompt violates the evaluation specification")
     dest = Path(output)
     binding = input_binding(inputs, datasets, protocols)
+    if shard_mode not in {"question", "slot"}:
+        raise ValueError("Invalid shard_mode")
+    expected_slots = None
     if shard is not None:
         index, count = shard
-        questions = shard_questions(questions, datasets, protocols, index, count)
+        if shard_mode == "slot":
+            questions, expected_slots = shard_slots(questions, datasets, protocols, index, count)
+            binding["shard"] = dict(index=index, count=count, mode="slot")
+        else:
+            questions = shard_questions(questions, datasets, protocols, index, count)
+            binding["shard"] = dict(index=index, count=count)
         shard_dir = Path(shard_output) if shard_output is not None else dest / "shards" / f"shard-{index}-of-{count}"
         if shard_dir.resolve() == dest.resolve():
             raise ValueError("Shard output must be separate from merged output")
         dest = shard_dir
-        binding["shard"] = dict(index=index, count=count)
     dest.mkdir(parents=True, exist_ok=True)
     _check_output_binding(dest, binding)
     dump(dest / "inputs.json", binding)
     if shard is None and summarize(dest, questions, datasets, protocols, extra_metrics):
         return
     raw = records(dest / "responses.jsonl", repair=True)
-    done, expected = validate_rows(raw, questions, datasets, protocols)
+    done, expected = validate_rows(raw, questions, datasets, protocols, expected=expected_slots)
     scored = records(dest / "scores.jsonl", repair=True)
     score_done = {slot(r) for r in scored}
     if len(score_done) != len(scored) or not score_done <= done:

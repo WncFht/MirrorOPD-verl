@@ -39,6 +39,20 @@ logger = logging.getLogger(__name__)
 logger.setLevel(os.getenv("VERL_LOGGING_LEVEL", "INFO"))
 
 
+def scheduled_training_cap(config, outer, agent):
+    """Optional 1-based per-outer caps for synchronous single-turn training on current rollouts."""
+    schedule = config.trainer.get("response_caps_by_outer")
+    if schedule is None:
+        return None
+    if agent != "single_turn_agent" or config.trainer.v1.trainer_mode != "sync":
+        raise ValueError("response_caps_by_outer requires synchronous single-turn sampling")
+    limit = config.actor_rollout_ref.rollout.response_length
+    step = int(outer)
+    if not 1 <= step <= len(schedule) or any(type(n) is not int or not 0 < n <= limit for n in schedule):
+        raise ValueError(f"Invalid response_caps_by_outer for outer {step}, maximum {limit}")
+    return schedule[step - 1]
+
+
 def apply_greedy_sampling_params(params: dict[str, Any]) -> None:
     # Greedy REMAX baselines are used for their rewards, not score-centering training heads.
     params.pop("topk_log_probs", None)
@@ -182,6 +196,13 @@ class AgentLoopWorkerTQ(AgentLoopWorker):
             do_sample = prompt.pop("__do_sample__", True)
 
             run_sampling_params = dict(sampling_params)
+            if (
+                not trajectory["validate"]
+                and getattr(self.config, "trainer", {}).get("response_caps_by_outer") is not None
+            ):
+                cap = scheduled_training_cap(self.config, prompt["global_steps"], prompt["agent_name"])
+                run_sampling_params["max_tokens"] = cap
+                prompt["__training_response_cap__"] = cap
             if not trajectory["validate"] and not do_sample:
                 apply_greedy_sampling_params(run_sampling_params)
 
@@ -252,6 +273,10 @@ class AgentLoopWorkerTQ(AgentLoopWorker):
                 ),
                 resolve=True,
             )
+            if "__training_response_cap__" in kwargs:
+                sampling["response_length"] = kwargs["__training_response_cap__"]
+                if any(len(o.response_ids) > sampling["response_length"] for o in outputs):
+                    raise ValueError("Scheduled rollout exceeded its active response cap")
             for output_index, archived_output in enumerate(outputs):
                 await asyncio.to_thread(
                     archive_output,

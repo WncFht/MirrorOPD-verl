@@ -240,3 +240,22 @@ async def test_raw_archive_precedes_reward_failure_and_skips_validation(tmp_path
         assert record["response_ids"] == output.response_ids
         assert record["min_weight_version"] == 5
         assert record["submission_outer"] == 6
+
+
+def test_training_response_cap_is_one_based_and_checked():
+    cfg = OmegaConf.create(
+        {"trainer": {"v1": {"trainer_mode": "sync"}}, "actor_rollout_ref": {"rollout": {"response_length": 16384}}}
+    )
+    cap = agent_loop_tq_module.scheduled_training_cap
+    assert cap(cfg, 1, "single_turn_agent") is None
+    cfg.trainer.response_caps_by_outer = [4096] * 2 + [10240] * 2 + [16384] * 6
+    assert [cap(cfg, i, "single_turn_agent") for i in (1, 2, 3, 4, 5, 10)] == [4096, 4096, 10240, 10240, 16384, 16384]
+    for step in (0, 11):
+        with pytest.raises(ValueError):
+            cap(cfg, step, "single_turn_agent")
+    with pytest.raises(ValueError):
+        cap(cfg, 1, "multi")
+    for bad in [0, 16385, True]:
+        cfg.trainer.response_caps_by_outer = [bad]
+        with pytest.raises(ValueError):
+            cap(cfg, 1, "single_turn_agent")

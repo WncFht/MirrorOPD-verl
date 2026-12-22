@@ -53,7 +53,7 @@ class OfflineGenerationConfig:
 class OfflineCheckpointEngine:
     """One bounded engine; CPU grading and artifact publication stay outside it."""
 
-    def __init__(self, model, tokenizer, config, *, profiler_config=None):
+    def __init__(self, model, tokenizer, config, *, profiler_config=None, logits_processors=None):
         started = tick = time.monotonic()
         from vllm import LLM
 
@@ -61,6 +61,8 @@ class OfflineCheckpointEngine:
         self._closed = False
         self.config = config
         loader = {}
+        if logits_processors is not None:
+            loader["logits_processors"] = logits_processors
         if config.safetensors_load_strategy is not None:
             loader["safetensors_load_strategy"] = config.safetensors_load_strategy
         tick = time.monotonic()
