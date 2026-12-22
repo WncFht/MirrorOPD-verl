@@ -16,6 +16,7 @@ from pathlib import Path
 import pytest
 
 from examples.mirroropd.paths import MIRROROPD_ROOT, REPO_ROOT
+from examples.mirroropd.research.__main__ import CURATED_COMMANDS as _CURATED_COMMANDS
 
 _SKIP_TOP_DIRS = frozenset({"docs", ".agents", "research-evidence", "outputs", "__pycache__"})
 _SKIP_ANY_DIRS = frozenset({"__pycache__", "node_modules", ".pytest_cache", ".ruff_cache", ".mypy_cache"})
@@ -395,71 +396,247 @@ def test_guardrail_7_hydra_callback_policy_whitelist_and_no_retired_fqns(
 
 
 # ---------------------------------------------------------------------------
-# Guardrail 8: AST-resolved intra-research imports, CURATED_COMMANDS, stdlib CLI
+# Guardrail 8: AST-resolved intra-mirroropd imports, CURATED_COMMANDS, stdlib CLI
 # ---------------------------------------------------------------------------
 
 
-def test_guardrail_8_research_ast_imports_and_curated_commands() -> None:
+def _collect_top_level_exports(stmts: list[ast.stmt]) -> set[str]:
+    names: set[str] = set()
+    for node in stmts:
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+            names.add(node.name)
+        elif isinstance(node, ast.Import | ast.ImportFrom):
+            for alias in node.names:
+                if alias.name != "*":
+                    names.add(alias.asname or alias.name.split(".")[0])
+        elif isinstance(node, ast.Assign | ast.AnnAssign):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for target in targets:
+                for sub in ast.walk(target):
+                    if isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Store):
+                        names.add(sub.id)
+        elif isinstance(node, ast.If):
+            names |= _collect_top_level_exports(node.body)
+            names |= _collect_top_level_exports(node.orelse)
+        elif isinstance(node, ast.Try):
+            names |= _collect_top_level_exports(node.body)
+            for handler in node.handlers:
+                names |= _collect_top_level_exports(handler.body)
+            names |= _collect_top_level_exports(node.orelse)
+            names |= _collect_top_level_exports(node.finalbody)
+        elif isinstance(node, ast.With | ast.AsyncWith):
+            names |= _collect_top_level_exports(node.body)
+    return names
+
+
+def _dotted_attr_name(node: ast.AST) -> str | None:
+    if isinstance(node, ast.Name):
+        return node.id
+    if isinstance(node, ast.Attribute):
+        parent = _dotted_attr_name(node.value)
+        if parent is not None:
+            return f"{parent}.{node.attr}"
+    return None
+
+
+def _function_arg_names(args: ast.arguments) -> set[str]:
+    names = {arg.arg for arg in (*args.posonlyargs, *args.args, *args.kwonlyargs)}
+    if args.vararg is not None:
+        names.add(args.vararg.arg)
+    if args.kwarg is not None:
+        names.add(args.kwarg.arg)
+    return names
+
+
+def _find_unresolved_intra_package_imports(
+    trees: dict[str, tuple[str, ast.Module]],
+    exports: dict[str, set[str]],
+    *,
+    prefix: str = "examples.mirroropd",
+) -> list[tuple[str, int, str]]:
+    failures: list[tuple[str, int, str]] = []
+
+    def _resolve_import_node(
+        mod_name: str,
+        pkg_name: str,
+        node: ast.Import | ast.ImportFrom,
+        aliases: dict[str, str],
+        bare_imports: set[str],
+    ) -> None:
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                target = alias.name
+                if not _matches_prefix(target, prefix):
+                    continue
+                if target not in exports:
+                    failures.append((mod_name, node.lineno, f"import {target}"))
+                elif alias.asname:
+                    aliases[alias.asname] = target
+                else:
+                    bare_imports.add(target)
+            return
+
+        raw_mod = ("." * node.level) + (node.module or "")
+        try:
+            target_mod = importlib.util.resolve_name(raw_mod, pkg_name) if node.level else raw_mod
+        except ValueError as exc:
+            failures.append((mod_name, node.lineno, f"from {raw_mod} import ... ({exc})"))
+            return
+        if not _matches_prefix(target_mod, prefix):
+            return
+        if target_mod not in exports:
+            failures.append((mod_name, node.lineno, f"from {target_mod} import ..."))
+            return
+        for alias in node.names:
+            if alias.name == "*":
+                continue
+            child = f"{target_mod}.{alias.name}"
+            if child in exports:
+                aliases[alias.asname or alias.name] = child
+            elif alias.name not in exports[target_mod]:
+                failures.append((mod_name, node.lineno, f"from {target_mod} import {alias.name}"))
+
+    def _walk_scope(
+        mod_name: str,
+        pkg_name: str,
+        stmts: list[ast.stmt],
+        parent_aliases: dict[str, str],
+        parent_bare: set[str],
+    ) -> None:
+        aliases = dict(parent_aliases)
+        bare_imports = set(parent_bare)
+
+        def _collect_scope_imports(body: list[ast.stmt]) -> None:
+            for stmt in body:
+                if isinstance(stmt, ast.Import | ast.ImportFrom):
+                    _resolve_import_node(mod_name, pkg_name, stmt, aliases, bare_imports)
+                elif isinstance(stmt, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
+                    continue
+                else:
+                    for child in ast.iter_child_nodes(stmt):
+                        if isinstance(child, ast.stmt):
+                            _collect_scope_imports([child])
+                        elif isinstance(child, ast.excepthandler):
+                            _collect_scope_imports(child.body)
+                        elif isinstance(child, ast.match_case):
+                            _collect_scope_imports(child.body)
+
+        _collect_scope_imports(stmts)
+
+        def _visit_expr(expr: ast.AST) -> None:
+            for sub in ast.walk(expr):
+                if isinstance(sub, ast.Attribute):
+                    if isinstance(sub.value, ast.Name):
+                        owner = aliases.get(sub.value.id)
+                        if owner and sub.attr not in exports[owner] and f"{owner}.{sub.attr}" not in exports:
+                            failures.append((mod_name, sub.lineno, f"{owner}.{sub.attr}"))
+                    else:
+                        dotted = _dotted_attr_name(sub.value)
+                        if (
+                            dotted in bare_imports
+                            and sub.attr not in exports[dotted]
+                            and f"{dotted}.{sub.attr}" not in exports
+                        ):
+                            failures.append((mod_name, sub.lineno, f"{dotted}.{sub.attr}"))
+
+        def _visit_stmt(stmt: ast.stmt) -> None:
+            if isinstance(stmt, ast.Import | ast.ImportFrom):
+                return
+            if isinstance(stmt, ast.FunctionDef | ast.AsyncFunctionDef):
+                for dec in stmt.decorator_list:
+                    _visit_expr(dec)
+                for default in (*stmt.args.defaults, *(d for d in stmt.args.kw_defaults if d is not None)):
+                    _visit_expr(default)
+                if stmt.returns is not None:
+                    _visit_expr(stmt.returns)
+                child_aliases = {k: v for k, v in aliases.items() if k not in _function_arg_names(stmt.args)}
+                _walk_scope(mod_name, pkg_name, stmt.body, child_aliases, bare_imports)
+                return
+            if isinstance(stmt, ast.ClassDef):
+                for expr in (*stmt.decorator_list, *stmt.bases, *(kw.value for kw in stmt.keywords)):
+                    _visit_expr(expr)
+                _walk_scope(mod_name, pkg_name, stmt.body, aliases, bare_imports)
+                return
+            for child in ast.iter_child_nodes(stmt):
+                if isinstance(child, ast.stmt):
+                    _visit_stmt(child)
+                elif isinstance(child, ast.excepthandler):
+                    if child.type is not None:
+                        _visit_expr(child.type)
+                    for inner in child.body:
+                        _visit_stmt(inner)
+                elif isinstance(child, ast.match_case):
+                    if child.guard is not None:
+                        _visit_expr(child.guard)
+                    for inner in child.body:
+                        _visit_stmt(inner)
+                else:
+                    _visit_expr(child)
+
+        for stmt in stmts:
+            _visit_stmt(stmt)
+
+    for mod_name, (pkg_name, tree) in trees.items():
+        _walk_scope(mod_name, pkg_name, tree.body, {}, set())
+
+    return failures
+
+
+def test_guardrail_8_mirroropd_ast_imports_and_curated_commands() -> None:
     from examples.mirroropd.research.__main__ import CURATED_COMMANDS, commands
 
+    assert len(CURATED_COMMANDS) >= 14
+    assert len(CURATED_COMMANDS) == len(set(CURATED_COMMANDS))
     assert set(CURATED_COMMANDS) <= set(commands().keys())
 
-    prefix = "examples.mirroropd.research"
-    trees: dict[str, ast.Module] = {}
+    # Self-check: AST resolver catches dangling absolute, relative, and attribute references.
+    probe_exports = {
+        "examples.mirroropd": {"__path__"},
+        "examples.mirroropd.alpha": {"ok_fn"},
+        "examples.mirroropd.beta": {"__file__"},
+    }
+    probe_tree = ast.parse(
+        "import examples.mirroropd.missing_mod\n"
+        "from examples.mirroropd.alpha import ok_fn, missing_fn\n"
+        "from . import alpha, nonexistent_sibling\n"
+        "alpha.ok_fn()\n"
+        "alpha.missing_attr()\n"
+    )
+    probe_failures = _find_unresolved_intra_package_imports(
+        {"examples.mirroropd.beta": ("examples.mirroropd", probe_tree)},
+        probe_exports,
+    )
+    assert len(probe_failures) == 4, f"Expected 4 synthetic import failures, got: {probe_failures}"
+
+    trees: dict[str, tuple[str, ast.Module]] = {}
     exports: dict[str, set[str]] = {}
-    for path in sorted((MIRROROPD_ROOT / "research").rglob("*.py")):
-        if "__pycache__" in path.parts:
-            continue
-        name = ".".join(path.relative_to(REPO_ROOT).with_suffix("").parts).removesuffix(".__init__")
+    for path in _iter_active_py_files():
+        rel_parts = path.relative_to(REPO_ROOT).with_suffix("").parts
+        is_init = rel_parts[-1] == "__init__"
+        mod_name = ".".join(rel_parts[:-1] if is_init else rel_parts)
+        pkg_name = mod_name if is_init else ".".join(rel_parts[:-1])
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        trees[name] = tree
-        names = {"__file__", "__name__", "__doc__"}
-        for node in tree.body:
-            if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
-                names.add(node.name)
-            elif isinstance(node, ast.Import | ast.ImportFrom):
-                names.update(a.asname or a.name.split(".")[0] for a in node.names)
-            elif isinstance(node, ast.Assign | ast.AnnAssign):
-                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
-                names.update(n.id for target in targets for n in ast.walk(target) if isinstance(n, ast.Name))
-        exports[name] = names
+        trees[mod_name] = (pkg_name, tree)
+        exports[mod_name] = {"__file__", "__name__", "__doc__", "__path__", "__package__"} | _collect_top_level_exports(
+            tree.body
+        )
 
-    failures: list[tuple[str, int, str]] = []
-    for name, tree in trees.items():
-        aliases: dict[str, str] = {}
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.ImportFrom) or not (node.module or "").startswith(prefix):
-                continue
-            for alias in node.names:
-                child = node.module + "." + alias.name
-                if child in exports:
-                    aliases[alias.asname or alias.name] = child
-                elif alias.name not in exports.get(node.module, set()):
-                    failures.append((name, node.lineno, child))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
-                owner = aliases.get(node.value.id)
-                if owner and node.attr not in exports[owner] and owner + "." + node.attr not in exports:
-                    failures.append((name, node.lineno, owner + "." + node.attr))
-    assert not failures, f"Unresolved intra-research imports/attributes: {failures}"
+    # Register active namespace package directories (directories without __init__.py).
+    for dirpath, dirnames, _ in os.walk(MIRROROPD_ROOT):
+        rel_dir = Path(dirpath).relative_to(MIRROROPD_ROOT)
+        dirnames[:] = [
+            name
+            for name in sorted(dirnames)
+            if name not in _SKIP_ANY_DIRS and not (rel_dir == Path(".") and name in _SKIP_TOP_DIRS)
+        ]
+        pkg_name = ".".join(Path(dirpath).relative_to(REPO_ROOT).parts)
+        exports.setdefault(pkg_name, {"__path__", "__name__", "__package__"})
+
+    failures = _find_unresolved_intra_package_imports(trees, exports)
+    assert not failures, f"Unresolved intra-mirroropd imports/attributes: {failures}"
 
 
-@pytest.mark.parametrize(
-    "command",
-    [
-        None,
-        "coherence_plateau.coherence",
-        "coherence_plateau.token_analysis",
-        "coherence_plateau.optimizer_replay",
-        "diagnostics.pipeline_analysis",
-        "diagnostics.policy",
-        "diagnostics.tables",
-        "diagnostics.inventory",
-        "diagnostics.logs",
-        "offline_fkl.run_study",
-        "offline_fkl.p0_runs",
-    ],
-)
+@pytest.mark.parametrize("command", [None, *_CURATED_COMMANDS])
 def test_guardrail_8_stdlib_only_research_discovery_and_cli_help(command: str | None) -> None:
     args = [sys.executable, "-S", "-m", "examples.mirroropd.research"]
     if command is not None:
@@ -468,9 +645,7 @@ def test_guardrail_8_stdlib_only_research_discovery_and_cli_help(command: str | 
     assert result.returncode == 0, result.stderr
     if command is None:
         listed = set(result.stdout.splitlines())
-        assert "offline_fkl.run_study" in listed
-        assert "coherence_plateau.coherence" in listed
-        assert "diagnostics.policy" in listed
+        assert listed == set(_CURATED_COMMANDS)
     else:
         assert "usage:" in result.stdout.lower()
 

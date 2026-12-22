@@ -29,6 +29,7 @@ ARCHIVE_EVIDENCE = Path("examples/mirroropd/docs/archive/evidence")
 EVIDENCE_MANIFEST = Path("examples/mirroropd/docs/archive/evidence-manifest.json")
 LINK = re.compile(r"!?\[([^\]\n]+)\]\((<[^>]+>|[^)\n]+)\)")
 SYMBOL = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*")
+SHA256_HEX = re.compile(r"[0-9a-f]{64}")
 ARTIFACT_SUFFIXES = frozenset(
     {
         ".json",
@@ -116,8 +117,70 @@ def references(prose):
         yield "", target, 1
 
 
+def _validate_manifest_entry(raw_key: object, record: object, *, archive_root: str) -> str:
+    if not isinstance(raw_key, str) or not raw_key.strip():
+        raise ValueError(f"Invalid evidence manifest entry key: {raw_key!r}")
+    pure = PurePosixPath(raw_key)
+    if pure.is_absolute() or ".." in pure.parts or ".." in raw_key.split("/") or not pure.parts:
+        raise ValueError(f"Evidence manifest key must be a safe repo-relative path: {raw_key!r}")
+    if not isinstance(record, Mapping):
+        raise ValueError(f"Evidence manifest record for {raw_key!r} must be an object")
+
+    archive_path = record.get("archive_path")
+    archive_prefix = f"{archive_root}/"
+    if (
+        not isinstance(archive_path, str)
+        or not archive_path.strip()
+        or archive_path != archive_path.strip()
+        or not archive_path.startswith(archive_prefix)
+        or len(archive_path) == len(archive_prefix)
+        or archive_path.endswith("/")
+    ):
+        raise ValueError(
+            f"Evidence manifest record for {raw_key!r} has invalid 'archive_path': {archive_path!r} "
+            f"(expected non-empty path starting with {archive_prefix!r})"
+        )
+    archive_pure = PurePosixPath(archive_path)
+    if archive_pure.is_absolute() or ".." in archive_pure.parts or ".." in archive_path.split("/"):
+        raise ValueError(
+            f"Evidence manifest 'archive_path' for {raw_key!r} must not traverse parents: {archive_path!r}"
+        )
+
+    status = record.get("status")
+    if status != "archived":
+        raise ValueError(f"Evidence manifest record for {raw_key!r} must have status 'archived', got {status!r}")
+
+    kind = record.get("kind")
+    if kind not in {"file", "dir"}:
+        raise ValueError(f"Evidence manifest record for {raw_key!r} must have kind 'file' or 'dir', got {kind!r}")
+
+    if "size_bytes" not in record or "sha256" not in record:
+        raise ValueError(f"Evidence manifest record for {raw_key!r} must define 'size_bytes' and 'sha256'")
+    size_bytes = record["size_bytes"]
+    sha256 = record["sha256"]
+
+    if kind == "file":
+        if isinstance(size_bytes, bool) or not isinstance(size_bytes, int) or size_bytes < 0:
+            raise ValueError(
+                f"Evidence manifest file record for {raw_key!r} must have non-negative int 'size_bytes', "
+                f"got {size_bytes!r}"
+            )
+        if not isinstance(sha256, str) or not SHA256_HEX.fullmatch(sha256):
+            raise ValueError(
+                f"Evidence manifest file record for {raw_key!r} must have 64-char lowercase hex 'sha256', "
+                f"got {sha256!r}"
+            )
+    elif size_bytes is not None or sha256 is not None:
+        raise ValueError(
+            f"Evidence manifest dir record for {raw_key!r} must have null 'size_bytes' and 'sha256', "
+            f"got size_bytes={size_bytes!r}, sha256={sha256!r}"
+        )
+
+    return pure.as_posix()
+
+
 def load_evidence_manifest(source: Path | str | Mapping, *, root: Path) -> frozenset[str]:
-    """Load and validate an external archive manifest mapping repo-relative paths to records."""
+    """Load and strictly validate an external archive manifest mapping repo-relative paths to records."""
     if isinstance(source, Mapping):
         data = source
     else:
@@ -125,18 +188,33 @@ def load_evidence_manifest(source: Path | str | Mapping, *, root: Path) -> froze
         if not manifest_path.is_absolute():
             manifest_path = root / manifest_path
         data = json.loads(manifest_path.read_text(encoding="utf-8"))
-    if not isinstance(data, Mapping) or not isinstance(data.get("entries"), Mapping):
+    if not isinstance(data, Mapping):
+        raise ValueError("Evidence manifest must be a JSON object")
+
+    version = data.get("version")
+    if isinstance(version, bool) or version != 1:
+        raise ValueError(f"Evidence manifest 'version' must be 1, got {version!r}")
+
+    archive_root = data.get("archive_root")
+    if not isinstance(archive_root, str) or not archive_root.strip() or archive_root != archive_root.strip():
+        raise ValueError(f"Evidence manifest 'archive_root' must be a non-empty string, got {archive_root!r}")
+    archive_root_pure = PurePosixPath(archive_root)
+    if (
+        archive_root_pure.is_absolute()
+        or ".." in archive_root_pure.parts
+        or ".." in archive_root.split("/")
+        or not archive_root_pure.parts
+        or archive_root.endswith("/")
+    ):
+        raise ValueError(f"Evidence manifest 'archive_root' must be a safe relative path, got {archive_root!r}")
+
+    raw_entries = data.get("entries")
+    if not isinstance(raw_entries, Mapping):
         raise ValueError("Evidence manifest must be a JSON object with an 'entries' mapping")
+
     entries: set[str] = set()
-    for raw_key, record in data["entries"].items():
-        if not isinstance(raw_key, str) or not raw_key.strip():
-            raise ValueError(f"Invalid evidence manifest entry key: {raw_key!r}")
-        if not isinstance(record, Mapping):
-            raise ValueError(f"Evidence manifest record for {raw_key!r} must be an object")
-        pure = PurePosixPath(raw_key)
-        if pure.is_absolute() or ".." in pure.parts or not pure.parts:
-            raise ValueError(f"Evidence manifest key must be a safe repo-relative path: {raw_key!r}")
-        entries.add(pure.as_posix())
+    for raw_key, record in raw_entries.items():
+        entries.add(_validate_manifest_entry(raw_key, record, archive_root=archive_root))
     return frozenset(entries)
 
 
@@ -160,7 +238,7 @@ def check_pages(pages, root=None, *, evidence_manifest=None):
     else:
         default_manifest = resolved_root / EVIDENCE_MANIFEST
         manifest_entries = (
-            load_evidence_manifest(default_manifest, root=resolved_root) if default_manifest.is_file() else None
+            load_evidence_manifest(default_manifest, root=resolved_root) if default_manifest.exists() else None
         )
 
     docs_root = resolved_root / DOCS
@@ -175,7 +253,7 @@ def check_pages(pages, root=None, *, evidence_manifest=None):
         relative = destination.relative_to(resolved_root) if destination.is_relative_to(resolved_root) else None
         artifact = destination.suffix in ARTIFACT_SUFFIXES
         if relative is not None and relative.is_relative_to(RESEARCH_EVIDENCE):
-            local_artifact = True if manifest_entries is None else relative.as_posix() in manifest_entries
+            local_artifact = manifest_entries is not None and relative.as_posix() in manifest_entries
         else:
             local_artifact = relative is not None and (
                 (bool(relative.parts) and relative.parts[0] in {"outputs", "runs"})
@@ -230,9 +308,20 @@ def check_pages(pages, root=None, *, evidence_manifest=None):
                 if label not in source_cache[path]:
                     error = f"missing Python definition {label}: {target}"
             if error:
-                error = error.replace("本地链接不存在：", "missing local target: ").replace(
-                    "章节锚点不存在：", "missing Markdown anchor: "
-                )
+                if (
+                    manifest_entries is None
+                    and not path.exists()
+                    and path.is_relative_to(resolved_root)
+                    and path.relative_to(resolved_root).is_relative_to(RESEARCH_EVIDENCE)
+                ):
+                    error = (
+                        f"missing evidence manifest ({EVIDENCE_MANIFEST.as_posix()}) "
+                        f"for absent research-evidence target: {target}"
+                    )
+                else:
+                    error = error.replace("本地链接不存在：", "missing local target: ").replace(
+                        "章节锚点不存在：", "missing Markdown anchor: "
+                    )
                 errors.append(f"{page}:{line}: {error}")
     return counts, errors
 
@@ -254,7 +343,11 @@ def main():
         if args.paths
         else maintained_pages(resolved_root)
     )
-    counts, errors = check_pages(pages, root=resolved_root, evidence_manifest=args.evidence_manifest)
+    try:
+        counts, errors = check_pages(pages, root=resolved_root, evidence_manifest=args.evidence_manifest)
+    except (OSError, ValueError) as exc:
+        print(f"MirrorOPD docs error: {exc}")
+        return 1
     for error in errors:
         print(error)
     print("MirrorOPD docs: " + ", ".join(f"{value} {key}" for key, value in counts.items()) + f", {len(errors)} errors")

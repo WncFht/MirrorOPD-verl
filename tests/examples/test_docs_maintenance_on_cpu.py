@@ -28,6 +28,37 @@ import yaml  # noqa: E402
 from examples.mirroropd.paths import REPO_ROOT as REPO  # noqa: E402
 from examples.mirroropd.tools.maintenance import check_docs, contracts, doc_checks, pipeline, policy  # noqa: E402
 
+_ARCHIVE_ROOT = "archive/research-evidence-20261222"
+_VALID_SHA256 = "0123456789abcdef" * 4
+
+
+def _file_record(rel_path: str, *, size_bytes: int = 1024, sha256: str = _VALID_SHA256) -> dict:
+    return {
+        "archive_path": f"{_ARCHIVE_ROOT}/{rel_path}",
+        "kind": "file",
+        "size_bytes": size_bytes,
+        "sha256": sha256,
+        "status": "archived",
+    }
+
+
+def _dir_record(rel_path: str) -> dict:
+    return {
+        "archive_path": f"{_ARCHIVE_ROOT}/{rel_path}",
+        "kind": "dir",
+        "size_bytes": None,
+        "sha256": None,
+        "status": "archived",
+    }
+
+
+def _manifest(entries: dict) -> dict:
+    return {
+        "version": 1,
+        "archive_root": _ARCHIVE_ROOT,
+        "entries": entries,
+    }
+
 
 class MaintenancePipelineTests(unittest.TestCase):
     def setUp(self):
@@ -218,14 +249,11 @@ class MaintenancePipelineTests(unittest.TestCase):
 
     def test_staged_root_isolates_snapshot_checks_and_manifest(self):
         self.fixture()
-        manifest = {
-            "version": 1,
-            "entries": {
-                "examples/mirroropd/research-evidence/exp1/metrics.json": {
-                    "archive_path": "archive/research-evidence/exp1/metrics.json",
-                }
-            },
-        }
+        manifest = _manifest(
+            {
+                "examples/mirroropd/research-evidence/exp1/metrics.json": _file_record("exp1/metrics.json"),
+            }
+        )
         manifest_path = self.write("docs/archive/evidence-manifest.json", json.dumps(manifest) + "\n")
         doc = self.write(
             "docs/note.md",
@@ -238,11 +266,16 @@ class MaintenancePipelineTests(unittest.TestCase):
         self.git("add", ".")
         self.git("commit", "-qm", "baseline")
 
-        # Delete manifest only in the working tree; staged snapshot still has it and passes.
+        # Delete manifest only in the working tree; staged snapshot still has it and passes,
+        # while the working-tree check fails closed with an explicit missing-manifest error.
         manifest_path.unlink()
         ok = self.command("check", "--staged")
         self.assertEqual(ok.returncode, 0, ok.stdout + ok.stderr)
         self.assertIn("unavailable_evidence=1", ok.stdout)
+
+        bad_missing_manifest = self.command("check")
+        self.assertNotEqual(bad_missing_manifest.returncode, 0, bad_missing_manifest.stdout)
+        self.assertIn("missing evidence manifest", bad_missing_manifest.stdout)
 
         # Stage a link to an unlisted broken Python file inside research-evidence: must fail against staged manifest.
         doc.write_text("# Note\n\n[broken](../research-evidence/exp1/unlisted.py)\n", encoding="utf-8")
@@ -259,6 +292,23 @@ class MaintenancePipelineTests(unittest.TestCase):
         bad_runs = self.command("check", "--staged")
         self.assertNotEqual(bad_runs.returncode, 0, bad_runs.stdout)
         self.assertIn("research-evidence", bad_runs.stdout)
+
+    def test_corrupt_evidence_manifest_fails_pipeline_check(self):
+        self.fixture()
+        corrupt = _manifest(
+            {
+                "examples/mirroropd/research-evidence/exp1/metrics.json": _file_record(
+                    "exp1/metrics.json",
+                    sha256="NOT-A-VALID-SHA256",
+                ),
+            }
+        )
+        self.write("docs/archive/evidence-manifest.json", json.dumps(corrupt) + "\n")
+        doc = self.write("docs/note.md", "# Note\n\n[metrics](../research-evidence/exp1/metrics.json)\n")
+        self.assertEqual(pipeline.format_paths(self.root, [doc], write=True), 0)
+        result = self.command("check")
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("sha256", result.stderr)
 
     def test_sealed_note_cannot_be_rewritten_with_its_manifest(self):
         self.fixture()
@@ -386,19 +436,19 @@ class CheckDocsTests(unittest.TestCase):
         manifest_path.parent.mkdir(parents=True, exist_ok=True)
         manifest_path.write_text(
             json.dumps(
-                {
-                    "version": 1,
-                    "entries": {
-                        "examples/mirroropd/research-evidence/exp1/metrics.json": {
-                            "archive_path": "archive/research-evidence-20261222/exp1/metrics.json",
-                            "size_bytes": 1024,
-                        },
-                        "examples/mirroropd/research-evidence/exp1/snapshot.py": {
-                            "archive_path": "archive/research-evidence-20261222/exp1/snapshot.py",
-                            "size_bytes": 512,
-                        },
-                    },
-                }
+                _manifest(
+                    {
+                        "examples/mirroropd/research-evidence/exp1/metrics.json": _file_record(
+                            "exp1/metrics.json",
+                            size_bytes=1024,
+                        ),
+                        "examples/mirroropd/research-evidence/exp1/snapshot.py": _file_record(
+                            "exp1/snapshot.py",
+                            size_bytes=512,
+                        ),
+                        "examples/mirroropd/research-evidence/exp1/bundle": _dir_record("exp1/bundle"),
+                    }
+                )
             ),
             encoding="utf-8",
         )
@@ -407,12 +457,13 @@ class CheckDocsTests(unittest.TestCase):
         page.write_text(
             "# Report\n\n"
             "[metrics](../research-evidence/exp1/metrics.json)\n"
-            "[Runner.step](../research-evidence/exp1/snapshot.py)\n",
+            "[Runner.step](../research-evidence/exp1/snapshot.py)\n"
+            "[bundle](../research-evidence/exp1/bundle)\n",
             encoding="utf-8",
         )
         counts, errors = check_docs.check_pages([page], root=self.tmp_path)
         self.assertEqual(errors, [])
-        self.assertEqual(counts["unavailable_evidence"], 2)
+        self.assertEqual(counts["unavailable_evidence"], 3)
 
         page.write_text(
             "# Report\n\n[unlisted](../research-evidence/exp1/unlisted.py)\n",
@@ -427,35 +478,72 @@ class CheckDocsTests(unittest.TestCase):
     def test_evidence_manifest_explicit_mapping_and_validation(self):
         page = self.tmp_path / "examples/mirroropd/docs/report.md"
         page.parent.mkdir(parents=True, exist_ok=True)
-        page.write_text("# Report\n\n[log](../research-evidence/run2/history.jsonl)\n", encoding="utf-8")
-        manifest = {
-            "version": 1,
-            "entries": {
-                "examples/mirroropd/research-evidence/run2/history.jsonl": {
-                    "archive_path": "archive/research-evidence/run2/history.jsonl",
-                }
-            },
-        }
+        page.write_text(
+            "# Report\n\n[log](../research-evidence/run2/history.jsonl)\n[dir](../research-evidence/run2/logs)\n",
+            encoding="utf-8",
+        )
+        manifest = _manifest(
+            {
+                "examples/mirroropd/research-evidence/run2/history.jsonl": _file_record(
+                    "run2/history.jsonl",
+                    size_bytes=0,
+                ),
+                "examples/mirroropd/research-evidence/run2/logs": _dir_record("run2/logs"),
+            }
+        )
         counts, errors = check_docs.check_pages([page], root=self.tmp_path, evidence_manifest=manifest)
         self.assertEqual(errors, [])
-        self.assertEqual(counts["unavailable_evidence"], 1)
+        self.assertEqual(counts["unavailable_evidence"], 2)
 
         page.write_text("# Report\n\n[missing](../research-evidence/run2/missing.py)\n", encoding="utf-8")
         _, errors = check_docs.check_pages([page], root=self.tmp_path, evidence_manifest=manifest)
         self.assertEqual(len(errors), 1)
         self.assertIn("missing.py", errors[0])
 
-        for bad_manifest in ({"version": 1}, {"entries": {"../escape.json": {}}}, {"entries": {"a": "not-a-dict"}}):
-            with self.assertRaises(ValueError):
-                check_docs.check_pages([page], root=self.tmp_path, evidence_manifest=bad_manifest)
+        entry_key = "examples/mirroropd/research-evidence/run2/history.jsonl"
+        bad_manifests = [
+            {"version": 1, "archive_root": _ARCHIVE_ROOT},
+            {"version": 2, "archive_root": _ARCHIVE_ROOT, "entries": {}},
+            {"version": True, "archive_root": _ARCHIVE_ROOT, "entries": {}},
+            {"version": 1, "archive_root": "", "entries": {}},
+            {"version": 1, "archive_root": "../escape", "entries": {}},
+            {"version": 1, "archive_root": f"{_ARCHIVE_ROOT}/", "entries": {}},
+            _manifest({"../escape.json": _file_record("escape.json")}),
+            _manifest({entry_key: "not-a-dict"}),
+            _manifest({entry_key: {**_file_record("run2/history.jsonl"), "archive_path": ""}}),
+            _manifest({entry_key: {**_file_record("run2/history.jsonl"), "archive_path": "other/run2/history.jsonl"}}),
+            _manifest(
+                {entry_key: {**_file_record("run2/history.jsonl"), "archive_path": f"{_ARCHIVE_ROOT}/../escape.jsonl"}}
+            ),
+            _manifest(
+                {entry_key: {k: v for k, v in _file_record("run2/history.jsonl").items() if k != "archive_path"}}
+            ),
+            _manifest({entry_key: {**_file_record("run2/history.jsonl"), "status": "pending"}}),
+            _manifest({entry_key: {**_file_record("run2/history.jsonl"), "kind": "symlink"}}),
+            _manifest({entry_key: {**_file_record("run2/history.jsonl"), "size_bytes": -1}}),
+            _manifest({entry_key: {**_file_record("run2/history.jsonl"), "size_bytes": True}}),
+            _manifest({entry_key: {**_file_record("run2/history.jsonl"), "size_bytes": None}}),
+            _manifest({entry_key: {**_file_record("run2/history.jsonl"), "sha256": _VALID_SHA256.upper()}}),
+            _manifest({entry_key: {**_file_record("run2/history.jsonl"), "sha256": "deadbeef"}}),
+            _manifest({entry_key: {**_file_record("run2/history.jsonl"), "sha256": None}}),
+            _manifest({entry_key: {**_dir_record("run2/logs"), "size_bytes": 0}}),
+            _manifest({entry_key: {**_dir_record("run2/logs"), "sha256": _VALID_SHA256}}),
+            _manifest({entry_key: {k: v for k, v in _dir_record("run2/logs").items() if k != "sha256"}}),
+        ]
+        for bad_manifest in bad_manifests:
+            with self.subTest(bad_manifest=bad_manifest):
+                with self.assertRaises(ValueError):
+                    check_docs.check_pages([page], root=self.tmp_path, evidence_manifest=bad_manifest)
 
-    def test_legacy_research_evidence_without_manifest_remains_unavailable(self):
+    def test_missing_evidence_manifest_fails_closed_for_research_evidence(self):
         page = self.tmp_path / "examples/mirroropd/docs/report.md"
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text("# Report\n\n[legacy](../research-evidence/exp1/data.json)\n", encoding="utf-8")
         counts, errors = check_docs.check_pages([page], root=self.tmp_path)
-        self.assertEqual(errors, [])
-        self.assertEqual(counts["unavailable_evidence"], 1)
+        self.assertEqual(counts["unavailable_evidence"], 0)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("missing evidence manifest", errors[0])
+        self.assertIn("data.json", errors[0])
 
     def test_explicit_root_never_consults_live_root(self):
         page = self.tmp_path / "examples/mirroropd/docs/report.md"
