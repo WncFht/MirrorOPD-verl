@@ -23,36 +23,47 @@ import multiprocessing as mp
 import os
 import random
 import time
-from dataclasses import dataclass
+from collections.abc import Sequence
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 import numpy as np
 import torch
 import torch.nn.functional as F
 
-MAIN_QUESTIONS_PATH = Path(
-    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/"
+from examples.mirroropd import paths
+from examples.mirroropd.assets import registry
+
+MAIN_QUESTIONS_RELPATH = (
     "runs/qwen-full-rkl-opt-ablation-20261209/multidomain/full-rkl-eps1e-6-b1-0.0-u80/questions.json"
 )
-AIME26_QUESTIONS_PATH = Path(
-    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/"
-    "runs/eval-32k-aime24-25-26-sharded-20261210/arm1b-u160-32k-2gpu/questions.json"
-)
+AIME26_QUESTIONS_RELPATH = "runs/eval-32k-aime24-25-26-sharded-20261210/arm1b-u160-32k-2gpu/questions.json"
 
-INST_BASE_MODEL = (
-    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/"
-    "Qwen--Qwen3-1.7B/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e"
-)
-RAW_BASE_MODEL = (
-    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/"
-    "Qwen--Qwen3-1.7B-Base/ea980cb0a6c2ae4b936e82123acc929f1cec04c1"
-)
-TEACHER_MODEL = (
-    "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model/hub/"
-    "Qwen--Qwen3-4B-Instruct-2507/cdbee75f17c01a7cc42f958dc650907174af0554"
-)
-MODELS_ROOT = Path("/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models")
+INST_BASE_ALIAS = "Qwen3-1.7B"
+RAW_BASE_ALIAS = "Qwen3-1.7B-Base"
+TEACHER_ALIAS = "Qwen3-4B-Instruct-2507"
+
+
+def main_questions_path() -> Path:
+    return paths.REPO_ROOT / MAIN_QUESTIONS_RELPATH
+
+
+def aime26_questions_path() -> Path:
+    return paths.REPO_ROOT / AIME26_QUESTIONS_RELPATH
+
+
+def inst_base_model() -> str:
+    return str(registry.available_model(INST_BASE_ALIAS))
+
+
+def raw_base_model() -> str:
+    return str(registry.available_model(RAW_BASE_ALIAS))
+
+
+def teacher_model() -> str:
+    return str(registry.available_model(TEACHER_ALIAS))
+
 
 DEFAULT_DEPTHS: tuple[int, ...] = (0, 1, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192)
 DEFAULT_GAMMAS: tuple[float, ...] = (0.0, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5)
@@ -67,107 +78,132 @@ class CheckpointSpec:
     family: str  # "inst" or "base"
     path: str
     ref_s0_path: str
-    teacher_path: str = TEACHER_MODEL
+    teacher_path: str = field(default_factory=teacher_model)
 
 
 def default_checkpoint_specs() -> list[CheckpointSpec]:
-    """15 key Inst & Base checkpoints spanning u0, offline S0/T warmup, and online OPD."""
+    """16 key Inst & Base checkpoints spanning u0, offline S0/T warmup, and online OPD."""
+    inst_base = inst_base_model()
+    raw_base = raw_base_model()
+    teacher = teacher_model()
     return [
         # --- Inst line (ref_s0 = Qwen3-1.7B) ---
-        CheckpointSpec("inst_u0", "inst", INST_BASE_MODEL, INST_BASE_MODEL),
+        CheckpointSpec("inst_u0", "inst", inst_base, inst_base, teacher),
         CheckpointSpec(
             "inst_s0_fkl_1e6_u160",
             "inst",
-            str(MODELS_ROOT / "offline-full-fkl-qwen3-1.7b-inst-s0-4x-lr1e6/ckpts/u160/hf"),
-            INST_BASE_MODEL,
+            str(paths.ckpt_dir("offline-full-fkl-qwen3-1.7b-inst-s0-4x-lr1e6", 160) / "hf"),
+            inst_base,
+            teacher,
         ),
         CheckpointSpec(
             "inst_s0_fkl_1e5_u160",
             "inst",
-            str(MODELS_ROOT / "offline-full-fkl-qwen3-1.7b-inst-s0-4x-lr1e5/ckpts/u160/hf"),
-            INST_BASE_MODEL,
+            str(paths.ckpt_dir("offline-full-fkl-qwen3-1.7b-inst-s0-4x-lr1e5", 160) / "hf"),
+            inst_base,
+            teacher,
         ),
         CheckpointSpec(
             "inst_s0_fkl_1e5_u960",
             "inst",
-            str(MODELS_ROOT / "offline-full-fkl-qwen3-1.7b-inst-s0-4x-lr1e5/ckpts/u960/hf"),
-            INST_BASE_MODEL,
+            str(paths.ckpt_dir("offline-full-fkl-qwen3-1.7b-inst-s0-4x-lr1e5", 960) / "hf"),
+            inst_base,
+            teacher,
         ),
         CheckpointSpec(
             "inst_t_fkl_1e5_u160",
             "inst",
-            str(MODELS_ROOT / "offline-full-fkl-qwen3-1.7b-inst-4x-lr1e5/ckpts/u160/hf"),
-            INST_BASE_MODEL,
+            str(paths.ckpt_dir("offline-full-fkl-qwen3-1.7b-inst-4x-lr1e5", 160) / "hf"),
+            inst_base,
+            teacher,
         ),
         CheckpointSpec(
             "inst_t_fkl_1e5_u960",
             "inst",
-            str(MODELS_ROOT / "offline-full-fkl-qwen3-1.7b-inst-4x-lr1e5/ckpts/u960/hf"),
-            INST_BASE_MODEL,
+            str(paths.ckpt_dir("offline-full-fkl-qwen3-1.7b-inst-4x-lr1e5", 960) / "hf"),
+            inst_base,
+            teacher,
         ),
         CheckpointSpec(
             "inst_cold_opd_u160",
             "inst",
-            str(MODELS_ROOT / "qwen-rkl-lr1e-6-baseline-20261214/ckpts/u160/hf"),
-            INST_BASE_MODEL,
+            str(paths.ckpt_dir("qwen-rkl-lr1e-6-baseline-20261214", 160) / "hf"),
+            inst_base,
+            teacher,
         ),
         CheckpointSpec(
             "inst_s0warm_opd_u160",
             "inst",
-            str(MODELS_ROOT / "inst-warmup-s0-u960-to-opd-rkl-r16-u320/ckpts/global_step_10/hf"),
-            INST_BASE_MODEL,
+            str(paths.model_dir("inst-warmup-s0-u960-to-opd-rkl-r16-u320") / "ckpts" / "global_step_10" / "hf"),
+            inst_base,
+            teacher,
         ),
         CheckpointSpec(
             "inst_s0warm_opd_u320",
             "inst",
-            str(MODELS_ROOT / "inst-warmup-s0-u960-to-opd-rkl-r16-u320/ckpts/global_step_20/hf"),
-            INST_BASE_MODEL,
+            str(paths.model_dir("inst-warmup-s0-u960-to-opd-rkl-r16-u320") / "ckpts" / "global_step_20" / "hf"),
+            inst_base,
+            teacher,
         ),
         CheckpointSpec(
             "inst_twarm_opd_u160",
             "inst",
-            str(MODELS_ROOT / "inst-warmup-t-u960-to-opd-rkl-r16-u320/ckpts/global_step_10/hf"),
-            INST_BASE_MODEL,
+            str(paths.model_dir("inst-warmup-t-u960-to-opd-rkl-r16-u320") / "ckpts" / "global_step_10" / "hf"),
+            inst_base,
+            teacher,
         ),
         CheckpointSpec(
             "inst_twarm_opd_u320",
             "inst",
-            str(MODELS_ROOT / "inst-warmup-t-u960-to-opd-rkl-r16-u320/ckpts/global_step_20/hf"),
-            INST_BASE_MODEL,
+            str(paths.model_dir("inst-warmup-t-u960-to-opd-rkl-r16-u320") / "ckpts" / "global_step_20" / "hf"),
+            inst_base,
+            teacher,
         ),
         # --- Base line (ref_s0 = Qwen3-1.7B-Base) ---
-        CheckpointSpec("base_u0", "base", RAW_BASE_MODEL, RAW_BASE_MODEL),
+        CheckpointSpec("base_u0", "base", raw_base, raw_base, teacher),
         CheckpointSpec(
             "base_t_fkl_1e5_u160",
             "base",
-            str(MODELS_ROOT / "offline-full-fkl-qwen3-1.7b-base-4x-lr1e5/ckpts/u160/hf"),
-            RAW_BASE_MODEL,
+            str(paths.ckpt_dir("offline-full-fkl-qwen3-1.7b-base-4x-lr1e5", 160) / "hf"),
+            raw_base,
+            teacher,
         ),
         CheckpointSpec(
             "base_t_fkl_1e5_u960",
             "base",
-            str(MODELS_ROOT / "offline-full-fkl-qwen3-1.7b-base-4x-lr1e5/ckpts/u960/hf"),
-            RAW_BASE_MODEL,
+            str(paths.ckpt_dir("offline-full-fkl-qwen3-1.7b-base-4x-lr1e5", 960) / "hf"),
+            raw_base,
+            teacher,
         ),
         CheckpointSpec(
             "base_cold_opd_u160",
             "base",
-            str(MODELS_ROOT / "base-u0-to-opd-rkl-r16-u640/ckpts/global_step_10/hf"),
-            RAW_BASE_MODEL,
+            str(paths.model_dir("base-u0-to-opd-rkl-r16-u640") / "ckpts" / "global_step_10" / "hf"),
+            raw_base,
+            teacher,
         ),
         CheckpointSpec(
             "base_warm_opd_u160",
             "base",
-            str(MODELS_ROOT / "base-warmup-u960-to-opd-rkl-r16-u640/ckpts/global_step_10/hf"),
-            RAW_BASE_MODEL,
+            str(paths.model_dir("base-warmup-u960-to-opd-rkl-r16-u640") / "ckpts" / "global_step_10" / "hf"),
+            raw_base,
+            teacher,
         ),
     ]
 
 
-def build_panel_256(seed: int = 42, total: int = 256) -> list[dict[str, Any]]:
+def build_panel_256(
+    seed: int = 42,
+    total: int = 256,
+    *,
+    main_questions: Path | None = None,
+    aime26_questions: Path | None = None,
+) -> list[dict[str, Any]]:
     """Deterministic 256-prompt math panel: all AIME24/25/26 + AMC23 (130) + 126 MATH-500."""
-    main_qs = json.loads(MAIN_QUESTIONS_PATH.read_text(encoding="utf-8"))
-    aime26_qs = [q for q in json.loads(AIME26_QUESTIONS_PATH.read_text(encoding="utf-8")) if q["dataset"] == "AIME26"]
+    main_path = main_questions_path() if main_questions is None else Path(main_questions)
+    aime26_path = aime26_questions_path() if aime26_questions is None else Path(aime26_questions)
+    main_qs = json.loads(main_path.read_text(encoding="utf-8"))
+    aime26_qs = [q for q in json.loads(aime26_path.read_text(encoding="utf-8")) if q["dataset"] == "AIME26"]
     comp = [q for q in main_qs if q["dataset"] in {"AIME24", "AIME25", "AMC23"}] + aime26_qs
     math500 = [q for q in main_qs if q["dataset"] == "MATH-500"]
     rng = random.Random(seed)

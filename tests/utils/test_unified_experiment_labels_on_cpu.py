@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from examples.mirroropd.research.core import inventory
+from examples.mirroropd.research.studies.diagnostics import tables as labels
 
 
 @pytest.mark.parametrize(
@@ -29,8 +29,8 @@ def test_full_kl_identity(mode, objective, estimator, eta, expected):
             }
         }
     }
-    assert inventory.is_full_kl(cfg) is expected
-    assert (inventory.method_label(cfg) == "Full-KL") is expected
+    assert labels.is_full_kl(cfg) is expected
+    assert (labels.method_label(cfg) == "Full-KL") is expected
 
 
 @pytest.mark.parametrize(
@@ -62,12 +62,12 @@ def test_run_names_keep_variants_separate(tmp_path, name, preset, role, variant)
         )
     )
     (tmp_path / "history.jsonl").write_text("")
-    run = inventory.inspect(tmp_path, {})
+    run = labels.inspect(tmp_path, {})
     assert run["name"] == name
     assert "BPO/full_vocab" in run["method"]
     if variant:
         assert variant in run["name"]
-        assert inventory.family(name) == "method-overrides"
+        assert labels.family(name) == "method-overrides"
 
 
 @pytest.mark.parametrize(
@@ -80,4 +80,4 @@ def test_run_names_keep_variants_separate(tmp_path, name, preset, role, variant)
     ],
 )
 def test_registered_mirror_comparison_family(name):
-    assert inventory.family(name) == "mirror-comparison"
+    assert labels.family(name) == "mirror-comparison"

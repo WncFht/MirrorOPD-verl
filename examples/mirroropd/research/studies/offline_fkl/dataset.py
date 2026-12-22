@@ -7,12 +7,15 @@ from __future__ import annotations
 import hashlib
 import json
 import random
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
 
 import pandas as pd
 import pyarrow.parquet as pq
+
+from examples.mirroropd.research.core.artifacts import file_hash
 
 CLEANED_DAPO_TRAIN_RELPATH = "runs/tim-aligned-full-vocab-50outer-20261122/questions/train.parquet"
 CLEANED_DAPO_TRAIN_SHA256 = "d4f8939271967757edf9036cedb3101492b6315f522d5b9b72445f6ed66799cb"
@@ -40,14 +43,6 @@ class PromptTask:
     trajectory_id: str
     seed: int
     prompt_ids: tuple[int, ...]
-
-
-def file_sha256(path: str | Path) -> str:
-    h = hashlib.sha256()
-    with Path(path).open("rb") as f:
-        for chunk in iter(lambda: f.read(1 << 20), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 def derive_seed(base_seed: int, question_id: str, sample_index: int) -> int:
@@ -96,7 +91,7 @@ def load_prompt_tasks(
         raise ValueError("samples_per_prompt must be >= 1")
     pq_path = Path(parquet_path)
     if expected_sha256 is not None:
-        actual = file_sha256(pq_path)
+        actual = file_hash(pq_path)
         if actual != expected_sha256:
             raise ValueError(f"Prompt parquet SHA256 mismatch: expected {expected_sha256}, got {actual}")
 

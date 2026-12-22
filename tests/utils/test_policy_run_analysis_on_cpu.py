@@ -3,33 +3,17 @@
 """Regression tests for policy-v3 event axes, sparse data and timer accounting."""
 
 import gzip
-import importlib.util
 import json
-import os
-from pathlib import Path
 
 import pytest
 
-from examples.mirroropd.research.core import logs
 from examples.mirroropd.research.core.io import read_rows
+from examples.mirroropd.research.studies.diagnostics import logs, policy
 
-ROOT = Path(__file__).resolve().parents[2]
-SCRIPTS = ROOT / "examples/mirroropd/research/studies/diagnostics/production"
-DATA = (
-    Path(os.environ.get("WANDB_LOGS_REPO", ROOT.parent / "wandb-logs"))
-    / "MirrorOPD-verl/analysis/e15-krkmq098-20261023"
-)
+DATA = logs.resolve_logs_repo() / "MirrorOPD-verl/analysis/e15-krkmq098-20261023"
 
 
-@pytest.fixture
-def analyze():
-    spec = importlib.util.spec_from_file_location("policy_analysis", SCRIPTS / "analyze_policy_run.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def test_preupdate_axis_and_missing_values(analyze):
+def test_preupdate_axis_and_missing_values():
     rows = [
         {
             "step/outer": 1,
@@ -58,7 +42,7 @@ def test_preupdate_axis_and_missing_values(analyze):
     assert series["optim/actor/loss"]["points"] == [(1, 0.2)]
 
 
-def test_conflicting_duplicate_and_missing_axis_fail(analyze):
+def test_conflicting_duplicate_and_missing_axis_fail():
     with pytest.raises(ValueError, match="Conflicting"):
         logs.normalize(
             [{"step/update": 1, "optim/loss": 0}, {"step/update": 1, "optim/loss": 1}], {"optim/loss": "step/update"}
@@ -67,7 +51,7 @@ def test_conflicting_duplicate_and_missing_axis_fail(analyze):
         logs.normalize([{"optim/loss": 0}], {"optim/loss": "step/update"})
 
 
-def test_timers_do_not_double_count_nested_regions(analyze):
+def test_timers_do_not_double_count_nested_regions():
     prefix = "perf/timing/"
     series = {}
     for name in (
@@ -95,26 +79,26 @@ def test_timers_do_not_double_count_nested_regions(analyze):
 
 
 @pytest.mark.parametrize("system_name", ["system-sampled.jsonl.gz", "system.jsonl.gz"])
-def test_lossless_archive_and_no_overwrite(analyze, tmp_path, system_name):
+def test_lossless_archive_and_no_overwrite(tmp_path, system_name):
     source, target = tmp_path / "source", tmp_path / "snapshot"
     source.mkdir()
     raw = b'{"step/outer": 1, "value": null}\n'
     (source / "history.jsonl").write_bytes(raw)
     for name in ("config.json", "source.json", "hardware.json", "package-versions.txt", system_name):
         (source / name).write_bytes(b"fixture")
-    analyze.snapshot(source, target)
+    policy.snapshot(source, target)
     assert gzip.decompress((target / "history.jsonl.gz").read_bytes()) == raw
     assert (target / system_name).read_bytes() == b"fixture"
     with pytest.raises(FileExistsError):
-        analyze.snapshot(source, target)
+        policy.snapshot(source, target)
 
 
 @pytest.mark.skipif(not DATA.is_dir(), reason="Optional integration evidence requires wandb-logs analysis archive")
-def test_frozen_e15_axes_and_accounting(analyze):
+def test_frozen_e15_axes_and_accounting():
     rows = read_rows(DATA / "history.jsonl.gz")
     axes = json.loads((DATA / "metric-axes.json").read_text())
     series = logs.normalize(rows, axes)
-    result = analyze.summarize(rows, series, [])
+    result = policy.summarize(rows, series, [])
     assert (result["history_events"], result["outer_steps"], result["last_optimizer_step"]) == (600, 200, 200)
     assert result["numeric_metrics_excluding_axes_and_internal"] == 2377
     assert result["training"]["applied_updates"] == 200
@@ -127,10 +111,8 @@ def test_frozen_e15_axes_and_accounting(analyze):
         assert all(row["response_count"] == expected for row in result["evaluation"][dataset])
 
 
-def test_gpu_missing_observations_not_zero_filled(monkeypatch):
-    from examples.mirroropd.research.studies.diagnostics.production import plot_policy_run
-
+def test_gpu_missing_observations_not_zero_filled():
     full = {"_timestamp": 1, **{f"system.gpu.{i}.gpu": 50 for i in range(8)}}
     partial = {"_timestamp": 2, "system.gpu.0.gpu": 0}
-    observed = plot_policy_run.gpu_observations([full, partial], "gpu")
+    observed = policy.gpu_observations([full, partial], "gpu")
     assert observed.tolist() == [[1, 50, 50, 50]]

@@ -3,26 +3,21 @@
 """Prevent implicit historical run selection without making network requests."""
 
 import gzip
-import importlib.util
 import json
 import sys
-from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[2] / "examples/mirroropd/research/studies/diagnostics/pipeline/analyze_run.py"
+from examples.mirroropd.research.studies.diagnostics import inventory as diagnostics_inventory
 
 
 @pytest.fixture
 def cli():
-    spec = importlib.util.spec_from_file_location("run_export_cli", SCRIPT)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+    return diagnostics_inventory
 
 
 def test_export_requires_run_before_any_side_effect(cli, monkeypatch, tmp_path, capsys):
-    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "export", "--out", str(tmp_path / "snapshot")])
+    monkeypatch.setattr(sys, "argv", ["inventory", "export", "--out", str(tmp_path / "snapshot")])
     monkeypatch.setattr(cli, "export", lambda args: pytest.fail("Exporter must not run without an explicit run"))
     with pytest.raises(SystemExit) as error:
         cli.main()
@@ -33,7 +28,7 @@ def test_export_requires_run_before_any_side_effect(cli, monkeypatch, tmp_path, 
 
 def test_export_passes_explicit_identity(cli, monkeypatch, tmp_path):
     run = "wncfht/MirrorOPD-verl/krkmq098"
-    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "export", "--run", run, "--out", str(tmp_path / "snapshot")])
+    monkeypatch.setattr(sys, "argv", ["inventory", "export", "--run", run, "--out", str(tmp_path / "snapshot")])
     observed = []
     monkeypatch.setattr(cli, "export", lambda args: observed.append(args.run))
     cli.main()
@@ -42,7 +37,7 @@ def test_export_passes_explicit_identity(cli, monkeypatch, tmp_path):
 
 def test_cloud_export_is_explicit(cli, monkeypatch, tmp_path):
     run = "wncfht/MirrorOPD-verl/krkmq098"
-    monkeypatch.setattr(sys, "argv", [str(SCRIPT), "export-cloud", "--run", run, "--out", str(tmp_path / "cloud")])
+    monkeypatch.setattr(sys, "argv", ["inventory", "export-cloud", "--run", run, "--out", str(tmp_path / "cloud")])
     observed = []
     monkeypatch.setattr(cli, "export_cloud", lambda args: observed.append(args.run))
     monkeypatch.setattr(cli, "export", lambda args: pytest.fail("Cloud command must be explicit"))
@@ -56,7 +51,7 @@ def test_local_export_never_falls_back_to_cloud(cli, monkeypatch, tmp_path):
         sys,
         "argv",
         [
-            str(SCRIPT),
+            "inventory",
             "export",
             "--run",
             "team/project/missing",
@@ -121,7 +116,7 @@ def test_local_export_preserves_history_and_marks_recorded_system_data(cli, monk
     monkeypatch.setattr(cli, "summarize", lambda *args: pytest.fail("Do not run legacy analysis on policy-v3 exports"))
     out = tmp_path / "out"
     monkeypatch.setattr(
-        sys, "argv", [str(SCRIPT), "export", "--run", "team/project/test", "--logs-repo", str(logs), "--out", str(out)]
+        sys, "argv", ["inventory", "export", "--run", "team/project/test", "--logs-repo", str(logs), "--out", str(out)]
     )
     cli.main()
     assert len(calls) == 1
@@ -146,11 +141,11 @@ def test_imported_log_does_not_inherit_another_run(cli, monkeypatch, tmp_path, r
     log = tmp_path / "train.log"
     log.write_text("step:1 - timing_s/step:2 - response_length/mean:10\n")
     out = tmp_path / "snapshot"
-    argv = [str(SCRIPT), "import-log", "--log", str(log), "--out", str(out)]
+    argv = ["inventory", "import-log", "--log", str(log), "--out", str(out)]
     if run:
         argv += ["--run", run]
     monkeypatch.setattr(sys, "argv", argv)
-    # Identity capture belongs to import_log; legacy numerical analysis has separate tests.
+    # Identity capture belongs to import_log; numerical analysis has separate tests.
     monkeypatch.setattr(cli, "summarize", lambda *args: None)
     cli.main()
     assert json.loads((out / "source.json").read_text())["run"] == run

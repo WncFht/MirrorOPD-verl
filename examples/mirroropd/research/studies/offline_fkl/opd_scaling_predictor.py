@@ -32,7 +32,9 @@ import pandas as pd
 from scipy.optimize import curve_fit
 from scipy.stats import pearsonr, spearmanr
 
-DOCS_ROOT = Path("/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/examples/mirroropd/docs")
+from examples.mirroropd import paths
+
+DOCS_ROOT = paths.MIRROROPD_ROOT / "docs"
 COHERENCE_CSV = DOCS_ROOT / "theory/data/outcome-response/coherence.csv"
 METRICS_CSV = DOCS_ROOT / "experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/metrics.csv"
 
@@ -114,9 +116,12 @@ def anchored_fsl(u: np.ndarray, L_inf: float, t0: float, alpha: float, L0: float
 
 def fit_early_and_forecast(u: np.ndarray, y: np.ndarray, target_u: float = 320.0) -> dict:
     L0 = float(y[0])
-    fn = lambda uu, L_inf, t0, alpha: anchored_fsl(uu, L_inf, t0, alpha, L0)
+
+    def _fn(uu: np.ndarray, L_inf: float, t0: float, alpha: float) -> np.ndarray:
+        return anchored_fsl(uu, L_inf, t0, alpha, L0)
+
     popt, _ = curve_fit(
-        fn,
+        _fn,
         u,
         y,
         p0=[y[-1] * 0.7, 30.0, 0.8],
@@ -124,7 +129,7 @@ def fit_early_and_forecast(u: np.ndarray, y: np.ndarray, target_u: float = 320.0
         maxfev=20000,
     )
     L_inf, t0, alpha = [float(x) for x in popt]
-    pred_target = float(fn(target_u, L_inf, t0, alpha))
+    pred_target = float(_fn(np.asarray(target_u, dtype=float), L_inf, t0, alpha))
     floor_ratio = L_inf / max(L0, 1e-12)
     if floor_ratio < 0.05:
         risk = "Low (Same-origin-like, high late transfer)"
@@ -143,8 +148,8 @@ def fit_early_and_forecast(u: np.ndarray, y: np.ndarray, target_u: float = 320.0
     }
 
 
-def cmd_validate() -> None:
-    met = pd.read_csv(METRICS_CSV)
+def cmd_validate(metrics_csv: Path = METRICS_CSV) -> None:
+    met = pd.read_csv(metrics_csv)
     math = met[(met["panel"] == "Math") & (met["budget"] >= 320)].copy()
     preds, actuals = [], []
     for rid in math["run_id"].unique():
@@ -171,8 +176,15 @@ def cmd_validate() -> None:
     )
 
 
-def cmd_audit_coherence(lr: float, batch_size: int, reuse: int, avg_len: float) -> None:
-    coh = pd.read_csv(COHERENCE_CSV)
+def cmd_audit_coherence(
+    lr: float,
+    batch_size: int,
+    reuse: int,
+    avg_len: float,
+    *,
+    coherence_csv: Path = COHERENCE_CSV,
+) -> None:
+    coh = pd.read_csv(coherence_csv)
     targets = [
         ("Online FKL (u320)", "axis5_fkl_u320_cur", "fkl"),
         ("Online RKL (u320)", "axis5_rkl_u320_cur", "rkl"),

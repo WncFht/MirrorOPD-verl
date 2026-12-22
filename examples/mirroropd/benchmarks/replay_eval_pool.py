@@ -43,19 +43,29 @@ def _extra_metrics(
     return metrics
 
 
-def _replay(address: tuple[str, int], worker: int, directory: Path) -> int:
-    # Read by byte offset so worker processes do not each hold an entire token archive.
-    with (directory / "responses.jsonl").open("rb") as fh, mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+def _replay(address: tuple[str, int], worker: int, attempt_id: int, directory: Path) -> int:
+    # Read by byte offset over one persistent framed TCP connection per replay worker attempt.
+    with (
+        (directory / "responses.jsonl").open("rb") as fh,
+        mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ) as mm,
+        pool.PoolClient(address) as client,
+    ):
         offsets = json.loads((directory / "offsets.json").read_text(encoding="utf-8"))
-        claim = {"op": "claim", "target": 0, "worker": str(worker)}
+        claim = {"op": "claim", "target": 0, "worker": str(worker), "attempt_id": attempt_id}
         count = 0
-        while lease := pool._rpc(address, claim):
+        while lease := client.call(claim):
             for key in lease["slots"]:
                 mm.seek(offsets[identity(key)])
                 row = json.loads(mm.readline())
-                pool._rpc(address, {"op": "row", "lease": lease["lease"], "row": row})
+                client.call(
+                    {"op": "row", "lease": lease["lease"], "attempt_id": attempt_id, "row": row},
+                    retry_on_disconnect=True,
+                )
                 count += 1
-            pool._rpc(address, {"op": "finish", "lease": lease["lease"]})
+            client.call(
+                {"op": "finish", "lease": lease["lease"], "attempt_id": attempt_id},
+                retry_on_disconnect=True,
+            )
         return count
 
 
@@ -67,20 +77,21 @@ def _workload(source: Path, directory: Path, target: pool.Target) -> dict[str, A
         raise ValueError("Saved question panel or protocol does not match the requested suite")
     if not inputs["canonical"] or inputs["primary_sample0"]:
         raise ValueError("Expected a canonical evaluation with no sample-zero override")
-    rows = records(source / "responses.jsonl")
+    rows = records(source / "responses.jsonl", repair=False)
     done, expected = validate_rows(rows, q, d, p)
     if done != expected:
         raise ValueError("Replay requires complete saved generation")
     target.output = directory / "replay"
     target.output.mkdir()
     target.questions, target.datasets, target.protocols = q, d, p
+    target.inputs = inputs
     target.pending = pool.lpt_slots(q, d, p, expected)
     offsets: dict[str, int] = {}
     with (directory / "responses.jsonl").open("wb") as fh:
         for row in rows:
             key = pool._slot(row)
             offsets[identity(key)] = fh.tell()
-            if row["id"] != identity([inputs["model"], key]):
+            if row["id"] != evaluation.canonical_row_id(inputs["model"], key):
                 raise ValueError(f"Response id disagrees with model and slot: {key}")
             fh.write((json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8"))
     dump(directory / "offsets.json", offsets)
@@ -88,7 +99,7 @@ def _workload(source: Path, directory: Path, target: pool.Target) -> dict[str, A
 
 
 def replay(source: Path, output: Path, workers: int, suite: str) -> dict[str, Any]:
-    """Verify RPC, serialization, slot uniqueness, and score summaries using isolated files."""
+    """Verify persistent framed RPC, attempt fencing, slot uniqueness, and score summaries."""
     if workers < 1:
         raise ValueError("At least one replay worker is required")
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -99,6 +110,7 @@ def replay(source: Path, output: Path, workers: int, suite: str) -> dict[str, An
         target = pool.Target("replay", "0", "", suite)
         inputs = _workload(source, directory, target)
         coordinator = pool.Coordinator([target], workers)
+        attempts = [coordinator.register_attempt(str(i)) for i in range(workers)]
         server = pool._Server(("127.0.0.1", 0), pool._Handler)
         server.coordinator = coordinator
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -106,8 +118,12 @@ def replay(source: Path, output: Path, workers: int, suite: str) -> dict[str, An
         try:
             with multiprocessing.get_context("spawn").Pool(workers) as clients:
                 tick = time.monotonic()
-                counts = clients.starmap(_replay, [(server.server_address, i, directory) for i in range(workers)])
+                counts = clients.starmap(
+                    _replay,
+                    [(server.server_address, i, attempts[i], directory) for i in range(workers)],
+                )
                 wall = time.monotonic() - tick
+            server.drain_handlers()
         finally:
             server.shutdown()
             server.server_close()
@@ -120,7 +136,7 @@ def replay(source: Path, output: Path, workers: int, suite: str) -> dict[str, An
         publish = time.monotonic() - tick
         dest = target.output
         assert dest is not None
-        written = records(dest / "responses.jsonl")
+        written = records(dest / "responses.jsonl", repair=False)
         if len(written) != len(target.rows) or any(r != target.rows[pool._slot(r)] for r in written):
             raise RuntimeError("Publication changed the response payload")
         with (source / "responses.jsonl").open("rb") as fh:

@@ -1,26 +1,25 @@
 # Copyright 2026 MirrorOPD-verl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Canonical checkpoint evaluation CLI using paths.eval_dir and bf16_fast."""
+"""Canonical checkpoint evaluation CLI with read-only completion checks and safe single-hash manifests."""
 
 from __future__ import annotations
 
 import argparse
 import json
 import os
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from functools import partial
 from pathlib import Path
 from typing import Any
 
 from examples.mirroropd import paths
-from examples.mirroropd.launchers.accuracy_protocols import extra_metrics
-from examples.mirroropd.launchers.offline_evaluation import model_inventory
-from examples.mirroropd.launchers.train import _has_hf_weights, export_hf, resolve_checkpoint
+from examples.mirroropd.assets import registry
+from examples.mirroropd.launchers import checkpoints, runtime
 from verl.experimental.rollout_policy.identity import checkpoint_identity
 from verl.trainer.evaluation.artifacts import file_sha256, identity
 from verl.trainer.evaluation.config import DatasetSpec, GenerationProtocol, strict_record
-from verl.trainer.evaluation.jsonl import dump
+from verl.trainer.evaluation.jsonl import dump, records
 from verl.trainer.evaluation.offline import OfflineGenerationConfig
 from verl.trainer.evaluation.sample_grading import grade_sample
 from verl.trainer.evaluation.standalone import (
@@ -42,16 +41,137 @@ BF16_FAST_GENERATION = OfflineGenerationConfig(
     scheduling_order="grouped_lpt",
 )
 
+FileInventoryEntry = tuple[str, int, int, int]
+ImmutableModelManifest = tuple[str, list[FileInventoryEntry]]
 
-def resolve_model_path(model_path: str | Path, *, export_dir: Path | None = None) -> Path:
-    """Resolve an HF model directory, auto-exporting an FSDP checkpoint if needed."""
-    candidate = Path(model_path).expanduser().resolve()
-    if not candidate.exists() and candidate.name.startswith("u"):
-        candidate = resolve_checkpoint(candidate)
+# Keep canonical alias for callers/tests inspecting checkpoint helpers on eval.
+_has_hf_weights = checkpoints.has_hf_weights
+model_inventory = checkpoints.model_inventory
+
+
+def extra_metrics(
+    scored: Sequence[Mapping[str, Any]],
+    datasets: Mapping[str, DatasetSpec],
+    *,
+    canonical: bool = True,
+    primary_sample0: Sequence[str] = (),
+) -> dict[str, float]:
+    """Compute canonical math avg@n and optional primary sample-0 metrics."""
+    metrics: dict[str, float] = {}
+    for name, spec in datasets.items():
+        rows = [s for s in scored if s["dataset"] == name]
+        if canonical and spec.verifier == "math":
+            metrics[f"canonical/{name}/avg_at_n"] = sum(r["canonical_score"] for r in rows) / len(rows)
+        if name in primary_sample0:
+            first = [r for r in rows if r["sample_index"] == 0]
+            metrics[f"four_domain_primary/{name}/avg_at_1"] = sum(r["score"] for r in first) / len(first)
+    return metrics
+
+
+def slot3(record: Mapping[str, Any]) -> tuple[str, Any, int]:
+    """Return the canonical 3-element slot ``(dataset, source_id, sample_index)``."""
+    return (record["dataset"], record["source_id"], record["sample_index"])
+
+
+def canonical_row_id(model_identity: str, slot: Sequence[Any]) -> str:
+    """Compute the canonical content-derived row ID ``identity([model_identity, slot3])``."""
+    if not isinstance(model_identity, str) or not model_identity:
+        raise ValueError("model_identity must be a non-empty string")
+    if len(slot) != 3:
+        raise ValueError(f"Canonical slot must have 3 elements, got {slot!r}")
+    return identity([model_identity, list(slot)])
+
+
+def _normalize_inventory(raw: Sequence[Sequence[str | int]]) -> list[FileInventoryEntry]:
+    normalized: list[FileInventoryEntry] = []
+    for entry in raw:
+        if len(entry) != 4:
+            raise ValueError(f"Model inventory entry must have 4 fields (rel_path, size, mtime_ns, inode): {entry!r}")
+        rel_path, size, mtime_ns, inode = entry
+        if (
+            not isinstance(rel_path, str)
+            or not rel_path
+            or type(size) is not int
+            or type(mtime_ns) is not int
+            or type(inode) is not int
+        ):
+            raise ValueError(f"Invalid model inventory entry types: {entry!r}")
+        normalized.append((rel_path, size, mtime_ns, inode))
+    normalized.sort(key=lambda item: item[0])
+    return normalized
+
+
+def _file_inventory_tuples(model_dir: str | os.PathLike[str]) -> list[FileInventoryEntry]:
+    return _normalize_inventory(model_inventory(model_dir))
+
+
+def compute_immutable_model_manifest(model_dir: str | os.PathLike[str]) -> ImmutableModelManifest:
+    """Compute authoritative content identity and ``(rel_path, size, mtime_ns, inode)`` inventory."""
+    root = Path(model_dir).expanduser().resolve()
+    before = _file_inventory_tuples(root)
+    model_id = checkpoint_identity(root)
+    after = _file_inventory_tuples(root)
+    if before != after:
+        raise ValueError(f"Model files changed while computing immutable manifest: {root}")
+    return model_id, after
+
+
+def verify_model_manifest(
+    model_dir: str | os.PathLike[str],
+    expected_inventory: Sequence[Sequence[str | int]],
+) -> list[FileInventoryEntry]:
+    """Verify current model/tokenizer files match ``expected_inventory``, raising on any drift."""
+    expected = _normalize_inventory(expected_inventory)
+    if not expected:
+        raise ValueError("Immutable model manifest file inventory must be non-empty")
+    current = _file_inventory_tuples(model_dir)
+    if current != expected:
+        raise ValueError(f"Model files drifted from immutable manifest: {Path(model_dir).expanduser().resolve()}")
+    return current
+
+
+def resolve_model_identity(
+    model_dir: str | os.PathLike[str],
+    *,
+    immutable_manifest: tuple[str, Sequence[Sequence[str | int]]] | None = None,
+    immutable: bool = False,
+) -> ImmutableModelManifest:
+    """Reuse controller-computed identity ONLY when immutability is explicitly guaranteed; else re-hash."""
+    if immutable and immutable_manifest is not None:
+        model_id, expected_inventory = immutable_manifest
+        if not isinstance(model_id, str) or not model_id:
+            raise ValueError("Immutable model manifest requires a non-empty model_identity")
+        verified = verify_model_manifest(model_dir, expected_inventory)
+        return model_id, verified
+    return compute_immutable_model_manifest(model_dir)
+
+
+def resolve_model_path(model_path: str | os.PathLike[str], *, export_dir: Path | None = None) -> Path:
+    """Resolve an HF model directory or registry alias, auto-exporting an FSDP checkpoint if needed."""
+    raw = str(model_path)
+    candidate = Path(raw).expanduser()
+    if not candidate.exists():
+        if candidate.name.startswith("u"):
+            candidate = checkpoints.resolve_checkpoint(candidate)
+        elif not candidate.is_absolute() and not raw.startswith((".", "~")):
+            try:
+                registry.model_entry(raw)
+            except ValueError:
+                pass
+            else:
+                candidate = registry.available_model(raw)
+    candidate = candidate.resolve()
+
     if _has_hf_weights(candidate):
         return candidate
+
+    canonical_hf = checkpoints.canonical_hf_dir(candidate)
+    if checkpoints.is_hf_export_complete(candidate, canonical_hf):
+        return canonical_hf.resolve()
+
     if (candidate / "huggingface").is_dir() and _has_hf_weights(candidate / "huggingface"):
         return (candidate / "huggingface").resolve()
+
     is_fsdp = (
         (candidate / "trainer_state.json").is_file()
         or (candidate / "snapshot.json").is_file()
@@ -59,8 +179,8 @@ def resolve_model_path(model_path: str | Path, *, export_dir: Path | None = None
         or any(candidate.glob("model_world_size_*_rank_*.pt"))
     )
     if is_fsdp:
-        target = export_dir if export_dir is not None else candidate / "hf_export"
-        return export_hf(candidate, target)
+        target = export_dir if export_dir is not None else canonical_hf
+        return checkpoints.export_hf(candidate, target)
     return candidate
 
 
@@ -100,7 +220,7 @@ def _load_suite_payload(
 def load_suite_questions(
     suite: str,
 ) -> tuple[list[dict[str, Any]], dict[str, DatasetSpec], dict[str, GenerationProtocol], str]:
-    """Load benchmark questions from paths.benchmarks_root()/{math5,ood3}_questions.json."""
+    """Load benchmark questions from ``paths.benchmarks_root()/{math5,ood3}_questions.json``."""
     root = paths.benchmarks_root()
     if suite == "math5_n32":
         files = [root / "math5_questions.json"]
@@ -126,65 +246,369 @@ def load_suite_questions(
     return questions, datasets, protocols, ":".join(hashes)
 
 
-def _slot_key(record: dict[str, Any]) -> tuple[Any, Any, Any, Any]:
-    return (record.get("dataset"), record.get("source_id"), record.get("sample_index"), record.get("seed"))
+def _validate_canonical_rows(
+    rows: Sequence[Mapping[str, Any]],
+    *,
+    model_identity: str,
+    questions: Sequence[Mapping[str, Any]],
+    datasets: Mapping[str, DatasetSpec],
+    protocols: Mapping[str, GenerationProtocol],
+) -> tuple[dict[tuple[str, Any, int], str], set[tuple[str, Any, int]]]:
+    """Validate canonical slot3 uniqueness, seed, sample_index, length, and content-derived row ID."""
+    lookup: dict[tuple[str, Any], Mapping[str, Any]] = {}
+    for q in questions:
+        q_key = (q["dataset"], q["id"])
+        if q_key in lookup:
+            raise ValueError(f"Duplicate question definition: {q_key!r}")
+        lookup[q_key] = q
+
+    expected_slots = {(q["dataset"], q["id"], idx) for q in questions for idx in range(datasets[q["dataset"]].n)}
+    observed_ids: dict[tuple[str, Any, int], str] = {}
+    for row in rows:
+        if not isinstance(row, Mapping):
+            raise ValueError("Evaluation row must be a JSON object")
+        sample_index = row.get("sample_index")
+        if type(sample_index) is not int or sample_index < 0:
+            raise ValueError(f"Invalid sample_index: {sample_index!r}")
+        dataset_name = row.get("dataset")
+        source_id = row.get("source_id")
+        key = (dataset_name, source_id, sample_index)
+        if key in observed_ids:
+            raise ValueError(f"Duplicate or conflicting response slot: {key!r}")
+        if key not in expected_slots:
+            raise ValueError(f"Foreign response slot: {key!r}")
+
+        spec = datasets[dataset_name]
+        if sample_index >= spec.n:
+            raise ValueError(f"sample_index {sample_index} out of range for dataset {dataset_name} (n={spec.n})")
+        proto = protocols[spec.protocol]
+
+        seed = row.get("seed")
+        if type(seed) is not int or seed != proto.sample_seed(*key):
+            raise ValueError(f"Response seed mismatch for slot {key!r}")
+        if row.get("protocol_id") != proto.protocol_id:
+            raise ValueError(f"Response protocol_id mismatch for slot {key!r}")
+
+        response_ids = row.get("response_ids")
+        response_tokens = row.get("response_tokens")
+        if not isinstance(response_ids, list) or type(response_tokens) is not int:
+            raise ValueError(f"Invalid response token payload for slot {key!r}")
+        if response_tokens != len(response_ids) or not 0 <= response_tokens <= proto.max_new_tokens:
+            raise ValueError(f"Response length mismatch or cap exceeded for slot {key!r}")
+
+        expected_id = canonical_row_id(model_identity, key)
+        if row.get("id") != expected_id:
+            raise ValueError(f"Row ID mismatch for slot {key!r}: expected content-derived ID {expected_id}")
+        observed_ids[key] = expected_id
+
+    return observed_ids, expected_slots
+
+
+def eval_status(out_dir: str | os.PathLike[str]) -> dict[str, Any]:
+    """Read-only lightweight status query over small atomic markers (never mutates disk).
+
+    This helper reports progress for human inspection and dashboards; it is NOT an
+    authoritative completion gate. Use :func:`is_eval_complete` to decide whether to skip work.
+    """
+    directory = Path(out_dir).expanduser().resolve()
+    if not directory.is_dir():
+        return {"state": "missing", "summary": "no progress marker"}
+
+    complete_path = directory / "complete.json"
+    if complete_path.is_file():
+        data = json.loads(complete_path.read_text(encoding="utf-8"))
+        n = data.get("expected")
+        if type(n) is int and n > 0 and n == data.get("responses") == data.get("scores"):
+            return {
+                "state": "graded",
+                "summary": f"graded {n}/{n}",
+                "expected": n,
+                "responses": data["responses"],
+                "scores": data["scores"],
+            }
+        return {
+            "state": "inconsistent",
+            "summary": "inconsistent completion marker",
+            "expected": data.get("expected"),
+            "responses": data.get("responses"),
+            "scores": data.get("scores"),
+        }
+
+    pool_marker = directory / "pool-progress.json"
+    regular_marker = directory / "progress.json"
+    for marker in (pool_marker, regular_marker):
+        if not marker.is_file():
+            continue
+        data = json.loads(marker.read_text(encoding="utf-8"))
+        expected = data.get("expected", "?")
+        generated = data.get("generated", "?")
+        phase = data.get("phase")
+        if phase == "generate":
+            tokens = int(data.get("new_tokens", 0))
+            elapsed = float(data.get("elapsed", 0))
+            suffix = f" | {tokens / 1e6:.2f}M completed tokens in {elapsed:.0f}s" if tokens and elapsed else ""
+            return {
+                "state": "generating",
+                "summary": f"generating {generated}/{expected}{suffix}",
+                "expected": expected,
+                "generated": generated,
+                "new_tokens": tokens,
+                "elapsed": elapsed,
+            }
+        if marker == pool_marker and regular_marker.is_file():
+            continue
+        if phase == "score":
+            graded = data.get("graded", "?")
+            return {
+                "state": "scoring",
+                "summary": f"grading {graded}/{expected}",
+                "expected": expected,
+                "generated": generated,
+                "graded": graded,
+            }
+        return {
+            "state": "generated_pending_score",
+            "summary": f"generated {generated}/{expected} | pending final scores",
+            "expected": expected,
+            "generated": generated,
+        }
+
+    return {"state": "missing", "summary": "no progress marker"}
+
+
+def is_eval_complete(
+    out_dir: str | os.PathLike[str],
+    *,
+    suite: str | None = None,
+    model: str | os.PathLike[str] | None = None,
+    model_identity: str | None = None,
+    questions: Sequence[Mapping[str, Any]] | None = None,
+    datasets: Mapping[str, DatasetSpec] | None = None,
+    protocols: Mapping[str, GenerationProtocol] | None = None,
+    questions_hash: str | None = None,
+) -> bool:
+    """Authoritative, strictly read-only evaluation completion gate.
+
+    Never mutates disk or repairs truncated files. Verifies ``inputs.json`` binding,
+    every expected unique canonical 3-slot, per-row ``seed``/``sample_index``/content-derived ID,
+    exact matching ``scores.jsonl`` slots and IDs, and ``complete.json``/``metrics.json``/``summary.json``.
+    """
+    dest = Path(out_dir).expanduser().resolve()
+    if not dest.is_dir():
+        return False
+
+    required = ("inputs.json", "responses.jsonl", "scores.jsonl", "complete.json", "metrics.json", "summary.json")
+    if not all((dest / name).is_file() for name in required):
+        return False
+
+    try:
+        saved_binding = json.loads((dest / "inputs.json").read_text(encoding="utf-8"))
+        if not isinstance(saved_binding, dict) or saved_binding.get("schema") != 1:
+            return False
+        saved_inputs = saved_binding.get("inputs")
+        if not isinstance(saved_inputs, dict):
+            return False
+
+        if questions is None or datasets is None or protocols is None:
+            resolved_suite = suite
+            if resolved_suite is None:
+                meta_path = dest / "meta.json"
+                if meta_path.is_file():
+                    meta_doc = json.loads(meta_path.read_text(encoding="utf-8"))
+                    if isinstance(meta_doc, dict) and isinstance(meta_doc.get("suite"), str):
+                        resolved_suite = meta_doc["suite"]
+            if resolved_suite is None:
+                return False
+            questions, datasets, protocols, loaded_qhash = load_suite_questions(resolved_suite)
+            if questions_hash is None:
+                questions_hash = loaded_qhash
+
+        expected_model_id = model_identity
+        if expected_model_id is None and model is not None:
+            expected_model_id = checkpoint_identity(Path(model).expanduser().resolve())
+        if expected_model_id is None:
+            raw_saved_model = saved_inputs.get("model")
+            if not isinstance(raw_saved_model, str) or not raw_saved_model:
+                return False
+            expected_model_id = raw_saved_model
+
+        expected_qhash = questions_hash if questions_hash is not None else saved_inputs.get("questions")
+        if not isinstance(expected_qhash, str) or not expected_qhash:
+            return False
+
+        expected_inputs = {
+            "model": expected_model_id,
+            "questions": expected_qhash,
+            "canonical": True,
+            "primary_sample0": [],
+        }
+        expected_binding = json.loads(json.dumps(input_binding(expected_inputs, datasets, protocols)))
+        if saved_binding != expected_binding:
+            return False
+
+        # Strictly read-only JSONL reads (repair=False): never write or truncate during skip checks.
+        response_rows = records(dest / "responses.jsonl", repair=False)
+        observed_ids, expected_slots = _validate_canonical_rows(
+            response_rows,
+            model_identity=expected_model_id,
+            questions=questions,
+            datasets=datasets,
+            protocols=protocols,
+        )
+        if not expected_slots or set(observed_ids) != expected_slots or len(response_rows) != len(expected_slots):
+            return False
+
+        score_rows = records(dest / "scores.jsonl", repair=False)
+        if len(score_rows) != len(expected_slots):
+            return False
+        seen_scores: set[tuple[str, Any, int]] = set()
+        for row in score_rows:
+            if not isinstance(row, Mapping):
+                return False
+            si = row.get("sample_index")
+            if type(si) is not int or si < 0:
+                return False
+            key = slot3(row)
+            if key in seen_scores or key not in observed_ids:
+                return False
+            if row.get("id") != observed_ids[key]:
+                return False
+            seen_scores.add(key)
+        if seen_scores != expected_slots:
+            return False
+
+        complete = json.loads((dest / "complete.json").read_text(encoding="utf-8"))
+        metrics = json.loads((dest / "metrics.json").read_text(encoding="utf-8"))
+        summary = json.loads((dest / "summary.json").read_text(encoding="utf-8"))
+        expected_count = len(expected_slots)
+        if (
+            not isinstance(complete, dict)
+            or not isinstance(metrics, dict)
+            or not isinstance(summary, dict)
+            or not metrics
+            or summary != metrics
+        ):
+            return False
+        return all(
+            type(complete.get(field)) is int and complete[field] == expected_count
+            for field in ("expected", "responses", "scores")
+        )
+    except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+        return False
+
+
+def _donor_datasets(
+    donor_binding: Mapping[str, Any],
+    target_datasets: Mapping[str, DatasetSpec],
+) -> dict[str, DatasetSpec]:
+    donor_ds_raw = donor_binding.get("datasets")
+    if not isinstance(donor_ds_raw, Mapping):
+        raise ValueError("Donor binding missing datasets mapping")
+    result: dict[str, DatasetSpec] = {}
+    for name, spec_data in donor_ds_raw.items():
+        if not isinstance(spec_data, Mapping) or name not in target_datasets:
+            raise ValueError(f"Donor dataset {name!r} does not match target workload")
+        n_val = spec_data.get("n")
+        if type(n_val) is not int or n_val < 1:
+            raise ValueError(f"Invalid donor dataset n for {name!r}: {n_val!r}")
+        target_spec = target_datasets[name]
+        result[name] = DatasetSpec(
+            name=name,
+            domain=str(spec_data["domain"]),
+            path=target_spec.path,
+            verifier=str(spec_data["verifier"]),
+            n=n_val,
+            protocol=str(spec_data["protocol"]),
+        )
+    return result
 
 
 def seed_from_donor(
-    donor_dir: str | Path,
-    target_dir: str | Path,
-    resolved_model_path: str | Path,
+    donor_dir: str | os.PathLike[str],
+    target_dir: str | os.PathLike[str],
+    resolved_model_path: str | os.PathLike[str],
     *,
     questions: list[dict[str, Any]],
     datasets: dict[str, DatasetSpec],
     protocols: dict[str, GenerationProtocol],
     inputs: dict[str, Any],
 ) -> int:
-    """Import validated slots only from the same model content and bound workload."""
-    donor, target = Path(donor_dir).resolve(), Path(target_dir).resolve()
+    """Import validated slots only after verifying original donor bindings and content-derived row IDs."""
+    donor = Path(donor_dir).expanduser().resolve()
+    target = Path(target_dir).expanduser().resolve()
+    donor_inputs_path = donor / "inputs.json"
+    if not donor_inputs_path.is_file():
+        raise ValueError(f"Donor evaluation missing inputs.json: {donor}")
+
     binding = input_binding(inputs, datasets, protocols)
-    donor_binding = json.loads((donor / "inputs.json").read_text())
-    if donor_binding["inputs"]["model"] != inputs["model"]:
+    donor_binding = json.loads(donor_inputs_path.read_text(encoding="utf-8"))
+    if not isinstance(donor_binding, dict) or donor_binding.get("schema") != 1:
+        raise ValueError("Invalid donor inputs.json schema")
+    donor_model_id = (donor_binding.get("inputs") or {}).get("model")
+    if not isinstance(donor_model_id, str) or donor_model_id != inputs["model"]:
         raise ValueError("Donor model identity mismatch")
-    # n can grow; sampling protocol, question inventory and metric contract cannot change.
-    expected = json.loads(json.dumps(binding))
+
+    # n may vary across runs; sampling protocol, question inventory, and metric contract cannot change.
+    expected_norm = json.loads(json.dumps(binding))
     comparable = json.loads(json.dumps(donor_binding))
     for name in comparable.get("datasets", {}):
-        if name in expected["datasets"]:
-            comparable["datasets"][name]["n"] = expected["datasets"][name]["n"]
-    if comparable != expected:
+        if name in expected_norm["datasets"]:
+            comparable["datasets"][name]["n"] = expected_norm["datasets"][name]["n"]
+    if comparable != expected_norm:
         raise ValueError("Donor input binding mismatch")
+
     if checkpoint_identity(resolved_model_path) != inputs["model"]:
         raise ValueError("Target model content changed")
+
+    # Strictly validate EVERY donor row against donor's original binding & original content-derived ID first!
+    donor_datasets = _donor_datasets(donor_binding, datasets)
+    donor_rows = records(donor / "responses.jsonl", repair=False)
+    _validate_canonical_rows(
+        donor_rows,
+        model_identity=donor_model_id,
+        questions=questions,
+        datasets=donor_datasets,
+        protocols=protocols,
+    )
+
     target.mkdir(parents=True, exist_ok=True)
     _check_output_binding(target, binding)
     target_file = target / "responses.jsonl"
-    read_rows = (
-        lambda p: [json.loads(line) for line in p.read_text().splitlines() if line.strip()] if p.exists() else []
+    existing = records(target_file, repair=False) if target_file.exists() else []
+    existing_ids, expected_target_slots = _validate_canonical_rows(
+        existing,
+        model_identity=inputs["model"],
+        questions=questions,
+        datasets=datasets,
+        protocols=protocols,
     )
-    existing = read_rows(target_file)
-    validate_rows(existing, questions, datasets, protocols)
-    slots = {_slot_key(row) for row in existing}
-    expected_slots = {
-        (q["dataset"], q["id"], idx, protocols[datasets[q["dataset"]].protocol].sample_seed(q["dataset"], q["id"], idx))
-        for q in questions
-        for idx in range(datasets[q["dataset"]].n)
-    }
-    imported = []
-    for row in read_rows(donor / "responses.jsonl"):
-        key = _slot_key(row)
-        if key not in expected_slots or key in slots:
+
+    imported: list[dict[str, Any]] = []
+    seen_slots = set(existing_ids)
+    for row in donor_rows:
+        key = slot3(row)
+        if key not in expected_target_slots or key in seen_slots:
             continue
-        # Response IDs bind the actual generation model pathname as well as its slot.
-        # Content equality above permits relocation, so rebind that transport identifier.
-        row["id"] = identity([str(resolved_model_path), key[:3]])
-        imported.append(row)
-        slots.add(key)
-    validate_rows(existing + imported, questions, datasets, protocols)
+        # Original donor row identity was verified above and already matches canonical_row_id(inputs["model"], key).
+        imported.append(dict(row))
+        seen_slots.add(key)
+
+    combined = [*existing, *imported]
+    validate_rows(combined, questions, datasets, protocols)
+    _validate_canonical_rows(
+        combined,
+        model_identity=inputs["model"],
+        questions=questions,
+        datasets=datasets,
+        protocols=protocols,
+    )
     dump(target / "inputs.json", binding)
     temporary = target_file.with_suffix(".jsonl.tmp")
-    temporary.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in existing + imported))
-    temporary.replace(target_file)
+    temporary.write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in combined),
+        encoding="utf-8",
+    )
+    os.replace(temporary, target_file)
     return len(imported)
 
 
@@ -198,29 +622,41 @@ def _visible_gpu_ids(gpus: int) -> list[str]:
 
 def run_eval(
     *,
-    model: str | Path,
+    model: str | os.PathLike[str],
     suite: str,
     name: str,
     step: str | int,
     phase: str = "all",
-    seed_from: str | Path | None = None,
+    seed_from: str | os.PathLike[str] | None = None,
     tmp: bool = False,
     workers: int = 16,
     gpus: int = 1,
     shard: tuple[int, int] | None = None,
+    immutable_manifest: tuple[str, Sequence[Sequence[str | int]]] | None = None,
+    immutable: bool = False,
 ) -> Path:
-    """Evaluate a checkpoint or HF model and write summary.json, scores.jsonl, meta.json."""
+    """Evaluate a checkpoint or HF model and write summary.json, scores.jsonl, and meta.json."""
     os.environ.setdefault("VLLM_WORKER_MULTIPROC_METHOD", "spawn")
     if gpus < 1:
         raise ValueError(f"gpus must be >= 1, got {gpus}")
     out_dir = paths.eval_dir(name, step, suite, tmp=tmp)
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    resolved_model = resolve_model_path(model, export_dir=paths.ckpt_dir(name, step, tmp=tmp) / "hf")
+    resolved_model = resolve_model_path(
+        model, export_dir=checkpoints.canonical_hf_dir(paths.ckpt_dir(name, step, tmp=tmp))
+    )
     if not _has_hf_weights(resolved_model):
         raise ValueError(f"Incomplete HF model: {resolved_model}")
-    model_id = checkpoint_identity(resolved_model)
-    inventory = model_inventory(resolved_model)
+    if not os.environ.get("VLLM_PLUGINS"):
+        plugins = runtime.detect_vllm_plugins(resolved_model)
+        if plugins:
+            os.environ["VLLM_PLUGINS"] = plugins
+
+    model_id, inventory = resolve_model_identity(
+        resolved_model,
+        immutable_manifest=immutable_manifest,
+        immutable=immutable,
+    )
     questions, datasets, protocols, questions_hash = load_suite_questions(suite)
     inputs = {
         "model": model_id,
@@ -241,16 +677,25 @@ def run_eval(
             inputs=inputs,
         )
     if shard is None:
+        existing_created_at: str | None = None
+        meta_path = out_dir / "meta.json"
+        if meta_path.is_file():
+            try:
+                old_meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                if isinstance(old_meta, dict) and isinstance(old_meta.get("created_at"), str):
+                    existing_created_at = old_meta["created_at"]
+            except (OSError, json.JSONDecodeError):
+                pass
         dump(
-            out_dir / "meta.json",
+            meta_path,
             {
                 "name": name,
                 "step": str(step),
                 "suite": suite,
                 "model_path": str(resolved_model),
                 "model_identity": model_id,
-                "model_files": inventory,
-                "created_at": datetime.now(timezone.utc).isoformat(),
+                "model_files": [list(entry) for entry in inventory],
+                "created_at": existing_created_at or datetime.now(timezone.utc).isoformat(),
             },
         )
     if gpus > 1 and shard is None and phase in {"all", "generate"}:
@@ -262,8 +707,6 @@ def run_eval(
             workers=workers,
             score=phase == "all",
         )
-        if phase == "generate":
-            return out_dir
         return out_dir
 
     if phase == "score":
@@ -291,18 +734,17 @@ def run_eval(
         generation=BF16_FAST_GENERATION,
     )
 
-    if model_inventory(resolved_model) != inventory:
-        raise ValueError("Model files changed during evaluation")
+    verify_model_manifest(resolved_model, inventory)
     metrics_path = out_dir / "metrics.json"
     summary_path = out_dir / "summary.json"
     if shard is None and metrics_path.is_file():
-        dump(summary_path, json.loads(metrics_path.read_text()))
+        dump(summary_path, json.loads(metrics_path.read_text(encoding="utf-8")))
     return out_dir
 
 
-def main(argv: Sequence[str] | None = None) -> None:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="MirrorOPD canonical evaluation CLI")
-    parser.add_argument("--model", required=True, help="HF model or FSDP checkpoint directory")
+    parser.add_argument("--model", required=True, help="HF model, registry alias, or FSDP checkpoint directory")
     parser.add_argument("--suite", choices=["math5_n32", "ood3", "all"], required=True)
     parser.add_argument("--name", required=True, help="Experiment name")
     parser.add_argument("--step", required=True, help="Checkpoint step label (e.g. 0, 80, u80)")
@@ -313,10 +755,20 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument("--gpus", type=int, default=1, help="Number of GPUs to shard generation across")
     parser.add_argument("--shard-index", type=int, default=None)
     parser.add_argument("--num-shards", type=int, default=None)
+    parser.add_argument("--skip-if-done", action=argparse.BooleanOptionalAction, default=False)
     args = parser.parse_args(argv)
     if (args.shard_index is None) != (args.num_shards is None):
         parser.error("--shard-index and --num-shards must be provided together")
     shard = (args.shard_index, args.num_shards) if args.shard_index is not None else None
+    if args.skip_if_done and shard is None and args.phase == "all":
+        out_dir = paths.eval_dir(args.name, args.step, args.suite, tmp=args.tmp)
+        resolved = resolve_model_path(
+            args.model,
+            export_dir=checkpoints.canonical_hf_dir(paths.ckpt_dir(args.name, args.step, tmp=args.tmp)),
+        )
+        if is_eval_complete(out_dir, suite=args.suite, model=resolved):
+            print(f"[eval] skip eval (authoritatively verified): {out_dir}")
+            return 0
     run_eval(
         model=args.model,
         suite=args.suite,
@@ -329,7 +781,8 @@ def main(argv: Sequence[str] | None = None) -> None:
         gpus=args.gpus,
         shard=shard,
     )
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

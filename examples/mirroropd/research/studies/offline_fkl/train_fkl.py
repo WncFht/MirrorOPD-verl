@@ -18,15 +18,18 @@ import random
 import shutil
 import tempfile
 import time
+from collections.abc import Sequence
 from contextlib import nullcontext
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any
+from urllib.parse import urlparse
 
 import torch
 import torch.distributed as dist
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from examples.mirroropd import paths
+from examples.mirroropd.research.core.io import dump as write_json_atomic
 from examples.mirroropd.research.studies.offline_fkl.dataset import (
     TrajectoryStore,
     build_global_index_batches,
@@ -441,10 +444,56 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--max-steps", type=int, default=None, help="Optional cap for smoke testing")
     p.add_argument("--no-gradient-checkpointing", action="store_true")
     p.add_argument("--no-packed", action="store_true", help="Use padded 2D inputs instead of FA2 packed varlen")
-    p.add_argument("--formal", action="store_true", help="Enforce formal SwanLab online logging policy")
+    p.add_argument("--formal", action="store_true", help="Enforce formal SwanLab cloud logging & upload receipt")
+    p.add_argument("--tmp", action="store_true", help="Smoke/diagnostic run; disables SwanLab upload and receipt")
     p.add_argument("--swanlab-project", default=None)
     p.add_argument("--swanlab-name", default=None)
     return p.parse_args(argv)
+
+
+def verify_and_write_swanlab_receipt(
+    swanlab_run: Any,
+    *,
+    uploaded_rows: int,
+    receipt_path: Path | None = None,
+) -> dict[str, Any]:
+    """Verify completed SwanLab cloud upload (aligned with ``verl.utils.tracking``) and write receipt."""
+    url = getattr(swanlab_run, "url", None)
+    parsed = urlparse(url) if isinstance(url, str) else None
+    if parsed is None or parsed.scheme != "https" or not parsed.netloc or uploaded_rows <= 0:
+        raise RuntimeError("SwanLab did not publish an online run with metrics")
+
+    mode = getattr(swanlab_run, "mode", None)
+    if mode is not None and str(mode) not in {"online", "cloud"}:
+        raise RuntimeError(f"SwanLab formal run must use online/cloud mode, got {mode!r}")
+
+    core = getattr(swanlab_run, "_core", None)
+    if core is None or not hasattr(core, "get_operation_stats"):
+        raise RuntimeError("SwanLab run missing upload telemetry (_core.get_operation_stats); online receipt withheld")
+
+    response = core.get_operation_stats()
+    stats = getattr(response, "stats", None)
+    if (
+        not getattr(response, "success", False)
+        or stats is None
+        or stats.total_records <= 0
+        or stats.uploaded_records != stats.total_records
+        or stats.uploaded_number != stats.total_number
+        or stats.uploaded_size != stats.total_size
+    ):
+        raise RuntimeError("SwanLab upload did not complete; online receipt withheld")
+
+    payload: dict[str, Any] = {
+        "mode": "cloud",
+        "url": url,
+        "uploaded": True,
+        "rows": int(uploaded_rows),
+        "uploaded_records": int(stats.uploaded_records),
+        "total_records": int(stats.total_records),
+    }
+    if receipt_path is not None:
+        write_json_atomic(receipt_path, payload)
+    return payload
 
 
 def build_adamw_optimizer(
@@ -509,6 +558,10 @@ def main(argv: list[str] | None = None) -> None:
     if use_cuda and backend == "dense" and not args.allow_dense_cuda:
         raise ValueError("Refusing dense full-vocab logits on CUDA without --allow-dense-cuda; use precompute_fused")
 
+    if args.formal and args.tmp:
+        raise ValueError("--formal and --tmp are mutually exclusive")
+    if args.tmp and args.swanlab_project:
+        raise ValueError("--swanlab-project is forbidden in --tmp smoke/diagnostic runs")
     if args.formal:
         if not args.swanlab_project:
             raise ValueError("--formal runs require --swanlab-project")
@@ -623,11 +676,17 @@ def main(argv: list[str] | None = None) -> None:
     save_steps = resolve_save_steps(total_steps, args.save_every, args.save_steps)
 
     swanlab_run = None
+    swanlab_uploaded_rows = 0
+    receipt_env = os.environ.get("MIRROROPD_RUN_RECEIPT", "").strip()
+    swanlab_receipt_path = Path(receipt_env).expanduser() if receipt_env else (output_dir / "swanlab_receipt.json")
     if rank == 0 and args.swanlab_project:
-        if not args.formal:
+        if not args.formal or args.tmp:
             raise ValueError("--swanlab-project is only allowed with --formal (tmp/benchmark runs stay local)")
         import swanlab
 
+        api_key = os.environ.get("SWANLAB_API_KEY", "").strip()
+        if api_key and hasattr(swanlab, "login"):
+            swanlab.login(api_key)
         swanlab_run = swanlab.init(
             project=args.swanlab_project,
             experiment_name=args.swanlab_name,
@@ -635,7 +694,8 @@ def main(argv: list[str] | None = None) -> None:
             mode="online",
             on_online_error="raise",
         )
-        if getattr(swanlab_run, "mode", None) != "online" or not getattr(swanlab_run, "url", None):
+        run_mode = getattr(swanlab_run, "mode", None)
+        if run_mode not in {"online", "cloud"} or not getattr(swanlab_run, "url", None):
             raise RuntimeError("SwanLab online initialization failed to produce an online URL")
 
     metrics_path = output_dir / "metrics.jsonl"
@@ -644,161 +704,170 @@ def main(argv: list[str] | None = None) -> None:
     run_error: BaseException | None = None
 
     try:
-        student.train()
-        run_started = time.monotonic()
-        cum_tokens = 0
-        active_start = max(start_step, args.start_batch_idx)
-        active_total = max(total_steps - active_start, 1)
-        for step_idx, global_indices in enumerate(all_index_batches, start=1):
-            if step_idx <= active_start:
-                continue
-            if args.lr_schedule == "constant":
-                current_lr = args.lr
-            else:
-                frac = (step_idx - active_start - 1) / max(active_total - 1, 1)
-                if args.lr_schedule == "linear":
-                    current_lr = args.lr + (args.min_lr - args.lr) * frac
+        try:
+            student.train()
+            run_started = time.monotonic()
+            cum_tokens = 0
+            active_start = max(start_step, args.start_batch_idx)
+            active_total = max(total_steps - active_start, 1)
+            for step_idx, global_indices in enumerate(all_index_batches, start=1):
+                if step_idx <= active_start:
+                    continue
+                if args.lr_schedule == "constant":
+                    current_lr = args.lr
                 else:
-                    current_lr = args.min_lr + 0.5 * (args.lr - args.min_lr) * (1.0 + math.cos(math.pi * frac))
-            for pg in optimizer.param_groups:
-                pg["lr"] = current_lr
-            t0 = time.monotonic()
-            rank_idx_buckets = partition_indices_lpt(global_indices, store.seq_lengths, world_size)
-            my_records = [store.get_record(i) for i in rank_idx_buckets[rank]]
-            my_mbs = pack_rank_microbatches(
-                my_records, max_token_len_per_gpu=args.max_token_len_per_gpu, padded=(not use_packed)
-            )
-            real_mb_count = len(my_mbs)
-
-            local_valid_tokens = sum(sum(r["response_mask"]) for r in my_records)
-            if _dist_ready():
-                tok_tensor = torch.tensor([local_valid_tokens], dtype=torch.long, device=device)
-                dist.all_reduce(tok_tensor, op=dist.ReduceOp.SUM)
-                global_valid_tokens = int(tok_tensor.item())
-                mb_tensor = torch.tensor([real_mb_count], dtype=torch.long, device=device)
-                dist.all_reduce(mb_tensor, op=dist.ReduceOp.MAX)
-                max_mb = int(mb_tensor.item())
-            else:
-                global_valid_tokens = local_valid_tokens
-                max_mb = real_mb_count
-
-            if global_valid_tokens == 0 or max_mb == 0:
-                raise RuntimeError(f"Empty global batch at step {step_idx}; refusing to skip optimizer step")
-
-            dummy_mbs = max_mb - real_mb_count
-            while len(my_mbs) < max_mb:
-                my_mbs.append([])
-
-            loss_scale = float(world_size) / float(global_valid_tokens)
-            optimizer.zero_grad(set_to_none=True)
-            diag_accum = torch.zeros(4, dtype=torch.float64, device=device)
-            teacher_s = 0.0
-
-            for mb_idx, mb_records in enumerate(my_mbs):
-                if use_fsdp2 and hasattr(student, "set_requires_gradient_sync"):
-                    student.set_requires_gradient_sync(mb_idx == max_mb - 1)
-                model_inputs, pred_indices = build_packed_inputs(
-                    mb_records, device=device, pad_token_id=pad_token_id, packed=use_packed
+                    frac = (step_idx - active_start - 1) / max(active_total - 1, 1)
+                    if args.lr_schedule == "linear":
+                        current_lr = args.lr + (args.min_lr - args.lr) * frac
+                    else:
+                        current_lr = args.min_lr + 0.5 * (args.lr - args.min_lr) * (1.0 + math.cos(math.pi * frac))
+                for pg in optimizer.param_groups:
+                    pg["lr"] = current_lr
+                t0 = time.monotonic()
+                rank_idx_buckets = partition_indices_lpt(global_indices, store.seq_lengths, world_size)
+                my_records = [store.get_record(i) for i in rank_idx_buckets[rank]]
+                my_mbs = pack_rank_microbatches(
+                    my_records, max_token_len_per_gpu=args.max_token_len_per_gpu, padded=(not use_packed)
                 )
-                scaled_loss, diag_vec, t_sec = compute_microbatch_fkl(
-                    student,
-                    teacher_backbone,
-                    teacher_head_weight,
-                    model_inputs,
-                    pred_indices,
-                    loss_scale=loss_scale,
-                    backend=backend,
-                    loss_type=args.loss,
-                    token_chunk=args.token_chunk_size,
-                    use_autocast_bf16=use_single_gpu_autocast,
-                )
-                teacher_s += t_sec
-                scaled_loss.backward()
-                diag_accum += diag_vec
+                real_mb_count = len(my_mbs)
 
-            t_opt = time.monotonic()
-            grad_norm = float(torch.nn.utils.clip_grad_norm_(student.parameters(), args.grad_clip).item())
-            if not torch.isfinite(torch.tensor(grad_norm)):
-                raise RuntimeError(f"Non-finite grad_norm={grad_norm} at step {step_idx}")
-            optimizer.step()
-            optim_s = time.monotonic() - t_opt
-
-            if _dist_ready():
-                dist.all_reduce(diag_accum, op=dist.ReduceOp.SUM)
-            sum_fkl, sum_rkl, sum_sent, sum_tent = diag_accum.tolist()
-            cum_tokens += global_valid_tokens
-
-            dt = max(time.monotonic() - t0, 1e-6)
-            e2e_dt = max(time.monotonic() - run_started, 1e-6)
-            if use_cuda:
-                mem_t = torch.tensor(
-                    [
-                        torch.cuda.max_memory_allocated(device) / (1024**3),
-                        torch.cuda.max_memory_reserved(device) / (1024**3),
-                    ],
-                    dtype=torch.float64,
-                    device=device,
-                )
+                local_valid_tokens = sum(sum(r["response_mask"]) for r in my_records)
                 if _dist_ready():
-                    dist.all_reduce(mem_t, op=dist.ReduceOp.MAX)
-                peak_gib, peak_reserved_gib = mem_t.tolist()
-            else:
-                peak_gib, peak_reserved_gib = 0.0, 0.0
-            if rank == 0:
-                row = {
-                    "step": step_idx,
-                    "batch_size": len(global_indices),
-                    "valid_tokens": global_valid_tokens,
-                    "microbatches": max_mb,
-                    "dummy_mbs_rank0": dummy_mbs,
-                    "train_fkl": sum_fkl / global_valid_tokens,
-                    "train_rkl_diag": sum_rkl / global_valid_tokens,
-                    "student_entropy": sum_sent / global_valid_tokens,
-                    "teacher_entropy": sum_tent / global_valid_tokens,
-                    "grad_norm": grad_norm,
-                    "lr": current_lr,
-                    "step_seconds": dt,
-                    "teacher_seconds": teacher_s,
-                    "optim_seconds": optim_s,
-                    "tokens_per_second": global_valid_tokens / dt,
-                    "e2e_tokens_per_second": cum_tokens / e2e_dt,
-                    "peak_mem_gib": peak_gib,
-                    "peak_reserved_gib": peak_reserved_gib,
-                }
-                assert metrics_fp is not None
-                metrics_fp.write(json.dumps(row) + "\n")
-                metrics_fp.flush()
-                if swanlab_run is not None:
-                    swanlab_run.log(row, step=step_idx)
-                if step_idx == 1 or step_idx % 10 == 0 or step_idx in save_steps:
-                    print(
-                        f"[step {step_idx}/{total_steps}] fkl={row['train_fkl']:.4f} "
-                        f"rkl_diag={row['train_rkl_diag']:.4f} gnorm={grad_norm:.3f} "
-                        f"mb={max_mb} toks={global_valid_tokens} ({row['tokens_per_second']:.0f} tok/s)",
-                        flush=True,
-                    )
+                    tok_tensor = torch.tensor([local_valid_tokens], dtype=torch.long, device=device)
+                    dist.all_reduce(tok_tensor, op=dist.ReduceOp.SUM)
+                    global_valid_tokens = int(tok_tensor.item())
+                    mb_tensor = torch.tensor([real_mb_count], dtype=torch.long, device=device)
+                    dist.all_reduce(mb_tensor, op=dist.ReduceOp.MAX)
+                    max_mb = int(mb_tensor.item())
+                else:
+                    global_valid_tokens = local_valid_tokens
+                    max_mb = real_mb_count
 
-            if step_idx in save_steps:
-                save_hf_checkpoint(student, tokenizer, output_dir, step_idx, use_fsdp2=use_fsdp2)
-                save_resume_state(
-                    student,
-                    optimizer,
-                    output_dir,
-                    step_idx,
-                    use_fsdp2=use_fsdp2,
-                    fingerprint=resume_fingerprint,
-                )
-    except BaseException as exc:
-        run_error = exc
-        raise
+                if global_valid_tokens == 0 or max_mb == 0:
+                    raise RuntimeError(f"Empty global batch at step {step_idx}; refusing to skip optimizer step")
+
+                dummy_mbs = max_mb - real_mb_count
+                while len(my_mbs) < max_mb:
+                    my_mbs.append([])
+
+                loss_scale = float(world_size) / float(global_valid_tokens)
+                optimizer.zero_grad(set_to_none=True)
+                diag_accum = torch.zeros(4, dtype=torch.float64, device=device)
+                teacher_s = 0.0
+
+                for mb_idx, mb_records in enumerate(my_mbs):
+                    if use_fsdp2 and hasattr(student, "set_requires_gradient_sync"):
+                        student.set_requires_gradient_sync(mb_idx == max_mb - 1)
+                    model_inputs, pred_indices = build_packed_inputs(
+                        mb_records, device=device, pad_token_id=pad_token_id, packed=use_packed
+                    )
+                    scaled_loss, diag_vec, t_sec = compute_microbatch_fkl(
+                        student,
+                        teacher_backbone,
+                        teacher_head_weight,
+                        model_inputs,
+                        pred_indices,
+                        loss_scale=loss_scale,
+                        backend=backend,
+                        loss_type=args.loss,
+                        token_chunk=args.token_chunk_size,
+                        use_autocast_bf16=use_single_gpu_autocast,
+                    )
+                    teacher_s += t_sec
+                    scaled_loss.backward()
+                    diag_accum += diag_vec
+
+                t_opt = time.monotonic()
+                grad_norm = float(torch.nn.utils.clip_grad_norm_(student.parameters(), args.grad_clip).item())
+                if not torch.isfinite(torch.tensor(grad_norm)):
+                    raise RuntimeError(f"Non-finite grad_norm={grad_norm} at step {step_idx}")
+                optimizer.step()
+                optim_s = time.monotonic() - t_opt
+
+                if _dist_ready():
+                    dist.all_reduce(diag_accum, op=dist.ReduceOp.SUM)
+                sum_fkl, sum_rkl, sum_sent, sum_tent = diag_accum.tolist()
+                cum_tokens += global_valid_tokens
+
+                dt = max(time.monotonic() - t0, 1e-6)
+                e2e_dt = max(time.monotonic() - run_started, 1e-6)
+                if use_cuda:
+                    mem_t = torch.tensor(
+                        [
+                            torch.cuda.max_memory_allocated(device) / (1024**3),
+                            torch.cuda.max_memory_reserved(device) / (1024**3),
+                        ],
+                        dtype=torch.float64,
+                        device=device,
+                    )
+                    if _dist_ready():
+                        dist.all_reduce(mem_t, op=dist.ReduceOp.MAX)
+                    peak_gib, peak_reserved_gib = mem_t.tolist()
+                else:
+                    peak_gib, peak_reserved_gib = 0.0, 0.0
+                if rank == 0:
+                    row = {
+                        "step": step_idx,
+                        "batch_size": len(global_indices),
+                        "valid_tokens": global_valid_tokens,
+                        "microbatches": max_mb,
+                        "dummy_mbs_rank0": dummy_mbs,
+                        "train_fkl": sum_fkl / global_valid_tokens,
+                        "train_rkl_diag": sum_rkl / global_valid_tokens,
+                        "student_entropy": sum_sent / global_valid_tokens,
+                        "teacher_entropy": sum_tent / global_valid_tokens,
+                        "grad_norm": grad_norm,
+                        "lr": current_lr,
+                        "step_seconds": dt,
+                        "teacher_seconds": teacher_s,
+                        "optim_seconds": optim_s,
+                        "tokens_per_second": global_valid_tokens / dt,
+                        "e2e_tokens_per_second": cum_tokens / e2e_dt,
+                        "peak_mem_gib": peak_gib,
+                        "peak_reserved_gib": peak_reserved_gib,
+                    }
+                    assert metrics_fp is not None
+                    metrics_fp.write(json.dumps(row) + "\n")
+                    metrics_fp.flush()
+                    if swanlab_run is not None:
+                        swanlab_run.log(row, step=step_idx)
+                        swanlab_uploaded_rows += 1
+                    if step_idx == 1 or step_idx % 10 == 0 or step_idx in save_steps:
+                        print(
+                            f"[step {step_idx}/{total_steps}] fkl={row['train_fkl']:.4f} "
+                            f"rkl_diag={row['train_rkl_diag']:.4f} gnorm={grad_norm:.3f} "
+                            f"mb={max_mb} toks={global_valid_tokens} ({row['tokens_per_second']:.0f} tok/s)",
+                            flush=True,
+                        )
+
+                if step_idx in save_steps:
+                    save_hf_checkpoint(student, tokenizer, output_dir, step_idx, use_fsdp2=use_fsdp2)
+                    save_resume_state(
+                        student,
+                        optimizer,
+                        output_dir,
+                        step_idx,
+                        use_fsdp2=use_fsdp2,
+                        fingerprint=resume_fingerprint,
+                    )
+        except BaseException as exc:
+            run_error = exc
+            raise
+        finally:
+            if metrics_fp is not None:
+                metrics_fp.close()
+            if swanlab_run is not None:
+                if run_error is not None:
+                    swanlab_run.finish(state="crashed", error=str(run_error))
+                else:
+                    swanlab_run.finish()
+                    if args.formal and not args.tmp:
+                        verify_and_write_swanlab_receipt(
+                            swanlab_run,
+                            uploaded_rows=swanlab_uploaded_rows,
+                            receipt_path=swanlab_receipt_path,
+                        )
     finally:
-        if metrics_fp is not None:
-            metrics_fp.close()
-        if swanlab_run is not None:
-            if run_error is not None:
-                swanlab_run.finish(state="crashed", error=str(run_error))
-            else:
-                swanlab_run.finish()
         if _dist_ready():
             dist.destroy_process_group()
 

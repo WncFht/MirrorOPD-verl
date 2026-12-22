@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from examples.mirroropd.research.studies.diagnostics.production import refresh_tables as catalog
+from examples.mirroropd.research.studies.diagnostics import inventory as catalog
 
 
 class CatalogEvidenceTests(unittest.TestCase):

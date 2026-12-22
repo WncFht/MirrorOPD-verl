@@ -5,6 +5,8 @@
 from __future__ import annotations
 
 import argparse
+import importlib
+import importlib.util
 import json
 import os
 import subprocess
@@ -15,11 +17,13 @@ from pathlib import Path
 from typing import Any
 
 from examples.mirroropd import paths
-from examples.mirroropd.launchers import train
+from examples.mirroropd.launchers import checkpoints
+from examples.mirroropd.launchers import eval as evaluation
 
 WORKER6_MAX_CPUS = 12
 VALID_EVAL_GPUS = {1, 2, 4, 8}
 VALID_MODES = {"train_eval", "train_only", "train_export", "eval_only"}
+RUNTIME_MODULE = "examples.mirroropd.launchers.runtime"
 
 
 def _load_toml(path: Path) -> dict[str, Any]:
@@ -32,23 +36,39 @@ def _load_toml(path: Path) -> dict[str, Any]:
 
 def _load_structured_config(path: Path) -> dict[str, Any]:
     text = path.read_text(encoding="utf-8")
-    if path.suffix == ".json":
-        return json.loads(text)
+    if path.suffix.lower() == ".json":
+        loaded = json.loads(text)
+        if not isinstance(loaded, dict):
+            raise ValueError(f"Expected JSON object in config: {path}")
+        return loaded
     try:
         import yaml  # type: ignore[import-untyped]
-
-        loaded = yaml.safe_load(text)
-        return loaded if isinstance(loaded, dict) else {}
-    except ImportError:
+    except ImportError as exc:
+        raise ImportError(
+            f"PyYAML is required to load YAML config {path}; install PyYAML to validate YAML workflows"
+        ) from exc
+    loaded = yaml.safe_load(text)
+    if loaded is None:
         return {}
+    if not isinstance(loaded, dict):
+        raise ValueError(f"Expected YAML mapping in config: {path}")
+    return loaded
 
 
 def _toml_str(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
-def _normalize_steps(step: str | int | None = None, steps: Sequence[str | int] | None = None) -> list[int]:
-    raw: list[str | int] = list(steps) if steps is not None else ([step] if step is not None else [])
+def _normalize_steps(steps: Sequence[str | int] | str | int | None = None) -> list[int]:
+    if steps is None:
+        raw: list[str | int] = []
+    elif isinstance(steps, str):
+        raw = [part.strip() for part in steps.split(",") if part.strip()]
+    elif isinstance(steps, int):
+        raw = [steps]
+    else:
+        raw = list(steps)
+
     parsed: list[int] = []
     for item in raw:
         val_str = str(item).strip().removeprefix("u")
@@ -63,7 +83,39 @@ def _normalize_steps(step: str | int | None = None, steps: Sequence[str | int] |
 def _parse_steps_arg(raw: str | None) -> list[int]:
     if not raw:
         return []
-    return _normalize_steps(steps=[s.strip() for s in raw.split(",") if s.strip()])
+    return _normalize_steps(raw)
+
+
+def _load_gpu_guard_submodule(submodule: str) -> Any | None:
+    """Import ``gpu_guard.<submodule>`` cleanly via ``importlib`` without mutating process import paths."""
+    full_name = f"gpu_guard.{submodule}"
+    if full_name in sys.modules:
+        return sys.modules[full_name]
+
+    pkg_dir = paths.workspace_root() / "cluster_tools" / "gpu_guard"
+    init_file = pkg_dir / "__init__.py"
+    sub_file = pkg_dir / f"{submodule}.py"
+    if init_file.is_file() and sub_file.is_file():
+        try:
+            if "gpu_guard" not in sys.modules:
+                pkg_spec = importlib.util.spec_from_file_location(
+                    "gpu_guard",
+                    init_file,
+                    submodule_search_locations=[str(pkg_dir)],
+                )
+                if pkg_spec is None or pkg_spec.loader is None:
+                    return None
+                pkg_module = importlib.util.module_from_spec(pkg_spec)
+                sys.modules["gpu_guard"] = pkg_module
+                pkg_spec.loader.exec_module(pkg_module)
+            return importlib.import_module(full_name)
+        except Exception:
+            return None
+
+    try:
+        return importlib.import_module(full_name)
+    except ImportError:
+        return None
 
 
 def validate_job_spec(
@@ -91,9 +143,11 @@ def validate_job_spec(
         errors.append(f"export_cpus={export_cpus} exceeds Worker 6 capacity ({WORKER6_MAX_CPUS})")
     if score_cpus > WORKER6_MAX_CPUS:
         errors.append(f"score_cpus={score_cpus} exceeds Worker 6 capacity ({WORKER6_MAX_CPUS})")
+    if config_json is not None and config_yaml is not None:
+        errors.append("--config-json and --config-yaml are mutually exclusive")
 
     try:
-        parsed_steps = _normalize_steps(steps=steps)
+        parsed_steps = _normalize_steps(steps)
     except ValueError as exc:
         errors.append(str(exc))
         parsed_steps = []
@@ -161,15 +215,19 @@ def _task_block(
     deps: Sequence[int] = (),
     env: dict[str, str] | None = None,
     log_dir: Path,
+    log_path: str | Path | None = None,
     priority: int = 0,
 ) -> str:
+    # Align fallback stdout/stderr paths identically with gpu_guard.scheduler (.log / .log.err).
+    stdout_path = str(log_path) if log_path is not None else str(log_dir / f"{name}.log")
+    stderr_path = f"{stdout_path}.err"
     lines = [
         "[[task]]",
         f"id = {task_id}",
         f"cwd = {_toml_str(str(paths.REPO_ROOT))}",
         f"command = [{', '.join(_toml_str(c) for c in command)}]",
-        f"stdout = {_toml_str(str(log_dir / f'{name}.out'))}",
-        f"stderr = {_toml_str(str(log_dir / f'{name}.err'))}",
+        f"stdout = {_toml_str(stdout_path)}",
+        f"stderr = {_toml_str(stderr_path)}",
     ]
     if priority != 0:
         lines.append(f"priority = {priority}")
@@ -188,7 +246,7 @@ def _task_block(
 
 
 def _worker_environment() -> dict[str, str]:
-    """Carry the local CUDA loader and guard state through HQ without embedding credentials."""
+    """Carry local workspace, model root, CUDA loader, and guard state through HQ without secrets."""
     env = {
         "PYTHONPATH": os.pathsep.join([str(paths.REPO_ROOT), str(paths.workspace_root() / "cluster_tools")]),
         "PYTHONUNBUFFERED": "1",
@@ -197,6 +255,8 @@ def _worker_environment() -> dict[str, str]:
         "MKL_NUM_THREADS": "1",
         "OPENBLAS_NUM_THREADS": "1",
         "TOKENIZERS_PARALLELISM": "false",
+        "MIRROROPD_WORKSPACE": str(paths.workspace_root()),
+        "MODEL_ROOT": str(paths.model_root()),
     }
     for key in ("LD_LIBRARY_PATH", "GPU_GUARD_STATE", "MIRROROPD_STORE", "DATA_ROOT"):
         if os.environ.get(key):
@@ -207,8 +267,7 @@ def _worker_environment() -> dict[str, str]:
 def build_workflow_tasks(
     *,
     exp_name: str,
-    step: str | int | None = None,
-    steps: Sequence[str | int] | None = None,
+    steps: Sequence[str | int] = (),
     mode: str = "train_eval",
     suite: str = "all",
     config_json: Path | None = None,
@@ -224,8 +283,8 @@ def build_workflow_tasks(
     include_train: bool = True,
     skip_completed: bool = False,
 ) -> list[dict[str, Any]]:
-    """Build per-checkpoint independent DAG tasks using the late-bound run_task entrypoint."""
-    parsed_steps = _normalize_steps(step=step, steps=steps)
+    """Build per-checkpoint independent DAG tasks using the late-bound ``launchers.runtime`` entrypoint."""
+    parsed_steps = _normalize_steps(steps)
     errors = validate_job_spec(
         exp_name=exp_name,
         steps=parsed_steps,
@@ -254,7 +313,7 @@ def build_workflow_tasks(
     train_task_id: int | None = None
 
     if mode in {"train_eval", "train_only", "train_export"} and include_train:
-        train_cmd = [py, "-m", "examples.mirroropd.launchers.run_task", "train", "--name", exp_name]
+        train_cmd = [py, "-m", RUNTIME_MODULE, "train", "--name", exp_name]
         if config_yaml is not None:
             train_cmd.extend(["--config-yaml", str(config_yaml.expanduser().resolve())])
         elif config_json is not None:
@@ -286,19 +345,19 @@ def build_workflow_tasks(
     single_step = len(parsed_steps) == 1
     for s in parsed_steps:
         ckpt_dir = _step_dir(exp_name, s, tmp=tmp)
-        hf_dir = ckpt_dir / "hf"
-        eval_done = (paths.eval_dir(exp_name, s, suite, tmp=tmp) / "summary.json").is_file()
-        if skip_completed and eval_done:
+        hf_dir = checkpoints.canonical_hf_dir(ckpt_dir)
+        eval_dir = paths.eval_dir(exp_name, s, suite, tmp=tmp)
+        if skip_completed and evaluation.is_eval_complete(eval_dir, suite=suite):
             continue
 
         suffix = "" if single_step else f"_u{s}"
-        export_done = train._has_hf_weights(hf_dir) or train._has_hf_weights(ckpt_dir / "huggingface")
+        export_done = checkpoints.is_hf_export_complete(ckpt_dir, hf_dir)
         export_id: int | None = None
         if not (skip_completed and export_done):
             export_cmd = [
                 py,
                 "-m",
-                "examples.mirroropd.launchers.run_task",
+                RUNTIME_MODULE,
                 "export",
                 "--src",
                 str(ckpt_dir),
@@ -325,10 +384,11 @@ def build_workflow_tasks(
         if mode == "train_export":
             continue
 
+        # Internal single-step eval invocation uses --step <s_update> for the runtime eval subcommand.
         eval_base = [
             py,
             "-m",
-            "examples.mirroropd.launchers.run_task",
+            RUNTIME_MODULE,
             "eval",
             "--model",
             str(hf_dir),
@@ -388,7 +448,7 @@ def _step_dir(exp_name: str, step: int, *, tmp: bool = False) -> Path:
     if alias.exists():
         return alias
     try:
-        return train.resolve_checkpoint(alias)
+        return checkpoints.resolve_checkpoint(alias)
     except FileNotFoundError:
         return alias
     except ValueError as exc:
@@ -410,6 +470,7 @@ def render_workflow_toml(exp_name: str, tasks: Sequence[dict[str, Any]], *, log_
                 deps=task.get("deps", ()),
                 env=task.get("env"),
                 log_dir=log_dir,
+                log_path=task.get("log"),
                 priority=task.get("priority", 0),
             )
         )
@@ -419,8 +480,7 @@ def render_workflow_toml(exp_name: str, tasks: Sequence[dict[str, Any]], *, log_
 def build_workflow_toml(
     *,
     exp_name: str,
-    step: str | int | None = None,
-    steps: Sequence[str | int] | None = None,
+    steps: Sequence[str | int] = (),
     mode: str = "train_eval",
     suite: str = "all",
     config_json: Path | None = None,
@@ -439,7 +499,6 @@ def build_workflow_toml(
     """Generate an HQ workflow TOML with per-checkpoint independent export/eval DAGs."""
     tasks = build_workflow_tasks(
         exp_name=exp_name,
-        step=step,
         steps=steps,
         mode=mode,
         suite=suite,
@@ -460,18 +519,8 @@ def build_workflow_toml(
     return render_workflow_toml(exp_name, tasks, log_dir=log_dir)
 
 
-def _try_cluster_scheduler():
-    cluster_tools_dir = paths.workspace_root() / "cluster_tools"
-    if not cluster_tools_dir.is_dir():
-        return None
-    if str(cluster_tools_dir) not in sys.path:
-        sys.path.insert(0, str(cluster_tools_dir))
-    try:
-        from gpu_guard import scheduler
-
-        return scheduler
-    except Exception:
-        return None
+def _try_cluster_scheduler() -> Any | None:
+    return _load_gpu_guard_submodule("scheduler")
 
 
 def submit_workflow(
@@ -492,15 +541,23 @@ def submit_workflow(
 
     scheduler = _try_cluster_scheduler()
     if scheduler is not None and tasks is not None and exp_name is not None and receipt_dir is not None:
-        if hq_dir is not None:
-            os.environ["HQ_SERVER_DIR"] = str(hq_dir)
-        receipt = scheduler.submit_graph(
-            list(tasks),
-            name=exp_name,
-            cwd=paths.REPO_ROOT,
-            environment={"PYTHONPATH": str(paths.REPO_ROOT), "PYTHONUNBUFFERED": "1"},
-            output=receipt_dir,
-        )
+        previous = os.environ.get("HQ_SERVER_DIR")
+        try:
+            if hq_dir is not None:
+                os.environ["HQ_SERVER_DIR"] = str(hq_dir)
+            receipt = scheduler.submit_graph(
+                list(tasks),
+                name=exp_name,
+                cwd=paths.REPO_ROOT,
+                environment={"PYTHONPATH": str(paths.REPO_ROOT), "PYTHONUNBUFFERED": "1"},
+                output=receipt_dir,
+            )
+        finally:
+            if hq_dir is not None:
+                if previous is None:
+                    os.environ.pop("HQ_SERVER_DIR", None)
+                else:
+                    os.environ["HQ_SERVER_DIR"] = previous
         print(f"[hq] Submitted job_id={receipt['job_id']} ({exp_name}), receipt={receipt_dir / 'hq-job.json'}")
         return cmd
 
@@ -518,37 +575,13 @@ def _hq_json(hq_dir: Path | None, *args: str) -> Any:
 
 
 def evaluation_progress(directory: Path) -> str:
-    """Read small atomic markers only. A published response file still needs grading."""
-    complete = directory / "complete.json"
-    if complete.is_file():
-        data = json.loads(complete.read_text())
-        n = data.get("expected")
-        if type(n) is int and n > 0 and n == data.get("responses") == data.get("scores"):
-            return f"graded {n}/{n}"
-        return "inconsistent completion marker"
-    pool = directory / "pool-progress.json"
-    regular = directory / "progress.json"
-    for marker in (pool, regular):
-        if not marker.is_file():
-            continue
-        data = json.loads(marker.read_text())
-        expected, generated = data.get("expected", "?"), data.get("generated", "?")
-        if data.get("phase") == "generate":
-            tokens = int(data.get("new_tokens", 0))
-            elapsed = float(data.get("elapsed", 0))
-            suffix = f" | {tokens / 1e6:.2f}M completed tokens in {elapsed:.0f}s" if tokens and elapsed else ""
-            return f"generating {generated}/{expected}{suffix}"
-        if marker == pool and regular.exists():
-            continue
-        if data.get("phase") == "score":
-            return f"grading {data.get('graded', '?')}/{expected}"
-        return f"generated {generated}/{expected} | pending final scores"
-    return "no progress marker"
+    """Read small atomic markers only via ``eval.eval_status`` (never parses full responses)."""
+    return str(evaluation.eval_status(directory)["summary"])
 
 
 def show_evaluation_progress(manifest: Path) -> None:
     """Summarize the outputs of one or more eval-pool target lists."""
-    targets = json.loads(manifest.read_text())
+    targets = json.loads(manifest.read_text(encoding="utf-8"))
     if not isinstance(targets, list) or not targets:
         raise ValueError("Expected a JSON list of evaluation targets")
     completed = 0
@@ -601,7 +634,7 @@ def _receipt_tasks(hq_dir: Path, uid: str, detail: dict[str, Any]) -> tuple[Path
     for tmp in (False, True):
         root = paths.model_dir(info["name"], tmp=tmp) / "logs/hq"
         for path in root.glob("submit_*/hq-job.json"):
-            receipt = json.loads(path.read_text())
+            receipt = json.loads(path.read_text(encoding="utf-8"))
             if receipt["job_id"] == info["id"] and receipt["server_uid"] == uid:
                 matches.append((path, receipt))
     if len(matches) != 1:
@@ -644,6 +677,19 @@ def _receipt_tasks(hq_dir: Path, uid: str, detail: dict[str, Any]) -> tuple[Path
     return path, tasks
 
 
+def _parse_runtime_action(cmd: Sequence[str]) -> str:
+    """Recognize canonical ``examples.mirroropd.launchers.runtime`` commands (with optional gpu_guard wrap)."""
+    unwrapped = list(cmd)
+    if unwrapped[1:4] == ["-m", "gpu_guard", "run"] and unwrapped[4:5] == ["--log"] and unwrapped[6:7] == ["--"]:
+        unwrapped = unwrapped[7:]
+    if unwrapped[1:3] != ["-m", RUNTIME_MODULE] or len(unwrapped) < 4:
+        raise SystemExit("Refusing unknown launcher command")
+    action_idx = 4 if unwrapped[3] == "--no-local-venv" else 3
+    if len(unwrapped) <= action_idx or unwrapped[action_idx] not in {"train", "export", "eval", "eval-pool"}:
+        raise SystemExit("Refusing unknown launcher command")
+    return unwrapped[action_idx]
+
+
 def _reprioritize(args: argparse.Namespace) -> int:
     if args.job_id <= 0 or not -(2**31) <= args.priority < 2**31:
         raise SystemExit("Expected a positive job ID and signed 32-bit priority")
@@ -654,11 +700,11 @@ def _reprioritize(args: argparse.Namespace) -> int:
     job_id = str(args.job_id)
 
     access = hq_dir / "hq-current/access.json"
-    uid = json.loads(access.read_text())["server_uid"]
+    uid = json.loads(access.read_text(encoding="utf-8"))["server_uid"]
 
     def inspect_job():
         rows = _hq_json(hq_dir, "job", "info", job_id)
-        if json.loads(access.read_text())["server_uid"] != uid:
+        if json.loads(access.read_text(encoding="utf-8"))["server_uid"] != uid:
             raise SystemExit("HQ server changed during reprioritization")
         if not rows or len(rows) != 1 or rows[0]["info"]["id"] != args.job_id:
             raise SystemExit(f"HQ job {job_id} not found")
@@ -677,15 +723,10 @@ def _reprioritize(args: argparse.Namespace) -> int:
         if states[task["id"]] != "waiting":
             continue
         cmd = task["command"]
-        if cmd[1:4] == ["-m", "gpu_guard", "run"] and cmd[4:5] == ["--log"] and cmd[6:7] == ["--"]:
-            cmd = cmd[7:]
-        if cmd[1:3] != ["-m", "examples.mirroropd.launchers.run_task"] or len(cmd) < 4:
-            raise SystemExit("Refusing unknown launcher command")
-        if cmd[3] not in {"train", "export", "eval", "eval-pool"}:
-            raise SystemExit("Refusing unknown launcher command")
+        action_name = _parse_runtime_action(cmd)
         deps = [dep for dep in task["deps"] if states[dep] != "finished"]
         if force and (
-            cmd[3] not in {"export", "eval"} or "--no-skip-if-done" in cmd or not set(deps) <= pending.keys()
+            action_name not in {"export", "eval"} or "--no-skip-if-done" in cmd or not set(deps) <= pending.keys()
         ):
             continue  # Never duplicate training or detach a consumer from running work.
         pending[task["id"]] = dict(task, deps=deps, priority=args.priority)
@@ -748,21 +789,20 @@ def show_status(*, hq_dir: Path | None = None, job_ids: Sequence[str] = ()) -> i
         priority = f" | priority={_priorities(details.get(job['id'], {}))}" if active else ""
         print(f"  HQ {job.get('id'):>4} | {job.get('name', ''):<36}{priority} | {stats}")
 
-    cluster_tools_dir = paths.workspace_root() / "cluster_tools"
-    if cluster_tools_dir.is_dir() and str(cluster_tools_dir) not in sys.path:
-        sys.path.insert(0, str(cluster_tools_dir))
-    try:
-        from gpu_guard.status import status as guard_status
-
-        g = guard_status()
-        print("=== GPU Guard Devices ===")
-        for dev in sorted(g.get("devices", {}).values(), key=lambda d: d.get("index", 0)):
-            print(
-                f"  GPU {dev.get('index')} | phase={dev.get('phase')} | util={dev.get('utilization')}% | "
-                f"mem={dev.get('memory_mib')} MiB | err={dev.get('error')}"
-            )
-    except Exception as exc:
-        print(f"[status] gpu_guard unavailable: {exc}")
+    status_mod = _load_gpu_guard_submodule("status")
+    if status_mod is not None:
+        try:
+            g = status_mod.status()
+            print("=== GPU Guard Devices ===")
+            for dev in sorted(g.get("devices", {}).values(), key=lambda d: d.get("index", 0)):
+                print(
+                    f"  GPU {dev.get('index')} | phase={dev.get('phase')} | util={dev.get('utilization')}% | "
+                    f"mem={dev.get('memory_mib')} MiB | err={dev.get('error')}"
+                )
+        except Exception as exc:
+            print(f"[status] gpu_guard unavailable: {exc}")
+    else:
+        print("[status] gpu_guard unavailable: module not found")
 
     for job in jobs:
         stats = job.get("task_stats", {})
@@ -787,11 +827,10 @@ def _run_submit_or_resume(args: argparse.Namespace, *, resume: bool) -> int:
 
     for job in jobs:
         exp_name = job["name"]
-        steps = (
-            _normalize_steps(steps=job["steps"])
-            if "steps" in job
-            else (_normalize_steps(step=job["step"]) if "step" in job else _parse_steps_arg(args.steps or args.step))
-        )
+        if "steps" in job:
+            steps = _normalize_steps(job["steps"])
+        else:
+            steps = _parse_steps_arg(args.steps)
         mode = job.get("mode", args.mode)
         suite = job.get("suite", args.suite)
         eval_gpus = int(job.get("eval_gpus", args.eval_gpus))
@@ -859,8 +898,7 @@ def _run_submit_or_resume(args: argparse.Namespace, *, resume: bool) -> int:
 def _add_common_submit_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--jobs-toml", type=Path, default=None, help="Optional jobs.toml describing [[job]] entries")
     parser.add_argument("--name", default=None, help="Experiment name")
-    parser.add_argument("--step", default=None, help="Single positive update step (legacy)")
-    parser.add_argument("--steps", default=None, help="Comma-separated update steps, e.g. 80,160,240")
+    parser.add_argument("--steps", default=None, help="Comma-separated positive update steps, e.g. 80 or 80,160,240")
     parser.add_argument("--mode", choices=sorted(VALID_MODES), default="train_eval")
     parser.add_argument("--suite", choices=["math5_n32", "ood3", "all"], default="all")
     parser.add_argument("--eval-gpus", type=int, default=8)
@@ -879,7 +917,7 @@ def _submit_eval_pool(args: argparse.Namespace) -> int:
         raise SystemExit("eval-pool requires at least one --target name:step:model:suite")
     if args.workers < 1 or args.cpus < 1:
         raise SystemExit("eval-pool requires positive worker and CPU counts")
-    command = [sys.executable, "-m", "examples.mirroropd.launchers.run_task", "eval-pool", "--gpus", "8"]
+    command = [sys.executable, "-m", RUNTIME_MODULE, "eval-pool", "--gpus", "8"]
     outputs = set()
     for target in args.target:
         if len(target.split(":")) != 4:
@@ -932,13 +970,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     if not raw_argv or raw_argv[0] not in {"submit", "resume", "status", "reprioritize", "eval-pool", "-h", "--help"}:
         raw_argv = ["submit", *raw_argv]
 
-    parser = argparse.ArgumentParser(description="MirrorOPD unified HyperQueue orchestrator")
+    parser = argparse.ArgumentParser(description="MirrorOPD unified HyperQueue orchestrator", allow_abbrev=False)
     sub = parser.add_subparsers(dest="subcmd", required=True)
 
-    p_submit = sub.add_parser("submit", help="Validate and submit HQ workflows")
+    p_submit = sub.add_parser("submit", help="Validate and submit HQ workflows", allow_abbrev=False)
     _add_common_submit_args(p_submit)
 
-    p_resume = sub.add_parser("resume", help="Skip completed checkpoints/evals and submit remaining DAG")
+    p_resume = sub.add_parser(
+        "resume",
+        help="Skip completed checkpoints/evals and submit remaining DAG",
+        allow_abbrev=False,
+    )
     _add_common_submit_args(p_resume)
     p_resume.add_argument("--include-train", action="store_true", help="Also re-run train before remaining exports")
 

@@ -7,7 +7,7 @@ Audit-hardened fixes:
   from --teacher-model (Qwen3-4B-Instruct-2507) and asserts identical vocabularies.
 - Enforces protocol binding on resume via shard metadata; truncates partial crash tail lines.
 - Validates non-empty response_ids, binary response_mask, and valid finish_reason.
-- Uses local_venv.resolve_python() when launching local multi-GPU pools.
+- Uses launchers.runtime.resolve_python() when launching local multi-GPU pools.
 """
 
 from __future__ import annotations
@@ -23,10 +23,10 @@ from typing import Any
 
 from transformers import AutoTokenizer
 
-from examples.mirroropd.launchers.local_venv import resolve_python
+from examples.mirroropd.launchers.runtime import resolve_python
+from examples.mirroropd.research.core.artifacts import file_hash
 from examples.mirroropd.research.studies.offline_fkl.dataset import (
     PromptTask,
-    file_sha256,
     load_prompt_tasks,
     save_trajectories_parquet,
     shard_tasks,
@@ -178,7 +178,7 @@ def run_shard(
 
     teacher_id = _checkpoint_identity(teacher_model)
     prompt_tok_id = _checkpoint_identity(prompt_tokenizer_model)
-    pq_sha = file_sha256(prompt_parquet)
+    pq_sha = file_hash(prompt_parquet)
     sampling_meta = {
         "temperature": temperature,
         "top_p": top_p,
@@ -337,7 +337,7 @@ def merge_shards(
         "mean_response_tokens": total_resp_tokens / max(len(shuffled), 1),
         "finish_reason_counts": dict(finish_counts),
         "parquet_path": str(parquet_path.resolve()),
-        "parquet_sha256": file_sha256(parquet_path),
+        "parquet_sha256": file_hash(parquet_path),
     }
     (output_dir / "manifest.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"

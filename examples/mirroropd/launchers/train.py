@@ -1,35 +1,35 @@
 # Copyright 2026 MirrorOPD-verl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Canonical training launcher, checkpoint forking, and HF export."""
+"""Canonical training launcher unifying YAML/JSON configs, policy gates, receipts, and checkpoints."""
 
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import os
-import re
-import shutil
 import subprocess
 import sys
-import tempfile
+import uuid
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 from examples.mirroropd import paths
-from examples.mirroropd.launchers.config_builder import validate_run_policy
+from examples.mirroropd.assets import registry
+from examples.mirroropd.launchers import checkpoints, policy, runtime
 
-RAY_AMBIENT_VARS = ("RAY_ADDRESS", "RAY_NAMESPACE", "RAY_JOB_ID")
+DEFAULT_SMOKE_STUDENT_ALIAS = "Qwen3-1.7B"
 META_FIELDS = ("name", "git_commit", "swanlab_url", "parent", "created_at", "model_path")
 
-
-def clean_ray_env(env: dict[str, str], *, local_guard: bool = False) -> dict[str, str]:
-    """Strip ambient Ray cluster variables unless explicit local-guard mode is active."""
-    if not local_guard:
-        for key in RAY_AMBIENT_VARS:
-            env.pop(key, None)
-    return env
+# Canonical delegations so callers importing from train.py share the single Wave-1 implementations.
+clean_ray_env = runtime.clean_ray_env
+resolve_checkpoint = checkpoints.resolve_checkpoint
+publish_checkpoints = checkpoints.publish_checkpoints
+fork_checkpoint = checkpoints.fork_checkpoint
+export_hf = checkpoints.export_hf
 
 
 def _git_commit() -> str:
@@ -54,354 +54,445 @@ def _dump_yaml(data: Mapping[str, Any]) -> str:
         return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
-def _has_hf_weights(hf_dir: Path) -> bool:
-    from verl.experimental.rollout_policy.identity import checkpoint_files
-
+def _write_text_atomic(path: Path, text: str) -> Path:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_name(f".{path.name}.{uuid.uuid4().hex[:12]}.tmp")
     try:
-        files = checkpoint_files(hf_dir)
-        return all(p.stat().st_size > 0 for p in files) and any(p.suffix in {".safetensors", ".bin"} for p in files)
-    except (OSError, ValueError, KeyError, TypeError):
+        tmp_path.write_text(text, encoding="utf-8")
+        os.replace(tmp_path, path)
+    finally:
+        tmp_path.unlink(missing_ok=True)
+    return path
+
+
+def _resolve_optional_model_alias(value: str | os.PathLike[str]) -> str:
+    raw = str(value)
+    candidate = Path(raw).expanduser()
+    if candidate.exists() or candidate.is_absolute() or raw.startswith((".", "~")):
+        return raw
+    try:
+        registry.model_entry(raw)
+    except ValueError:
+        return raw
+    return str(registry.available_model(raw))
+
+
+def build_tmp_smoke_config(
+    profile: str,
+    *,
+    name: str,
+    student_model: str | os.PathLike[str] | None = None,
+    teacher_model: str | os.PathLike[str] | None = None,
+) -> dict[str, Any]:
+    """Build a policy-validated ``--tmp`` smoke config for ``sampled|full_rkl|full_fkl|mirror``."""
+    student = (
+        str(registry.available_model(DEFAULT_SMOKE_STUDENT_ALIAS))
+        if student_model is None
+        else _resolve_optional_model_alias(student_model)
+    )
+    teacher = None if teacher_model is None else _resolve_optional_model_alias(teacher_model)
+    return policy.smoke_profile_config(profile, name=name, student_model=student, teacher_model=teacher)
+
+
+def _infer_final_update(config: Mapping[str, Any]) -> int | None:
+    trainer = config.get("trainer")
+    if not isinstance(trainer, Mapping):
+        return None
+    budget = trainer.get("update_budget")
+    if isinstance(budget, Mapping) and type(budget.get("total")) is int:
+        return int(budget["total"])
+    total_steps = trainer.get("total_training_steps")
+    if type(total_steps) is int:
+        return int(total_steps)
+    return None
+
+
+def is_train_complete(
+    exp_dir: str | os.PathLike[str],
+    *,
+    exp_name: str,
+    config: Mapping[str, Any],
+    final_update: int | None = None,
+) -> bool:
+    """Verify ``TRAIN_COMPLETE`` exists and matches ``(exp_name, config_sha256, budget)``."""
+    resolved_final = _infer_final_update(config) if final_update is None else final_update
+    expected_binding = checkpoints.train_complete_binding(exp_name, config, resolved_final)
+    return checkpoints.is_train_complete(exp_dir, expected_binding=expected_binding)
+
+
+def _known_shared_pythons(run_env: Mapping[str, str]) -> set[Path]:
+    candidates = [
+        runtime.default_venv_src(run_env) / "bin" / "python",
+        paths.REPO_ROOT / ".venv-vllm028" / "bin" / "python",
+    ]
+    known: set[Path] = set()
+    for path in candidates:
+        known.add(path.expanduser().absolute())
+        try:
+            known.add(path.expanduser().resolve())
+        except OSError:
+            pass
+    return known
+
+
+def _maybe_rewrite_ray_py_executable(config: dict[str, Any], run_env: Mapping[str, str]) -> bool:
+    """Overwrite ``ray_kwargs.ray_init.runtime_env.py_executable`` only after real local-venv re-exec.
+
+    Custom worker interpreters are preserved untouched; only known shared default venv paths are
+    rewritten, and only when ``MIRROROPD_LOCAL_VENV_REEXEC=1`` confirms re-exec occurred.
+    """
+    if run_env.get("MIRROROPD_LOCAL_VENV_REEXEC") != "1":
+        return False
+    local_python = (runtime.default_venv_dst(run_env) / "bin" / "python").expanduser().absolute()
+    current_python = Path(sys.executable).expanduser().absolute()
+    if current_python != local_python:
         return False
 
+    ray_kwargs = config.get("ray_kwargs")
+    if not isinstance(ray_kwargs, dict):
+        return False
+    ray_init = ray_kwargs.get("ray_init")
+    if not isinstance(ray_init, dict):
+        return False
+    runtime_env = ray_init.get("runtime_env")
+    if not isinstance(runtime_env, dict):
+        return False
+    configured = runtime_env.get("py_executable")
+    if not isinstance(configured, str) or not configured.strip():
+        return False
 
-def resolve_checkpoint(path: str | Path) -> Path:
-    """Resolve update aliases through saved optimizer progress, never reuse arithmetic."""
-    requested = Path(path).expanduser().absolute()
-    if not re.fullmatch(r"u[0-9]+", requested.name):
-        if requested.is_dir():
-            return requested.resolve()
-        raise FileNotFoundError(requested)
-    update = int(requested.name[1:])
-    if requested.is_dir() and (requested.is_symlink() or (requested / "actor").is_dir()):
-        if _checkpoint_update(requested) != update:
-            raise ValueError(f"Update alias points at a different checkpoint: {requested}")
-        return requested.resolve()
-    # Some historical exports create uN/hf next to the native global_step_M.
-    # That directory contains inference weights, not a resumable checkpoint.
-    matches = []
-    for candidate in requested.parent.glob("global_step_*"):
-        try:
-            if _checkpoint_update(candidate) == update:
-                matches.append(candidate)
-        except FileNotFoundError:
-            continue
-    if len(matches) != 1:
-        raise ValueError(f"Expected one saved checkpoint for u{update}, found {len(matches)}")
-    return matches[0].resolve()
-
-
-def _checkpoint_update(src: Path) -> int:
-    """Read actual optimizer progress from checkpoint identity metadata."""
-    identities = []
-    for filename, key in (("trainer_state.json", "actor_optimizer_step"), ("snapshot.json", "applied_update")):
-        path = src / filename
-        if path.is_file():
-            value = json.loads(path.read_text()).get(key)
-            if type(value) is not int or value < 0:
-                raise ValueError(f"Missing or invalid {key} in {filename}")
-            identities.append(value)
-    if not identities:
-        raise FileNotFoundError(src)
-    if len(set(identities)) != 1:
-        raise ValueError(f"Checkpoint identity metadata disagrees: {src}")
-    return identities[0]
-
-
-def publish_checkpoints(directory: Path) -> None:
-    for checkpoint in directory.glob("global_step_*"):
-        if not (checkpoint / "trainer_state.json").is_file() and not (checkpoint / "snapshot.json").is_file():
-            continue
-        update = _checkpoint_update(checkpoint)
-        _validate_checkpoint(checkpoint)
-        alias = directory / f"u{update}"
-        if alias.is_symlink() and alias.resolve() == checkpoint.resolve():
-            continue
-        if alias.is_dir() and not alias.is_symlink() and (alias / "hf" / "export_source.json").is_file():
-            receipt = json.loads((alias / "hf" / "export_source.json").read_text())
-            if receipt.get("source") == str(checkpoint.resolve()) and resolve_checkpoint(alias) == checkpoint.resolve():
-                continue
-        if alias.exists() or alias.is_symlink():
-            raise FileExistsError(alias)
-        alias.symlink_to(checkpoint.name, target_is_directory=True)
-
-
-def _source_manifest(directory: Path) -> dict:
-    return {
-        str(p.relative_to(directory)): [p.stat().st_size, p.stat().st_mtime_ns] for p in sorted(directory.rglob("*.pt"))
-    }
-
-
-def export_hf(fsdp_ckpt_dir: str | Path, out_hf_dir: str | Path) -> Path:
-    """Publish a complete export atomically, bound to the checkpoint shard inventory."""
-    src = resolve_checkpoint(fsdp_ckpt_dir)
-    local_dir = src / "actor" if (src / "actor").is_dir() else src
-    manifest = dict(source=str(src), files=_source_manifest(local_dir))
-    if not manifest["files"] or any(size <= 0 for size, _ in manifest["files"].values()):
-        raise ValueError(f"Missing or empty checkpoint shards: {src}")
-    dst = Path(out_hf_dir).expanduser().absolute()
-    receipt = dst / "export_source.json"
-    if dst.exists():
-        if _has_hf_weights(dst) and receipt.is_file() and json.loads(receipt.read_text()) == manifest:
-            return dst
-        raise ValueError(f"Incomplete or unbound existing HF export: {dst}")
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    staging = Path(tempfile.mkdtemp(prefix=f".{dst.name}.", dir=dst.parent))
+    configured_path = Path(configured).expanduser()
+    configured_variants = {configured_path.absolute()}
     try:
-        subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "verl.model_merger",
-                "merge",
-                "--backend",
-                "fsdp",
-                "--local_dir",
-                str(local_dir),
-                "--target_dir",
-                str(staging),
-            ],
-            cwd=str(paths.REPO_ROOT),
-            env=dict(os.environ, CUDA_VISIBLE_DEVICES=""),
-            check=True,
-        )
-        if not _has_hf_weights(staging) or _source_manifest(local_dir) != manifest["files"]:
-            raise ValueError("HF export is incomplete or source shards changed")
-        (staging / "export_source.json").write_text(json.dumps(manifest, indent=2) + "\n")
-        staging.rename(dst)
-    finally:
-        if staging.exists():
-            shutil.rmtree(staging)
-    return dst
+        configured_variants.add(configured_path.resolve())
+    except OSError:
+        pass
+
+    if configured_variants & _known_shared_pythons(run_env):
+        runtime_env["py_executable"] = str(current_python)
+        return True
+    return False
 
 
-def _validate_checkpoint(src: Path) -> dict:
-    update = _checkpoint_update(src)
-    state_file = src / "trainer_state.json"
-    if not state_file.is_file():
-        _validate_model_only_checkpoint(src, update)
-        return {"actor_optimizer_step": update}
-    state = json.loads(state_file.read_text())
-    from verl.trainer.ppo.v1.progress import load_optimizer_progress
+def _inject_ray_receipt(config: dict[str, Any], receipt_path: Path | None) -> None:
+    """Inject or clear ``MIRROROPD_RUN_RECEIPT`` inside Ray ``runtime_env.env_vars``."""
+    ray_kwargs = config.get("ray_kwargs")
+    if receipt_path is None:
+        if isinstance(ray_kwargs, dict):
+            ray_init = ray_kwargs.get("ray_init")
+            if isinstance(ray_init, dict):
+                runtime_env = ray_init.get("runtime_env")
+                if isinstance(runtime_env, dict):
+                    env_vars = runtime_env.get("env_vars")
+                    if isinstance(env_vars, dict):
+                        env_vars.pop("MIRROROPD_RUN_RECEIPT", None)
+        return
 
-    if type(state.get("global_step")) is not int:
-        raise ValueError("Missing global_step in trainer state")
-    load_optimizer_progress(src, state["global_step"])
+    if not isinstance(ray_kwargs, dict):
+        ray_kwargs = {}
+        config["ray_kwargs"] = ray_kwargs
+    ray_init = ray_kwargs.get("ray_init")
+    if not isinstance(ray_init, dict):
+        ray_init = {}
+        ray_kwargs["ray_init"] = ray_init
+    runtime_env = ray_init.get("runtime_env")
+    if not isinstance(runtime_env, dict):
+        runtime_env = {}
+        ray_init["runtime_env"] = runtime_env
+    env_vars = runtime_env.get("env_vars")
+    if not isinstance(env_vars, dict):
+        env_vars = {}
+        runtime_env["env_vars"] = env_vars
+    env_vars["MIRROROPD_RUN_RECEIPT"] = str(receipt_path)
+
+
+def _verify_swanlab_receipt(receipt_path: Path) -> dict[str, Any]:
+    """Verify the per-attempt SwanLab cloud upload receipt written by ``verl/utils/tracking.py``."""
+    if not receipt_path.is_file():
+        raise RuntimeError(f"SwanLab online upload receipt missing for this attempt: {receipt_path}")
+    try:
+        receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise RuntimeError(f"SwanLab online upload receipt unreadable: {receipt_path}") from exc
+    if not isinstance(receipt, dict):
+        raise RuntimeError(f"SwanLab online upload receipt must be a JSON object: {receipt_path}")
+
+    url = receipt.get("url")
+    parsed = urlparse(url) if isinstance(url, str) else None
     if (
-        re.fullmatch(r"global_step_[0-9]+", src.name)
-        and int(src.name.removeprefix("global_step_")) != state["global_step"]
+        receipt.get("mode") != "cloud"
+        or receipt.get("uploaded") is not True
+        or parsed is None
+        or parsed.scheme != "https"
+        or not parsed.netloc
     ):
-        raise ValueError("Checkpoint name and saved outer progress disagree")
-    if not (src / "data.pt").is_file() or not (src / "data.pt").stat().st_size:
-        raise ValueError("Missing or empty dataloader state data.pt")
-    for role in ("actor", "critic"):
-        folder = src / role
-        if role == "critic" and not folder.exists():
-            continue
-        models = list(folder.glob("model_world_size_*_rank_*.pt"))
-        worlds = {int(p.name.split("_")[3]) for p in models}
-        if len(worlds) != 1:
-            raise ValueError(f"Missing or ambiguous {role} model shards")
-        world = worlds.pop()
-        for kind in ("model", "optim", "extra_state"):
-            expected = {folder / f"{kind}_world_size_{world}_rank_{r}.pt" for r in range(world)}
-            if (
-                world < 1
-                or set(folder.glob(f"{kind}_world_size_*_rank_*.pt")) != expected
-                or any(not p.is_file() or not p.stat().st_size for p in expected)
-            ):
-                raise ValueError(f"Incomplete or empty {role} {kind} shards")
-    return state
+        raise RuntimeError(f"SwanLab online upload receipt incomplete or non-cloud: {receipt_path}")
+    if "rows" in receipt and (type(receipt["rows"]) is not int or receipt["rows"] <= 0):
+        raise RuntimeError(f"SwanLab online upload receipt reported zero uploaded rows: {receipt_path}")
+    return receipt
 
 
-def _validate_model_only_checkpoint(src: Path, update: int) -> None:
-    """Validate model-only snapshot identity and complete actor model shards."""
-    snapshot = json.loads((src / "snapshot.json").read_text())
-    if snapshot.get("kind") != "model_only" or snapshot.get("applied_update") != update:
-        raise ValueError(f"Invalid model-only checkpoint: {src}")
-    if re.fullmatch(r"global_step_[0-9]+", src.name):
-        outer = int(src.name.removeprefix("global_step_"))
-        # Earlier retained snapshots recorded only the optimizer update. Their
-        # directory suffix counts outer steps, which can differ under reuse.
-        if "global_step" in snapshot and (type(snapshot["global_step"]) is not int or snapshot["global_step"] != outer):
-            raise ValueError("Checkpoint name and saved outer step disagree")
-    folder = src / "actor"
-    models = list(folder.glob("model_world_size_*_rank_*.pt"))
-    coordinates = [re.fullmatch(r"model_world_size_(\d+)_rank_(\d+)\.pt", path.name) for path in models]
-    worlds = {int(match[1]) for match in coordinates if match}
-    if (
-        len(worlds) != 1
-        or {int(match[2]) for match in coordinates if match} != set(range(next(iter(worlds), 0)))
-        or any(path.stat().st_size == 0 for path in models)
-    ):
-        raise ValueError(f"Incomplete or ambiguous actor model shards: {src}")
+def _hydra_override_value(value: str) -> str:
+    return json.dumps(value, ensure_ascii=False)
 
 
-def fork_checkpoint(
-    src_ckpt: str | Path,
-    dst_ckpt: str | Path,
+def _select_config_source(
     *,
-    expected_update: int | None = None,
-    target_total_steps: int | None = None,
-) -> Path:
-    """Hardlink all FSDP rank shards and optimizer/extra states, updating reuse_control.json."""
-    src = resolve_checkpoint(src_ckpt)
-    state = _validate_checkpoint(src)
-    completed = state["actor_optimizer_step"]
-    if expected_update is not None and completed != expected_update:
-        raise ValueError(f"Expected actor_optimizer_step={expected_update}, found {completed}")
-    if target_total_steps is not None and target_total_steps <= completed:
-        raise ValueError("Target budget must exceed completed optimizer progress")
-    src_reuse = src / "reuse_control.json"
-    reuse_data = json.loads(src_reuse.read_text()) if src_reuse.is_file() else None
-    if target_total_steps is not None or reuse_data is not None:
-        if (
-            not reuse_data
-            or reuse_data.get("version") != 1
-            or reuse_data.get("completed") != completed
-            or not isinstance(reuse_data.get("controller"), dict)
-        ):
-            raise ValueError("Missing or invalid reuse controller state")
-        from verl.trainer.ppo.v1.reuse import ReuseController, ReuseOptions, UpdateBudget
+    exp_name: str,
+    config: str | os.PathLike[str] | Mapping[str, Any] | None,
+    config_json: str | os.PathLike[str] | None,
+    config_yaml: str | os.PathLike[str] | None,
+    smoke_profile: str | None,
+    tmp: bool,
+    model_path: str | None,
+    teacher_model_path: str | None,
+) -> tuple[str | os.PathLike[str] | Mapping[str, Any], Path | None]:
+    if config_json is not None and config_yaml is not None:
+        raise ValueError("--config-json and --config-yaml are mutually exclusive")
 
-        UpdateBudget(**reuse_data["budget"])
-        controller_state = reuse_data["controller"]
-        controller = ReuseController(controller_state["initial"], ReuseOptions(**controller_state["options"]))
-        controller.load_state_dict(controller_state)
-        if target_total_steps is not None:
-            reuse_data["budget"]["total"] = int(target_total_steps)
-    dst = Path(dst_ckpt).expanduser().absolute()
-    alias = None
-    if re.fullmatch(r"u[0-9]+", dst.name):
-        if int(dst.name[1:]) != completed or not re.fullmatch(r"global_step_[0-9]+", src.name):
-            raise ValueError("Update alias must match checkpoint progress and native outer name")
-        alias, dst = dst, dst.with_name(src.name)
-    if dst.exists() or (alias is not None and (alias.exists() or alias.is_symlink())):
-        raise FileExistsError(dst)
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    staging = Path(tempfile.mkdtemp(prefix=f".{dst.name}.", dir=dst.parent))
-    try:
-        for src_file in sorted(src.rglob("*")):
-            if not src_file.is_file() or src_file == src_reuse:
-                continue
-            target = staging / src_file.relative_to(src)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            os.link(src_file, target)
-        if reuse_data is not None:
-            (staging / "reuse_control.json").write_text(json.dumps(reuse_data, indent=2, allow_nan=False) + "\n")
-        _validate_checkpoint(staging)
-        staging.rename(dst)
-    finally:
-        if staging.exists():
-            shutil.rmtree(staging)
-    if alias is not None:
-        alias.symlink_to(dst.name, target_is_directory=True)
-    return dst
+    provided = sum(item is not None for item in (config, config_json, config_yaml, smoke_profile))
+    if provided > 1:
+        raise ValueError("Provide exactly one of config, --config-json, --config-yaml, or --smoke-profile")
+    if provided == 0:
+        raise ValueError("Training requires one of config, --config-json, --config-yaml, or --tmp --smoke-profile")
+
+    if smoke_profile is not None:
+        if not tmp:
+            raise ValueError("--smoke-profile requires --tmp")
+        smoke_cfg = build_tmp_smoke_config(
+            smoke_profile,
+            name=exp_name,
+            student_model=model_path,
+            teacher_model=teacher_model_path,
+        )
+        return smoke_cfg, None
+
+    if config_yaml is not None:
+        yaml_path = Path(config_yaml).expanduser().resolve()
+        if not yaml_path.is_file():
+            raise FileNotFoundError(f"Training config YAML not found: {yaml_path}")
+        return yaml_path, yaml_path
+
+    if config_json is not None:
+        json_path = Path(config_json).expanduser().resolve()
+        if not json_path.is_file():
+            raise FileNotFoundError(f"Training config JSON not found: {json_path}")
+        return json_path, json_path
+
+    assert config is not None
+    if isinstance(config, str | os.PathLike):
+        src_path = Path(config).expanduser().resolve()
+        return src_path, src_path
+    return config, None
 
 
 def run_train(
     exp_name: str,
-    config: Mapping[str, Any],
+    config: str | os.PathLike[str] | Mapping[str, Any] | None = None,
     *,
+    config_json: str | os.PathLike[str] | None = None,
+    config_yaml: str | os.PathLike[str] | None = None,
+    smoke_profile: str | None = None,
     tmp: bool = False,
     parent: str | None = None,
     model_path: str | None = None,
+    teacher_model_path: str | None = None,
     swanlab_url: str | None = None,
     local_guard: bool = False,
+    allow_inner_readout: bool = False,
     overrides: Sequence[str] = (),
+    skip_if_done: bool = True,
     dry_run: bool = False,
     env: Mapping[str, str] | None = None,
 ) -> Path:
-    """Prepare run directory, enforce policy, inject runtime secrets, and launch training."""
+    """Compose effective config, enforce run policy, launch training, verify checkpoints, and seal completion."""
     run_env = dict(os.environ if env is None else env)
-    clean_ray_env(run_env, local_guard=local_guard)
+    runtime.clean_ray_env(run_env, local_guard=local_guard)
+
+    source, plugin_target = _select_config_source(
+        exp_name=exp_name,
+        config=config,
+        config_json=config_json,
+        config_yaml=config_yaml,
+        smoke_profile=smoke_profile,
+        tmp=tmp,
+        model_path=model_path,
+        teacher_model_path=teacher_model_path,
+    )
+    runtime.apply_runtime_env(plugin_target, env=run_env)
 
     mode = "tmp" if tmp else "formal"
     if tmp:
         run_env.pop("SWANLAB_API_KEY", None)
+        run_env.pop("MIRROROPD_RUN_RECEIPT", None)
+        run_env["SWANLAB_MODE"] = "disabled"
     else:
-        run_env["SWANLAB_MODE"] = "cloud"
-        run_env["SWANLAB_API_KEY"] = paths.load_swanlab_key(run_env)
-
-    from unittest.mock import patch
-
-    from hydra import compose, initialize_config_dir
-    from omegaconf import OmegaConf
+        run_env.setdefault("SWANLAB_MODE", "cloud")
 
     exp_dir = paths.model_dir(exp_name, tmp=tmp).resolve()
-    base = OmegaConf.create(config)
-    if model_path is not None:
-        OmegaConf.update(base, "actor_rollout_ref.model.path", model_path, force_add=True)
-    for key, value in {
-        "trainer.default_local_dir": str(exp_dir / "ckpts"),
-        "trainer.rollout_data_dir": str(exp_dir / "rollouts"),
-    }.items():
-        OmegaConf.update(base, key, value, force_add=True)
-    with tempfile.TemporaryDirectory() as temporary:
-        OmegaConf.save(base, Path(temporary) / "config.yaml")
-        with (
-            patch.dict(os.environ, run_env, clear=True),
-            initialize_config_dir(config_dir=temporary, version_base=None),
-        ):
-            composed = compose(config_name="config", overrides=list(overrides))
-            config = OmegaConf.to_container(composed, resolve=True)
-    config["hydra"] = {"run": {"dir": str(exp_dir / "logs")}}
-    trainer = config["trainer"]
-    if trainer.get("resume_mode") == "resume_path":
-        trainer["resume_from_path"] = str(resolve_checkpoint(trainer["resume_from_path"]))
-    validate_run_policy(config, mode=mode, env=run_env)
+    compose_overrides: list[str] = []
+    if model_path is not None and smoke_profile is None:
+        resolved_model_arg = _resolve_optional_model_alias(model_path)
+        compose_overrides.append(f"++actor_rollout_ref.model.path={_hydra_override_value(resolved_model_arg)}")
+    if teacher_model_path is not None and smoke_profile is None:
+        resolved_teacher_arg = _resolve_optional_model_alias(teacher_model_path)
+        compose_overrides.append(
+            f"++distillation.teacher_models.teacher_model.model_path={_hydra_override_value(resolved_teacher_arg)}"
+        )
+    compose_overrides.extend(str(item) for item in overrides)
+
+    # Compose directly from YAML parent directory (preserving defaults/searchpath/interpolations) or JSON/mapping.
+    effective_cfg = policy.compose_training_config(source, overrides=compose_overrides, env=run_env)
+
+    trainer = effective_cfg.get("trainer")
+    if trainer is None:
+        trainer = {}
+        effective_cfg["trainer"] = trainer
+    if not isinstance(trainer, dict):
+        raise ValueError("config.trainer must be a mapping")
+
+    if "default_local_dir" not in trainer:
+        trainer["default_local_dir"] = str(exp_dir / "ckpts")
+    if tmp and "rollout_data_dir" not in trainer:
+        trainer["rollout_data_dir"] = str(exp_dir / "rollouts")
+
+    if trainer.get("resume_mode") == "resume_path" and trainer.get("resume_from_path"):
+        trainer["resume_from_path"] = str(checkpoints.resolve_checkpoint(trainer["resume_from_path"]))
+
+    # Always enforce run policy on the FINAL composed effective configuration.
+    policy.validate_run_policy(
+        effective_cfg,
+        mode=mode,
+        env=run_env,
+        allow_inner_readout=allow_inner_readout,
+    )
+
     for key in ("default_local_dir", "rollout_data_dir", "validation_data_dir"):
-        if trainer.get(key) and not Path(trainer[key]).resolve().is_relative_to(exp_dir):
-            raise ValueError(f"trainer.{key} must be inside {exp_dir}")
+        val = trainer.get(key)
+        if val and not Path(val).expanduser().resolve().is_relative_to(exp_dir):
+            raise ValueError(f"trainer.{key}={val!r} must be inside {exp_dir}")
+
+    hydra_cfg = effective_cfg.get("hydra")
+    if isinstance(hydra_cfg, Mapping) and isinstance(hydra_cfg.get("run"), Mapping) and hydra_cfg["run"].get("dir"):
+        hydra_run_dir = Path(str(hydra_cfg["run"]["dir"])).expanduser().resolve()
+        if not hydra_run_dir.is_relative_to(exp_dir):
+            raise ValueError(f"hydra.run.dir={str(hydra_run_dir)!r} must be inside {exp_dir}")
+
+    # Deterministic completion binding excludes ephemeral per-attempt receipt paths.
+    expected_final_update = _infer_final_update(effective_cfg)
+    expected_binding = checkpoints.train_complete_binding(exp_name, effective_cfg, expected_final_update)
+
+    if skip_if_done and not dry_run and checkpoints.is_train_complete(exp_dir, expected_binding=expected_binding):
+        print(f"[train] skip train (binding verified): {exp_dir / checkpoints.TRAIN_COMPLETE_FILENAME}")
+        return exp_dir
+
+    # Load SwanLab secret only after policy checks pass and never serialize it into config.yaml.
+    if not tmp:
+        run_env["SWANLAB_API_KEY"] = paths.load_swanlab_key(run_env)
+
+    # Probe vLLM plugins from resolved student model path if not already discovered from config.
+    actor_model = ((effective_cfg.get("actor_rollout_ref") or {}).get("model") or {}).get("path", "")
+    if actor_model and not run_env.get("VLLM_PLUGINS"):
+        detected = runtime.detect_vllm_plugins(str(actor_model))
+        if detected:
+            run_env["VLLM_PLUGINS"] = detected
+
+    launch_cfg = copy.deepcopy(effective_cfg)
+    _maybe_rewrite_ray_py_executable(launch_cfg, run_env)
+    if "hydra" not in launch_cfg:
+        launch_cfg["hydra"] = {"run": {"dir": str(exp_dir / "logs")}}
+
+    attempt_id = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:12]}"
+    receipt_path: Path | None = None
+    if not tmp:
+        receipt_path = exp_dir / "logs" / f"swanlab_receipt.{attempt_id}.json"
+        if receipt_path.exists():
+            raise RuntimeError(f"Attempt receipt path already exists: {receipt_path}")
+        run_env["MIRROROPD_RUN_RECEIPT"] = str(receipt_path)
+        _inject_ray_receipt(launch_cfg, receipt_path)
+    else:
+        _inject_ray_receipt(launch_cfg, None)
+
     for sub in ("logs", "rollouts", "ckpts"):
         (exp_dir / sub).mkdir(parents=True, exist_ok=True)
+    ckpts_dir = Path(str(trainer["default_local_dir"])).expanduser().resolve()
+    ckpts_dir.mkdir(parents=True, exist_ok=True)
 
-    config_path = exp_dir / "config.yaml"
-    config_path.write_text(_dump_yaml(config), encoding="utf-8")
+    _write_text_atomic(exp_dir / "config.yaml", _dump_yaml(launch_cfg))
 
-    meta = {
+    meta: dict[str, Any] = {
         "name": exp_name,
         "git_commit": _git_commit(),
         "swanlab_url": swanlab_url or "",
         "parent": parent,
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "model_path": str(model_path or (config.get("actor_rollout_ref") or {}).get("model", {}).get("path", "")),
+        "model_path": str(model_path or actor_model),
+        "attempt_id": attempt_id,
+        "config_sha256": expected_binding["config_sha256"],
     }
-    (exp_dir / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    _write_text_atomic(exp_dir / "meta.json", json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
 
-    if not dry_run:
-        cmd = [
-            sys.executable,
-            "-m",
-            "verl.trainer.main_ppo",
-            "--config-path",
-            str(exp_dir),
-            "--config-name",
-            "config",
-        ]
-        run_env["MIRROROPD_RUN_RECEIPT"] = str(exp_dir / "swanlab_receipt.json")
-        subprocess.run(cmd, cwd=str(paths.REPO_ROOT), env=run_env, check=True)
-        publish_checkpoints(exp_dir / "ckpts")
-        if not tmp:
-            receipt = json.loads((exp_dir / "swanlab_receipt.json").read_text())
-            if not receipt.get("url") or receipt.get("mode") != "cloud" or not receipt.get("uploaded"):
-                raise RuntimeError("SwanLab online upload receipt missing or incomplete")
-            meta["swanlab_url"] = receipt["url"]
-            (exp_dir / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
+    if dry_run:
+        return exp_dir
+
+    cmd = [
+        sys.executable,
+        "-m",
+        "verl.trainer.main_ppo",
+        "--config-path",
+        str(exp_dir),
+        "--config-name",
+        "config",
+    ]
+    subprocess.run(cmd, cwd=str(paths.REPO_ROOT), env=run_env, check=True)
+
+    verified_url = swanlab_url or ""
+    if not tmp:
+        assert receipt_path is not None
+        receipt = _verify_swanlab_receipt(receipt_path)
+        verified_url = str(receipt["url"])
+        meta["swanlab_url"] = verified_url
+        _write_text_atomic(
+            exp_dir / "swanlab_receipt.json",
+            json.dumps(receipt, indent=2, ensure_ascii=False) + "\n",
+        )
+
+    verification = checkpoints.verify_scheduled_checkpoints(trainer, ckpts_dir)
+    checkpoints.publish_checkpoints(ckpts_dir)
+
+    meta["verified_checkpoints"] = {
+        "mode": verification["mode"],
+        "expected": verification["expected"],
+        "terminal_update": verification["terminal_update"],
+    }
+    _write_text_atomic(exp_dir / "meta.json", json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
+    checkpoints.write_train_complete(exp_dir, binding=expected_binding, swanlab_url=verified_url)
     return exp_dir
 
 
-def main(argv: Sequence[str] | None = None) -> None:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="MirrorOPD canonical training/fork/export CLI")
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_train = sub.add_parser("run", help="Run training under paths.model_dir")
     p_train.add_argument("--name", required=True, help="Experiment name")
-    p_train.add_argument("--config-json", type=Path, help="Optional JSON config file")
+    config_group = p_train.add_mutually_exclusive_group()
+    config_group.add_argument("--config-json", type=Path, default=None, help="JSON training config file")
+    config_group.add_argument("--config-yaml", type=Path, default=None, help="YAML/Hydra training config file")
+    config_group.add_argument(
+        "--smoke-profile",
+        choices=sorted(policy.SMOKE_PROFILES),
+        default=None,
+        help="Built-in --tmp smoke profile (sampled, full_rkl, full_fkl, mirror)",
+    )
     p_train.add_argument("--tmp", action="store_true", help="Write under tmp_root with console-only logging")
     p_train.add_argument("--parent", default=None, help="Parent experiment/checkpoint name")
-    p_train.add_argument("--model-path", default=None, help="Base student model path")
+    p_train.add_argument("--model-path", default=None, help="Base student model path or registry alias")
+    p_train.add_argument("--teacher-model-path", default=None, help="Optional teacher model path or registry alias")
     p_train.add_argument("--local-guard", action="store_true", help="Preserve local Ray guard env vars")
-    p_train.add_argument("--dry-run", action="store_true", help="Write artifacts without launching training")
+    p_train.add_argument("--allow-inner-readout", action="store_true", help="Explicitly allow inner heldout readout")
+    p_train.add_argument("--skip-if-done", action=argparse.BooleanOptionalAction, default=True)
+    p_train.add_argument("--dry-run", action="store_true", help="Validate and write artifacts without launching")
     p_train.add_argument("overrides", nargs="*", help="Extra Hydra overrides")
 
     p_fork = sub.add_parser("fork", help="Fork FSDP checkpoint via hardlinks")
@@ -410,46 +501,45 @@ def main(argv: Sequence[str] | None = None) -> None:
     p_fork.add_argument("--expected-update", type=int, default=None)
     p_fork.add_argument("--target-total-steps", type=int, default=None)
 
-    p_export = sub.add_parser("export", help="Idempotently export FSDP checkpoint to HF")
+    p_export = sub.add_parser("export", help="Idempotently export FSDP checkpoint to canonical HF")
     p_export.add_argument("--src", type=Path, required=True)
-    p_export.add_argument("--dst", type=Path, required=True)
+    p_export.add_argument("--dst", type=Path, default=None)
 
     args = parser.parse_args(argv)
     if args.command == "run":
-        if args.config_json:
-            cfg = json.loads(args.config_json.read_text(encoding="utf-8"))
-        else:
-            exp_dir = paths.model_dir(args.name, tmp=args.tmp)
-            if not args.tmp:
-                parser.error("formal training requires --config-json with trainer.evaluation")
-            cfg = {
-                "trainer": {
-                    "logger": ["console"] if args.tmp else ["console", "swanlab"],
-                    "default_local_dir": str(exp_dir / "ckpts"),
-                    "rollout_data_dir": str(exp_dir / "rollouts"),
-                },
-                "evaluation": {"schedules": {"source": {"at": [0], "every": 1}}},
-            }
+        if args.smoke_profile is not None and not args.tmp:
+            parser.error("--smoke-profile requires --tmp")
+        if args.config_json is None and args.config_yaml is None and args.smoke_profile is None:
+            parser.error("run requires --config-yaml, --config-json, or --tmp --smoke-profile")
         run_train(
             args.name,
-            cfg,
+            config_json=args.config_json,
+            config_yaml=args.config_yaml,
+            smoke_profile=args.smoke_profile,
             tmp=args.tmp,
             parent=args.parent,
             model_path=args.model_path,
+            teacher_model_path=args.teacher_model_path,
             local_guard=args.local_guard,
+            allow_inner_readout=args.allow_inner_readout,
             overrides=args.overrides,
+            skip_if_done=args.skip_if_done,
             dry_run=args.dry_run,
         )
-    elif args.command == "fork":
-        fork_checkpoint(
+        return 0
+    if args.command == "fork":
+        checkpoints.fork_checkpoint(
             args.src,
             args.dst,
             expected_update=args.expected_update,
             target_total_steps=args.target_total_steps,
         )
-    elif args.command == "export":
-        export_hf(args.src, args.dst)
+        return 0
+    if args.command == "export":
+        checkpoints.export_hf(args.src, args.dst)
+        return 0
+    return 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
