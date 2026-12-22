@@ -74,6 +74,42 @@ def resolve_visible_gpu_tokens(
     return tokens
 
 
+def local_cuda_device(
+    visible_ordinal: int = 0,
+    *,
+    gpu_tokens: Sequence[str] | None = None,
+    cuda_available: bool | None = None,
+) -> str:
+    """Return the process-local PyTorch device string (``'cuda:<ordinal>'`` or ``'cpu'``).
+
+    ``CUDA_VISIBLE_DEVICES`` masks visible devices into contiguous local ordinals
+    ``0..N-1`` inside the current process regardless of physical GPU indices or UUIDs
+    (e.g. ``CUDA_VISIBLE_DEVICES=5`` or ``GPU-<uuid>`` both expose ``'cuda:0'``).
+    Never construct ``f'cuda:{gpu_token}'`` from physical tokens.
+    """
+    ordinal = _validate_nonneg_int(visible_ordinal, "visible_ordinal", minimum=0)
+    if gpu_tokens is not None:
+        if len(gpu_tokens) == 0:
+            return "cpu"
+        if ordinal >= len(gpu_tokens):
+            raise ValueError(
+                f"visible_ordinal={ordinal} out of range for {len(gpu_tokens)} visible GPU token(s): {list(gpu_tokens)}"
+            )
+    if cuda_available is None:
+        import torch
+
+        has_cuda = bool(torch.cuda.is_available())
+        if not has_cuda:
+            return "cpu"
+        device_count = int(torch.cuda.device_count())
+        if device_count <= 0:
+            return "cpu"
+        if ordinal >= device_count:
+            raise ValueError(f"visible_ordinal={ordinal} out of range for {device_count} visible CUDA device(s)")
+        return f"cuda:{ordinal}"
+    return f"cuda:{ordinal}" if cuda_available else "cpu"
+
+
 def configure_worker_device(
     *,
     allow_tf32: bool = False,

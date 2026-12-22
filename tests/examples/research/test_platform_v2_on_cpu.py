@@ -129,6 +129,29 @@ def test_freeze_copies_paths_py_and_resolves_workspace_in_isolated_subprocess(tm
     assert result.stdout.splitlines() == [str(snapshot.resolve()), str(workspace_dir.resolve())]
 
 
+def test_freeze_excludes_retired_credential_scripts(tmp_path):
+    repo_dir = tmp_path / "repo"
+    _build_minimal_repo(repo_dir)
+    (repo_dir / "examples/mirroropd/launchers").mkdir(parents=True)
+    retired = (
+        "run_math5_n32_eval.py",
+        "run_ood3_eval.py",
+        "run_remaining_queue_u160.py",
+        "run_vanish_vs_tv_u240.py",
+    )
+    for name in retired:
+        (repo_dir / "examples/mirroropd/research" / name).write_text("SECRET_TOKEN = 'leak'\n", encoding="utf-8")
+        (repo_dir / "examples/mirroropd/launchers" / name).write_text("SECRET_TOKEN = 'leak'\n", encoding="utf-8")
+        (repo_dir / "verl" / name).write_text("SECRET_TOKEN = 'leak'\n", encoding="utf-8")
+    (repo_dir / "examples/mirroropd/research/keep_me.py").write_text("OK = True\n", encoding="utf-8")
+
+    snapshot = source.freeze(repo_dir, tmp_path / "snapshot_clean")
+    copied_names = {p.name for p in snapshot.rglob("*") if p.is_file()}
+    assert "keep_me.py" in copied_names
+    for name in retired:
+        assert name not in copied_names, f"Retired credential script {name} leaked into frozen snapshot!"
+
+
 def test_bind_runtime_source_flat_env_and_omegaconf(tmp_path):
     from omegaconf import OmegaConf
 
@@ -258,6 +281,21 @@ def test_resolve_visible_gpu_tokens_indices_uuids_and_validation(monkeypatch):
     monkeypatch.delenv("CUDA_VISIBLE_DEVICES", raising=False)
     assert worker_pool.resolve_visible_gpu_tokens() == []
     assert worker_pool.resolve_visible_gpu_tokens(requested=3) == ["0", "1", "2"]
+
+
+def test_local_cuda_device_maps_physical_tokens_and_uuids_to_visible_ordinal():
+    # Physical token "5" or GPU UUID exposed via CUDA_VISIBLE_DEVICES maps to process-local cuda:0!
+    assert worker_pool.local_cuda_device(0, gpu_tokens=["5"], cuda_available=True) == "cuda:0"
+    assert worker_pool.local_cuda_device(0, gpu_tokens=["GPU-1111-aaaa", "GPU-2222-bbbb"], cuda_available=True) == (
+        "cuda:0"
+    )
+    assert worker_pool.local_cuda_device(1, gpu_tokens=["GPU-1111-aaaa", "GPU-2222-bbbb"], cuda_available=True) == (
+        "cuda:1"
+    )
+    assert worker_pool.local_cuda_device(0, gpu_tokens=[], cuda_available=True) == "cpu"
+    assert worker_pool.local_cuda_device(0, gpu_tokens=["5"], cuda_available=False) == "cpu"
+    with pytest.raises(ValueError, match="out of range"):
+        worker_pool.local_cuda_device(2, gpu_tokens=["5", "7"], cuda_available=True)
 
 
 def test_sharding_and_quadratic_lpt_deterministic():
@@ -689,6 +727,65 @@ def test_bank_hidden_cache_atomic_roundtrip_and_corruption_rejection(tmp_path, m
     torch.save(payload, target)
     with pytest.raises(ValueError, match="non-finite"):
         bank_cache.load("bank_init", "sha_aaa", q_ids, lengths)
+
+
+def test_model_identity_weight_digest_invalidates_hidden_and_bank_caches(tmp_path, monkeypatch):
+    import torch
+    import torch.nn as nn
+    from safetensors.torch import save_file
+
+    monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
+
+    class _FakeTeacher(nn.Module):
+        def __init__(self, model_path: Path, fill: float) -> None:
+            super().__init__()
+            self.config = types.SimpleNamespace(
+                _name_or_path=str(model_path),
+                model_type="qwen3",
+                _attn_implementation="sdpa",
+            )
+            self.w = nn.Parameter(torch.full((4, 4), fill, dtype=torch.float32))
+
+    # 1. Disk HF checkpoint modified in-place at the SAME path -> weight_digest changes & invalidates caches!
+    ckpt_dir = tmp_path / "teacher_ckpt"
+    ckpt_dir.mkdir()
+    (ckpt_dir / "config.json").write_text(json.dumps({"model_type": "qwen3"}), encoding="utf-8")
+    save_file({"w": torch.full((4, 4), 1.0, dtype=torch.float32)}, str(ckpt_dir / "model.safetensors"))
+
+    m1 = _FakeTeacher(ckpt_dir, 1.0)
+    id1 = cache.model_identity(m1)
+    assert isinstance(id1.get("weight_digest"), str) and len(id1["weight_digest"]) == 64
+
+    row = {"source": "s", "id": "q0", "prompt_ids": [1, 2], "response_ids": [3, 4, 5]}
+    hc1 = cache.HiddenCache(tmp_path / "hc", "teacher", id1)
+    hc1.get(row, lambda: torch.ones(3, 4))
+
+    bc1 = cache.BankHiddenCache(root=tmp_path / "bc", namespace="teacher", model=id1)
+    bc1.put("bank0", "sha0", ["q0"], [3], torch.ones(3, 4))
+    key1 = bc1.cache_key("bank0", "sha0", ["q0"], [3])
+
+    # Modify weights at the SAME disk path
+    save_file({"w": torch.full((4, 4), 2.5, dtype=torch.float32)}, str(ckpt_dir / "model.safetensors"))
+    m2 = _FakeTeacher(ckpt_dir, 2.5)
+    id2 = cache.model_identity(m2)
+    assert id2["path"] == id1["path"]
+    assert id2["weight_digest"] != id1["weight_digest"]
+
+    # HiddenCache MUST reject stale entry under the new model identity
+    hc2 = cache.HiddenCache(tmp_path / "hc", "teacher", id2)
+    with pytest.raises(ValueError, match="identity mismatch"):
+        hc2.load(row)
+
+    # BankHiddenCache MUST produce a distinct cache key and miss stale disk entry
+    bc2 = cache.BankHiddenCache(root=tmp_path / "bc", namespace="teacher", model=id2)
+    assert bc2.cache_key("bank0", "sha0", ["q0"], [3]) != key1
+    recomputed = bc2.get("bank0", "sha0", ["q0"], [3], lambda: torch.full((3, 4), 9.0))
+    assert torch.equal(recomputed, torch.full((3, 4), 9.0))
+
+    # 2. Synthetic in-memory model without disk weights also binds live tensor digest
+    synth_a = _FakeTeacher(tmp_path / "nonexistent_synth", 1.0)
+    synth_b = _FakeTeacher(tmp_path / "nonexistent_synth", 3.0)
+    assert cache.model_identity(synth_a)["weight_digest"] != cache.model_identity(synth_b)["weight_digest"]
 
 
 # ---------------------------------------------------------------------------

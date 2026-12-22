@@ -201,6 +201,52 @@ def _check_tied_pointers(model: Any) -> tuple[bool, bool]:
     return True, bool(int(head_weight.data_ptr()) == int(emb_weight.data_ptr()))
 
 
+def derive_expected_hf_keys_from_model(
+    model: Any,
+    tied_aliases: Sequence[str] | set[str] = (),
+    *,
+    tie_word_embeddings: bool = False,
+) -> tuple[set[str], dict[str, tuple[str, ...]]]:
+    """Independently derive expected HF weight keys and packed subprojections from live model parameters.
+
+    Expands vLLM packed projections:
+      - ``*.qkv_proj.{weight,bias}`` -> ``{q_proj, k_proj, v_proj}``
+      - ``*.gate_up_proj.{weight,bias}`` -> ``{gate_proj, up_proj}``
+    while retaining all other parameters verbatim (excluding tied ``lm_head.weight`` / tied aliases).
+    """
+    tied_set = set(tied_aliases)
+    expected_hf_keys: set[str] = set()
+    packed_subprojections: dict[str, tuple[str, ...]] = {}
+
+    for name, _ in model.named_parameters(remove_duplicate=True):
+        if name in tied_set or (tie_word_embeddings and name == "lm_head.weight"):
+            continue
+        if name.endswith(".qkv_proj.weight"):
+            prefix = name[: -len(".qkv_proj.weight")]
+            subs = (f"{prefix}.q_proj.weight", f"{prefix}.k_proj.weight", f"{prefix}.v_proj.weight")
+            packed_subprojections[name] = subs
+            expected_hf_keys.update(subs)
+        elif name.endswith(".qkv_proj.bias"):
+            prefix = name[: -len(".qkv_proj.bias")]
+            subs = (f"{prefix}.q_proj.bias", f"{prefix}.k_proj.bias", f"{prefix}.v_proj.bias")
+            packed_subprojections[name] = subs
+            expected_hf_keys.update(subs)
+        elif name.endswith(".gate_up_proj.weight"):
+            prefix = name[: -len(".gate_up_proj.weight")]
+            subs = (f"{prefix}.gate_proj.weight", f"{prefix}.up_proj.weight")
+            packed_subprojections[name] = subs
+            expected_hf_keys.update(subs)
+        elif name.endswith(".gate_up_proj.bias"):
+            prefix = name[: -len(".gate_up_proj.bias")]
+            subs = (f"{prefix}.gate_proj.bias", f"{prefix}.up_proj.bias")
+            packed_subprojections[name] = subs
+            expected_hf_keys.update(subs)
+        else:
+            expected_hf_keys.add(name)
+
+    return expected_hf_keys, packed_subprojections
+
+
 class ResearchVLLMWorkerExtension:
     """Standalone vLLM worker extension for research rollouts with lazy runtime imports."""
 
@@ -335,14 +381,28 @@ class ResearchVLLMWorkerExtension:
         ]
         _, tied_ok = _check_tied_pointers(model)
 
+        if not isinstance(expected_samples, Mapping) or len(expected_samples) == 0:
+            return {
+                "ok": False,
+                "tied_ok": tied_ok,
+                "expected_dtype": str(expected_dtype),
+                "wrong_dtypes": wrong_dtypes[:10],
+                "checked": [],
+                "mismatches": ["empty_expected_samples"],
+            }
+
         checked: list[str] = []
         mismatches: list[str] = []
         for hf_key, exp_vals in expected_samples.items():
-            got = extract_model_weight_sample(model, hf_key, n=len(exp_vals))
+            vals_list = list(exp_vals)
+            if not vals_list:
+                mismatches.append(f"{hf_key}:empty_sample")
+                continue
+            got = extract_model_weight_sample(model, hf_key, n=len(vals_list))
             if got is None:
                 mismatches.append(f"{hf_key}:not_found")
                 continue
-            exp_t = torch.tensor(list(exp_vals), dtype=torch.float32).to(dtype=expected_dtype)
+            exp_t = torch.tensor(vals_list, dtype=torch.float32).to(dtype=expected_dtype)
             if got.dtype != expected_dtype:
                 max_diff = float((got.float() - exp_t.float()).abs().max().item())
                 mismatches.append(f"{hf_key}:dtype={got.dtype}!=expected({expected_dtype}),max_diff={max_diff:.3e}")
@@ -354,7 +414,13 @@ class ResearchVLLMWorkerExtension:
                 checked.append(hf_key)
 
         return {
-            "ok": bool(tied_ok and not wrong_dtypes and not mismatches and len(checked) == len(expected_samples)),
+            "ok": bool(
+                tied_ok
+                and not wrong_dtypes
+                and not mismatches
+                and len(checked) == len(expected_samples)
+                and len(checked) > 0
+            ),
             "tied_ok": tied_ok,
             "expected_dtype": str(expected_dtype),
             "wrong_dtypes": wrong_dtypes[:10],
@@ -391,6 +457,11 @@ class ResearchVLLMWorkerExtension:
         expected_vllm_params = {name for name, _ in model.named_parameters(remove_duplicate=True)} - tied_aliases
         if tied_info_before["tie_word_embeddings"]:
             expected_vllm_params.discard("lm_head.weight")
+        model_expected_hf_keys, packed_subprojections = derive_expected_hf_keys_from_model(
+            model,
+            tied_aliases,
+            tie_word_embeddings=bool(tied_info_before["tie_word_embeddings"]),
+        )
 
         first_param = next(model.parameters(), None)
         compute_device = first_param.device if first_param is not None else None
@@ -453,15 +524,25 @@ class ResearchVLLMWorkerExtension:
                             row_chunk_size=row_chunk_size,
                             compute_device=compute_device,
                         )
-                        delivered_hf_keys.add(key)
                         yield key, weight
+                        delivered_hf_keys.add(key)
 
                 loaded = model.load_weights(_iter_weights())
             finally:
                 if delta_fh is not None and hasattr(delta_fh, "__exit__"):
                     delta_fh.__exit__(None, None, None)
 
-        expected_keys_set = set(expected_hf_keys) if expected_hf_keys is not None else set(deliverable_keys)
+        expected_keys_set = (
+            set(expected_hf_keys) | model_expected_hf_keys
+            if expected_hf_keys is not None
+            else set(model_expected_hf_keys)
+        )
+        missing_subprojections = sorted(
+            sub_key
+            for sub_keys in packed_subprojections.values()
+            for sub_key in sub_keys
+            if sub_key not in delivered_hf_keys
+        )
         missing_hf_keys = sorted(expected_keys_set - delivered_hf_keys)
         unexpected_hf_keys = sorted(delivered_hf_keys - expected_keys_set)
 
@@ -483,6 +564,7 @@ class ResearchVLLMWorkerExtension:
         ver["dtype_changed"] = dtype_changed
         ver["delivered_hf_keys_count"] = len(delivered_hf_keys)
         ver["expected_hf_keys_count"] = len(expected_keys_set)
+        ver["missing_subprojections"] = missing_subprojections
         ver["missing_hf_keys"] = missing_hf_keys
         ver["unexpected_hf_keys"] = unexpected_hf_keys
         ver["missing_vllm_params"] = missing_vllm_params
@@ -492,8 +574,10 @@ class ResearchVLLMWorkerExtension:
             ver["ok"]
             and not ptr_changed
             and not dtype_changed
+            and not missing_subprojections
             and not missing_hf_keys
             and not unexpected_hf_keys
             and not missing_vllm_params
+            and delivered_hf_keys == expected_keys_set
         )
         return ver

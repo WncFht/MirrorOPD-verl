@@ -26,14 +26,14 @@ import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
-
-import numpy as np
-import torch
-import torch.nn.functional as F
+from typing import TYPE_CHECKING, Any
 
 from examples.mirroropd import paths
 from examples.mirroropd.assets import registry
+
+if TYPE_CHECKING:
+    import numpy as np
+    import torch
 
 MAIN_QUESTIONS_RELPATH = (
     "runs/qwen-full-rkl-opt-ablation-20261209/multidomain/full-rkl-eps1e-6-b1-0.0-u80/questions.json"
@@ -217,6 +217,8 @@ def build_panel_256(
 
 def _safe_exp_neg(x: np.ndarray) -> np.ndarray:
     """Compute exp(-x) safely for x in (-inf, +inf], returning 0 for +inf and clipping extreme negatives."""
+    import numpy as np
+
     out = np.zeros_like(x, dtype=np.float64)
     finite = np.isfinite(x)
     out[finite] = np.exp(np.clip(-x[finite], -700.0, 700.0))
@@ -227,6 +229,8 @@ def _safe_exp_neg(x: np.ndarray) -> np.ndarray:
 
 def solve_critical_gamma(lambdas: np.ndarray, depth: int, target: float = 0.5) -> float:
     """Solve inf{gamma >= 0 : mean_i max(0, 1 - exp(gamma*depth - lambda_i)) <= target} by bisection."""
+    import numpy as np
+
     if depth <= 0 or len(lambdas) == 0:
         return 0.0
     vals = np.asarray(lambdas, dtype=np.float64)
@@ -273,6 +277,8 @@ def aggregate_tree_metrics(
       - step_ec_s0: shape (len(gammas), L_i), exact E_{e^gamma}(pi_h || mu_s0_h)
       - step_ec_t:  shape (len(gammas), L_i), exact E_{e^gamma}(pi_h || q_h)
     """
+    import numpy as np
+
     n = len(trajectories)
     if n == 0:
         raise ValueError("Cannot aggregate empty trajectory list")
@@ -438,6 +444,7 @@ def _generate_worker(
 ) -> None:
     os.environ["CUDA_VISIBLE_DEVICES"] = gpu_str
     os.environ["VLLM_WORKER_MULTIPROC_METHOD"] = "spawn"
+    import torch
     from vllm import LLM, SamplingParams
     from vllm.inputs import TokensPrompt
 
@@ -489,6 +496,7 @@ def _generate_worker(
 
 
 def _load_bf16_backbone_and_fp32_head(model_path: str, device: torch.device) -> tuple[torch.nn.Module, torch.Tensor]:
+    import torch
     from transformers import AutoModelForCausalLM
 
     model = AutoModelForCausalLM.from_pretrained(
@@ -506,7 +514,6 @@ def _load_bf16_backbone_and_fp32_head(model_path: str, device: torch.device) -> 
     return backbone, head_fp32
 
 
-@torch.no_grad()
 def _score_checkpoint_on_gpu(
     spec: CheckpointSpec,
     rollouts: list[dict[str, Any]],
@@ -516,115 +523,121 @@ def _score_checkpoint_on_gpu(
     token_chunk: int = 128,
     gammas: Sequence[float] = DEFAULT_GAMMAS,
 ) -> dict[str, Any]:
-    if spec.ref_s0_path not in ref_cache:
-        ref_cache[spec.ref_s0_path] = _load_bf16_backbone_and_fp32_head(spec.ref_s0_path, device)
-    if spec.teacher_path not in ref_cache:
-        ref_cache[spec.teacher_path] = _load_bf16_backbone_and_fp32_head(spec.teacher_path, device)
+    import numpy as np
+    import torch
+    import torch.nn.functional as F
 
-    ref_bb, ref_w = ref_cache[spec.ref_s0_path]
-    tea_bb, tea_w = ref_cache[spec.teacher_path]
+    with torch.no_grad():
+        if spec.ref_s0_path not in ref_cache:
+            ref_cache[spec.ref_s0_path] = _load_bf16_backbone_and_fp32_head(spec.ref_s0_path, device)
+        if spec.teacher_path not in ref_cache:
+            ref_cache[spec.teacher_path] = _load_bf16_backbone_and_fp32_head(spec.teacher_path, device)
 
-    reuse_stu = spec.path in ref_cache
-    if reuse_stu:
-        stu_bb, stu_w = ref_cache[spec.path]
-    else:
-        stu_bb, stu_w = _load_bf16_backbone_and_fp32_head(spec.path, device)
+        ref_bb, ref_w = ref_cache[spec.ref_s0_path]
+        tea_bb, tea_w = ref_cache[spec.teacher_path]
 
-    vocab_size = min(stu_w.shape[0], ref_w.shape[0], tea_w.shape[0])
-    stu_w_v = stu_w[:vocab_size]
-    ref_w_v = ref_w[:vocab_size]
-    tea_w_v = tea_w[:vocab_size]
-    c_vals = [math.exp(g) for g in gammas]
+        reuse_stu = spec.path in ref_cache
+        if reuse_stu:
+            stu_bb, stu_w = ref_cache[spec.path]
+        else:
+            stu_bb, stu_w = _load_bf16_backbone_and_fp32_head(spec.path, device)
 
-    scored: list[dict[str, Any]] = []
-    for rec in rollouts:
-        p_ids = rec["prompt_ids"]
-        r_ids = rec["response_ids"]
-        L = len(r_ids)
-        if L == 0:
+        vocab_size = min(stu_w.shape[0], ref_w.shape[0], tea_w.shape[0])
+        stu_w_v = stu_w[:vocab_size]
+        ref_w_v = ref_w[:vocab_size]
+        tea_w_v = tea_w[:vocab_size]
+        c_vals = [math.exp(g) for g in gammas]
+
+        scored: list[dict[str, Any]] = []
+        for rec in rollouts:
+            p_ids = rec["prompt_ids"]
+            r_ids = rec["response_ids"]
+            L = len(r_ids)
+            if L == 0:
+                scored.append(
+                    {
+                        "lp_s": np.zeros(0, dtype=np.float64),
+                        "lp_0": np.zeros(0, dtype=np.float64),
+                        "lp_t": np.zeros(0, dtype=np.float64),
+                        "rkl": np.zeros(0, dtype=np.float64),
+                        "fkl": np.zeros(0, dtype=np.float64),
+                        "step_ec_s0": np.zeros((len(c_vals), 0), dtype=np.float64),
+                        "step_ec_t": np.zeros((len(c_vals), 0), dtype=np.float64),
+                    }
+                )
+                continue
+
+            seq = p_ids + r_ids
+            p_len = len(p_ids)
+            input_ids = torch.tensor([seq], dtype=torch.long, device=device)
+            pos_ids = torch.arange(len(seq), dtype=torch.long, device=device).unsqueeze(0)
+            actions = torch.tensor(r_ids, dtype=torch.long, device=device)
+            if int(actions.max().item()) >= vocab_size:
+                raise ValueError(f"Sampled token {int(actions.max().item())} >= vocab_size {vocab_size}")
+
+            hs = stu_bb(input_ids=input_ids, position_ids=pos_ids, use_cache=False).last_hidden_state[
+                0, p_len - 1 : p_len - 1 + L
+            ]
+            h0 = ref_bb(input_ids=input_ids, position_ids=pos_ids, use_cache=False).last_hidden_state[
+                0, p_len - 1 : p_len - 1 + L
+            ]
+            ht = tea_bb(input_ids=input_ids, position_ids=pos_ids, use_cache=False).last_hidden_state[
+                0, p_len - 1 : p_len - 1 + L
+            ]
+
+            lp_s_chunks, lp_0_chunks, lp_t_chunks = [], [], []
+            rkl_chunks, fkl_chunks = [], []
+            ec_s0_chunks = [[] for _ in c_vals]
+            ec_t_chunks = [[] for _ in c_vals]
+
+            for start in range(0, L, token_chunk):
+                end = min(start + token_chunk, L)
+                act = actions[start:end, None]
+                with torch.autocast(device_type="cuda", enabled=False):
+                    ls = F.log_softmax(hs[start:end].float() @ stu_w_v.T, dim=-1)
+                    l0 = F.log_softmax(h0[start:end].float() @ ref_w_v.T, dim=-1)
+                    lt = F.log_softmax(ht[start:end].float() @ tea_w_v.T, dim=-1)
+                    ps = ls.exp()
+                    p0 = l0.exp()
+                    pt = lt.exp()
+
+                    lp_s_chunks.append(ls.gather(-1, act).squeeze(-1).cpu().numpy())
+                    lp_0_chunks.append(l0.gather(-1, act).squeeze(-1).cpu().numpy())
+                    lp_t_chunks.append(lt.gather(-1, act).squeeze(-1).cpu().numpy())
+                    rkl_chunks.append((ps * (ls - lt)).sum(dim=-1).clamp_min(0.0).cpu().numpy())
+                    fkl_chunks.append((pt * (lt - ls)).sum(dim=-1).clamp_min(0.0).cpu().numpy())
+
+                    for ci, c in enumerate(c_vals):
+                        ec_s0_chunks[ci].append((ps - c * p0).clamp_min(0.0).sum(dim=-1).cpu().numpy())
+                        ec_t_chunks[ci].append((ps - c * pt).clamp_min(0.0).sum(dim=-1).cpu().numpy())
+
             scored.append(
                 {
-                    "lp_s": np.zeros(0, dtype=np.float64),
-                    "lp_0": np.zeros(0, dtype=np.float64),
-                    "lp_t": np.zeros(0, dtype=np.float64),
-                    "rkl": np.zeros(0, dtype=np.float64),
-                    "fkl": np.zeros(0, dtype=np.float64),
-                    "step_ec_s0": np.zeros((len(c_vals), 0), dtype=np.float64),
-                    "step_ec_t": np.zeros((len(c_vals), 0), dtype=np.float64),
+                    "lp_s": np.concatenate(lp_s_chunks).astype(np.float64),
+                    "lp_0": np.concatenate(lp_0_chunks).astype(np.float64),
+                    "lp_t": np.concatenate(lp_t_chunks).astype(np.float64),
+                    "rkl": np.concatenate(rkl_chunks).astype(np.float64),
+                    "fkl": np.concatenate(fkl_chunks).astype(np.float64),
+                    "step_ec_s0": np.stack([np.concatenate(ch) for ch in ec_s0_chunks], axis=0).astype(np.float64),
+                    "step_ec_t": np.stack([np.concatenate(ch) for ch in ec_t_chunks], axis=0).astype(np.float64),
                 }
             )
-            continue
 
-        seq = p_ids + r_ids
-        p_len = len(p_ids)
-        input_ids = torch.tensor([seq], dtype=torch.long, device=device)
-        pos_ids = torch.arange(len(seq), dtype=torch.long, device=device).unsqueeze(0)
-        actions = torch.tensor(r_ids, dtype=torch.long, device=device)
-        if int(actions.max().item()) >= vocab_size:
-            raise ValueError(f"Sampled token {int(actions.max().item())} >= vocab_size {vocab_size}")
+        if not reuse_stu:
+            del stu_bb, stu_w
+            gc.collect()
+            torch.cuda.empty_cache()
 
-        hs = stu_bb(input_ids=input_ids, position_ids=pos_ids, use_cache=False).last_hidden_state[
-            0, p_len - 1 : p_len - 1 + L
-        ]
-        h0 = ref_bb(input_ids=input_ids, position_ids=pos_ids, use_cache=False).last_hidden_state[
-            0, p_len - 1 : p_len - 1 + L
-        ]
-        ht = tea_bb(input_ids=input_ids, position_ids=pos_ids, use_cache=False).last_hidden_state[
-            0, p_len - 1 : p_len - 1 + L
-        ]
-
-        lp_s_chunks, lp_0_chunks, lp_t_chunks = [], [], []
-        rkl_chunks, fkl_chunks = [], []
-        ec_s0_chunks = [[] for _ in c_vals]
-        ec_t_chunks = [[] for _ in c_vals]
-
-        for start in range(0, L, token_chunk):
-            end = min(start + token_chunk, L)
-            act = actions[start:end, None]
-            with torch.autocast(device_type="cuda", enabled=False):
-                ls = F.log_softmax(hs[start:end].float() @ stu_w_v.T, dim=-1)
-                l0 = F.log_softmax(h0[start:end].float() @ ref_w_v.T, dim=-1)
-                lt = F.log_softmax(ht[start:end].float() @ tea_w_v.T, dim=-1)
-                ps = ls.exp()
-                p0 = l0.exp()
-                pt = lt.exp()
-
-                lp_s_chunks.append(ls.gather(-1, act).squeeze(-1).cpu().numpy())
-                lp_0_chunks.append(l0.gather(-1, act).squeeze(-1).cpu().numpy())
-                lp_t_chunks.append(lt.gather(-1, act).squeeze(-1).cpu().numpy())
-                rkl_chunks.append((ps * (ls - lt)).sum(dim=-1).clamp_min(0.0).cpu().numpy())
-                fkl_chunks.append((pt * (lt - ls)).sum(dim=-1).clamp_min(0.0).cpu().numpy())
-
-                for ci, c in enumerate(c_vals):
-                    ec_s0_chunks[ci].append((ps - c * p0).clamp_min(0.0).sum(dim=-1).cpu().numpy())
-                    ec_t_chunks[ci].append((ps - c * pt).clamp_min(0.0).sum(dim=-1).cpu().numpy())
-
-        scored.append(
-            {
-                "lp_s": np.concatenate(lp_s_chunks).astype(np.float64),
-                "lp_0": np.concatenate(lp_0_chunks).astype(np.float64),
-                "lp_t": np.concatenate(lp_t_chunks).astype(np.float64),
-                "rkl": np.concatenate(rkl_chunks).astype(np.float64),
-                "fkl": np.concatenate(fkl_chunks).astype(np.float64),
-                "step_ec_s0": np.stack([np.concatenate(ch) for ch in ec_s0_chunks], axis=0).astype(np.float64),
-                "step_ec_t": np.stack([np.concatenate(ch) for ch in ec_t_chunks], axis=0).astype(np.float64),
-            }
-        )
-
-    if not reuse_stu:
-        del stu_bb, stu_w
-        gc.collect()
-        torch.cuda.empty_cache()
-
-    agg = aggregate_tree_metrics(scored, gammas=gammas)
-    agg["checkpoint"] = spec.name
-    agg["family"] = spec.family
-    agg["model_path"] = spec.path
-    agg["ref_s0_path"] = spec.ref_s0_path
-    agg["finish_reasons"] = {
-        k: sum(1 for r in rollouts if r["finish_reason"] == k) for k in sorted({r["finish_reason"] for r in rollouts})
-    }
-    return agg
+        agg = aggregate_tree_metrics(scored, gammas=gammas)
+        agg["checkpoint"] = spec.name
+        agg["family"] = spec.family
+        agg["model_path"] = spec.path
+        agg["ref_s0_path"] = spec.ref_s0_path
+        agg["finish_reasons"] = {
+            k: sum(1 for r in rollouts if r["finish_reason"] == k)
+            for k in sorted({r["finish_reason"] for r in rollouts})
+        }
+        return agg
 
 
 def _score_worker(
@@ -634,6 +647,8 @@ def _score_worker(
     results_dir: Path,
     token_chunk: int,
 ) -> None:
+    import torch
+
     os.environ["CUDA_VISIBLE_DEVICES"] = gpu_str
     device = torch.device("cuda", 0)
     ref_cache: dict[str, tuple[torch.nn.Module, torch.Tensor]] = {}

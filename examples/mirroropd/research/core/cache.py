@@ -10,6 +10,7 @@ checkpoint must use that checkpoint's path.
 
 from __future__ import annotations
 
+import hashlib
 import os
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -18,10 +19,60 @@ from typing import Any
 from urllib.parse import quote
 
 from examples.mirroropd import paths
-from examples.mirroropd.research.core.artifacts import fingerprint
+from examples.mirroropd.research.core.artifacts import file_hash, fingerprint
 
 FIELDS = ("source", "id", "replicate", "seed", "generation_seed", "generation_checkpoint", "generation_arm")
 _UNSET = object()
+_HF_WEIGHT_MARKERS = (
+    "model.safetensors",
+    "model.safetensors.index.json",
+    "pytorch_model.bin",
+    "pytorch_model.bin.index.json",
+)
+
+
+def _compute_model_weight_digest(model: Any, resolved_path: Path) -> str:
+    """Compute a content-derived weight digest for disk checkpoints or synthetic in-memory models."""
+    if resolved_path.is_dir():
+        has_hf_weights = (resolved_path / "config.json").is_file() and any(
+            (resolved_path / marker).is_file() for marker in _HF_WEIGHT_MARKERS
+        )
+        if has_hf_weights:
+            from verl.experimental.rollout_policy.identity import checkpoint_identity
+
+            return str(checkpoint_identity(resolved_path))
+
+        weight_files = sorted(
+            p
+            for p in resolved_path.rglob("*")
+            if p.is_file() and (p.name == "config.json" or p.suffix in {".safetensors", ".bin", ".pt"})
+        )
+        if weight_files:
+            manifest = [[p.relative_to(resolved_path).as_posix(), file_hash(p)] for p in weight_files]
+            return fingerprint(manifest)
+
+    if resolved_path.is_file():
+        return str(file_hash(resolved_path))
+
+    # Synthetic/in-memory test model without disk weight files: hash live parameter tensors directly.
+    import torch
+
+    live_params = sorted(model.named_parameters(), key=lambda kv: kv[0])
+    if not live_params:
+        raise ValueError(
+            f"Cannot compute weight_digest for model with no parameters and no disk weights: {resolved_path}"
+        )
+    digest = hashlib.sha256()
+    for name, param in live_params:
+        tensor = param.detach().cpu().contiguous()
+        digest.update(name.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(str(tuple(tensor.shape)).encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(str(tensor.dtype).encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(tensor.reshape(-1).view(torch.uint8).numpy().tobytes())
+    return digest.hexdigest()
 
 
 def model_identity(model) -> dict:
@@ -29,8 +80,10 @@ def model_identity(model) -> dict:
     path = str(getattr(config, "_name_or_path", ""))
     if not path:
         raise ValueError("Cached models require an explicit immutable model/checkpoint path")
+    resolved_path = Path(path).resolve()
     return {
-        "path": str(Path(path).resolve()),
+        "path": str(resolved_path),
+        "weight_digest": _compute_model_weight_digest(model, resolved_path),
         "model_type": config.model_type,
         "parameter_dtype": str(next(model.parameters()).dtype),
         "attention": getattr(config, "_attn_implementation", None),

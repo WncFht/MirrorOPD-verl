@@ -1322,7 +1322,7 @@ def test_run_study_boundary_guards_and_dual_disjointness(tmp_path: Path, monkeyp
     with pytest.raises(ValueError, match="arithmetic mismatch"):
         run_study.validate_response_args(args_bad_resp)
 
-    # 3. Stationary bank validation checks BOTH question order AND prompts_sha256 AND arithmetic (Bug #5)
+    # 3. Stationary bank validation checks BOTH question order AND prompts_sha256 AND arithmetic AND provenance
     prompts = [{"q": "q0", "prompt": [1, 2]}, {"q": "q1", "prompt": [3, 4]}]
     p_sha = canonical_json_digest(prompts)
     stat_path = tmp_path / "stat.json.gz"
@@ -1334,6 +1334,9 @@ def test_run_study_boundary_guards_and_dual_disjointness(tmp_path: Path, monkeyp
         ],
         "msha",
         {"rollout_arithmetic": "ieee"},
+        generator_role="student",
+        generator_model_identity="student-sha-0001",
+        generation_protocol={"arithmetic": "ieee", "max_new_tokens": 16, "stop_token_ids": [43, 44]},
     )
     recs, _, _ = run_study.validate_stationary_bank(stat_path, prompts, p_sha, expected_arithmetic="ieee")
     assert len(recs) == 2
@@ -1379,3 +1382,481 @@ def test_run_study_boundary_guards_and_dual_disjointness(tmp_path: Path, monkeyp
         seed=7,
     )
     assert [r["q"] for r in chosen] == ["math500_2", "math500_3"]
+
+
+def test_p0_7_stage4a_teacher_bank_provenance_enforcement(tmp_path: Path) -> None:
+    parser = run_study.build_parser()
+    prompts = [{"q": "q0", "prompt": [1, 2]}, {"q": "q1", "prompt": [3, 4]}]
+    p_sha = canonical_json_digest(prompts)
+    records = [
+        {"q": "q0", "prompt_ids": [1, 2], "response_ids": [5, 6]},
+        {"q": "q1", "prompt_ids": [3, 4], "response_ids": [7, 8]},
+    ]
+    proto = {"arithmetic": "ieee", "max_new_tokens": 16, "stop_token_ids": [43, 44]}
+
+    # 1. Reproducing Astra P0-7: passing a student-stamped rollout bank as generator_role="teacher" MUST raise!
+    student_bank = tmp_path / "student_bank.json.gz"
+    vllm_rollout.save_rollouts_gz(
+        student_bank,
+        records,
+        "msha",
+        {"rollout_arithmetic": "ieee"},
+        generator_role="student",
+        generator_model_identity="student-sha-1111",
+        generation_protocol=proto,
+    )
+    args_student_as_teacher = parser.parse_args(
+        [
+            "cross-eval",
+            "--checkpoints",
+            "20=/tmp/a",
+            "40=/tmp/b",
+            "--output-dir",
+            str(tmp_path),
+            "--generator-role",
+            "teacher",
+            "--stationary-bank-path",
+            str(student_bank),
+        ]
+    )
+    with pytest.raises(ValueError, match="generator_role mismatch"):
+        run_study.validate_cross_eval_args(args_student_as_teacher, expected_teacher_identity="teacher-sha-9999")
+    with pytest.raises(ValueError, match="generator_role mismatch"):
+        run_study.validate_stationary_bank(
+            student_bank,
+            prompts,
+            p_sha,
+            expected_arithmetic="ieee",
+            expected_generator_role="teacher",
+            expected_generator_model_identity="teacher-sha-9999",
+        )
+
+    # 2. Bank missing provenance metadata MUST be rejected
+    unprovenanced = tmp_path / "no_prov.json.gz"
+    vllm_rollout.save_rollouts_gz(unprovenanced, records, "msha", {"rollout_arithmetic": "ieee"})
+    with pytest.raises(ValueError, match="generator_role"):
+        run_study.validate_stationary_bank(unprovenanced, prompts, p_sha, expected_arithmetic="ieee")
+
+    # 3. Genuine teacher-stamped bank with matching identity PASSES; mismatched teacher identity FAILS
+    teacher_bank = tmp_path / "teacher_bank.json.gz"
+    vllm_rollout.save_rollouts_gz(
+        teacher_bank,
+        records,
+        "msha",
+        {"rollout_arithmetic": "ieee"},
+        generator_role="teacher",
+        generator_model_identity="teacher-sha-9999",
+        generation_protocol=proto,
+    )
+    args_good_teacher = parser.parse_args(
+        [
+            "cross-eval",
+            "--checkpoints",
+            "20=/tmp/a",
+            "40=/tmp/b",
+            "--output-dir",
+            str(tmp_path),
+            "--generator-role",
+            "teacher",
+            "--stationary-bank-path",
+            str(teacher_bank),
+        ]
+    )
+    run_study.validate_cross_eval_args(args_good_teacher, expected_teacher_identity="teacher-sha-9999")
+    recs_ok, stats_ok, _ = run_study.validate_stationary_bank(
+        teacher_bank,
+        prompts,
+        p_sha,
+        expected_arithmetic="ieee",
+        expected_generator_role="teacher",
+        expected_generator_model_identity="teacher-sha-9999",
+        expected_generation_protocol=proto,
+    )
+    assert len(recs_ok) == 2 and stats_ok["generator_role"] == "teacher"
+
+    with pytest.raises(ValueError, match="generator_model_identity mismatch"):
+        run_study.validate_cross_eval_args(args_good_teacher, expected_teacher_identity="different-teacher-sha")
+    with pytest.raises(ValueError, match="generator_model_identity mismatch"):
+        run_study.validate_stationary_bank(
+            teacher_bank,
+            prompts,
+            p_sha,
+            expected_arithmetic="ieee",
+            expected_generator_role="teacher",
+            expected_generator_model_identity="different-teacher-sha",
+        )
+
+
+def test_p0_8_stage4b_disjoint_panels_ck_of_z_cross_energy_and_fit_gate(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 1. assert_disjoint_panels enforces BOTH q ID and token sequence disjointness
+    fit_p = [{"q": "q0", "prompt": [1, 2, 3]}, {"q": "q1", "prompt": [4, 5, 6]}]
+    conf_ok = [{"q": "q2", "prompt": [7, 8, 9]}, {"q": "q3", "prompt": [10, 11, 12]}]
+    run_study.assert_disjoint_panels(fit_p, conf_ok)
+
+    with pytest.raises(ValueError, match="overlapping q IDs"):
+        run_study.assert_disjoint_panels(fit_p, [{"q": "q0", "prompt": [7, 8, 9]}])
+    with pytest.raises(ValueError, match="overlapping prompt token"):
+        run_study.assert_disjoint_panels(fit_p, [{"q": "q9", "prompt": [1, 2, 3]}])
+
+    # 2. _load_response_prompt_panels builds strictly disjoint panels under disjoint_prompt_panels
+    pq_path = tmp_path / "math_disjoint.parquet"
+    pd.DataFrame([{"prompt": f"prob_{i}", "extra_info": {"index": i}} for i in range(6)]).to_parquet(
+        pq_path, index=False
+    )
+
+    class _FakeTok:
+        def apply_chat_template(self, msgs, **kwargs):
+            return [ord(c) for c in msgs[0]["content"]]
+
+    import transformers
+
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", classmethod(lambda cls, *a, **kw: _FakeTok()))
+
+    parser = run_study.build_parser()
+    args_disj = parser.parse_args(
+        [
+            "response",
+            "--checkpoint",
+            str(tmp_path),
+            "--dir-ref-a",
+            str(tmp_path),
+            "--dir-ref-b",
+            str(tmp_path),
+            "--output-dir",
+            str(tmp_path / "out"),
+            "--prompt-source",
+            "fresh64",
+            "--fresh-parquet",
+            str(pq_path),
+            "--panel-gz",
+            str(tmp_path / "no_panel.json.gz"),
+            "--n-questions",
+            "3",
+            "--independence-protocol",
+            "disjoint_prompt_panels",
+        ]
+    )
+    fp, fsha, cp, csha = run_study._load_response_prompt_panels(args_disj, str(tmp_path))
+    assert len(fp) == 3 and len(cp) == 3 and fsha != csha
+    run_study.assert_disjoint_panels(fp, cp)
+
+    # Insufficient corpus for two disjoint panels of size 4 out of 6 MUST raise ValueError!
+    args_too_few = parser.parse_args(
+        [
+            "response",
+            "--checkpoint",
+            str(tmp_path),
+            "--dir-ref-a",
+            str(tmp_path),
+            "--dir-ref-b",
+            str(tmp_path),
+            "--output-dir",
+            str(tmp_path / "out2"),
+            "--prompt-source",
+            "fresh64",
+            "--fresh-parquet",
+            str(pq_path),
+            "--panel-gz",
+            str(tmp_path / "no_panel.json.gz"),
+            "--n-questions",
+            "4",
+            "--independence-protocol",
+            "disjoint_prompt_panels",
+        ]
+    )
+    with pytest.raises(ValueError, match="disjoint fresh prompts"):
+        run_study._load_response_prompt_panels(args_too_few, str(tmp_path))
+
+    # 3. Real compute_contraction_response_c_k on tiny Qwen3 + fit-eligibility gate + signed cross-energy
+    model = _make_tiny_qwen3(seed=61, tie=True, dtype=torch.float32)
+    theta0 = params.snapshot_weights_cpu(model)
+    v_dir = _make_unit_dirs(model, 1, seed=62, dtype=torch.float32)["d0"]
+    traj = {
+        "q": "q0",
+        "prompt_ids": [2, 5, 8],
+        "response_ids": [10, 14, 19, 44],
+        "finish_reason": "stop",
+        "stop_reason": 44,
+    }
+    ht = torch.randn(4, 32, dtype=torch.float32)
+    t_head = torch.randn(48, 32, dtype=torch.float32)
+    g0, _ = scoring.compute_bank_gradient(model, [traj], [ht], t_head, mode="rkl", stop_token_ids=(43, 44))
+    eta = scoring.calibrate_matched_step_size(g0, 1e-3)
+
+    c_k_map = scoring.compute_contraction_response_c_k(
+        model,
+        theta0,
+        v_dir,
+        [traj],
+        [ht],
+        t_head,
+        steps=(1, 2),
+        eta=eta,
+        eps=1e-2,
+        mode="rkl",
+        center_grad_g0=g0,
+        stop_token_ids=(43, 44),
+    )
+    assert set(c_k_map.keys()) == {1, 2}
+    assert params.Metric(None).norm(c_k_map[2]) > 0.0
+    for n, p in model.named_parameters():
+        assert torch.equal(p.detach(), theta0[n])
+
+    # Fit-eligibility gate blocks confirmation when fit CI spans zero, and passes when both fit & confirm separate!
+    w_fit = {"w": torch.tensor([1.0, 0.2], dtype=torch.float64)}
+    w_conf = {"w": torch.tensor([0.9, 0.25], dtype=torch.float64)}
+    c_z = {"w": torch.tensor([0.1, -0.05], dtype=torch.float64)}
+    v_vec = {"w": torch.tensor([1.0, 0.0], dtype=torch.float64)}
+    c_v = {"w": torch.tensor([0.5, 0.0], dtype=torch.float64)}
+    ce = scoring.compute_signed_cross_energy(w_fit, w_conf)
+
+    fit_ci_bad = {"resolved": False, "zero_separated": False, "r_v": {"estimate": None}}
+    fit_ci_good = {"resolved": True, "zero_separated": True, "r_v": {"estimate": 1.5}}
+    conf_ci_good = {"resolved": True, "zero_separated": True, "r_v": {"estimate": 1.4}}
+
+    cert_blocked = scoring.evaluate_finite_step_response_certificate(
+        z_candidate=w_fit,
+        w_k_source=w_conf,
+        c_k_of_z=c_z,
+        v_dir=v_vec,
+        r_v_scalar=1.5,
+        c_k_of_v=c_v,
+        fit_ratio_ci=fit_ci_bad,
+        confirm_ratio_ci=conf_ci_good,
+        cross_energy=ce,
+    )
+    assert cert_blocked["eligible_for_certificate"] is False
+    assert cert_blocked["confirmation_passed"] is False
+    assert cert_blocked["confirmation_status"] == "ineligible_fit_not_zero_separated"
+    assert cert_blocked["scalar_certificate_status"] == "ineligible_fit_not_zero_separated"
+    assert "scalar_finite_step_gap_euclid" not in cert_blocked
+
+    cert_ok = scoring.evaluate_finite_step_response_certificate(
+        z_candidate=w_fit,
+        w_k_source=w_conf,
+        c_k_of_z=c_z,
+        v_dir=v_vec,
+        r_v_scalar=1.5,
+        c_k_of_v=c_v,
+        fit_ratio_ci=fit_ci_good,
+        confirm_ratio_ci=conf_ci_good,
+        cross_energy=ce,
+    )
+    assert cert_ok["eligible_for_certificate"] is True
+    assert cert_ok["finite_step_status"] == "evaluated"
+    assert cert_ok["confirmation_status"] == "confirmed"
+    assert cert_ok["confirmation_passed"] is True
+    assert cert_ok["cross_energy"]["cross_energy_euclid"] == pytest.approx(ce["cross_energy_euclid"])
+    assert cert_ok["cross_energy_positive"] is True
+
+
+def test_p0_9_and_p2_3_stage4b_pair_identity_verified_reload_and_streaming_load(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import io
+
+    from examples.mirroropd.research.core import io as research_io
+    from examples.mirroropd.research.core.artifacts import fingerprint
+
+    base_kwargs = dict(
+        pair_id="euclid_centered_W",
+        kind="W",
+        panel_role="fit",
+        prompts_sha256="p-sha-1",
+        loss_mode="rkl",
+        teacher_identity="teacher-sha-1",
+        student_identity="student-sha-1",
+        direction_hash="dir-sha-1",
+        preconditioner_identity={"precond": "euclid", "adam_sha256": None},
+        step_size=1e-3,
+        eps=0.15,
+        steps=(1, 4),
+        arithmetic="ieee",
+        precision="fp32_fast",
+        bank_pos_sha256="bp-sha-1",
+        bank_neg_sha256="bm-sha-1",
+        branch_mode="centered",
+        common_g0_sha256="g0-sha-1",
+        init_sgn=0,
+        chunk_size=512,
+        impl_digest="impl-sha-1",
+    )
+    base_id = fingerprint(run_study.build_response_pair_identity(**base_kwargs))
+
+    # Changing ANY scientific input MUST invalidate Stage 4B pair identity!
+    for field, new_val in (
+        ("loss_mode", "fkl"),
+        ("teacher_identity", "teacher-sha-2"),
+        ("student_identity", "student-sha-2"),
+        ("direction_hash", "dir-sha-2"),
+        ("preconditioner_identity", {"precond": "adam_diag", "adam_sha256": "adam-sha"}),
+        ("step_size", 2e-3),
+        ("steps", (1, 4, 16)),
+        ("arithmetic", "tf32"),
+        ("precision", "fp64_ref"),
+        ("bank_pos_sha256", "bp-sha-2"),
+        ("bank_neg_sha256", "bm-sha-2"),
+        ("branch_mode", "raw"),
+        ("common_g0_sha256", "g0-sha-2"),
+    ):
+        mutated = dict(base_kwargs)
+        mutated[field] = new_val
+        if field == "branch_mode" and new_val == "raw":
+            mutated["common_g0_sha256"] = None
+        assert fingerprint(run_study.build_response_pair_identity(**mutated)) != base_id, field
+
+    # Centered branch MUST require common_g0_sha256
+    with pytest.raises(ValueError, match="common_g0_sha256"):
+        run_study.build_response_pair_identity(**{**base_kwargs, "common_g0_sha256": None})
+
+    # Verified reload checks the EXACT current .pt file (immune to moved stale metadata paths!)
+    old_dir = tmp_path / "old_branches"
+    new_dir = tmp_path / "moved_branches"
+    old_dir.mkdir()
+    pair_id = "euclid_centered_W"
+    old_pt = old_dir / f"{pair_id}.pt"
+    saved_meta = scoring.save_paired_response_atomic(
+        old_pt,
+        {"artifact_id": base_id, "vectors_fp64": {1: {"w": torch.tensor([1.0, 2.0], dtype=torch.float64)}}},
+    )
+    research_io.dump(old_dir / f"{pair_id}.json", {"artifact_id": base_id, "paired_file": saved_meta})
+
+    # Move/copy directory to new_dir while old_dir still exists
+    shutil.copytree(old_dir, new_dir)
+
+    # P2-3: load_paired_response MUST pass a seekable file stream directly to torch.load (never io.BytesIO)!
+    orig_torch_load = torch.load
+    seen_handles: list[object] = []
+
+    def _spy_torch_load(f, *args, **kwargs):
+        seen_handles.append(f)
+        assert not isinstance(f, io.BytesIO), "load_paired_response must pass seekable file handle, not BytesIO"
+        assert isinstance(f, io.BufferedIOBase), f"Expected file handle, got {type(f).__name__}"
+        assert f.tell() == 0
+        return orig_torch_load(f, *args, **kwargs)
+
+    monkeypatch.setattr(torch, "load", _spy_torch_load)
+    loaded_moved = run_study.load_verified_paired_response(new_dir, pair_id, base_id)
+    monkeypatch.setattr(torch, "load", orig_torch_load)
+    assert len(seen_handles) == 1
+    assert torch.equal(loaded_moved["vectors_fp64"][1]["w"], torch.tensor([1.0, 2.0], dtype=torch.float64))
+
+    # Tamper with local moved .pt while old_pt remains intact -> MUST FAIL (never validate old stale path!)
+    (new_dir / f"{pair_id}.pt").write_bytes((new_dir / f"{pair_id}.pt").read_bytes() + b"tamper")
+    with pytest.raises(RuntimeError, match="corrupted"):
+        run_study.load_verified_paired_response(new_dir, pair_id, base_id)
+
+    # Tampering or wrong artifact_id directly on load_paired_response raises ValueError
+    with pytest.raises(ValueError, match="digest mismatch"):
+        scoring.load_paired_response(new_dir / f"{pair_id}.pt", expected_sha256=saved_meta["sha256"])
+    with pytest.raises(ValueError, match="artifact_id mismatch"):
+        scoring.load_paired_response(old_pt, expected_sha256=saved_meta["sha256"], expected_artifact_id="wrong-id")
+
+
+def test_p1_1_and_p1_3_calibration_all_directions_nonzero_exit_and_cuda_ordinals(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # 1. P1-1: Multi-direction fresh IEEE baseline MUST check |M_T/L| across ALL dir_keys (not just dir_keys[0]!)
+    model = _make_tiny_qwen3(seed=71, tie=True, dtype=torch.float32)
+    dirs = _make_unit_dirs(model, 2, seed=72, dtype=torch.float32)
+    # Scale d1 so mismatch along d1 clearly exceeds FRESH_IEEE_MT_OVER_L_GATE (0.25) while d0 passes cleanly
+    dirs["d1"] = {k: v * 50000.0 for k, v in dirs["d1"].items()}
+    t_head = torch.randn(48, 32, dtype=torch.float32)
+    stop_ids = (43, 44)
+
+    def _make_bank(rep_idx: int) -> dict:
+        trajs = [
+            {
+                "q": f"q{i}",
+                "prompt_ids": [1, 2 + i, 3],
+                "response_ids": [4 + rep_idx, 5 + i, 44],
+                "finish_reason": "stop",
+                "stop_reason": 44,
+            }
+            for i in range(4)
+        ]
+        hts = [torch.randn(3, 32, dtype=torch.float32) for _ in trajs]
+        for tr, ht in zip(trajs, hts, strict=True):
+            row = scoring.score_jvp(
+                model,
+                tr,
+                ht,
+                t_head,
+                dirs,
+                stop_token_ids=stop_ids,
+                eos_primary_id=44,
+                eos_alt_id=43,
+                precision="fp32_fast",
+                arithmetic="ieee",
+            )
+            assert isinstance(row, operators.TrajectoryDirectionalRows)
+            # Tiny LP diff (1e-4 <= 5e-4 LP gate), small M_T/L on d0, large |M_T/L| > 0.25 on scaled d1!
+            tr["response_logprobs"] = (row.replay_lp - 1e-4).tolist()
+        return {"rollout_arithmetic": "ieee", "records": trajs, "teacher_hiddens": hts}
+
+    summary = scoring.run_fresh_matched_ieee_baseline(
+        output_dir=tmp_path / "ieee_multidir",
+        max_new_tokens=64,
+        n_boot=40,
+        gpus=0,
+        stop_token_ids=stop_ids,
+        eos_primary_id=44,
+        eos_alt_id=43,
+        student_model=model,
+        teacher_head_weight=t_head,
+        u_dirs=dirs,
+        precomputed_rollout_banks=[_make_bank(0), _make_bank(1)],
+    )
+    gates = summary["gates"]
+    assert gates["lp_mae_passed"] is True
+    assert gates["mt_over_l_passed_by_dir"]["d0"] is True
+    assert gates["mt_over_l_passed_by_dir"]["d1"] is False
+    assert gates["mt_over_l_passed"] is False
+    assert gates["all_passed"] is False
+    assert gates["max_abs_mt_over_l"] == pytest.approx(gates["max_abs_mt_over_l_by_dir"]["d1"])
+
+    # 2. P1-1: cmd_calibrate returns non-zero (1) and writes NO complete.json when gates["all_passed"] is False!
+    cal_out = tmp_path / "cal_fail"
+    cal_out.mkdir()
+    stale_complete = cal_out / "complete.json"
+    stale_complete.write_text('{"stale": true}', encoding="utf-8")
+
+    fake_ckpt = tmp_path / "fake_ckpt"
+    fake_ckpt.mkdir()
+    (fake_ckpt / "config.json").write_text("{}", encoding="utf-8")
+
+    monkeypatch.setattr(run_study, "_load_study_prompts", lambda a, t: ([{"q": "q0", "prompt": [1, 2]}], "psha"))
+
+    def _fake_baseline(**kwargs):
+        out = Path(kwargs["output_dir"])
+        (out / "summary.json").write_text(json.dumps({"gates": {"all_passed": False}}), encoding="utf-8")
+        return {"gates": {"all_passed": False}}
+
+    monkeypatch.setattr(scoring, "run_fresh_matched_ieee_baseline", _fake_baseline)
+    args_cal = run_study.build_parser().parse_args(
+        [
+            "calibrate",
+            "--fresh-ieee-baseline",
+            "--checkpoint",
+            str(fake_ckpt),
+            "--dir-ref-a",
+            str(fake_ckpt),
+            "--dir-ref-b",
+            str(fake_ckpt),
+            "--output-dir",
+            str(cal_out),
+        ]
+    )
+    rc = run_study.cmd_calibrate(args_cal)
+    assert rc == 1
+    assert not stale_complete.exists()
+
+    # 3. P1-3: Zero physical GPU token device strings (`f"cuda:{gpu_tokens`) in run_study.py or scoring.py
+    for fname in ("run_study.py", "scoring.py"):
+        src = (STUDY_DIR / fname).read_text(encoding="utf-8")
+        assert 'f"cuda:{gpu_tokens' not in src, f"Physical GPU token CUDA ordinal found in {fname}"

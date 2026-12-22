@@ -18,6 +18,12 @@ _RAY_PYTHONPATH_KEY = "ray_kwargs.ray_init.runtime_env.env_vars.PYTHONPATH"
 _RAY_WORKSPACE_KEY = "ray_kwargs.ray_init.runtime_env.env_vars.MIRROROPD_WORKSPACE"
 _AF_UNIX_MAX_BYTES = 107
 _SHORT_TEMP_TARGET_BYTES = 40
+_RETIRED_CREDENTIAL_SCRIPTS: tuple[str, ...] = (
+    "run_math5_n32_eval.py",
+    "run_ood3_eval.py",
+    "run_remaining_queue_u160.py",
+    "run_vanish_vs_tv_u240.py",
+)
 
 
 def freeze(repo, destination, *, packages=("research", "assets", "launchers", "tools")):
@@ -28,7 +34,13 @@ def freeze(repo, destination, *, packages=("research", "assets", "launchers", "t
         raise ValueError(f"Unknown source packages: {set(packages) - allowed}")
     destination.mkdir(parents=True, exist_ok=False)
     ignore = shutil.ignore_patterns(
-        "__pycache__", "*.pyc", ".pytest_cache", ".ruff_cache", ".mypy_cache", "node_modules"
+        "__pycache__",
+        "*.pyc",
+        ".pytest_cache",
+        ".ruff_cache",
+        ".mypy_cache",
+        "node_modules",
+        *_RETIRED_CREDENTIAL_SCRIPTS,
     )
     shutil.copytree(repo / "verl", destination / "verl", ignore=ignore)
     target = destination / "examples/mirroropd"

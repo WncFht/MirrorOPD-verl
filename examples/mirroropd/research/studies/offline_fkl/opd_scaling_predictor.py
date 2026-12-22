@@ -24,15 +24,15 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import math
 from dataclasses import dataclass
 from pathlib import Path
-
-import numpy as np
-import pandas as pd
-from scipy.optimize import curve_fit
-from scipy.stats import pearsonr, spearmanr
+from typing import TYPE_CHECKING
 
 from examples.mirroropd import paths
+
+if TYPE_CHECKING:
+    import numpy as np
 
 DOCS_ROOT = paths.MIRROROPD_ROOT / "docs"
 COHERENCE_CSV = DOCS_ROOT / "theory/data/outcome-response/coherence.csv"
@@ -71,7 +71,7 @@ def predict_noise_floor(
     avg_len: float = 7500.0,
     divergence: str = "rkl",
 ) -> NoiseForecast:
-    sigma_inf = float(np.sqrt(max(var_trace, 1e-12)))
+    sigma_inf = float(math.sqrt(max(var_trace, 1e-12)))
     b_noise = float(var_trace / max(signal_norm2, 1e-12))
     snr_ratio = b_noise / float(batch_size)
 
@@ -81,12 +81,12 @@ def predict_noise_floor(
         pred_n_1e6 = OFFLINE_FKL_C * 1e-6
     elif snr_ratio < 1.0:
         regime = "Mid-SNR (Online sub-linear)"
-        pred_n = NOISE_K * (lr**NOISE_GAMMA) * ((sigma_inf / np.sqrt(batch_size)) ** NOISE_BETA)
-        pred_n_1e6 = NOISE_K * (1e-6**NOISE_GAMMA) * ((sigma_inf / np.sqrt(batch_size)) ** NOISE_BETA)
+        pred_n = NOISE_K * (lr**NOISE_GAMMA) * ((sigma_inf / math.sqrt(batch_size)) ** NOISE_BETA)
+        pred_n_1e6 = NOISE_K * (1e-6**NOISE_GAMMA) * ((sigma_inf / math.sqrt(batch_size)) ** NOISE_BETA)
     else:
         regime = "Low-SNR (Noise-dominated plateau)"
-        pred_n = NOISE_K * (lr**NOISE_GAMMA) * ((sigma_inf / np.sqrt(batch_size)) ** NOISE_BETA)
-        pred_n_1e6 = NOISE_K * (1e-6**NOISE_GAMMA) * ((sigma_inf / np.sqrt(batch_size)) ** NOISE_BETA)
+        pred_n = NOISE_K * (lr**NOISE_GAMMA) * ((sigma_inf / math.sqrt(batch_size)) ** NOISE_BETA)
+        pred_n_1e6 = NOISE_K * (1e-6**NOISE_GAMMA) * ((sigma_inf / math.sqrt(batch_size)) ** NOISE_BETA)
 
     limit = FKL_STALENESS_LIMIT if divergence.lower() == "fkl" else RKL_STALENESS_LIMIT
     # Effective staleness scales linearly with avg_len / REF_AVG_LEN per D_TV <= (L-1)/2 * L_lip * S * eta
@@ -111,10 +111,15 @@ def predict_noise_floor(
 
 
 def anchored_fsl(u: np.ndarray, L_inf: float, t0: float, alpha: float, L0: float) -> np.ndarray:
+    import numpy as np
+
     return L_inf + (L0 - L_inf) * np.power(1.0 + u / t0, -alpha)
 
 
 def fit_early_and_forecast(u: np.ndarray, y: np.ndarray, target_u: float = 320.0) -> dict:
+    import numpy as np
+    from scipy.optimize import curve_fit
+
     L0 = float(y[0])
 
     def _fn(uu: np.ndarray, L_inf: float, t0: float, alpha: float) -> np.ndarray:
@@ -149,6 +154,10 @@ def fit_early_and_forecast(u: np.ndarray, y: np.ndarray, target_u: float = 320.0
 
 
 def cmd_validate(metrics_csv: Path = METRICS_CSV) -> None:
+    import numpy as np
+    import pandas as pd
+    from scipy.stats import pearsonr, spearmanr
+
     met = pd.read_csv(metrics_csv)
     math = met[(met["panel"] == "Math") & (met["budget"] >= 320)].copy()
     preds, actuals = [], []
@@ -184,6 +193,8 @@ def cmd_audit_coherence(
     *,
     coherence_csv: Path = COHERENCE_CSV,
 ) -> None:
+    import pandas as pd
+
     coh = pd.read_csv(coherence_csv)
     targets = [
         ("Online FKL (u320)", "axis5_fkl_u320_cur", "fkl"),

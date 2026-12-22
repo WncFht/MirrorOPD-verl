@@ -622,6 +622,117 @@ def test_rollout_cache_isolation_identity_rejection_and_both_eval_layouts(tmp_pa
     assert all(1 <= t.resp_len <= 4 for t in gen_trajs)
 
 
+def test_p1_4_eval_loader_strict_dataset_source_id_matching_and_duplicate_rejection(tmp_path: Path) -> None:
+    # 1. Cross-dataset prompt fallback MUST NOT happen when datasets exist
+    eval_cross_prompt = tmp_path / "eval_cross_prompt"
+    eval_cross_prompt.mkdir()
+    io.dump(
+        eval_cross_prompt / "questions.json",
+        [{"id": "0", "dataset": "MATH-500", "prompt_ids": [1, 10, 11]}],
+    )
+    io.write_text(
+        eval_cross_prompt / "responses.jsonl",
+        "\n".join(
+            [
+                json.dumps(
+                    {
+                        "id": "r_math",
+                        "dataset": "MATH-500",
+                        "source_id": "0",
+                        "sample_index": 0,
+                        "response_ids": [20, 21, 2],
+                    }
+                ),
+                json.dumps(
+                    {
+                        "id": "r_aime",
+                        "dataset": "AIME24",
+                        "source_id": "0",
+                        "sample_index": 0,
+                        "response_ids": [30, 31, 2],
+                    }
+                ),
+            ]
+        )
+        + "\n",
+    )
+    trajs_cp, _ = coherence.load_eval_trajectories(eval_cross_prompt, benchmarks_root=tmp_path / "empty_bench")
+    assert [(t.dataset, t.source_id) for t in trajs_cp] == [("MATH-500", "0")]
+
+    # 2. Cross-dataset score fallback MUST NOT assign MATH-500's score to AIME24
+    eval_cross_score = tmp_path / "eval_cross_score"
+    eval_cross_score.mkdir()
+    io.dump(
+        eval_cross_score / "questions.json",
+        [
+            {"id": "0", "dataset": "MATH-500", "prompt_ids": [1, 10, 11]},
+            {"id": "0", "dataset": "AIME24", "prompt_ids": [1, 20, 21]},
+        ],
+    )
+    io.write_text(
+        eval_cross_score / "responses.jsonl",
+        "\n".join(
+            [
+                json.dumps(
+                    {
+                        "id": "0",
+                        "dataset": "MATH-500",
+                        "source_id": "0",
+                        "sample_index": 0,
+                        "response_ids": [20, 21, 2],
+                    }
+                ),
+                json.dumps(
+                    {
+                        "id": "0",
+                        "dataset": "AIME24",
+                        "source_id": "0",
+                        "sample_index": 0,
+                        "response_ids": [30, 31, 2],
+                    }
+                ),
+            ]
+        )
+        + "\n",
+    )
+    io.write_text(
+        eval_cross_score / "scores.jsonl",
+        json.dumps({"id": "0", "dataset": "MATH-500", "source_id": "0", "sample_index": 0, "score": 1.0}) + "\n",
+    )
+    trajs_cs, _ = coherence.load_eval_trajectories(eval_cross_score, benchmarks_root=tmp_path / "empty_bench")
+    by_ds = {t.dataset: t for t in trajs_cs}
+    assert by_ds["MATH-500"].score == 1.0
+    assert by_ds["AIME24"].score is None
+
+    # 3. Duplicate (dataset, source_id, sample_index) response rows MUST raise ValueError (never silently drop!)
+    eval_dup = tmp_path / "eval_dup"
+    eval_dup.mkdir()
+    io.dump(eval_dup / "questions.json", [{"id": "0", "dataset": "MATH-500", "prompt_ids": [1, 10, 11]}])
+    io.write_text(
+        eval_dup / "responses.jsonl",
+        "\n".join(
+            [
+                json.dumps({"dataset": "MATH-500", "source_id": "0", "sample_index": 0, "response_ids": [20, 2]}),
+                json.dumps({"dataset": "MATH-500", "source_id": "0", "sample_index": 0, "response_ids": [21, 2]}),
+            ]
+        )
+        + "\n",
+    )
+    with pytest.raises(ValueError, match="Duplicate response row"):
+        coherence.load_eval_trajectories(eval_dup, benchmarks_root=tmp_path / "empty_bench")
+
+    # 4. Dataset-less legacy files (NO dataset column anywhere) still match by bare source_id cleanly
+    eval_nods = tmp_path / "eval_nods"
+    eval_nods.mkdir()
+    io.dump(eval_nods / "questions.json", [{"id": "q0", "prompt_ids": [1, 2, 3]}])
+    io.write_text(
+        eval_nods / "responses.jsonl",
+        json.dumps({"source_id": "q0", "sample_index": 0, "response_ids": [4, 5, 2]}) + "\n",
+    )
+    trajs_nods, _ = coherence.load_eval_trajectories(eval_nods, benchmarks_root=tmp_path / "empty_bench")
+    assert len(trajs_nods) == 1 and trajs_nods[0].prompt_ids == (1, 2, 3)
+
+
 # ---------------------------------------------------------------------------
 # 3. token_analysis.py Tests: coherence & anatomy
 # ---------------------------------------------------------------------------

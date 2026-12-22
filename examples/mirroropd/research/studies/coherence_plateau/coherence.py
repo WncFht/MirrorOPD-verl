@@ -223,27 +223,47 @@ def _load_prompt_index(
     eval_dir: Path | None = None,
     questions_path: Path | None = None,
     benchmarks_root: Path | None = None,
-) -> tuple[dict[tuple[str, str], list[int]], dict[str, list[int]]]:
+) -> tuple[dict[tuple[str, str], list[int]], dict[str, list[int]], bool]:
     by_pair: dict[tuple[str, str], list[int]] = {}
-    by_id: dict[str, list[int]] = {}
+    by_id_nodataset: dict[str, list[int]] = {}
+    any_dataset_column = False
 
     def _ingest_file(fpath: Path) -> None:
+        nonlocal any_dataset_column
         if not fpath.is_file():
             return
         raw = io.read(fpath)
         items = raw.get("questions", []) if isinstance(raw, Mapping) else raw
         if not isinstance(items, list):
             return
+        file_has_dataset = any(
+            isinstance(row, Mapping) and row.get("dataset") is not None and str(row.get("dataset")).strip() != ""
+            for row in items
+        )
+        if file_has_dataset:
+            any_dataset_column = True
         for row in items:
             if not isinstance(row, Mapping) or "prompt_ids" not in row:
                 continue
             sid = str(row.get("id", row.get("source_id", "")))
             if not sid:
                 continue
-            ds = str(row.get("dataset", "unknown"))
             pids = [int(x) for x in row["prompt_ids"]]
-            by_pair.setdefault((ds, sid), pids)
-            by_id.setdefault(sid, pids)
+            raw_ds = row.get("dataset")
+            has_ds = raw_ds is not None and str(raw_ds).strip() != ""
+            if has_ds:
+                pair = (str(raw_ds), sid)
+                existing = by_pair.get(pair)
+                if existing is not None and existing != pids:
+                    raise ValueError(f"Conflicting prompt_ids for (dataset, source_id)={pair!r} in {fpath}")
+                by_pair[pair] = pids
+            elif not file_has_dataset:
+                existing = by_id_nodataset.get(sid)
+                if existing is not None and existing != pids:
+                    raise ValueError(f"Conflicting prompt_ids for dataset-less source_id={sid!r} in {fpath}")
+                by_id_nodataset[sid] = pids
+            else:
+                raise ValueError(f"Prompt row for source_id={sid!r} is missing dataset in dataset-scoped file {fpath}")
 
     if questions_path is not None:
         _ingest_file(Path(questions_path))
@@ -253,10 +273,10 @@ def _load_prompt_index(
     if broot.is_dir():
         for fname in ("math5_questions.json", "ood3_questions.json"):
             _ingest_file(broot / fname)
-    return by_pair, by_id
+    return by_pair, by_id_nodataset, any_dataset_column
 
 
-def _load_score_index(eval_dir: Path, score_path: Path | None = None) -> tuple[dict[Any, float], bool]:
+def _load_score_index(eval_dir: Path, score_path: Path | None = None) -> tuple[dict[Any, float], bool, bool]:
     candidates: list[Path] = []
     if score_path is not None:
         candidates.append(Path(score_path))
@@ -264,24 +284,45 @@ def _load_score_index(eval_dir: Path, score_path: Path | None = None) -> tuple[d
 
     score_map: dict[Any, float] = {}
     found = False
+    any_dataset_column = False
     for cand in candidates:
         if not cand.is_file():
             continue
         found = True
-        for row in io.read_rows(cand):
+        rows = list(io.read_rows(cand))
+        file_has_dataset = any(row.get("dataset") is not None and str(row.get("dataset")).strip() != "" for row in rows)
+        if file_has_dataset:
+            any_dataset_column = True
+        for row in rows:
             val = _extract_score_value(row)
             if val is None:
                 continue
-            ds = str(row.get("dataset", "unknown"))
+            raw_ds = row.get("dataset")
+            has_ds = raw_ds is not None and str(raw_ds).strip() != ""
             sid = str(row.get("source_id", row.get("id", "")))
             sidx = int(row.get("sample_index", 0))
-            if sid:
-                score_map[(ds, sid, sidx)] = val
-                score_map.setdefault((sid, sidx), val)
-            for id_key in ("id", "uid"):
-                if row.get(id_key) is not None:
-                    score_map[("uid", str(row[id_key]))] = val
-    return score_map, found
+            if has_ds:
+                ds = str(raw_ds)
+                if sid:
+                    key = (ds, sid, sidx)
+                    if key in score_map and score_map[key] != val:
+                        raise ValueError(f"Conflicting duplicate score for (dataset, source_id, sample_index)={key!r}")
+                    score_map[key] = val
+                for id_key in ("id", "uid"):
+                    if row.get(id_key) is not None:
+                        score_map[("ds_uid", ds, str(row[id_key]))] = val
+            elif not file_has_dataset:
+                if sid:
+                    key = ("nodataset", sid, sidx)
+                    if key in score_map and score_map[key] != val:
+                        raise ValueError(f"Conflicting duplicate score for dataset-less ({sid!r}, {sidx})")
+                    score_map[key] = val
+                for id_key in ("id", "uid"):
+                    if row.get(id_key) is not None:
+                        score_map[("uid", str(row[id_key]))] = val
+            else:
+                raise ValueError(f"Score row for source_id={sid!r} is missing dataset in dataset-scoped file {cand}")
+    return score_map, found, any_dataset_column
 
 
 def load_eval_trajectories(
@@ -316,33 +357,58 @@ def load_eval_trajectories(
 
     inputs_path = root / "inputs.json"
     inputs_doc = io.read(inputs_path) if inputs_path.is_file() else None
-    by_pair, by_id = _load_prompt_index(
+    by_pair, by_id_nodataset, prompts_have_dataset = _load_prompt_index(
         eval_dir=root,
         questions_path=Path(questions_path) if questions_path is not None else None,
         benchmarks_root=Path(benchmarks_root) if benchmarks_root is not None else None,
     )
-    score_map, has_scores = _load_score_index(root, Path(score_path) if score_path is not None else None)
+    score_map, has_scores, scores_have_dataset = _load_score_index(
+        root, Path(score_path) if score_path is not None else None
+    )
     ds_filter = set(datasets) if datasets is not None else None
 
+    all_resp_rows = list(io.read_rows(resp_file))
+    resp_has_dataset = any(
+        row.get("dataset") is not None and str(row.get("dataset")).strip() != "" for row in all_resp_rows
+    )
+    seen_slots: set[tuple[str, str, int]] = set()
     selected_rows: dict[tuple[str, str], Mapping[str, Any]] = {}
-    for row in io.read_rows(resp_file):
-        if int(row.get("sample_index", 0)) != int(sample_index):
+    inline_prompts: dict[tuple[str, str], list[int]] = {}
+    for row in all_resp_rows:
+        raw_ds = row.get("dataset")
+        has_row_ds = raw_ds is not None and str(raw_ds).strip() != ""
+        ds = str(raw_ds) if has_row_ds else "unknown"
+        sid = str(row.get("source_id", row.get("id", "")))
+        sidx = int(row.get("sample_index", 0))
+        if sid:
+            slot = (ds, sid, sidx)
+            if slot in seen_slots:
+                raise ValueError(
+                    f"Duplicate response row for (dataset, source_id, sample_index)={slot!r} in {resp_file}"
+                )
+            seen_slots.add(slot)
+        if sidx != int(sample_index):
             continue
-        ds = str(row.get("dataset", "unknown"))
         if ds_filter is not None and ds not in ds_filter:
             continue
-        sid = str(row.get("source_id", row.get("id", "")))
         if not sid:
             continue
         key = (ds, sid)
-        if key in selected_rows:
-            continue
         raw_rids = row.get("response_ids") or []
         if len(raw_rids) < max(1, int(min_resp)):
             continue
         if "prompt_ids" in row and row["prompt_ids"]:
-            by_pair.setdefault(key, [int(x) for x in row["prompt_ids"]])
-        if key not in by_pair and sid not in by_id:
+            inline_prompts[key] = [int(x) for x in row["prompt_ids"]]
+        if key in inline_prompts:
+            p_ids_found = inline_prompts[key]
+        elif has_row_ds:
+            # Strict (dataset, source_id) match when dataset is present: NEVER fall back across datasets.
+            p_ids_found = by_pair.get(key)
+        elif not prompts_have_dataset and not resp_has_dataset:
+            p_ids_found = by_id_nodataset.get(sid)
+        else:
+            p_ids_found = None
+        if p_ids_found is None:
             continue
         selected_rows[key] = row
 
@@ -355,17 +421,27 @@ def load_eval_trajectories(
     trajectories: list[Trajectory] = []
     for ds, sid in ordered_keys:
         row = selected_rows[(ds, sid)]
-        p_ids = by_pair.get((ds, sid)) or by_id[sid]
+        raw_ds = row.get("dataset")
+        has_row_ds = raw_ds is not None and str(raw_ds).strip() != ""
+        if (ds, sid) in inline_prompts:
+            p_ids = inline_prompts[(ds, sid)]
+        elif has_row_ds:
+            p_ids = by_pair[(ds, sid)]
+        else:
+            p_ids = by_id_nodataset[sid]
         full_rids = [int(x) for x in row["response_ids"]]
         r_ids = full_rids[: int(max_resp)]
         row_uid = str(row.get("id", row.get("uid", f"{ds}:{sid}:{sample_index}")))
         score_val = _extract_score_value(row)
-        if score_val is None:
+        if score_val is None and has_row_ds:
             score_val = score_map.get((ds, sid, int(sample_index)))
-        if score_val is None:
-            score_val = score_map.get((sid, int(sample_index)))
-        if score_val is None:
-            score_val = score_map.get(("uid", row_uid))
+            if score_val is None:
+                score_val = score_map.get(("ds_uid", ds, row_uid))
+        if score_val is None and not scores_have_dataset:
+            if not has_row_ds:
+                score_val = score_map.get(("nodataset", sid, int(sample_index)))
+            if score_val is None:
+                score_val = score_map.get(("uid", row_uid))
         trajectories.append(
             Trajectory(
                 uid=row_uid,

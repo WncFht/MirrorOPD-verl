@@ -651,14 +651,27 @@ def save_rollouts_gz(
     records: Sequence[Mapping[str, Any]],
     manifest_sha: str,
     rollout_stats: Mapping[str, Any],
+    *,
+    generator_role: str | None = None,
+    generator_model_identity: str | None = None,
+    generation_protocol: Mapping[str, Any] | None = None,
 ) -> Path:
-    """Atomically write strict JSON gzip rollout bank."""
+    """Atomically write strict JSON gzip rollout bank with optional provenance stamping."""
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
+    stats_out = dict(rollout_stats)
+    if generator_role is not None:
+        if generator_role not in {"student", "teacher"}:
+            raise ValueError(f"Unsupported generator_role={generator_role!r}; expected 'student' or 'teacher'")
+        stats_out["generator_role"] = generator_role
+    if generator_model_identity is not None:
+        stats_out["generator_model_identity"] = str(generator_model_identity)
+    if generation_protocol is not None:
+        stats_out["generation_protocol"] = dict(generation_protocol)
     payload = _sanitize_json(
         {
             "manifest_sha256": str(manifest_sha),
-            "rollout_stats": dict(rollout_stats),
+            "rollout_stats": stats_out,
             "records": [dict(r) for r in records],
         }
     )
@@ -697,11 +710,14 @@ def load_rollouts_gz(
     expected_delta_signed: float | None = None,
     check_perturb_dir: bool = False,
     expected_arithmetic: str | None = None,
+    expected_generator_role: str | None = None,
+    expected_generator_model_identity: str | None = None,
+    expected_generation_protocol: Mapping[str, Any] | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]] | None:
     """Load and validate a rollout ``.json.gz`` bank.
 
-    Raises ``ValueError`` (never returns ``None``) if ``expected_arithmetic`` is provided and
-    disagrees with ``rollout_stats["rollout_arithmetic"]``.
+    Raises ``ValueError`` (never returns ``None``) if ``expected_arithmetic`` or
+    explicit generator provenance checks disagree with ``rollout_stats``.
     """
     target = Path(path)
     if not target.is_file():
@@ -720,6 +736,31 @@ def load_rollouts_gz(
 
     if expected_arithmetic is not None:
         assert_matching_arithmetic(stats.get("rollout_arithmetic"), expected_arithmetic)
+
+    if expected_generator_role is not None:
+        actual_role = stats.get("generator_role")
+        if actual_role != expected_generator_role:
+            raise ValueError(
+                f"Rollout bank {target} generator_role provenance mismatch: "
+                f"expected {expected_generator_role!r}, got {actual_role!r}"
+            )
+    if expected_generator_model_identity is not None:
+        actual_id = stats.get("generator_model_identity")
+        if not isinstance(actual_id, str) or actual_id != expected_generator_model_identity:
+            raise ValueError(
+                f"Rollout bank {target} generator_model_identity provenance mismatch: "
+                f"expected {expected_generator_model_identity!r}, got {actual_id!r}"
+            )
+    if expected_generation_protocol is not None:
+        actual_proto = stats.get("generation_protocol")
+        if not isinstance(actual_proto, Mapping):
+            raise ValueError(f"Rollout bank {target} is missing generation_protocol provenance metadata")
+        for key, exp_val in expected_generation_protocol.items():
+            if actual_proto.get(key) != exp_val:
+                raise ValueError(
+                    f"Rollout bank {target} generation_protocol[{key!r}] mismatch: "
+                    f"expected {exp_val!r}, got {actual_proto.get(key)!r}"
+                )
 
     if expected_job_id is not None and stats.get("job_id") != expected_job_id:
         return None
@@ -760,6 +801,56 @@ def load_rollouts_gz(
 # ---------------------------------------------------------------------------
 
 
+def compute_safetensors_weight_samples(
+    base_safetensors_path: str | os.PathLike[str],
+    *,
+    delta_safetensors_path: str | os.PathLike[str] | None = None,
+    scale: float = 0.0,
+    dtype_str: str = "fp32",
+    n: int = 8,
+    tie_word_embeddings: bool | None = None,
+) -> tuple[dict[str, list[float]], tuple[str, ...]]:
+    """Compute non-empty bit-exact probe samples and expected HF keys for a ``RolloutSpec``.
+
+    Computes ``cast(base + scale * delta, target_dtype)`` independently in CPU FP64 so
+    worker-side weight verification is always non-empty and non-circular.
+    """
+    from safetensors import safe_open
+
+    from examples.mirroropd.research.backends import _vllm_worker
+
+    target_dtype = _vllm_worker._parse_torch_dtype(dtype_str)
+    s = float(scale)
+    use_delta = delta_safetensors_path is not None and s != 0.0
+    samples: dict[str, list[float]] = {}
+
+    with safe_open(str(base_safetensors_path), framework="pt", device="cpu") as base_fh:
+        base_keys = sorted(base_fh.keys())
+        if not base_keys:
+            raise ValueError(f"Empty base safetensors file: {base_safetensors_path}")
+        deliverable_keys = [
+            k
+            for k in base_keys
+            if not (tie_word_embeddings and k == "lm_head.weight" and "model.embed_tokens.weight" in base_keys)
+        ]
+        probe_keys = _vllm_worker.select_weight_sample_keys(deliverable_keys)
+        if not probe_keys:
+            raise ValueError(f"No probe keys selected from safetensors file: {base_safetensors_path}")
+
+        delta_fh = safe_open(str(delta_safetensors_path), framework="pt", device="cpu") if use_delta else None
+        try:
+            for sk in probe_keys:
+                base_t = base_fh.get_tensor(sk)
+                delta_t = delta_fh.get_tensor(sk) if delta_fh is not None else None
+                ref_t = _vllm_worker.linear_combine_cast_cpu(base_t, delta_t, s, target_dtype)
+                samples[sk] = [float(x) for x in ref_t.reshape(-1)[: int(n)].float().tolist()]
+        finally:
+            if delta_fh is not None and hasattr(delta_fh, "__exit__"):
+                delta_fh.__exit__(None, None, None)
+
+    return samples, tuple(deliverable_keys)
+
+
 @dataclass(frozen=True)
 class RolloutSpec:
     job_id: str
@@ -773,6 +864,44 @@ class RolloutSpec:
     delta_safetensors_path: str | None = None
     scale: float = 0.0
     expected_hf_keys: tuple[str, ...] | None = None
+    generator_role: str = "student"
+    generator_model_identity: str | None = None
+
+    def __post_init__(self) -> None:
+        if self.generator_role not in {"student", "teacher"}:
+            raise ValueError(f"Unsupported generator_role={self.generator_role!r}; expected 'student' or 'teacher'")
+
+
+def _ensure_worker_weights_loaded(
+    llm: Any,
+    spec: RolloutSpec,
+    *,
+    loaded_key: tuple[str, str | None, float] | None,
+    dtype_str: str,
+) -> tuple[tuple[str, str | None, float], dict[str, Any] | None]:
+    """Ensure the vLLM worker holds the exact weights requested by ``spec``.
+
+    NEVER skips loading on a cold or restarted worker (``loaded_key is None``), even
+    when ``spec.scale == 0.0``, because ``spec.stage_dir`` may be a shared bootstrap
+    template whose weights differ from ``spec.safetensors_path``.
+    """
+    weight_key = (str(spec.safetensors_path), spec.delta_safetensors_path, float(spec.scale))
+    if loaded_key == weight_key:
+        return loaded_key, None
+    rpc_out = llm.collective_rpc(
+        "reload_linear_weights",
+        kwargs={
+            "base_safetensors_path": spec.safetensors_path,
+            "delta_safetensors_path": spec.delta_safetensors_path,
+            "scale": float(spec.scale),
+            "expected_hf_keys": list(spec.expected_hf_keys) if spec.expected_hf_keys else None,
+            "expected_samples": spec.weight_samples if spec.weight_samples else None,
+            "expected_dtype_str": dtype_str,
+        },
+    )[0]
+    if not rpc_out.get("ok", False):
+        raise RuntimeError(f"Weight reload verification failed on {spec.job_id}: {rpc_out}")
+    return weight_key, rpc_out
 
 
 def _persistent_vllm_rollout_worker(payload: dict[str, Any]) -> dict[str, Any]:
@@ -831,7 +960,6 @@ def _persistent_vllm_rollout_worker(payload: dict[str, Any]) -> dict[str, Any]:
                     continue
 
                 t0 = time.monotonic()
-                weight_key = (spec.safetensors_path, spec.delta_safetensors_path, float(spec.scale))
                 if llm is None:
                     engine_kwargs = build_vllm_engine_kwargs(
                         spec.stage_dir,
@@ -843,41 +971,14 @@ def _persistent_vllm_rollout_worker(payload: dict[str, Any]) -> dict[str, Any]:
                     llm = LLM(**engine_kwargs)
                     llm.collective_rpc("configure_arithmetic", kwargs={"arithmetic": arithmetic})
                     llm.collective_rpc("apply_legal_vocab_mask", kwargs={"legal_token_ids": legal_ids})
-                    if spec.delta_safetensors_path is not None and float(spec.scale) != 0.0:
-                        boot_ver = llm.collective_rpc(
-                            "reload_linear_weights",
-                            kwargs={
-                                "base_safetensors_path": spec.safetensors_path,
-                                "delta_safetensors_path": spec.delta_safetensors_path,
-                                "scale": float(spec.scale),
-                                "expected_hf_keys": list(spec.expected_hf_keys) if spec.expected_hf_keys else None,
-                                "expected_samples": spec.weight_samples or None,
-                                "expected_dtype_str": dtype_str,
-                            },
-                        )[0]
-                    else:
-                        boot_ver = llm.collective_rpc(
-                            "verify_loaded_weights",
-                            kwargs={"expected_samples": spec.weight_samples, "expected_dtype_str": dtype_str},
-                        )[0]
-                    if not boot_ver.get("ok", False):
-                        raise RuntimeError(f"Initial vLLM weight verification failed on {job_id}: {boot_ver}")
-                    loaded_key = weight_key
-                elif loaded_key != weight_key:
-                    rpc_out = llm.collective_rpc(
-                        "reload_linear_weights",
-                        kwargs={
-                            "base_safetensors_path": spec.safetensors_path,
-                            "delta_safetensors_path": spec.delta_safetensors_path,
-                            "scale": float(spec.scale),
-                            "expected_hf_keys": list(spec.expected_hf_keys) if spec.expected_hf_keys else None,
-                            "expected_samples": spec.weight_samples or None,
-                            "expected_dtype_str": dtype_str,
-                        },
-                    )[0]
-                    if not rpc_out.get("ok", False):
-                        raise RuntimeError(f"Weight reload verification failed on {job_id}: {rpc_out}")
-                    loaded_key = weight_key
+                    loaded_key = None
+
+                loaded_key, _ = _ensure_worker_weights_loaded(
+                    llm,
+                    spec,
+                    loaded_key=loaded_key,
+                    dtype_str=dtype_str,
+                )
 
                 base_sp = SamplingParams(
                     temperature=1.0,
@@ -1089,9 +1190,46 @@ def run_sharded_vllm_rollouts(
             top_stats["rep_idx"] = spec.rep_idx
             top_stats["n_shards"] = len(shards_list)
             top_stats["max_shard_elapsed_s"] = round(max(shard_times) if shard_times else 0.0, 1)
+            gen_model_id = spec.generator_model_identity
+            if not gen_model_id:
+                from examples.mirroropd.research.core.artifacts import file_hash, fingerprint
+
+                st_p = Path(spec.safetensors_path)
+                base_id = file_hash(st_p) if st_p.is_file() else str(spec.safetensors_path)
+                if spec.delta_safetensors_path and float(spec.scale) != 0.0:
+                    dt_p = Path(spec.delta_safetensors_path)
+                    delta_id = file_hash(dt_p) if dt_p.is_file() else str(spec.delta_safetensors_path)
+                    gen_model_id = fingerprint({"base": base_id, "delta": delta_id, "scale": float(spec.scale)})
+                else:
+                    gen_model_id = base_id
+            generation_protocol = {
+                "engine": "vllm",
+                "dtype": str(dtype_str),
+                "arithmetic": mode,
+                "max_new_tokens": int(max_new_tokens),
+                "stop_token_ids": [int(t) for t in stop_token_ids],
+                "seed": int(seed),
+                "temperature": 1.0,
+                "top_p": 1.0,
+                "top_k": -1,
+                "enable_prefix_caching": False,
+                "rep_min_pattern": int(rep_min_pattern),
+                "rep_max_pattern": int(rep_max_pattern),
+                "rep_min_count": int(rep_min_count),
+            }
             if extra_stats_by_id and spec.job_id in extra_stats_by_id:
                 top_stats.update(extra_stats_by_id[spec.job_id])
-            outputs.append(save_rollouts_gz(Path(spec.out_path), merged, spec_sha, top_stats))
+            outputs.append(
+                save_rollouts_gz(
+                    Path(spec.out_path),
+                    merged,
+                    spec_sha,
+                    top_stats,
+                    generator_role=spec.generator_role,
+                    generator_model_identity=gen_model_id,
+                    generation_protocol=generation_protocol,
+                )
+            )
     finally:
         shutil.rmtree(shard_out_dir, ignore_errors=True)
     return outputs

@@ -19,20 +19,13 @@ import subprocess
 import time
 from collections import Counter
 from pathlib import Path
-from typing import Any
-
-from transformers import AutoTokenizer
+from typing import TYPE_CHECKING, Any
 
 from examples.mirroropd.launchers.runtime import resolve_python
 from examples.mirroropd.research.core.artifacts import file_hash
-from examples.mirroropd.research.studies.offline_fkl.dataset import (
-    PromptTask,
-    load_prompt_tasks,
-    save_trajectories_parquet,
-    shard_tasks,
-    shuffle_records,
-    validate_trajectory_record,
-)
+
+if TYPE_CHECKING:
+    from examples.mirroropd.research.studies.offline_fkl.dataset import PromptTask
 
 
 def _checkpoint_identity(model_path: str | Path) -> str:
@@ -43,6 +36,8 @@ def _checkpoint_identity(model_path: str | Path) -> str:
 
 def _load_existing_jsonl(jsonl_path: Path, *, allow_truncate_corrupt_tail: bool = True) -> dict[str, dict[str, Any]]:
     """Load completed records; if the very last line was half-written on crash, safely truncate it."""
+    from examples.mirroropd.research.studies.offline_fkl.dataset import validate_trajectory_record
+
     completed: dict[str, dict[str, Any]] = {}
     if not jsonl_path.is_file():
         return completed
@@ -148,6 +143,13 @@ def run_shard(
     enforce_eager: bool = False,
 ) -> Path:
     """Run one TP1 OfflineCheckpointEngine shard and persist completed trajectories to JSONL."""
+    from transformers import AutoTokenizer
+
+    from examples.mirroropd.research.studies.offline_fkl.dataset import (
+        load_prompt_tasks,
+        shard_tasks,
+        validate_trajectory_record,
+    )
     from verl.trainer.evaluation.offline import OfflineCheckpointEngine, OfflineGenerationConfig
 
     if request_window < max_num_seqs:
@@ -292,6 +294,8 @@ def merge_shards(
     expected_total: int | None = None,
 ) -> Path:
     """Merge all shard JSONLs, verify protocol consistency & completeness, shuffle globally, and save Parquet."""
+    from examples.mirroropd.research.studies.offline_fkl.dataset import save_trajectories_parquet, shuffle_records
+
     records: list[dict[str, Any]] = []
     seen: set[str] = set()
     finish_counts: Counter[str] = Counter()

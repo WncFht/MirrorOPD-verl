@@ -37,7 +37,6 @@ from examples.mirroropd.assets import registry
 from examples.mirroropd.research.backends import vllm_rollout
 from examples.mirroropd.research.core import io as research_io
 from examples.mirroropd.research.core.artifacts import (
-    StreamingHashReader,
     atomic_write_hashed,
     canonical_json_digest,
     file_hash,
@@ -93,6 +92,7 @@ __all__ = [
     "cache_bank_teacher_hiddens",
     "calibrate_matched_step_size",
     "compute_bank_gradient",
+    "compute_contraction_response_c_k",
     "compute_h0_z_vector",
     "compute_implementation_fingerprint",
     "compute_signed_cross_energy",
@@ -1413,20 +1413,49 @@ def evaluate_finite_step_response_certificate(
     m_k_combined: Mapping[str, Any] | None = None,
     metric: Any = None,
     d_diag: Mapping[str, Any] | None = None,
+    fit_ratio_ci: Mapping[str, Any] | None = None,
+    confirm_ratio_ci: Mapping[str, Any] | None = None,
+    cross_energy: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Corollary 6.1 finite-step certificate via ``params.Metric`` (never fakes 0 when ``c_k_of_z is None``)."""
+    """Corollary 6.1 finite-step certificate via ``params.Metric`` (never fakes 0 when ``c_k_of_z is None``).
+
+    When ``fit_ratio_ci`` is provided, enforces the fit zero-separation CI gate
+    (``eligible_for_certificate``) before declaring scalar certificate eligibility or
+    confirmation success.
+    """
     from examples.mirroropd.research.backends.params import Metric
 
     euclid = Metric(None)
     m = _resolve_metric(metric, d_diag) if (metric is not None or d_diag is not None) else euclid
     has_d = not m.is_identity
 
+    fit_zero_sep: bool
+    if fit_ratio_ci is not None:
+        fit_r_val = (
+            fit_ratio_ci.get("r_v", {}).get("estimate") if isinstance(fit_ratio_ci.get("r_v"), Mapping) else None
+        )
+        fit_zero_sep = bool(
+            fit_ratio_ci.get("resolved")
+            and fit_ratio_ci.get("zero_separated")
+            and (fit_r_val is None or math.isfinite(float(fit_r_val)))
+        )
+    else:
+        fit_zero_sep = bool(r_v_scalar is None or math.isfinite(float(r_v_scalar)))
+
+    confirm_zero_sep: bool | None = None
+    if confirm_ratio_ci is not None:
+        confirm_zero_sep = bool(confirm_ratio_ci.get("resolved") and confirm_ratio_ci.get("zero_separated"))
+
     w_norm_e = euclid.norm(w_k_source)
     out: dict[str, Any] = {
         "w_k_norm_euclid": w_norm_e,
         "z_summary": summarize_vector_response(z_candidate, v_dir, metric=m if has_d else None),
         "w_k_summary": summarize_vector_response(w_k_source, v_dir, metric=m if has_d else None),
+        "eligible_for_certificate": fit_zero_sep,
+        "fit_zero_separated": fit_zero_sep,
     }
+    if confirm_zero_sep is not None:
+        out["confirm_zero_separated"] = confirm_zero_sep
 
     if c_k_of_z is not None:
         wc_sum = euclid.axpby(1.0, w_k_source, 1.0, c_k_of_z)
@@ -1449,10 +1478,13 @@ def evaluate_finite_step_response_certificate(
         out["additivity_error_euclid"] = an
         out["additivity_relative_euclid"] = (an / mn) if mn > 1e-18 else None
 
-    if r_v_scalar is not None and math.isfinite(float(r_v_scalar)) and c_k_of_v is not None:
+    if not fit_zero_sep:
+        out["scalar_certificate_status"] = "ineligible_fit_not_zero_separated"
+    elif r_v_scalar is not None and math.isfinite(float(r_v_scalar)) and c_k_of_v is not None:
         r_f = float(r_v_scalar)
         w_pred = euclid.axpby(r_f, v_dir, -r_f, c_k_of_v)
         ge = euclid.diff_norm(w_k_source, w_pred)
+        out["scalar_certificate_status"] = "evaluated"
         out["scalar_finite_step_gap_euclid"] = ge
         out["scalar_finite_step_rel_gap_euclid"] = (ge / w_norm_e) if w_norm_e > 1e-18 else None
         if has_d:
@@ -1460,6 +1492,26 @@ def evaluate_finite_step_response_certificate(
             wd = m.norm(w_k_source, inverse=True)
             out["scalar_finite_step_gap_Dinv"] = gd
             out["scalar_finite_step_rel_gap_Dinv"] = (gd / wd) if wd > 1e-18 else None
+
+    if cross_energy is not None:
+        ce_dict = dict(cross_energy)
+        out["cross_energy"] = ce_dict
+        if "cross_energy_euclid" in ce_dict and ce_dict["cross_energy_euclid"] is not None:
+            out["cross_energy_positive"] = bool(float(ce_dict["cross_energy_euclid"]) > 0.0)
+
+    if not fit_zero_sep:
+        out["confirmation_status"] = "ineligible_fit_not_zero_separated"
+        out["confirmation_passed"] = False
+    elif c_k_of_z is None:
+        out["confirmation_status"] = "unavailable_requires_C_K_of_z"
+        out["confirmation_passed"] = False
+    elif confirm_zero_sep is False:
+        out["confirmation_status"] = "unresolved_confirm_not_zero_separated"
+        out["confirmation_passed"] = False
+    else:
+        out["confirmation_status"] = "confirmed"
+        out["confirmation_passed"] = True
+
     return out
 
 
@@ -1555,6 +1607,96 @@ def run_micro_updates(
         params.apply_linear_weights_inplace(student, orig_state, None, 0.0)
 
     return displacements, trace
+
+
+def compute_contraction_response_c_k(
+    student: Any,
+    theta0: Mapping[str, Any],
+    z_candidate: Mapping[str, Any],
+    bank_0: Sequence[Mapping[str, Any]],
+    ht_0: Sequence[Any],
+    teacher_head_weight: Any,
+    *,
+    steps: Sequence[int] = (1, 4, 16),
+    eta: float,
+    eps: float,
+    mode: str = "rkl",
+    metric: Any = None,
+    d_diag: Mapping[str, Any] | None = None,
+    center_grad_g0: Mapping[str, Any] | None = None,
+    stop_token_ids: Sequence[int] = STOP_TOKEN_IDS,
+    chunk_size: int = 512,
+    precision: str = "fp32_fast",
+    arithmetic: str = "ieee",
+    device: Any = None,
+) -> dict[int, dict[str, Any]]:
+    """Compute linearized K-step contraction ``C_K(z)`` via normalized central-difference micro-updates.
+
+    Evaluates ``C_K(z) = z + ||z|| * (Delta_K(+eps*z_hat) - Delta_K(-eps*z_hat)) / (2*eps)`` in FP64.
+    """
+    import torch
+
+    from examples.mirroropd.research.backends import params, vocab
+
+    if isinstance(eps, bool) or not (isinstance(eps, int | float) and math.isfinite(float(eps)) and float(eps) > 0.0):
+        raise ValueError(f"eps must be finite positive, got {eps!r}")
+    sorted_steps = sorted({vocab.validate_positive_int(int(k), "step") for k in steps})
+    if not sorted_steps:
+        raise ValueError("steps must be non-empty")
+
+    euclid = params.Metric(None)
+    z_norm = euclid.norm(z_candidate)
+    if z_norm <= 1e-18:
+        return {
+            int(ks): {k: torch.zeros_like(v, dtype=torch.float64) for k, v in z_candidate.items()}
+            for ks in sorted_steps
+        }
+
+    inv_zn = 1.0 / z_norm
+    init_plus = euclid.axpby(1.0, theta0, +float(eps) * inv_zn, z_candidate)
+    init_minus = euclid.axpby(1.0, theta0, -float(eps) * inv_zn, z_candidate)
+    disp_p, _ = run_micro_updates(
+        student,
+        init_plus,
+        bank_0,
+        ht_0,
+        teacher_head_weight,
+        steps=sorted_steps,
+        eta=eta,
+        mode=mode,
+        metric=metric,
+        d_diag=d_diag,
+        center_grad_g0=center_grad_g0,
+        stop_token_ids=stop_token_ids,
+        chunk_size=chunk_size,
+        precision=precision,
+        arithmetic=arithmetic,
+        device=device,
+    )
+    disp_m, _ = run_micro_updates(
+        student,
+        init_minus,
+        bank_0,
+        ht_0,
+        teacher_head_weight,
+        steps=sorted_steps,
+        eta=eta,
+        mode=mode,
+        metric=metric,
+        d_diag=d_diag,
+        center_grad_g0=center_grad_g0,
+        stop_token_ids=stop_token_ids,
+        chunk_size=chunk_size,
+        precision=precision,
+        arithmetic=arithmetic,
+        device=device,
+    )
+
+    out: dict[int, dict[str, Any]] = {}
+    for ks in sorted_steps:
+        cd_unit = euclid.central_diff(disp_p[ks], disp_m[ks], float(eps), out_dtype=torch.float64)
+        out[int(ks)] = euclid.axpby(1.0, z_candidate, z_norm, cd_unit, out_dtype=torch.float64)
+    return out
 
 
 def compute_h0_z_vector(
@@ -1752,25 +1894,41 @@ def save_paired_response_atomic(path: str | os.PathLike[str], payload: Mapping[s
         torch.save(dict(payload), writer, pickle_protocol=pickle.HIGHEST_PROTOCOL)
 
     target, digest = atomic_write_hashed(path, _write)
-    return {"path": str(target), "sha256": digest}
+    return {"path": str(target), "filename": target.name, "sha256": digest}
 
 
 def load_paired_response(
     path: str | os.PathLike[str],
     *,
     expected_sha256: str | None = None,
+    expected_artifact_id: str | None = None,
 ) -> dict[str, Any]:
-    """Load paired FP64 Stage 4B response payload while streaming SHA-256 verification."""
-    import io
+    """Load paired FP64 Stage 4B response payload via chunked SHA-256 verify + seekable file handle.
 
+    Streams SHA-256 verification in 4 MiB chunks directly from the open file descriptor without
+    duplicating the serialized payload in RAM via ``raw_bytes``/``BytesIO``, then seeks back to 0
+    on the same open handle and delegates directly to ``torch.load``.
+    """
     import torch
 
     source = Path(path)
-    with StreamingHashReader(source, expected_digest=expected_sha256) as reader:
-        raw_bytes = reader.read()
-    loaded = torch.load(io.BytesIO(raw_bytes), map_location="cpu", weights_only=False)
+    with source.open("rb") as fh:
+        if expected_sha256 is not None:
+            digest = hashlib.sha256()
+            while chunk := fh.read(4 * 1024 * 1024):
+                digest.update(chunk)
+            actual = digest.hexdigest()
+            if actual != expected_sha256:
+                raise ValueError(f"Streaming digest mismatch for {source}: expected {expected_sha256}, got {actual}")
+            fh.seek(0)
+        loaded = torch.load(fh, map_location="cpu", weights_only=False)
     if not isinstance(loaded, dict):
         raise ValueError(f"Expected dict payload in paired response file {source}")
+    if expected_artifact_id is not None and loaded.get("artifact_id") != expected_artifact_id:
+        raise ValueError(
+            f"Paired response artifact_id mismatch for {source}: "
+            f"expected {expected_artifact_id!r}, got {loaded.get('artifact_id')!r}"
+        )
     return loaded
 
 
@@ -2343,6 +2501,7 @@ def run_stage1_calibration(
     from examples.mirroropd.research.core.cache import BankHiddenCache, model_identity
     from examples.mirroropd.research.runtime.worker_pool import (
         compute_shard_count,
+        local_cuda_device,
         resolve_visible_gpu_tokens,
         run_pool_fail_fast,
     )
@@ -2417,7 +2576,7 @@ def run_stage1_calibration(
     teacher_fp = params.checkpoint_fingerprint(teacher_path, immutable_cache=fp_cache)
 
     # Populate persistent BankHiddenCache under tmp_root()/research-cache
-    t_dev = torch.device(f"cuda:{gpu_tokens[0]}" if (gpu_tokens and torch.cuda.is_available()) else "cpu")
+    t_dev = torch.device(local_cuda_device(0, gpu_tokens=gpu_tokens))
     teacher_mod = hf.load(teacher_path, dtype="bf16", device=t_dev)
     t_ident = model_identity(teacher_mod)
     t_cache = BankHiddenCache(
@@ -2760,9 +2919,10 @@ def run_fresh_matched_ieee_baseline(
                 params.save_state_dict_safetensors_atomic(base_sd, st_path)
                 del base_sd
 
+            ckpt_id = params.checkpoint_fingerprint(checkpoint_path)["identity"]
             gsha = fingerprint(
                 {
-                    "ckpt": params.checkpoint_fingerprint(checkpoint_path)["identity"],
+                    "ckpt": ckpt_id,
                     "prompts": list(prompts),
                     "arithmetic": arithmetic,
                     "max_new_tokens": max_new_tokens,
@@ -2770,16 +2930,26 @@ def run_fresh_matched_ieee_baseline(
                     "stop_token_ids": list(stop_token_ids),
                 }
             )
+            boot_cfg = json.loads((boot_dir / "config.json").read_text(encoding="utf-8"))
+            tie_emb = bool(boot_cfg.get("tie_word_embeddings", False))
+            w_samples, exp_hf_keys = vllm_rollout.compute_safetensors_weight_samples(
+                st_path,
+                dtype_str="fp32",
+                tie_word_embeddings=tie_emb,
+            )
             specs = [
                 vllm_rollout.RolloutSpec(
                     job_id=f"fresh_ieee_rep{rep_idx}",
                     stage_dir=str(boot_dir),
                     safetensors_path=str(st_path),
-                    weight_samples={},
+                    weight_samples=w_samples,
                     out_path=str(roll_dir / f"fresh_ieee_rep{rep_idx}.json.gz"),
                     rep_idx=rep_idx,
                     capture_logprobs=True,
                     manifest_sha=gsha,
+                    expected_hf_keys=exp_hf_keys,
+                    generator_role="student",
+                    generator_model_identity=ckpt_id,
                 )
                 for rep_idx in range(n_replicates)
             ]
@@ -2947,22 +3117,33 @@ def run_fresh_matched_ieee_baseline(
 
     u0 = dir_keys[0]
     lp_maes = [float(d["behavior_replay"]["mae_lp_diff"]) for d in rep_diags]
-    mt_vals = [float(d["by_direction"][u0]["predicted_policy_mismatch_over_L"]["estimate"]) for d in rep_diags]
+    mt_by_dir: dict[str, list[float]] = {
+        dn: [float(d["by_direction"][dn]["predicted_policy_mismatch_over_L"]["estimate"]) for d in rep_diags]
+        for dn in dir_keys
+    }
+    max_abs_mt_by_dir: dict[str, float] = {dn: max(abs(x) for x in vals) for dn, vals in mt_by_dir.items()}
+    mt_passed_by_dir: dict[str, bool] = {
+        dn: bool(val <= FRESH_IEEE_MT_OVER_L_GATE) for dn, val in max_abs_mt_by_dir.items()
+    }
+    mt_vals = mt_by_dir[u0]
     d1_vals = [float(d["by_direction"][u0]["D1_over_L"]["estimate"]) for d in rep_diags]
     rkl_vals = [
         float(sum(r.losses["rkl"].sum() for r in rlist) / sum(r.response_len for r in rlist)) for rlist in rep_rows_list
     ]
 
     max_lp_mae = max(lp_maes)
-    max_abs_mt_over_l = max(abs(x) for x in mt_vals)
+    max_abs_mt_over_l = max(max_abs_mt_by_dir.values())
+    mt_all_passed = bool(all(mt_passed_by_dir.values()))
     gates = {
         "lp_mae_threshold": FRESH_IEEE_LP_MAE_GATE,
         "mt_over_l_threshold": FRESH_IEEE_MT_OVER_L_GATE,
         "max_lp_mae": max_lp_mae,
         "max_abs_mt_over_l": max_abs_mt_over_l,
+        "max_abs_mt_over_l_by_dir": max_abs_mt_by_dir,
+        "mt_over_l_passed_by_dir": mt_passed_by_dir,
         "lp_mae_passed": bool(max_lp_mae <= FRESH_IEEE_LP_MAE_GATE),
-        "mt_over_l_passed": bool(max_abs_mt_over_l <= FRESH_IEEE_MT_OVER_L_GATE),
-        "all_passed": bool(max_lp_mae <= FRESH_IEEE_LP_MAE_GATE and max_abs_mt_over_l <= FRESH_IEEE_MT_OVER_L_GATE),
+        "mt_over_l_passed": mt_all_passed,
+        "all_passed": bool(max_lp_mae <= FRESH_IEEE_LP_MAE_GATE and mt_all_passed),
     }
     repeated_run_variance = {
         "n_replicates": len(rep_rows_list),
@@ -2971,6 +3152,7 @@ def run_fresh_matched_ieee_baseline(
         "rkl_tok_by_rep": rkl_vals,
         "rkl_tok_std": float(np.std(rkl_vals, ddof=1)),
         "M_T_over_L_by_rep": mt_vals,
+        "M_T_over_L_by_dir": mt_by_dir,
         "M_T_over_L_std": float(np.std(mt_vals, ddof=1)),
         "LP_mae_by_rep": lp_maes,
     }

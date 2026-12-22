@@ -506,6 +506,264 @@ def test_worker_extension_mask_arithmetic_samples_aliases_and_reload(tmp_path: P
     assert "model.norm.weight" in ptr_report["ptr_changed"]
 
 
+def test_p0_1_and_p1_5_cold_restarted_worker_reload_empty_samples_and_subprojections(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import queue
+    import types
+
+    from safetensors.torch import save_file
+
+    def _make_hf_state(fill_value: float) -> dict[str, torch.Tensor]:
+        return {
+            "model.embed_tokens.weight": torch.full((10, 4), fill_value, dtype=torch.float32),
+            "model.layers.0.self_attn.q_proj.weight": torch.full((4, 4), fill_value + 0.1, dtype=torch.float32),
+            "model.layers.0.self_attn.k_proj.weight": torch.full((2, 4), fill_value + 0.2, dtype=torch.float32),
+            "model.layers.0.self_attn.v_proj.weight": torch.full((2, 4), fill_value + 0.3, dtype=torch.float32),
+            "model.layers.0.mlp.gate_proj.weight": torch.full((6, 4), fill_value + 0.4, dtype=torch.float32),
+            "model.layers.0.mlp.up_proj.weight": torch.full((6, 4), fill_value + 0.5, dtype=torch.float32),
+            "model.layers.0.mlp.down_proj.weight": torch.full((4, 6), fill_value + 0.6, dtype=torch.float32),
+            "model.norm.weight": torch.full((4,), fill_value + 0.7, dtype=torch.float32),
+        }
+
+    # 1. P0-1: Empty expected_samples MUST fail verify_loaded_weights and reload_linear_weights!
+    model = _FakeQwen3Model()
+    worker = _vllm_worker.ResearchVLLMWorkerExtension()
+    worker.model_runner = SimpleNamespace(model=model)
+
+    empty_ver = worker.verify_loaded_weights({}, expected_dtype_str="float32")
+    assert empty_ver["ok"] is False
+    assert "empty_expected_samples" in empty_ver["mismatches"]
+
+    empty_val_ver = worker.verify_loaded_weights({"model.norm.weight": []}, expected_dtype_str="float32")
+    assert empty_val_ver["ok"] is False
+    assert "model.norm.weight:empty_sample" in empty_val_ver["mismatches"]
+
+    state_a = _make_hf_state(1.0)
+    state_b = _make_hf_state(5.0)
+    ckpt_a_st = tmp_path / "ckpt_a.safetensors"
+    ckpt_b_st = tmp_path / "ckpt_b.safetensors"
+    save_file(state_a, str(ckpt_a_st))
+    save_file(state_b, str(ckpt_b_st))
+
+    reload_empty_samples = worker.reload_linear_weights(str(ckpt_b_st), expected_samples={})
+    assert reload_empty_samples["ok"] is False
+    assert "empty_expected_samples" in reload_empty_samples["mismatches"]
+
+    # 2. P1-5: Missing packed subprojection (k_proj or up_proj) MUST be caught even with expected_hf_keys=None!
+    missing_k = {k: v for k, v in state_b.items() if not k.endswith(".k_proj.weight")}
+    missing_k_st = tmp_path / "missing_k.safetensors"
+    save_file(missing_k, str(missing_k_st))
+    rep_k = worker.reload_linear_weights(str(missing_k_st), expected_hf_keys=None)
+    assert rep_k["ok"] is False
+    assert "model.layers.0.self_attn.k_proj.weight" in rep_k["missing_subprojections"]
+    assert "model.layers.0.self_attn.k_proj.weight" in rep_k["missing_hf_keys"]
+
+    missing_up = {k: v for k, v in state_b.items() if not k.endswith(".up_proj.weight")}
+    missing_up_st = tmp_path / "missing_up.safetensors"
+    save_file(missing_up, str(missing_up_st))
+    rep_up = worker.reload_linear_weights(str(missing_up_st), expected_hf_keys=None)
+    assert rep_up["ok"] is False
+    assert "model.layers.0.mlp.up_proj.weight" in rep_up["missing_subprojections"]
+    assert "model.layers.0.mlp.up_proj.weight" in rep_up["missing_hf_keys"]
+
+    # Track delivered keys ONLY as load_weights consumes them (early break must fail!)
+    orig_load_weights = model.load_weights
+
+    def _early_stop_load_weights(weights):
+        loaded = set()
+        for idx, (name, tensor) in enumerate(weights):
+            if idx >= 2:
+                break
+            loaded.update(orig_load_weights([(name, tensor)]))
+        return loaded
+
+    monkeypatch.setattr(model, "load_weights", _early_stop_load_weights)
+    rep_partial = worker.reload_linear_weights(str(ckpt_b_st))
+    assert rep_partial["ok"] is False
+    assert rep_partial["delivered_hf_keys_count"] <= 2
+    assert len(rep_partial["missing_hf_keys"]) > 0
+    monkeypatch.setattr(model, "load_weights", orig_load_weights)
+
+    # 3. P0-1: Cold worker AND restarted worker bootstrapped from A receiving unperturbed first spec B (scale=0.0)
+    # MUST reload B and NEVER generate from A!
+    stage_a = tmp_path / "stage_a"
+    stage_a.mkdir()
+    (stage_a / "config.json").write_text(json.dumps({"dtype": "float32", "tie_word_embeddings": True}))
+    save_file(state_a, str(stage_a / "model.safetensors"))
+
+    samples_b, exp_keys_b = vllm_rollout.compute_safetensors_weight_samples(
+        ckpt_b_st, dtype_str="fp32", tie_word_embeddings=True
+    )
+    assert len(samples_b) > 0
+    assert set(exp_keys_b) == set(state_b.keys())
+
+    reload_events: list[tuple[int, str, float]] = []
+    generated_from_val: list[float] = []
+    llm_instance_counter = {"n": 0}
+
+    class _FakeLLM:
+        def __init__(self, **kwargs) -> None:
+            llm_instance_counter["n"] += 1
+            self.instance_id = llm_instance_counter["n"]
+            self.model = _FakeQwen3Model()
+            self.ext = _vllm_worker.ResearchVLLMWorkerExtension()
+            self.ext.model_runner = SimpleNamespace(model=self.model)
+            # Bootstrap initializes weights from stage_dir (checkpoint A = 1.0!)
+            boot_st = Path(kwargs["model"]) / "model.safetensors"
+            init_ver = self.ext.reload_linear_weights(str(boot_st), expected_dtype_str="float32")
+            assert init_ver["ok"] is True
+            assert float(self.model.model.embed_tokens.weight[0, 0].item()) == pytest.approx(1.0)
+            self.llm_engine = SimpleNamespace(engine_core=SimpleNamespace(shutdown=lambda: None))
+
+        def collective_rpc(self, method: str, kwargs: dict | None = None):
+            kw = kwargs or {}
+            if method == "configure_arithmetic":
+                return [{"arithmetic": kw.get("arithmetic", "ieee"), "verified": True}]
+            if method == "apply_legal_vocab_mask":
+                return [self.ext.apply_legal_vocab_mask(**kw)]
+            if method == "reload_linear_weights":
+                reload_events.append((self.instance_id, str(kw["base_safetensors_path"]), float(kw.get("scale", 0.0))))
+                return [self.ext.reload_linear_weights(**kw)]
+            if method == "verify_loaded_weights":
+                return [self.ext.verify_loaded_weights(**kw)]
+            raise KeyError(method)
+
+        def generate(self, prompts, params_list, use_tqdm=False):
+            live_val = float(self.model.model.embed_tokens.weight[0, 0].item())
+            generated_from_val.append(live_val)
+            tok = int(round(live_val))
+            return [
+                SimpleNamespace(
+                    outputs=[SimpleNamespace(token_ids=[tok, 9], finish_reason="stop", stop_reason=9, logprobs=None)]
+                )
+                for _ in prompts
+            ]
+
+    class _FakeSamplingParams:
+        def __init__(self, **kwargs) -> None:
+            self.__dict__.update(kwargs)
+
+        def clone(self):
+            return _FakeSamplingParams(**dict(self.__dict__))
+
+    class _FakeTokensPrompt:
+        def __init__(self, prompt_token_ids) -> None:
+            self.prompt_token_ids = list(prompt_token_ids)
+
+    class _FakeRepParams:
+        def __init__(self, **kwargs) -> None:
+            self.__dict__.update(kwargs)
+
+    class _FakeTok:
+        def get_vocab(self):
+            return {f"t{i}": i for i in range(10)}
+
+    fake_vllm = types.ModuleType("vllm")
+    fake_vllm.LLM = _FakeLLM
+    fake_vllm.SamplingParams = _FakeSamplingParams
+    fake_vllm_inputs = types.ModuleType("vllm.inputs")
+    fake_vllm_inputs.TokensPrompt = _FakeTokensPrompt
+    fake_vllm_sp = types.ModuleType("vllm.sampling_params")
+    fake_vllm_sp.RepetitionDetectionParams = _FakeRepParams
+
+    import transformers
+
+    monkeypatch.setitem(sys.modules, "vllm", fake_vllm)
+    monkeypatch.setitem(sys.modules, "vllm.inputs", fake_vllm_inputs)
+    monkeypatch.setitem(sys.modules, "vllm.sampling_params", fake_vllm_sp)
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", classmethod(lambda cls, *a, **kw: _FakeTok()))
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 1)
+
+    spec_b = vllm_rollout.RolloutSpec(
+        job_id="ckpt_b_unperturbed",
+        stage_dir=str(stage_a),
+        safetensors_path=str(ckpt_b_st),
+        weight_samples=samples_b,
+        out_path=str(tmp_path / "b_out.json.gz"),
+        rep_idx=0,
+        capture_logprobs=False,
+        manifest_sha="sha-b-0",
+        delta_safetensors_path=None,
+        scale=0.0,
+        expected_hf_keys=exp_keys_b,
+        generator_role="student",
+        generator_model_identity="ckpt-b-content-sha",
+    )
+
+    def _run_one_worker(shard_dir: Path) -> list[dict]:
+        shard_dir.mkdir(parents=True, exist_ok=True)
+        tq: queue.Queue = queue.Queue()
+        tq.put([(spec_b.job_id, 0)])
+        tq.put(None)
+        vllm_rollout._persistent_vllm_rollout_worker(
+            {
+                "rank": 0,
+                "gpu_token": "0",
+                "task_queue": tq,
+                "specs_by_id": {spec_b.job_id: spec_b},
+                "prompt_shards": [[{"q": "q0", "prompt": [1, 2]}]],
+                "shard_out_dir": str(shard_dir),
+                "tokenizer_path": str(stage_a),
+                "manifest_sha": "sha-b-0",
+                "dtype_str": "fp32",
+                "arithmetic": "ieee",
+                "stop_token_ids": (9,),
+                "max_new_tokens": 8,
+                "max_num_seqs": 4,
+                "seed": 42,
+                "rep_min_pattern": 16,
+                "rep_max_pattern": 128,
+                "rep_min_count": 8,
+            }
+        )
+        loaded = vllm_rollout.load_rollouts_gz(
+            shard_dir / f"{spec_b.job_id}__s00.json.gz",
+            "sha-b-0",
+            expected_arithmetic="ieee",
+        )
+        assert loaded is not None
+        return loaded[0]
+
+    # Run 1: Cold worker starts from stage_a (1.0), receives unperturbed spec_b (5.0, scale=0.0)
+    recs_cold = _run_one_worker(tmp_path / "shards_cold")
+    assert recs_cold[0]["response_ids"] == [5, 9]
+    # Run 2: Simulated restarted worker after crash starts cold from stage_a (1.0), receives spec_b (5.0, scale=0.0)
+    recs_restarted = _run_one_worker(tmp_path / "shards_restarted")
+    assert recs_restarted[0]["response_ids"] == [5, 9]
+
+    assert llm_instance_counter["n"] == 2
+    assert len(reload_events) == 2
+    assert all(path == str(ckpt_b_st) and scale == 0.0 for _, path, scale in reload_events)
+    assert generated_from_val == [pytest.approx(5.0), pytest.approx(5.0)]
+
+    # Verify save_rollouts_gz + load_rollouts_gz provenance checks
+    prov_path = tmp_path / "prov_bank.json.gz"
+    vllm_rollout.save_rollouts_gz(
+        prov_path,
+        recs_cold,
+        "sha-b-0",
+        {"rollout_arithmetic": "ieee", "job_id": "ckpt_b_unperturbed"},
+        generator_role="student",
+        generator_model_identity="ckpt-b-content-sha",
+        generation_protocol={"arithmetic": "ieee", "max_new_tokens": 8, "stop_token_ids": [9]},
+    )
+    loaded_prov = vllm_rollout.load_rollouts_gz(
+        prov_path,
+        "sha-b-0",
+        expected_arithmetic="ieee",
+        expected_generator_role="student",
+        expected_generator_model_identity="ckpt-b-content-sha",
+        expected_generation_protocol={"arithmetic": "ieee", "max_new_tokens": 8},
+    )
+    assert loaded_prov is not None
+    with pytest.raises(ValueError, match="generator_role"):
+        vllm_rollout.load_rollouts_gz(prov_path, "sha-b-0", expected_generator_role="teacher")
+    with pytest.raises(ValueError, match="generator_model_identity"):
+        vllm_rollout.load_rollouts_gz(prov_path, "sha-b-0", expected_generator_model_identity="other-sha")
+
+
 # ---------------------------------------------------------------------------
 # 4. outer_training_8gpu Tests
 # ---------------------------------------------------------------------------

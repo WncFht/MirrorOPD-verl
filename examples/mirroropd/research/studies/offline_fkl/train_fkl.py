@@ -21,39 +21,38 @@ import time
 from collections.abc import Sequence
 from contextlib import nullcontext
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
-
-import torch
-import torch.distributed as dist
-from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from examples.mirroropd import paths
 from examples.mirroropd.research.core.io import dump as write_json_atomic
-from examples.mirroropd.research.studies.offline_fkl.dataset import (
-    TrajectoryStore,
-    build_global_index_batches,
-    pack_rank_microbatches,
-    partition_indices_lpt,
-)
-from verl.models.transformers.full_vocab import install_full_vocab_adapter
-from verl.trainer.distillation.forward_vocab import full_forward_kl_result
-from verl.trainer.distillation.reverse_vocab import full_reverse_kl_result
+
+if TYPE_CHECKING:
+    import torch
 
 
 def _dist_ready() -> bool:
+    import torch.distributed as dist
+
     return dist.is_available() and dist.is_initialized()
 
 
 def _rank() -> int:
+    import torch.distributed as dist
+
     return dist.get_rank() if _dist_ready() else 0
 
 
 def _world_size() -> int:
+    import torch.distributed as dist
+
     return dist.get_world_size() if _dist_ready() else 1
 
 
 def _init_distributed() -> tuple[int, int, int, torch.device]:
+    import torch
+    import torch.distributed as dist
+
     if "RANK" in os.environ and "WORLD_SIZE" in os.environ:
         rank = int(os.environ["RANK"])
         world_size = int(os.environ["WORLD_SIZE"])
@@ -85,6 +84,8 @@ def build_packed_inputs(
     For `ids = prompt_ids + response_ids` (lengths P, R):
     response token `response_ids[j]` is predicted by the hidden state at index `P - 1 + j`.
     """
+    import torch
+
     if not records:
         ids = torch.tensor([[pad_token_id]], dtype=torch.long, device=device)
         pos = torch.tensor([[0]], dtype=torch.long, device=device)
@@ -162,6 +163,11 @@ def compute_microbatch_fkl(
 
     Returns `(scaled_loss, diag_vec, teacher_seconds)` with zero host sync inside the loop.
     """
+    import torch
+
+    from verl.trainer.distillation.forward_vocab import full_forward_kl_result
+    from verl.trainer.distillation.reverse_vocab import full_reverse_kl_result
+
     device = model_inputs["input_ids"].device
     t_start = time.monotonic()
     with torch.no_grad():
@@ -216,6 +222,7 @@ def compute_microbatch_fkl(
 def _wrap_fsdp2(
     model: torch.nn.Module, *, bf16_mixed: bool = True, reshard_after_forward: bool = False
 ) -> torch.nn.Module:
+    import torch
     from torch.distributed.fsdp import MixedPrecisionPolicy, fully_shard
 
     mp = (
@@ -242,6 +249,9 @@ def save_hf_checkpoint(
     use_fsdp2: bool,
 ) -> Path:
     """Export an evaluation-ready BF16 HF checkpoint (handles tied embeddings cleanly)."""
+    import torch
+    import torch.distributed as dist
+
     ckpt_root = output_dir / "ckpts" / f"u{step}"
     hf_dir = ckpt_root / "hf"
     if use_fsdp2 and _dist_ready():
@@ -300,6 +310,9 @@ def save_resume_state(
     fingerprint: dict[str, Any] | None = None,
 ) -> Path:
     """Persist versioned resumable model+optimizer state and atomically flip latest_resume.json."""
+    import torch
+    import torch.distributed as dist
+
     ckpts_root = output_dir / "ckpts"
     resume_dir = ckpts_root / f"resume_u{step}"
     staging_dir = ckpts_root / f".resume_u{step}.staging"
@@ -357,6 +370,9 @@ def load_resume_state(
     expected_fingerprint: dict[str, Any] | None = None,
 ) -> int:
     """Restore model+optimizer state from atomic latest_resume.json and verify fingerprint."""
+    import torch
+    import torch.distributed as dist
+
     ckpts_root = output_dir / "ckpts"
     pointer_path = ckpts_root / "latest_resume.json"
     meta = json.loads(pointer_path.read_text(encoding="utf-8"))
@@ -506,6 +522,8 @@ def build_adamw_optimizer(
     fused: bool = False,
 ) -> torch.optim.AdamW:
     """Build AdamW with optional larger eps on embed_tokens/lm_head (for unseen-token drift control)."""
+    import torch
+
     if embedding_eps is None:
         return torch.optim.AdamW(
             student.parameters(),
@@ -547,8 +565,34 @@ def build_adamw_optimizer(
     )
 
 
+def validate_tracking_policy(args: argparse.Namespace) -> None:
+    """Enforce explicit mutually exclusive ``--formal`` / ``--tmp`` tracking policy."""
+    if args.formal and args.tmp:
+        raise ValueError("--formal and --tmp are mutually exclusive")
+    if not args.formal and not args.tmp:
+        raise ValueError("Explicit tracking policy required: pass either --formal (with --swanlab-project) or --tmp")
+    if args.tmp and args.swanlab_project:
+        raise ValueError("--swanlab-project is forbidden in --tmp smoke/diagnostic runs")
+    if args.formal and not args.swanlab_project:
+        raise ValueError("--formal runs require --swanlab-project")
+
+
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
+    validate_tracking_policy(args)
+
+    import torch
+    import torch.distributed as dist
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    from examples.mirroropd.research.studies.offline_fkl.dataset import (
+        TrajectoryStore,
+        build_global_index_batches,
+        pack_rank_microbatches,
+        partition_indices_lpt,
+    )
+    from verl.models.transformers.full_vocab import install_full_vocab_adapter
+
     rank, world_size, _, device = _init_distributed()
     random.seed(args.shuffle_seed + rank)
     torch.manual_seed(args.shuffle_seed + rank)
@@ -558,16 +602,9 @@ def main(argv: list[str] | None = None) -> None:
     if use_cuda and backend == "dense" and not args.allow_dense_cuda:
         raise ValueError("Refusing dense full-vocab logits on CUDA without --allow-dense-cuda; use precompute_fused")
 
-    if args.formal and args.tmp:
-        raise ValueError("--formal and --tmp are mutually exclusive")
-    if args.tmp and args.swanlab_project:
-        raise ValueError("--swanlab-project is forbidden in --tmp smoke/diagnostic runs")
-    if args.formal:
-        if not args.swanlab_project:
-            raise ValueError("--formal runs require --swanlab-project")
-        if rank == 0:
-            os.environ["SWANLAB_API_KEY"] = paths.load_swanlab_key()
-            os.environ["SWANLAB_MODE"] = "cloud"
+    if args.formal and rank == 0:
+        os.environ["SWANLAB_API_KEY"] = paths.load_swanlab_key()
+        os.environ["SWANLAB_MODE"] = "cloud"
 
     output_dir = Path(args.output_dir).expanduser().resolve()
     if rank == 0:

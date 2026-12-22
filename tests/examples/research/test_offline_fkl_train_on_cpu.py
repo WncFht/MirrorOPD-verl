@@ -427,6 +427,71 @@ def test_train_fkl_swanlab_receipt_verification(tmp_path: Path) -> None:
             ]
         )
 
+    # P1-7: Omitting BOTH --formal and --tmp MUST raise ValueError (explicit tracking policy required).
+    with pytest.raises(ValueError, match="Explicit tracking policy required"):
+        train_fkl.main(
+            [
+                "--student-model",
+                str(tmp_path),
+                "--teacher-model",
+                str(tmp_path),
+                "--trajectories-parquet",
+                str(tmp_path / "x.parquet"),
+                "--output-dir",
+                str(tmp_path / "out"),
+            ]
+        )
+    # --formal without --swanlab-project is rejected.
+    with pytest.raises(ValueError, match="require --swanlab-project"):
+        train_fkl.validate_tracking_policy(
+            train_fkl.parse_args(
+                [
+                    "--student-model",
+                    str(tmp_path),
+                    "--teacher-model",
+                    str(tmp_path),
+                    "--trajectories-parquet",
+                    str(tmp_path / "x.parquet"),
+                    "--output-dir",
+                    str(tmp_path / "out"),
+                    "--formal",
+                ]
+            )
+        )
+    # Valid --tmp and valid --formal + --swanlab-project both pass validation cleanly.
+    train_fkl.validate_tracking_policy(
+        train_fkl.parse_args(
+            [
+                "--student-model",
+                str(tmp_path),
+                "--teacher-model",
+                str(tmp_path),
+                "--trajectories-parquet",
+                str(tmp_path / "x.parquet"),
+                "--output-dir",
+                str(tmp_path / "out"),
+                "--tmp",
+            ]
+        )
+    )
+    train_fkl.validate_tracking_policy(
+        train_fkl.parse_args(
+            [
+                "--student-model",
+                str(tmp_path),
+                "--teacher-model",
+                str(tmp_path),
+                "--trajectories-parquet",
+                str(tmp_path / "x.parquet"),
+                "--output-dir",
+                str(tmp_path / "out"),
+                "--formal",
+                "--swanlab-project",
+                "MirrorOPD",
+            ]
+        )
+    )
+
 
 # ---------------------------------------------------------------------------
 # 3. Tree Coverage Probe & OPD Scaling Predictor Tests
@@ -904,6 +969,22 @@ def test_p0_runs_stdlib_cli_help() -> None:
     assert "prepare-runs" in proc.stdout
     assert "analyze-raw-rollouts" in proc.stdout
     assert "probe-local-gamma" not in proc.stdout
+
+
+def test_p2_1_all_curated_research_commands_help_under_python_S() -> None:
+    from examples.mirroropd.research.__main__ import CURATED_COMMANDS
+
+    assert len(CURATED_COMMANDS) == 14
+    for cmd in CURATED_COMMANDS:
+        proc = subprocess.run(
+            ["python3", "-S", "-m", "examples.mirroropd.research", cmd, "--help"],
+            cwd=str(paths.REPO_ROOT),
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert proc.returncode == 0, f"python3 -S research {cmd} --help failed:\n{proc.stderr}"
+        assert "usage:" in proc.stdout.lower()
 
 
 def test_offline_fkl_aux_static_hygiene() -> None:
