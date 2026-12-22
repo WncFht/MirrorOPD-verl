@@ -969,11 +969,25 @@ def build_p0_hq_tasks(
         if source_enabled:
             _assert_clean_bootstrap_target(bootstrap_root / "source", "initial")
         producers_to_run.append("initial")
+    elif accuracy_enabled and not _is_artifact_complete(bootstrap_root / "initial-accuracy"):
+        raise RuntimeError(
+            f"Bootstrap child 'initial' is complete at {bootstrap_root / 'initial'}, but required "
+            f"accuracy artifact {bootstrap_root / 'initial-accuracy'} is missing or incomplete; "
+            "native finalize_bootstrap requires both to be complete. Preserve or archive the partial "
+            "bootstrap root and retry from a clean root before allocating GPUs."
+        )
     if not teacher_complete:
         _assert_clean_bootstrap_target(bootstrap_root / "teacher", "teacher")
         if accuracy_enabled:
             _assert_clean_bootstrap_target(bootstrap_root / "teacher-accuracy", "teacher")
         producers_to_run.append("teacher")
+    elif accuracy_enabled and not _is_artifact_complete(bootstrap_root / "teacher-accuracy"):
+        raise RuntimeError(
+            f"Bootstrap child 'teacher' is complete at {bootstrap_root / 'teacher'}, but required "
+            f"accuracy artifact {bootstrap_root / 'teacher-accuracy'} is missing or incomplete; "
+            "native finalize_bootstrap requires both to be complete. Preserve or archive the partial "
+            "bootstrap root and retry from a clean root before allocating GPUs."
+        )
     if source_enabled and initial_complete and not source_complete:
         _assert_clean_bootstrap_target(bootstrap_root / "source", "source")
         producers_to_run.append("source")
@@ -1077,7 +1091,7 @@ def cmd_prepare_runs(args: argparse.Namespace) -> list[dict[str, Any]]:
 
     # Phase 1: Compose, validate policy, check cross-arm bootstrap collisions (including Hydra
     # --override), verify immutability, and preflight HQ task graphs BEFORE writing or submitting.
-    prepared: list[tuple[P0ArmSpec, str, Path, Path, str, Path, list[dict[str, Any]], str]] = []
+    prepared: list[tuple[P0ArmSpec, str, Path, dict[str, Any], Path, str, Path, list[dict[str, Any]], str]] = []
     seen_bootstraps: dict[Path, str] = {}
     for arm in arms:
         if resume_from_arg is not None:
@@ -1088,7 +1102,7 @@ def cmd_prepare_runs(args: argparse.Namespace) -> list[dict[str, Any]]:
                 raise FileNotFoundError(f"Init HF checkpoint missing for {arm.arm_key}: {arm.init_hf_path}")
         exp_name = f"{arm.exp_name}{suffix}"
         run_dir = paths.model_dir(exp_name, tmp=is_tmp).resolve()
-        cfg = build_p0_arm_config(
+        arm_cfg = build_p0_arm_config(
             arm,
             mode=mode,
             exp_name_override=exp_name,
@@ -1103,7 +1117,7 @@ def cmd_prepare_runs(args: argparse.Namespace) -> list[dict[str, Any]]:
             validate_distillation=True,
             validate_policy=True,
         )
-        eval_cfg = cfg.get("trainer", {}).get("evaluation")
+        eval_cfg = arm_cfg.get("trainer", {}).get("evaluation")
         if isinstance(eval_cfg, Mapping) and eval_cfg.get("bootstrap"):
             resolved_boot = Path(str(eval_cfg["bootstrap"])).expanduser().resolve()
             if resolved_boot in seen_bootstraps:
@@ -1115,7 +1129,7 @@ def cmd_prepare_runs(args: argparse.Namespace) -> list[dict[str, Any]]:
             seen_bootstraps[resolved_boot] = exp_name
 
         cfg_path = run_dir / "config.yaml"
-        yaml_text = yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True)
+        yaml_text = yaml.safe_dump(arm_cfg, sort_keys=False, allow_unicode=True)
         if not args.dry_run:
             if (run_dir / "TRAIN_COMPLETE").is_file():
                 raise FileExistsError(
@@ -1130,18 +1144,18 @@ def cmd_prepare_runs(args: argparse.Namespace) -> list[dict[str, Any]]:
         tasks = build_p0_hq_tasks(
             exp_name,
             cfg_path,
-            cfg,
+            arm_cfg,
             mode=mode,
             use_gpu_guard=not args.no_gpu_guard,
             priority=args.priority,
         )
         toml_text = hq_launcher.render_workflow_toml(exp_name, tasks, log_dir=log_dir)
-        prepared.append((arm, exp_name, run_dir, cfg_path, yaml_text, log_dir, tasks, toml_text))
+        prepared.append((arm, exp_name, run_dir, arm_cfg, cfg_path, yaml_text, log_dir, tasks, toml_text))
 
     # Phase 2: Materialize configs/workflows and optionally submit to HQ.
     manifest: list[dict[str, Any]] = []
     sub_stamp = f"sub-{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
-    for arm, exp_name, run_dir, cfg_path, yaml_text, log_dir, tasks, toml_text in prepared:
+    for arm, exp_name, run_dir, arm_cfg, cfg_path, yaml_text, log_dir, tasks, toml_text in prepared:
         toml_path = run_dir / "workflow.toml"
 
         submitted_cmd = None
@@ -1164,13 +1178,13 @@ def cmd_prepare_runs(args: argparse.Namespace) -> list[dict[str, Any]]:
         elif args.submit:
             submitted_cmd = hq_launcher.submit_workflow(toml_path, hq_dir=resolved_hq_dir, dry_run=True)
 
-        norm_saves = list(cfg["trainer"]["update_budget"]["save_at"])
+        norm_saves = list(arm_cfg["trainer"]["update_budget"]["save_at"])
         entry = {
             "arm_key": arm.arm_key,
             "exp_name": exp_name,
             "mode": mode,
             "objective_kind": arm.objective_kind,
-            "init_hf_path": cfg["actor_rollout_ref"]["model"]["path"],
+            "init_hf_path": arm_cfg["actor_rollout_ref"]["model"]["path"],
             "continuation_mode": "fresh_fork" if resume_from_arg is not None else "fresh",
             "resume_from": resume_from_arg,
             "config_yaml": str(cfg_path),

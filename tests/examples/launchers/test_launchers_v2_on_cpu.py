@@ -1798,6 +1798,62 @@ def test_p0a1_p0a2_p1b1_round3_formal_panel_bootstrap_collision_and_binding_stab
         p0_runs.build_p0_hq_tasks(arm.exp_name, tmp_path / "interrupted.yaml", cfg_interrupted, mode="formal")
     assert active_manifest.is_file()
 
+    # P1 (accuracy_enabled=True): completed generation + incomplete accuracy MUST fail fast before GPU work!
+    acc_boot = tmp_path / "interrupted_acc_bootstrap"
+    (acc_boot / "initial").mkdir(parents=True, exist_ok=True)
+    (acc_boot / "initial" / "manifest.json").write_text(
+        json.dumps({"schema_version": 1, "status": "complete"}), encoding="utf-8"
+    )
+    (acc_boot / "initial-accuracy").mkdir(parents=True, exist_ok=True)
+    (acc_boot / "initial-accuracy" / "manifest.json").write_text(
+        json.dumps({"schema_version": 1, "status": "active"}), encoding="utf-8"
+    )
+    cfg_acc = p0_runs.build_p0_arm_config(
+        arm,
+        mode="formal",
+        eval_bootstrap=acc_boot,
+        overrides=("trainer.evaluation.accuracy_enabled=true",),
+        validate_distillation=True,
+        validate_policy=True,
+    )
+    with pytest.raises(RuntimeError, match="initial-accuracy"):
+        p0_runs.build_p0_hq_tasks(arm.exp_name, tmp_path / "interrupted_acc.yaml", cfg_acc, mode="formal")
+
+    # Also verify teacher complete + missing teacher-accuracy fails fast before finalize!
+    (acc_boot / "initial-accuracy" / "manifest.json").write_text(
+        json.dumps({"schema_version": 1, "status": "complete"}), encoding="utf-8"
+    )
+    (acc_boot / "teacher").mkdir(parents=True, exist_ok=True)
+    (acc_boot / "teacher" / "manifest.json").write_text(
+        json.dumps({"schema_version": 1, "status": "complete"}), encoding="utf-8"
+    )
+    with pytest.raises(RuntimeError, match="teacher-accuracy"):
+        p0_runs.build_p0_hq_tasks(arm.exp_name, tmp_path / "interrupted_acc.yaml", cfg_acc, mode="formal")
+
+    # P0 (Phase 2 manifest provenance): 4-arm prepare-runs MUST record EVERY arm's own init_hf_path & save_steps
+    # matching its own serialized YAML (never leaking the last arm's cfg across earlier arms)!
+    import yaml
+
+    p0_runs.b3_weak_hf().mkdir(parents=True, exist_ok=True)
+    p0_runs.b3_strong_hf().mkdir(parents=True, exist_ok=True)
+    manifest_out = tmp_path / "four_arm_manifest.json"
+    args_4arm = p0_runs.build_parser().parse_args(
+        ["prepare-runs", "--arms", "all", "--run-suffix", "prov", "--manifest-out", str(manifest_out)]
+    )
+    four_manifest = p0_runs.cmd_prepare_runs(args_4arm)
+    assert len(four_manifest) == 4
+    saved_manifest = json.loads(manifest_out.read_text(encoding="utf-8"))["arms"]
+    assert saved_manifest == four_manifest
+    by_arm = {row["arm_key"]: row for row in four_manifest}
+    assert "lr1e5" in by_arm["strong_rkl"]["init_hf_path"]
+    assert "lr1e6" in by_arm["weak_rkl"]["init_hf_path"]
+    assert "lr1e6" in by_arm["weak_fkl"]["init_hf_path"]
+    assert "lr1e6" in by_arm["weak_term_rkl"]["init_hf_path"]
+    for row in four_manifest:
+        serialized_cfg = yaml.safe_load(Path(row["config_yaml"]).read_text(encoding="utf-8"))
+        assert row["init_hf_path"] == serialized_cfg["actor_rollout_ref"]["model"]["path"]
+        assert row["save_steps"] == list(serialized_cfg["trainer"]["update_budget"]["save_at"])
+
     # P0-A2 (2): Partially completed bootstrap retries skip completed child producers cleanly!
     cfg = p0_runs.build_p0_arm_config(
         arm, mode="formal", eval_bootstrap=shared_boot, validate_distillation=True, validate_policy=True
