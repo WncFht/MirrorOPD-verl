@@ -8,13 +8,20 @@ prefix. Model paths must identify immutable weights; callers loading a new
 checkpoint must use that checkpoint's path.
 """
 
+from __future__ import annotations
+
+import os
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from typing import Any
 from urllib.parse import quote
 
-import torch
+from examples.mirroropd import paths
+from examples.mirroropd.research.core.artifacts import fingerprint
 
 FIELDS = ("source", "id", "replicate", "seed", "generation_seed", "generation_checkpoint", "generation_arm")
+_UNSET = object()
 
 
 def model_identity(model) -> dict:
@@ -52,6 +59,8 @@ class HiddenCache:
         return self.root.joinpath(*parts, "hidden.pt")
 
     def load(self, row):
+        import torch
+
         payload = torch.load(self.path(row), map_location="cpu", weights_only=True)
         expected = {"model": self.model, "trajectory": trajectory_identity(row)}
         if not isinstance(payload, dict) or payload.get("identity") != expected:
@@ -64,6 +73,8 @@ class HiddenCache:
         return hidden
 
     def get(self, row, compute):
+        import torch
+
         trajectory = trajectory_identity(row)
         path = self.path(row)
         if path.exists():
@@ -83,3 +94,259 @@ class HiddenCache:
             if temporary is not None:
                 temporary.unlink(missing_ok=True)
         return hidden
+
+
+def _validate_bank_hidden(hidden: Any, lengths: Sequence[int]):
+    import torch
+
+    expected_total = sum(lengths)
+    if isinstance(hidden, torch.Tensor):
+        tensor = hidden.detach().cpu()
+        if tensor.ndim != 2 or int(tensor.shape[0]) != expected_total:
+            raise ValueError(
+                f"Invalid bank hidden shape {tuple(tensor.shape)}; expected ({expected_total}, hidden_dim)"
+            )
+        if not bool(torch.isfinite(tensor).all().item()):
+            raise ValueError("Bank hidden tensor contains non-finite values")
+        return tensor
+
+    if isinstance(hidden, list | tuple):
+        if len(hidden) != len(lengths):
+            raise ValueError(f"Bank hidden list length {len(hidden)} does not match lengths count {len(lengths)}")
+        tensors = []
+        hidden_dim: int | None = None
+        for idx, (entry, expected_rows) in enumerate(zip(hidden, lengths, strict=True)):
+            if not isinstance(entry, torch.Tensor):
+                raise ValueError(f"Bank hidden entry {idx} must be a torch.Tensor, got {type(entry).__name__}")
+            tensor = entry.detach().cpu()
+            if tensor.ndim != 2 or int(tensor.shape[0]) != expected_rows:
+                raise ValueError(
+                    f"Invalid bank hidden entry {idx} shape {tuple(tensor.shape)}; "
+                    f"expected ({expected_rows}, hidden_dim)"
+                )
+            if hidden_dim is None:
+                hidden_dim = int(tensor.shape[1])
+            elif int(tensor.shape[1]) != hidden_dim:
+                raise ValueError(f"Inconsistent hidden_dim at entry {idx}: {int(tensor.shape[1])} != {hidden_dim}")
+            if not bool(torch.isfinite(tensor).all().item()):
+                raise ValueError(f"Bank hidden entry {idx} contains non-finite values")
+            tensors.append(tensor)
+        return tensors
+
+    raise ValueError(f"Bank hidden must be a 2D torch.Tensor or sequence of 2D tensors, got {type(hidden).__name__}")
+
+
+class BankHiddenCache:
+    """Cache frozen-model bank-level hidden states under ``tmp_root()/research-cache`` (never ``analyses/``)."""
+
+    def __init__(
+        self,
+        root: str | os.PathLike[str] | None = None,
+        namespace: str = "teacher",
+        model: Mapping[str, Any] | None = None,
+        *,
+        hidden_protocol: str | None = None,
+        pack_cap: int | None = None,
+    ) -> None:
+        if not isinstance(namespace, str) or not namespace:
+            raise ValueError(f"BankHiddenCache requires a nonempty namespace, got {namespace!r}")
+        if not isinstance(model, Mapping) or not model:
+            raise ValueError("BankHiddenCache requires a nonempty model identity mapping")
+
+        base_root = (paths.tmp_root() / "research-cache") if root is None else Path(root)
+        resolved_root = base_root.expanduser().resolve()
+        analyses = paths.analyses_root().resolve()
+        if resolved_root.is_relative_to(analyses):
+            raise ValueError(f"BankHiddenCache root must not reside inside analyses_root ({analyses}): {resolved_root}")
+
+        self.base_root = resolved_root
+        self.root = resolved_root / "validated-bank-hidden-v1" / quote(namespace, safe="")
+        self.namespace = namespace
+        self.model = dict(model)
+        self.hidden_protocol = (
+            str(self.model.get("hidden_protocol", "packed-fa2-bf16-v1"))
+            if hidden_protocol is None
+            else str(hidden_protocol)
+        )
+        self.pack_cap = pack_cap
+
+    def identity(
+        self,
+        bank_key: str,
+        bank_sha256: str,
+        q_ids: Sequence[Any],
+        lengths: Sequence[int],
+        *,
+        hidden_protocol: str | None = None,
+        pack_cap: Any = _UNSET,
+    ) -> dict[str, Any]:
+        if not isinstance(bank_key, str) or not bank_key:
+            raise ValueError(f"bank_key must be a nonempty string, got {bank_key!r}")
+        if not isinstance(bank_sha256, str) or not bank_sha256:
+            raise ValueError(f"bank_sha256 must be a nonempty string, got {bank_sha256!r}")
+        q_list = list(q_ids)
+        len_list = list(lengths)
+        if not q_list or len(q_list) != len(len_list):
+            raise ValueError("q_ids and lengths must be nonempty and have equal length")
+        normalized_lengths: list[int] = []
+        for entry in len_list:
+            if isinstance(entry, bool) or not isinstance(entry, int) or entry < 0:
+                raise ValueError(f"lengths must contain non-negative integers, got {entry!r}")
+            normalized_lengths.append(entry)
+        protocol = self.hidden_protocol if hidden_protocol is None else str(hidden_protocol)
+        cap = self.pack_cap if pack_cap is _UNSET else pack_cap
+        return {
+            "model_identity": self.model,
+            "hidden_protocol": protocol,
+            "pack_cap": cap,
+            "bank_key": bank_key,
+            "bank_sha256": bank_sha256,
+            "q_ids": q_list,
+            "lengths": normalized_lengths,
+        }
+
+    def cache_key(
+        self,
+        bank_key: str,
+        bank_sha256: str,
+        q_ids: Sequence[Any],
+        lengths: Sequence[int],
+        *,
+        hidden_protocol: str | None = None,
+        pack_cap: Any = _UNSET,
+    ) -> str:
+        ident = self.identity(
+            bank_key,
+            bank_sha256,
+            q_ids,
+            lengths,
+            hidden_protocol=hidden_protocol,
+            pack_cap=pack_cap,
+        )
+        return fingerprint(ident)
+
+    def path(
+        self,
+        bank_key: str,
+        bank_sha256: str,
+        q_ids: Sequence[Any],
+        lengths: Sequence[int],
+        *,
+        hidden_protocol: str | None = None,
+        pack_cap: Any = _UNSET,
+    ) -> Path:
+        digest = self.cache_key(
+            bank_key,
+            bank_sha256,
+            q_ids,
+            lengths,
+            hidden_protocol=hidden_protocol,
+            pack_cap=pack_cap,
+        )
+        return self.root / f"{quote(bank_key, safe='')}__{digest[:16]}.pt"
+
+    def _write_bank(self, ident: dict[str, Any], hidden: Any) -> tuple[Path, Any]:
+        import torch
+
+        validated = _validate_bank_hidden(hidden, ident["lengths"])
+        target = self.root / f"{quote(ident['bank_key'], safe='')}__{fingerprint(ident)[:16]}.pt"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        payload = {"identity": ident, "hidden": validated}
+        temporary: Path | None = None
+        try:
+            with NamedTemporaryFile(
+                dir=target.parent,
+                prefix="bank-hidden.",
+                suffix=".tmp",
+                delete=False,
+            ) as stream:
+                temporary = Path(stream.name)
+            torch.save(payload, temporary)
+            temporary.replace(target)
+            temporary = None
+        finally:
+            if temporary is not None:
+                temporary.unlink(missing_ok=True)
+        return target, validated
+
+    def put(
+        self,
+        bank_key: str,
+        bank_sha256: str,
+        q_ids: Sequence[Any],
+        lengths: Sequence[int],
+        hidden: Any,
+        *,
+        hidden_protocol: str | None = None,
+        pack_cap: Any = _UNSET,
+    ) -> Path:
+        ident = self.identity(
+            bank_key,
+            bank_sha256,
+            q_ids,
+            lengths,
+            hidden_protocol=hidden_protocol,
+            pack_cap=pack_cap,
+        )
+        target, _ = self._write_bank(ident, hidden)
+        return target
+
+    def load(
+        self,
+        bank_key: str,
+        bank_sha256: str,
+        q_ids: Sequence[Any],
+        lengths: Sequence[int],
+        *,
+        hidden_protocol: str | None = None,
+        pack_cap: Any = _UNSET,
+    ):
+        import torch
+
+        expected = self.identity(
+            bank_key,
+            bank_sha256,
+            q_ids,
+            lengths,
+            hidden_protocol=hidden_protocol,
+            pack_cap=pack_cap,
+        )
+        target = self.root / f"{quote(bank_key, safe='')}__{fingerprint(expected)[:16]}.pt"
+        payload = torch.load(target, map_location="cpu", weights_only=True)
+        if not isinstance(payload, dict) or payload.get("identity") != expected:
+            raise ValueError(
+                f"Bank hidden cache identity mismatch: {target}; use a separate cache key for changed inputs/models"
+            )
+        return _validate_bank_hidden(payload.get("hidden"), expected["lengths"])
+
+    def get(
+        self,
+        bank_key: str,
+        bank_sha256: str,
+        q_ids: Sequence[Any],
+        lengths: Sequence[int],
+        compute: Callable[[], Any],
+        *,
+        hidden_protocol: str | None = None,
+        pack_cap: Any = _UNSET,
+    ):
+        ident = self.identity(
+            bank_key,
+            bank_sha256,
+            q_ids,
+            lengths,
+            hidden_protocol=hidden_protocol,
+            pack_cap=pack_cap,
+        )
+        target = self.root / f"{quote(bank_key, safe='')}__{fingerprint(ident)[:16]}.pt"
+        if target.exists():
+            return self.load(
+                bank_key,
+                bank_sha256,
+                q_ids,
+                lengths,
+                hidden_protocol=hidden_protocol,
+                pack_cap=pack_cap,
+            )
+        _, validated = self._write_bank(ident, compute())
+        return validated

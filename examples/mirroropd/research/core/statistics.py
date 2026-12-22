@@ -2,8 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 """Prompt-level bootstrap; callers aggregate repeated rollouts before sampling."""
 
+from __future__ import annotations
+
+import math
 import random
 import statistics
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 
 def mean_ci(values, n=2000, *, seed=42):
@@ -51,3 +56,168 @@ def paired_mean_difference(before, after, n=5000, *, seed=42):
         ci_high=float(high),
         increased_prompts=int((delta > 0).sum()),
     )
+
+
+def _validate_draw_count(n: int) -> int:
+    if isinstance(n, bool) or not isinstance(n, int) or n < 40:
+        raise ValueError(f"Bootstrap requires an integer n >= 40, got {n!r}")
+    return n
+
+
+def _align_vectors(values: Sequence[Any], np_module: Any) -> list[Any]:
+    if isinstance(values[0], Mapping):
+        if not all(isinstance(v, Mapping) for v in values):
+            raise ValueError("All paired inputs must be mappings when the first input is a mapping")
+        keys = list(values[0].keys())
+        key_set = set(keys)
+        for mapping in values[1:]:
+            if len(mapping) != len(keys) or set(mapping.keys()) != key_set:
+                raise ValueError("Paired mapping inputs must have identical prompt keys")
+        arrays = [np_module.asarray([mapping[k] for k in keys], dtype=float) for mapping in values]
+    else:
+        arrays = [np_module.asarray(v, dtype=float) for v in values]
+
+    ref_shape = arrays[0].shape
+    for arr in arrays:
+        if arr.ndim != 1 or arr.shape != ref_shape or arr.size == 0:
+            raise ValueError("Paired bootstrap requires equal nonempty 1D vectors")
+        if not np_module.isfinite(arr).all():
+            raise ValueError("Paired bootstrap requires finite observations")
+    return arrays
+
+
+def gap_recovery(before, after, teacher, *, n: int = 2000, seed: int = 42) -> dict[str, Any]:
+    """Paired prompt-cluster bootstrap for unclipped task GapRecovery (after - before) / (teacher - before)."""
+    import numpy as np
+
+    n = _validate_draw_count(n)
+    before_arr, after_arr, teacher_arr = _align_vectors((before, after, teacher), np)
+    count = before_arr.size
+
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, count, size=(n, count))
+    boot_before = before_arr[idx].mean(axis=1)
+    boot_after = after_arr[idx].mean(axis=1)
+    boot_teacher = teacher_arr[idx].mean(axis=1)
+
+    b = float(before_arr.mean())
+    a = float(after_arr.mean())
+    t = float(teacher_arr.mean())
+    gain = a - b
+    den = t - b
+    boot_gain = boot_after - boot_before
+    boot_den = boot_teacher - boot_before
+
+    den_low, den_high = [float(x) for x in np.quantile(boot_den, [0.025, 0.975])]
+    gain_low, gain_high = [float(x) for x in np.quantile(boot_gain, [0.025, 0.975])]
+    zero_separated = bool(den_low > 0.0 or den_high < 0.0)
+    zero_fraction = float(np.mean(np.abs(boot_den) <= 1e-12))
+    resolved = bool(zero_separated and zero_fraction == 0.0 and abs(den) > 1e-12)
+    recovery = float(gain / den) if abs(den) > 1e-12 else None
+
+    if resolved:
+        ci_low, ci_high = [float(x) for x in np.quantile(boot_gain / boot_den, [0.025, 0.975])]
+    else:
+        ci_low, ci_high = None, None
+
+    interpretation = (
+        "positive_teacher_gap" if den > 1e-12 else ("teacher_below_student" if den < -1e-12 else "undefined_zero_gap")
+    )
+    return {
+        "before": b,
+        "after": a,
+        "teacher": t,
+        "gain": gain,
+        "teacher_gap": den,
+        "gap_recovery": recovery,
+        "gap_recovery_percent": 100.0 * recovery if recovery is not None else None,
+        "ci_low": ci_low,
+        "ci_high": ci_high,
+        "ratio_ci_low": 100.0 * ci_low if ci_low is not None else None,
+        "ratio_ci_high": 100.0 * ci_high if ci_high is not None else None,
+        "gain_ci_low": gain_low,
+        "gain_ci_high": gain_high,
+        "denominator_ci_low": den_low,
+        "denominator_ci_high": den_high,
+        "zero_separated": zero_separated,
+        "resolved": resolved,
+        "denominator_ci_crosses_zero": not zero_separated,
+        "bootstrap_zero_denominator_fraction": zero_fraction,
+        "interpretation": interpretation,
+    }
+
+
+def signed_ratio_ci(
+    num_by_prompt,
+    den_by_prompt,
+    *,
+    n: int = 2000,
+    seed: int = 42,
+    alpha: float = 0.05,
+) -> dict[str, Any]:
+    """Prompt-cluster bootstrap for signed ratios ``sum(num) / sum(den)`` supporting both signs.
+
+    Resolves the ratio and its percentile CI only when the aggregate denominator's ``(1 - alpha)``
+    bootstrap interval strictly excludes zero (``den_ci_low > 0`` or ``den_ci_high < 0``).
+    """
+    import numpy as np
+
+    n = _validate_draw_count(n)
+    alpha_f = float(alpha)
+    if not math.isfinite(alpha_f) or not (0.0 < alpha_f < 1.0):
+        raise ValueError(f"alpha must be finite and in (0, 1), got {alpha!r}")
+
+    num, den = _align_vectors((num_by_prompt, den_by_prompt), np)
+    count = num.size
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, count, size=(n, count))
+
+    num_sum = float(num.sum())
+    den_sum = float(den.sum())
+    num_draws = num[idx].sum(axis=1)
+    den_draws = den[idx].sum(axis=1)
+
+    q_low = alpha_f / 2.0
+    q_high = 1.0 - q_low
+    den_ci_low, den_ci_high = [float(x) for x in np.quantile(den_draws, [q_low, q_high])]
+    zero_separated = bool(den_ci_low > 0.0 or den_ci_high < 0.0)
+
+    den_sign = 1 if den_sum > 0.0 else (-1 if den_sum < 0.0 else 0)
+    nonzero_mask = den_draws != 0.0
+    tail_zero_draws = int(np.sum(~nonzero_mask))
+    tail_sign_flip_draws = int(np.sum((den_draws * den_sign) <= 0.0)) if den_sign != 0 else int(n)
+
+    resolved = False
+    ratio: float | None = None
+    ci_low: float | None = None
+    ci_high: float | None = None
+
+    if zero_separated and abs(den_sum) > 0.0:
+        if tail_zero_draws == 0:
+            ratio_draws = num_draws / den_draws
+        else:
+            ratio_draws = num_draws[nonzero_mask] / den_draws[nonzero_mask]
+        if ratio_draws.size > 0 and np.isfinite(ratio_draws).all():
+            cand_ratio = float(num_sum / den_sum)
+            if math.isfinite(cand_ratio):
+                ci_low, ci_high = [float(x) for x in np.quantile(ratio_draws, [q_low, q_high])]
+                ratio = cand_ratio
+                resolved = True
+
+    return {
+        "resolved": resolved,
+        "zero_separated": zero_separated,
+        "ratio": ratio,
+        "ci_low": ci_low,
+        "ci_high": ci_high,
+        "num_sum": num_sum,
+        "den_sum": den_sum,
+        "den_ci_low": den_ci_low,
+        "den_ci_high": den_ci_high,
+        "den_sign": den_sign,
+        "tail_zero_draws": tail_zero_draws,
+        "tail_sign_flip_draws": tail_sign_flip_draws,
+        "n_prompts": int(count),
+        "n_draws": int(n),
+        "alpha": alpha_f,
+    }

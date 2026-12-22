@@ -2,7 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Load the external figure style explicitly, only when rendering is requested."""
 
-import importlib
+from __future__ import annotations
+
+import importlib.util
 import os
 import sys
 from pathlib import Path
@@ -13,14 +15,45 @@ def load_style(path=None):
     if not value:
         raise ValueError("Set FIGURE_VIZ_MPL to the figure-viz assets/mpl directory")
     directory = Path(value).resolve()
-    if not (directory / "fvstyle.py").exists() and not (directory / "fvstyle/__init__.py").exists():
+    package_init = directory / "fvstyle" / "__init__.py"
+    module_file = directory / "fvstyle.py"
+    if package_init.is_file():
+        target = package_init.resolve()
+        search_locations: list[str] | None = [str((directory / "fvstyle").resolve())]
+    elif module_file.is_file():
+        target = module_file.resolve()
+        search_locations = None
+    else:
         raise ValueError(f"No fvstyle module under {directory}")
-    previous = list(sys.path)
+
+    existing = sys.modules.get("fvstyle")
+    if existing is not None:
+        existing_file = getattr(existing, "__file__", None)
+        if existing_file and Path(existing_file).resolve() == target:
+            return existing
+
+    spec = importlib.util.spec_from_file_location(
+        "fvstyle",
+        target,
+        submodule_search_locations=search_locations,
+    )
+    if spec is None or spec.loader is None:
+        raise ImportError(f"Unable to build module spec for fvstyle at {target}")
+
+    module = importlib.util.module_from_spec(spec)
+    previous = {
+        name: sys.modules.pop(name) for name in list(sys.modules) if name == "fvstyle" or name.startswith("fvstyle.")
+    }
+    sys.modules["fvstyle"] = module
     try:
-        sys.path.insert(0, str(directory))
-        return importlib.import_module("fvstyle")
-    finally:
-        sys.path[:] = previous
+        spec.loader.exec_module(module)
+    except BaseException:
+        for name in list(sys.modules):
+            if name == "fvstyle" or name.startswith("fvstyle."):
+                sys.modules.pop(name, None)
+        sys.modules.update(previous)
+        raise
+    return module
 
 
 def save_figure(fig, path, caption, caption_size=8):
