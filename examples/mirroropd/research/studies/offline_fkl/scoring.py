@@ -562,7 +562,6 @@ def score_jvp(
         )
 
         is_fp64 = s_head.dtype == torch.float64
-        use_fp64_w = (precision == "fp64_ref") or is_fp64
         t_v_logits = 0.0
         t_v_losses = 0.0
         t_v_tangents = 0.0
@@ -580,17 +579,24 @@ def score_jvp(
                 t0 = time.perf_counter()
 
             s_logits, t_logits = vocab.project_pair_logits(hs_c, s_head, ht_c, t_head_dev)
-            norm_s = vocab.prepare_shifted_normalizer(s_logits, use_fp64_weights=use_fp64_w)
-            norm_beh = vocab.prepare_behavior_normalizer(
+            beh_s = vocab.prepare_behavior_and_entropy(
                 s_logits,
                 illegal_mask_arg,
                 act_ids=act_c,
-                use_fp64_weights=use_fp64_w,
-                full_normalizer=norm_s,
+                precision=precision,
             )
-            replay_lp_gpu[start:end] = vocab.replay_log_probs(s_logits, norm_beh, act_c)
-            hs_ent_gpu[start:end] = vocab.shifted_entropy_rows(s_logits)
-            ht_ent_gpu[start:end] = vocab.shifted_entropy_rows(t_logits)
+            beh_t = vocab.prepare_behavior_and_entropy(
+                t_logits,
+                None,
+                precision=precision,
+            )
+            norm_s = beh_s.full_normalizer
+            norm_beh = beh_s.behavior_normalizer
+            norm_t = beh_t.full_normalizer
+            assert beh_s.replay_lp is not None
+            replay_lp_gpu[start:end] = beh_s.replay_lp
+            hs_ent_gpu[start:end] = beh_s.ent_full
+            ht_ent_gpu[start:end] = beh_t.ent_full
 
             if profile_breakdown:
                 _sync_if_cuda(dev)
@@ -615,11 +621,11 @@ def score_jvp(
             d_stop = None
             if stop_ids_t is not None:
                 d_stop, p_stop_c, _, _ = vocab.direct_conditional_stop_disagreement(
-                    s_logits, t_logits, stop_ids_t, normalizer_s=norm_s
+                    s_logits, t_logits, stop_ids_t, normalizer_s=norm_s, normalizer_t=norm_t
                 )
                 p_stop_gpu[start:end] = p_stop_c
                 t_stop = t_logits.index_select(1, stop_ids_t).double()
-                q_stop_gpu[start:end] = (t_stop.logsumexp(dim=-1) - t_logits.double().logsumexp(dim=-1)).exp()
+                q_stop_gpu[start:end] = (t_stop.logsumexp(dim=-1) - norm_t.log_z).exp()
                 if "disagreement" in modes_t:
                     losses_gpu["disagreement"][start:end] = d_stop
 
@@ -654,40 +660,64 @@ def score_jvp(
                     eos_head_gpu["disagreement"]["e43"][start:end] = g_dis_stop[:, stop_pos_e43].unsqueeze(1) * dz43
                 del hs64, dz45, dz43
 
-            dz_list: list[Any] | None = [] if (gn_full_gpu is not None) else None
-            for k_idx in range(n_dirs):
-                if is_fp64:
-                    dz_k = F.linear(dhs_c[k_idx], s_head) + F.linear(hs_c, prepared.head_tangents[k_idx])
-                elif precision == "fp32_fast":
-                    dz_k = vocab.project_student_logits(dhs_c[k_idx], s_head) + vocab.project_student_logits(
-                        hs_c, prepared.head_tangents[k_idx]
-                    )
-                else:
-                    dz_k = (
-                        vocab.project_student_logits(dhs_c[k_idx], s_head).double()
-                        + vocab.project_student_logits(hs_c, prepared.head_tangents[k_idx]).double()
-                    )
-
-                xi_k, cres_k = vocab.compute_shifted_pivot_xi(dz_k, norm_beh, act_c, audit_c_res=audit_c_res)
-                xi_gpu[start:end, k_idx] = xi_k
-                if cres_k is not None:
-                    center_res_gpu[start:end, k_idx] = cres_k
-
-                if "rkl" in modes_t and g_rkl is not None:
-                    dir_losses_gpu["rkl"][start:end, k_idx] = (g_rkl * dz_k).sum(dim=-1, dtype=torch.float64)
-                if "fkl" in modes_t and g_fkl is not None:
-                    dir_losses_gpu["fkl"][start:end, k_idx] = (g_fkl * dz_k).sum(dim=-1, dtype=torch.float64)
-                if "term_rkl" in modes_t and g_term is not None:
-                    dir_losses_gpu["term_rkl"][start:end, k_idx] = (g_term * dz_k).sum(dim=-1, dtype=torch.float64)
-                if "disagreement" in modes_t and stop_ids_t is not None:
-                    dir_losses_gpu["disagreement"][start:end, k_idx] = vocab.disagreement_directional_derivative(
-                        s_logits, t_logits, dz_k, stop_ids_t, normalizer_s=norm_s
-                    )
-
-                if dz_list is not None:
+            dz_list: list[Any] = []
+            if not is_fp64 and precision == "fp32_fast" and n_dirs > 1:
+                c_len = int(hs_c.shape[0])
+                h_dim = int(hs_c.shape[1])
+                dhs_flat = dhs_c.contiguous().view(n_dirs * c_len, h_dim)
+                dz_all = torch.mm(dhs_flat, s_head.t()).view(n_dirs, c_len, int(s_head.shape[0]))
+                del dhs_flat
+                for k_idx in range(n_dirs):
+                    dz_k = dz_all[k_idx]
+                    dz_k.addmm_(hs_c, prepared.head_tangents[k_idx].t())
                     dz_list.append(dz_k)
-                else:
-                    del dz_k
+                del dz_all
+            else:
+                for k_idx in range(n_dirs):
+                    if is_fp64:
+                        dz_k = F.linear(dhs_c[k_idx], s_head) + F.linear(hs_c, prepared.head_tangents[k_idx])
+                    elif precision == "fp32_fast":
+                        dz_k = torch.mm(dhs_c[k_idx], s_head.t())
+                        dz_k.addmm_(hs_c, prepared.head_tangents[k_idx].t())
+                    else:
+                        dz_k = (
+                            vocab.project_student_logits(dhs_c[k_idx], s_head).double()
+                            + vocab.project_student_logits(hs_c, prepared.head_tangents[k_idx]).double()
+                        )
+                    dz_list.append(dz_k)
+
+            want_rkl_gn = gn_full_gpu is not None and "rkl" in gn_full_gpu
+            want_fkl_gn = gn_full_gpu is not None and "fkl" in gn_full_gpu
+            fused_res = vocab.fused_vocab_directional_pass(
+                s_logits,
+                dz_list,
+                zt=t_logits,
+                act_ids=act_c,
+                normalizer_beh=norm_beh,
+                normalizer_full=norm_s,
+                is_illegal=illegal_mask_arg,
+                g_rkl=g_rkl if "rkl" in modes_t else None,
+                g_fkl=g_fkl if "fkl" in modes_t else None,
+                g_term=g_term if "term_rkl" in modes_t else None,
+                stop_ids=stop_ids_t if "disagreement" in modes_t else None,
+                compute_disagreement=("disagreement" in modes_t and stop_ids_t is not None),
+                compute_rkl_gn=want_rkl_gn,
+                compute_fkl_gn=want_fkl_gn,
+                precision=precision,
+                audit_c_res=audit_c_res,
+            )
+            assert fused_res.xi is not None
+            xi_gpu[start:end] = fused_res.xi
+            if fused_res.c_res is not None:
+                center_res_gpu[start:end] = fused_res.c_res
+            if fused_res.dir_rkl is not None:
+                dir_losses_gpu["rkl"][start:end] = fused_res.dir_rkl
+            if fused_res.dir_fkl is not None:
+                dir_losses_gpu["fkl"][start:end] = fused_res.dir_fkl
+            if fused_res.dir_term is not None:
+                dir_losses_gpu["term_rkl"][start:end] = fused_res.dir_term
+            if fused_res.dir_disagreement is not None:
+                dir_losses_gpu["disagreement"][start:end] = fused_res.dir_disagreement
 
             if profile_breakdown:
                 _sync_if_cuda(dev)
@@ -695,44 +725,25 @@ def score_jvp(
                 t_v_tangents += t1 - t0
                 t0 = t1
 
-            if gn_full_gpu is not None and gn_by_h_gpu is not None and dz_list is not None:
-                if "rkl" in gn_full_gpu:
-                    h_rkl_tok = vocab.rkl_gn_hessian_chunk(
-                        s_logits,
-                        t_logits,
-                        dz_list,
-                        normalizer_s=norm_s,
-                        rkl_grad=g_rkl,
-                        precision=precision,
-                        reduce="none",
-                    )
-                    gn_full_gpu["rkl"].add_(h_rkl_tok.sum(dim=0))
+            if gn_full_gpu is not None and gn_by_h_gpu is not None:
+                if fused_res.rkl_gn is not None:
+                    gn_full_gpu["rkl"].add_(fused_res.rkl_gn.sum(dim=0))
                     for h_val in gn_horizons:
                         h_i = int(h_val)
                         if start < h_i:
-                            gn_by_h_gpu[str(h_i)]["rkl"].add_(h_rkl_tok[: min(end, h_i) - start].sum(dim=0))
-                    del h_rkl_tok
-                if "fkl" in gn_full_gpu:
-                    h_fkl_tok = vocab.fkl_gn_hessian_chunk(
-                        s_logits,
-                        dz_list,
-                        normalizer_s=norm_s,
-                        precision=precision,
-                        reduce="none",
-                    )
-                    gn_full_gpu["fkl"].add_(h_fkl_tok.sum(dim=0))
+                            gn_by_h_gpu[str(h_i)]["rkl"].add_(fused_res.rkl_gn[: min(end, h_i) - start].sum(dim=0))
+                if fused_res.fkl_gn is not None:
+                    gn_full_gpu["fkl"].add_(fused_res.fkl_gn.sum(dim=0))
                     for h_val in gn_horizons:
                         h_i = int(h_val)
                         if start < h_i:
-                            gn_by_h_gpu[str(h_i)]["fkl"].add_(h_fkl_tok[: min(end, h_i) - start].sum(dim=0))
-                    del h_fkl_tok
-                del dz_list
+                            gn_by_h_gpu[str(h_i)]["fkl"].add_(fused_res.fkl_gn[: min(end, h_i) - start].sum(dim=0))
 
             if profile_breakdown:
                 _sync_if_cuda(dev)
                 t_v_gn += time.perf_counter() - t0
 
-            del s_logits, t_logits, norm_s, norm_beh, g_rkl, g_fkl, g_term
+            del s_logits, t_logits, beh_s, beh_t, norm_s, norm_beh, norm_t, g_rkl, g_fkl, g_term, dz_list, fused_res
 
     beh_raw = trajectory.get("response_logprobs")
     beh_np: Any = None
@@ -2712,46 +2723,8 @@ def run_fresh_matched_ieee_baseline(
     impl_fp = compute_implementation_fingerprint()
     _apply_torch_arithmetic(arithmetic)
 
-    # Resolve student, teacher, directions, and illegal token IDs
-    owns_student = student_model is None
-    owns_teacher = teacher_model is None and teacher_head_weight is None
-    dev = torch.device("cuda:0" if (gpus > 0 and torch.cuda.is_available()) else "cpu")
-
-    if student_model is None:
-        if checkpoint_path is None:
-            raise ValueError("checkpoint_path is required when student_model is not preloaded")
-        student_model = hf.load(checkpoint_path, dtype="fp32", device=dev, allow_tf32=False)
-    else:
-        dev = next(student_model.parameters()).device
-
-    vocab_size = int(student_model.get_output_embeddings().weight.shape[0])
-    if illegal_token_ids is None:
-        if checkpoint_path is not None:
-            from transformers import AutoTokenizer
-
-            tok = AutoTokenizer.from_pretrained(str(checkpoint_path), trust_remote_code=True, local_files_only=True)
-            illegal_ids = vllm_rollout.build_illegal_token_ids(
-                vocab_size, sorted({int(v) for v in tok.get_vocab().values()})
-            )
-        else:
-            illegal_ids = []
-    else:
-        illegal_ids = [int(x) for x in illegal_token_ids]
-
-    if u_dirs is None:
-        if dir_ref_a is None or dir_ref_b is None:
-            raise ValueError("dir_ref_a and dir_ref_b are required when u_dirs is not supplied")
-        euclid = params.Metric(None)
-        wa = params.load_state_dict_f32_cpu(dir_ref_a)
-        wb = params.load_state_dict_f32_cpu(dir_ref_b)
-        u0, _ = euclid.unit_dir(euclid.axpby(1.0, wb, -1.0, wa), out_dtype=torch.float32)
-        del wa, wb
-        u_dirs = {"u_primary": u0}
-
-    dir_keys = list(u_dirs.keys())
-    prepared = qwen3_jvp.prepare_directions(student_model, u_dirs, check_finite=True)
-
-    # Obtain matched IEEE rollout banks (either precomputed & verified, or freshly generated via vLLM)
+    # Phase 1: Obtain matched IEEE rollout banks BEFORE loading PyTorch models onto GPU
+    # so vLLM can claim clean GPU memory on 1-GPU hosts without OOM.
     bank_entries: list[dict[str, Any]] = []
     if precomputed_rollout_banks is not None:
         if len(precomputed_rollout_banks) < 2:
@@ -2850,14 +2823,77 @@ def run_fresh_matched_ieee_baseline(
         finally:
             shutil.rmtree(run_shm, ignore_errors=True)
 
-    # Resolve teacher hidden states and head weight
+    # Phase 2: Cache teacher hiddens first and release teacher_model before loading student + JVP tangents.
+    owns_student = student_model is None
+    owns_teacher = teacher_model is None and teacher_head_weight is None
+    dev = (
+        next(student_model.parameters()).device
+        if student_model is not None
+        else torch.device("cuda:0" if (gpus > 0 and torch.cuda.is_available()) else "cpu")
+    )
+    need_teacher_hiddens = any(entry["teacher_hiddens"] is None for entry in bank_entries)
     if teacher_head_weight is None:
         if teacher_model is not None:
             teacher_head_weight = teacher_model.get_output_embeddings().weight.detach()
         else:
             t_path = default_teacher_model_path() if teacher_model_path is None else Path(teacher_model_path)
-            teacher_model = hf.load(t_path, dtype="bf16", device=dev)
             teacher_head_weight = hf.load_frozen_teacher_head(t_path, dtype="bf16", device=dev)
+            if need_teacher_hiddens:
+                teacher_model = hf.load(t_path, dtype="bf16", device=dev)
+
+    if need_teacher_hiddens:
+        if teacher_model is None:
+            raise ValueError("teacher_model is required when precomputed teacher_hiddens are not provided")
+        for entry in bank_entries:
+            if entry["teacher_hiddens"] is None:
+                rep_idx = int(entry["rep_idx"])
+                entry["teacher_hiddens"] = cache_bank_teacher_hiddens(
+                    teacher_model,
+                    entry["records"],
+                    bank_key=f"fresh_ieee_rep{rep_idx}",
+                    bank_sha256=entry["sha256"],
+                    cache_root=cache_root,
+                    namespace="fresh_ieee_baseline",
+                    pack_cap=16384,
+                )
+        if owns_teacher:
+            del teacher_model
+            teacher_model = None
+            if dev.type == "cuda":
+                torch.cuda.empty_cache()
+
+    # Phase 3: Load student model + JVP tangents and score all replicates.
+    if student_model is None:
+        if checkpoint_path is None:
+            raise ValueError("checkpoint_path is required when student_model is not preloaded")
+        student_model = hf.load(checkpoint_path, dtype="fp32", device=dev, allow_tf32=False)
+
+    vocab_size = int(student_model.get_output_embeddings().weight.shape[0])
+    if illegal_token_ids is None:
+        if checkpoint_path is not None:
+            from transformers import AutoTokenizer
+
+            tok = AutoTokenizer.from_pretrained(str(checkpoint_path), trust_remote_code=True, local_files_only=True)
+            illegal_ids = vllm_rollout.build_illegal_token_ids(
+                vocab_size, sorted({int(v) for v in tok.get_vocab().values()})
+            )
+        else:
+            illegal_ids = []
+    else:
+        illegal_ids = [int(x) for x in illegal_token_ids]
+
+    if u_dirs is None:
+        if dir_ref_a is None or dir_ref_b is None:
+            raise ValueError("dir_ref_a and dir_ref_b are required when u_dirs is not supplied")
+        euclid = params.Metric(None)
+        wa = params.load_state_dict_f32_cpu(dir_ref_a)
+        wb = params.load_state_dict_f32_cpu(dir_ref_b)
+        u0, _ = euclid.unit_dir(euclid.axpby(1.0, wb, -1.0, wa), out_dtype=torch.float32)
+        del wa, wb
+        u_dirs = {"u_primary": u0}
+
+    dir_keys = list(u_dirs.keys())
+    prepared = qwen3_jvp.prepare_directions(student_model, u_dirs, check_finite=True)
 
     modes = ("rkl", "fkl", "term_rkl", "disagreement")
     rep_rows_list: list[list[operators.TrajectoryDirectionalRows]] = []
@@ -2869,18 +2905,6 @@ def run_fresh_matched_ieee_baseline(
         rep_idx = int(entry["rep_idx"])
         trajs = entry["records"]
         hts = entry["teacher_hiddens"]
-        if hts is None:
-            if teacher_model is None:
-                raise ValueError("teacher_model is required when precomputed teacher_hiddens are not provided")
-            hts = cache_bank_teacher_hiddens(
-                teacher_model,
-                trajs,
-                bank_key=f"fresh_ieee_rep{rep_idx}",
-                bank_sha256=entry["sha256"],
-                cache_root=cache_root,
-                namespace="fresh_ieee_baseline",
-                pack_cap=16384,
-            )
         rows_out, prof = score_bank_jvp(
             student_model,
             trajs,

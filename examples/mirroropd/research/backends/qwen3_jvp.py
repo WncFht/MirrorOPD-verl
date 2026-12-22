@@ -9,14 +9,21 @@ so it imports cleanly under `python3 -S` with zero CUDA initialization.
 Key design guarantees:
   - `prepare_directions` validates parameter keys, shapes, finiteness, and strict
     exact-dtype tied-head alias equality BEFORE casting (FP64 if either tensor is
-    FP64, else FP32). Tied models NEVER duplicate `d_head` storage; canonical
-    SHA-256 hashes are computed ONCE per direction.
-  - `tiled_causal_attention_jvp` implements the zero-KV-copy grouped-`bmm` causal
-    GQA reference baseline (with a clean lazy hook for Wave 2B `_jvp_triton.py`).
-  - `forward_qwen3_hidden_and_tangents` supports both the `K=0` primal-only fast
-    path (zero tangent compute overhead, bit-for-bit `torch.equal` to `K>0`) and
-    `K >= 1` analytical JVP across every Qwen3 layer (RMSNorm, Q/K norm, GQA RoPE,
-    tiled causal GQA attention, SwiGLU MLP, final RMSNorm).
+    FP64, else FP32). Projection tangents are packed once in
+    `[direction, projection, output]` order (`dw_qkv`, `dw_o`, `dw_gate_up`,
+    `dw_down`) and `PreparedDirections.tensors[k]` exposes zero-copy contiguous
+    views into those packed buffers so unpacked GPU duplicates are never kept.
+    Tied models NEVER duplicate `d_head` storage; canonical SHA-256 hashes are
+    computed ONCE per direction.
+  - Linear JVP runs in `[S, K, H]` layout with merged QKV and GateUp projections:
+    4 primal + 8 large tangent GEMMs per layer (`dh @ W^T + h @ dW^T` via
+    in-place `addmm_` with zero extra activation buffers or transposes).
+  - `tiled_causal_attention_jvp` runs zero-KV-copy `Hkv`-outer 3D `bmm` for
+    `dQ @ K^T` and `W @ V`, in-place strided `baddbmm_` for `Q @ dK^T` and
+    `P @ dV`, preallocated fixed tile scratch buffers, direct tile scatter into
+    the output layout, and lazy `_jvp_triton.py` fused epilogue on CUDA FP32.
+  - `forward_qwen3_hidden_and_tangents` guarantees bit-for-bit `torch.equal`
+    primal `h` between `K = 0` and `K >= 1` on both CPU/FP64 and CUDA/FP32.
 """
 
 from __future__ import annotations
@@ -55,8 +62,12 @@ def _load_triton_backend() -> Any | None:
 
 
 def has_triton_jvp_kernels() -> bool:
-    """Return True if optional Wave 2B `_jvp_triton` kernels are available."""
-    return _load_triton_backend() is not None
+    """Return True if optional Wave 2B `_jvp_triton` kernels are importable and enabled."""
+    mod = _load_triton_backend()
+    if mod is None:
+        return False
+    check_fn = getattr(mod, "is_triton_available", None)
+    return True if check_fn is None else bool(check_fn())
 
 
 def reset_triton_backend_cache() -> None:
@@ -72,7 +83,7 @@ def _validate_positive_int(val: Any, name: str) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Qwen3 Boundary Validation & Immutable Prepared Directions
+# Qwen3 Boundary Validation & Immutable Packed Prepared Directions
 # ---------------------------------------------------------------------------
 
 
@@ -124,8 +135,26 @@ def hash_direction_dict(state: Mapping[str, torch.Tensor]) -> str:
 
 
 @dataclass(frozen=True)
+class PackedLayerTangents:
+    """Pre-packed `[direction, projection, output]` layer tangents (zero unpacked duplicates)."""
+
+    dw_input_ln: torch.Tensor
+    dw_qkv: torch.Tensor
+    db_qkv: torch.Tensor | None
+    dw_q_norm: torch.Tensor
+    dw_k_norm: torch.Tensor
+    dw_o: torch.Tensor
+    db_o: torch.Tensor | None
+    dw_post_ln: torch.Tensor
+    dw_gate_up: torch.Tensor
+    db_gate_up: torch.Tensor | None
+    dw_down: torch.Tensor
+    db_down: torch.Tensor | None
+
+
+@dataclass(frozen=True)
 class PreparedDirections:
-    """Pre-validated, pre-hashed directions bound to a specific model schema."""
+    """Pre-validated, pre-hashed, pre-packed directions bound to a specific model schema."""
 
     names: tuple[str, ...]
     tensors: tuple[dict[str, torch.Tensor], ...]
@@ -133,6 +162,158 @@ class PreparedDirections:
     head_tangents: tuple[torch.Tensor, ...]
     model_param_signature: tuple[tuple[str, tuple[int, ...], str], ...]
     tied_embeddings: bool
+    embed_tangents: tuple[torch.Tensor, ...] = ()
+    packed_layers: tuple[PackedLayerTangents, ...] = ()
+    dw_final_norm: torch.Tensor | None = None
+
+
+def _pack_layer_tangents(
+    model: torch.nn.Module,
+    raw_dirs: Sequence[Mapping[str, torch.Tensor]],
+    canon_dicts: list[dict[str, torch.Tensor]] | None = None,
+) -> tuple[tuple[PackedLayerTangents, ...], torch.Tensor | None, set[str]]:
+    """Pack Qwen3 layer tangents into `[direction, projection, output]` tensors.
+
+    When `canon_dicts` is supplied, every packed parameter key is bound into
+    `canon_dicts[k][key]` as a zero-copy contiguous view into the packed storage,
+    so no unpacked GPU duplicate is ever materialized or retained.
+    """
+    import torch
+
+    n_dirs = len(raw_dirs)
+    backbone = getattr(model, "model", None)
+    if n_dirs == 0 or backbone is None or not hasattr(backbone, "layers") or not hasattr(backbone, "norm"):
+        return (), None, set()
+
+    packed_keys: set[str] = set()
+    packed_layers: list[PackedLayerTangents] = []
+
+    def _pack_1d(key: str, ref_p: torch.Tensor) -> torch.Tensor:
+        packed_keys.add(key)
+        buf = torch.empty((n_dirs, ref_p.shape[0]), dtype=ref_p.dtype, device=ref_p.device)
+        for k_idx, raw in enumerate(raw_dirs):
+            buf[k_idx].copy_(raw[key].detach())
+            if canon_dicts is not None:
+                canon_dicts[k_idx][key] = buf[k_idx]
+        return buf
+
+    def _pack_optional_1d(key: str, ref_p: torch.Tensor | None) -> torch.Tensor | None:
+        if ref_p is None:
+            return None
+        return _pack_1d(key, ref_p)
+
+    def _pack_2d(key: str, ref_p: torch.Tensor) -> torch.Tensor:
+        packed_keys.add(key)
+        buf = torch.empty((n_dirs, ref_p.shape[0], ref_p.shape[1]), dtype=ref_p.dtype, device=ref_p.device)
+        for k_idx, raw in enumerate(raw_dirs):
+            buf[k_idx].copy_(raw[key].detach())
+            if canon_dicts is not None:
+                canon_dicts[k_idx][key] = buf[k_idx]
+        return buf
+
+    def _pack_merged_2d(keys_and_refs: Sequence[tuple[str, torch.Tensor]]) -> torch.Tensor:
+        total_out = sum(int(ref_p.shape[0]) for _, ref_p in keys_and_refs)
+        in_dim = int(keys_and_refs[0][1].shape[1])
+        dtype = keys_and_refs[0][1].dtype
+        device = keys_and_refs[0][1].device
+        buf = torch.empty((n_dirs, total_out, in_dim), dtype=dtype, device=device)
+        offset = 0
+        for key, ref_p in keys_and_refs:
+            packed_keys.add(key)
+            out_i = int(ref_p.shape[0])
+            for k_idx, raw in enumerate(raw_dirs):
+                dst = buf[k_idx, offset : offset + out_i, :]
+                dst.copy_(raw[key].detach())
+                if canon_dicts is not None:
+                    canon_dicts[k_idx][key] = dst
+            offset += out_i
+        return buf
+
+    def _pack_merged_optional_biases(
+        keys_refs_dims: Sequence[tuple[str, torch.Tensor | None, int]],
+        *,
+        dtype: torch.dtype,
+        device: torch.device,
+    ) -> torch.Tensor | None:
+        if all(ref_b is None for _, ref_b, _ in keys_refs_dims):
+            return None
+        total_out = sum(dim for _, _, dim in keys_refs_dims)
+        buf = torch.zeros((n_dirs, total_out), dtype=dtype, device=device)
+        offset = 0
+        for key, ref_b, dim in keys_refs_dims:
+            if ref_b is not None:
+                packed_keys.add(key)
+                for k_idx, raw in enumerate(raw_dirs):
+                    dst = buf[k_idx, offset : offset + dim]
+                    dst.copy_(raw[key].detach())
+                    if canon_dicts is not None:
+                        canon_dicts[k_idx][key] = dst
+            offset += dim
+        return buf
+
+    for li, layer in enumerate(backbone.layers):
+        prefix = f"model.layers.{li}"
+        attn, mlp = layer.self_attn, layer.mlp
+
+        dw_input_ln = _pack_1d(f"{prefix}.input_layernorm.weight", layer.input_layernorm.weight)
+        dw_qkv = _pack_merged_2d(
+            (
+                (f"{prefix}.self_attn.q_proj.weight", attn.q_proj.weight),
+                (f"{prefix}.self_attn.k_proj.weight", attn.k_proj.weight),
+                (f"{prefix}.self_attn.v_proj.weight", attn.v_proj.weight),
+            )
+        )
+        db_qkv = _pack_merged_optional_biases(
+            (
+                (f"{prefix}.self_attn.q_proj.bias", attn.q_proj.bias, int(attn.q_proj.weight.shape[0])),
+                (f"{prefix}.self_attn.k_proj.bias", attn.k_proj.bias, int(attn.k_proj.weight.shape[0])),
+                (f"{prefix}.self_attn.v_proj.bias", attn.v_proj.bias, int(attn.v_proj.weight.shape[0])),
+            ),
+            dtype=attn.q_proj.weight.dtype,
+            device=attn.q_proj.weight.device,
+        )
+        dw_q_norm = _pack_1d(f"{prefix}.self_attn.q_norm.weight", attn.q_norm.weight)
+        dw_k_norm = _pack_1d(f"{prefix}.self_attn.k_norm.weight", attn.k_norm.weight)
+        dw_o = _pack_2d(f"{prefix}.self_attn.o_proj.weight", attn.o_proj.weight)
+        db_o = _pack_optional_1d(f"{prefix}.self_attn.o_proj.bias", attn.o_proj.bias)
+
+        dw_post_ln = _pack_1d(f"{prefix}.post_attention_layernorm.weight", layer.post_attention_layernorm.weight)
+        dw_gate_up = _pack_merged_2d(
+            (
+                (f"{prefix}.mlp.gate_proj.weight", mlp.gate_proj.weight),
+                (f"{prefix}.mlp.up_proj.weight", mlp.up_proj.weight),
+            )
+        )
+        db_gate_up = _pack_merged_optional_biases(
+            (
+                (f"{prefix}.mlp.gate_proj.bias", mlp.gate_proj.bias, int(mlp.gate_proj.weight.shape[0])),
+                (f"{prefix}.mlp.up_proj.bias", mlp.up_proj.bias, int(mlp.up_proj.weight.shape[0])),
+            ),
+            dtype=mlp.gate_proj.weight.dtype,
+            device=mlp.gate_proj.weight.device,
+        )
+        dw_down = _pack_2d(f"{prefix}.mlp.down_proj.weight", mlp.down_proj.weight)
+        db_down = _pack_optional_1d(f"{prefix}.mlp.down_proj.bias", mlp.down_proj.bias)
+
+        packed_layers.append(
+            PackedLayerTangents(
+                dw_input_ln=dw_input_ln,
+                dw_qkv=dw_qkv,
+                db_qkv=db_qkv,
+                dw_q_norm=dw_q_norm,
+                dw_k_norm=dw_k_norm,
+                dw_o=dw_o,
+                db_o=db_o,
+                dw_post_ln=dw_post_ln,
+                dw_gate_up=dw_gate_up,
+                db_gate_up=db_gate_up,
+                dw_down=dw_down,
+                db_down=db_down,
+            )
+        )
+
+    dw_final_norm = _pack_1d("model.norm.weight", backbone.norm.weight)
+    return tuple(packed_layers), dw_final_norm, packed_keys
 
 
 def prepare_directions(
@@ -143,11 +324,14 @@ def prepare_directions(
     check_finite: bool = True,
     allow_empty: bool = False,
 ) -> PreparedDirections:
-    """Validate keys, shapes, exact-dtype tied-head aliases, finiteness, and hashes ONCE.
+    """Validate keys, shapes, exact-dtype tied-head aliases, finiteness, and pack ONCE.
 
     Preserves strict tied-head alias equality checks BEFORE casting to model dtype
-    (using FP64 if either tensor is FP64, else FP32). In tied mode, `head_tangents[k]`
-    aliases `tensors[k]["model.embed_tokens.weight"]` with zero duplicate storage.
+    (using FP64 if either tensor is FP64, else FP32). Projection tangents are
+    packed directly into `[direction, projection, output]` storage and referenced
+    via zero-copy contiguous views inside `tensors[k]`. In tied mode,
+    `head_tangents[k]` aliases `tensors[k]["model.embed_tokens.weight"]` with
+    zero duplicate storage.
     """
     import torch
 
@@ -169,10 +353,9 @@ def prepare_directions(
     s_head = out_emb.weight
 
     names = tuple(u_dirs.keys())
-    tensors_list: list[dict[str, torch.Tensor]] = []
-    head_list: list[torch.Tensor] = []
-    hashes: dict[str, str] = {}
+    resolved_raw_list: list[dict[str, torch.Tensor]] = []
 
+    # 1. Validate every direction completely BEFORE allocating packed GPU storage.
     for dn in names:
         raw = u_dirs[dn]
         if tied and "model.embed_tokens.weight" in raw and "lm_head.weight" in raw:
@@ -182,7 +365,6 @@ def prepare_directions(
                     raise FloatingPointError(f"Non-finite entries in direction {dn!r} on model.embed_tokens.weight")
                 if not bool(torch.isfinite(t_out).all().item()):
                     raise FloatingPointError(f"Non-finite entries in direction {dn!r} on lm_head.weight")
-            # Exact pre-cast comparison: FP64 if either is FP64, else FP32.
             cmp_dtype = (
                 torch.float64 if (t_in.dtype == torch.float64 or t_out.dtype == torch.float64) else torch.float32
             )
@@ -191,7 +373,11 @@ def prepare_directions(
             ):
                 raise ValueError(f"Conflicting tied-head alias in direction {dn!r}: embed_tokens != lm_head")
 
-        canon: dict[str, torch.Tensor] = {}
+        extra = set(raw.keys()) - expected_keys - ({"lm_head.weight", "model.embed_tokens.weight"} if tied else set())
+        if extra:
+            raise KeyError(f"Direction {dn!r} contains unexpected keys: {sorted(extra)[:5]}")
+
+        resolved_raw: dict[str, torch.Tensor] = {}
         for key, ref_p in expected_params.items():
             if key in raw:
                 t = raw[key]
@@ -206,25 +392,41 @@ def prepare_directions(
                 raise ValueError(f"Direction {dn!r} shape mismatch on {key}: {tuple(t.shape)} vs {tuple(ref_p.shape)}")
             if check_finite and not bool(torch.isfinite(t).all().item()):
                 raise FloatingPointError(f"Non-finite entries in direction {dn!r} on {key}")
+            resolved_raw[key] = t
+        resolved_raw_list.append(resolved_raw)
+
+    # 2. Pack layer tangents directly into `[direction, projection, output]` storage
+    #    and expose zero-copy contiguous views inside `tensors_list[k]`.
+    tensors_list: list[dict[str, torch.Tensor]] = [{} for _ in names]
+    packed_layers, dw_final_norm, packed_keys = _pack_layer_tangents(model, resolved_raw_list, tensors_list)
+
+    embed_list: list[torch.Tensor] = []
+    head_list: list[torch.Tensor] = []
+    hashes: dict[str, str] = {}
+
+    for k_idx, dn in enumerate(names):
+        resolved_raw = resolved_raw_list[k_idx]
+        canon = tensors_list[k_idx]
+        for key, ref_p in expected_params.items():
+            if key in packed_keys:
+                continue
+            t = resolved_raw[key]
             canon[key] = (
                 t.detach()
                 if (t.device == ref_p.device and t.dtype == ref_p.dtype)
                 else t.detach().to(device=ref_p.device, dtype=ref_p.dtype)
             )
 
-        extra = set(raw.keys()) - expected_keys - ({"lm_head.weight", "model.embed_tokens.weight"} if tied else set())
-        if extra:
-            raise KeyError(f"Direction {dn!r} contains unexpected keys: {sorted(extra)[:5]}")
+        if "model.embed_tokens.weight" in canon:
+            embed_list.append(canon["model.embed_tokens.weight"])
 
         head_key = "model.embed_tokens.weight" if (tied and "model.embed_tokens.weight" in canon) else "lm_head.weight"
         head_t = canon[head_key]
-        # Share storage with `canon[head_key]` directly when device & dtype already match (always true when tied).
         head_list.append(
             head_t
             if (head_t.device == s_head.device and head_t.dtype == s_head.dtype)
             else head_t.to(device=s_head.device, dtype=s_head.dtype)
         )
-        tensors_list.append(canon)
         hashes[dn] = (
             str(precomputed_hashes[dn])
             if (precomputed_hashes is not None and dn in precomputed_hashes)
@@ -238,6 +440,9 @@ def prepare_directions(
         head_tangents=tuple(head_list),
         model_param_signature=sig,
         tied_embeddings=tied,
+        embed_tangents=tuple(embed_list),
+        packed_layers=packed_layers,
+        dw_final_norm=dw_final_norm,
     )
 
 
@@ -251,7 +456,7 @@ def check_prepared_compatible(model: torch.nn.Module, prepared: PreparedDirectio
 
 
 # ---------------------------------------------------------------------------
-# Analytical Qwen3 Layer JVP Primitives
+# Analytical Qwen3 Layer JVP Primitives (`[S, K, *]` Layout)
 # ---------------------------------------------------------------------------
 
 
@@ -262,50 +467,275 @@ def _rotate_half(x: torch.Tensor) -> torch.Tensor:
     return torch.cat((-x[..., half:], x[..., :half]), dim=-1)
 
 
-def _rmsnorm_jvp(
+def _cat_optional_biases(
+    biases: Sequence[torch.Tensor | None],
+    out_dims: Sequence[int],
+    *,
+    dtype: torch.dtype,
+    device: torch.device,
+) -> torch.Tensor | None:
+    if all(b is None for b in biases):
+        return None
+    import torch
+
+    return torch.cat(
+        [
+            b if b is not None else torch.zeros((dim,), dtype=dtype, device=device)
+            for b, dim in zip(biases, out_dims, strict=True)
+        ],
+        dim=0,
+    )
+
+
+def _rmsnorm_jvp_skh_torch(
     x: torch.Tensor,
     dx: torch.Tensor,
     w: torch.Tensor,
     dw: torch.Tensor | None,
     eps: float,
 ) -> tuple[torch.Tensor, torch.Tensor]:
+    """Exact PyTorch RMSNorm + JVP on `x [S, ..., D]` and `dx [S, K, ..., D]`."""
     import torch
 
     inv_rms = torch.rsqrt(x.pow(2).mean(dim=-1, keepdim=True) + float(eps))
     x_norm = x * inv_rms
     y = w * x_norm
-    if dx.shape[0] == 0:
+    if dx.shape[1] == 0:
         return y, dx
     assert dw is not None
-    dot_mean = (x.unsqueeze(0) * dx).mean(dim=-1, keepdim=True)
-    d_inv_rms = -(inv_rms.unsqueeze(0).pow(3)) * dot_mean
-    ex = x.ndim - 1
-    w_v = w.view((1,) * (ex + 1) + (w.shape[0],))
-    dw_v = dw.view((dw.shape[0],) + (1,) * ex + (dw.shape[1],))
-    dy = dw_v * x_norm.unsqueeze(0) + w_v * (dx * inv_rms.unsqueeze(0) + x.unsqueeze(0) * d_inv_rms)
+    x_u = x.unsqueeze(1)
+    inv_u = inv_rms.unsqueeze(1)
+    dot_mean = (x_u * dx).mean(dim=-1, keepdim=True)
+    d_inv_rms = -(inv_u.pow(3)) * dot_mean
+    mid_dims = x.ndim - 2  # 0 for [S, D], 1 for [S, H, D]
+    w_v = w.view((1, 1) + (1,) * mid_dims + (w.shape[0],))
+    dw_v = dw.view((1, dw.shape[0]) + (1,) * mid_dims + (dw.shape[1],))
+    dy = dw_v * x_norm.unsqueeze(1) + w_v * (dx * inv_u + x_u * d_inv_rms)
     return y, dy
 
 
-def _linear_jvp(
+def _rmsnorm_jvp_2d(
     x: torch.Tensor,
     dx: torch.Tensor,
     w: torch.Tensor,
-    dw_list: Sequence[torch.Tensor],
-    bias: torch.Tensor | None = None,
-    db_list: Sequence[torch.Tensor | None] | None = None,
+    dw: torch.Tensor | None,
+    eps: float,
+    triton_mod: Any | None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
+    if triton_mod is not None:
+        return triton_mod.triton_rmsnorm_jvp(x, dx, w, dw, eps)
+    return _rmsnorm_jvp_skh_torch(x, dx, w, dw, eps)
+
+
+def _merged_linear_jvp_skh(
+    x: torch.Tensor,
+    dx: torch.Tensor,
+    w: torch.Tensor,
+    dw_packed: torch.Tensor | None,
+    bias: torch.Tensor | None = None,
+    db_packed: torch.Tensor | None = None,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Merged linear JVP in `[S, K, *]` layout: 1 primal GEMM + 2 large tangent GEMMs.
+
+    Given `x [S, I]`, `dx [S, K, I]` (contiguous), `w [O, I]`, and `dw_packed [K, O, I]`:
+      - Primal: `y = F.linear(x, w, bias)` (`[S, O]`, identical for `K=0` and `K>0`).
+      - Tangent:
+          1) `dy = (dx.view(S * K, I) @ w.T).view(S, K, O)`
+          2) `dy.view(S, K * O).addmm_(x, dw_packed.view(K * O, I).T)` (in-place, zero clone!)
+    """
     import torch
     import torch.nn.functional as F
 
     y = F.linear(x, w, bias)
-    if dx.shape[0] == 0:
-        return y, torch.empty((0, y.shape[0], y.shape[1]), dtype=y.dtype, device=y.device)
-    dy = F.linear(dx, w)
-    for k, dw in enumerate(dw_list):
-        dy[k].addmm_(x, dw.transpose(0, 1))
-        if db_list is not None and db_list[k] is not None:
-            dy[k].add_(db_list[k])
+    seq_len, out_dim = int(y.shape[0]), int(y.shape[1])
+    n_dirs = int(dx.shape[1])
+    if n_dirs == 0:
+        return y, torch.empty((seq_len, 0, out_dim), dtype=y.dtype, device=y.device)
+    assert dw_packed is not None
+    in_dim = int(x.shape[1])
+    if not dx.is_contiguous():
+        dx = dx.contiguous()
+    if not dw_packed.is_contiguous():
+        dw_packed = dw_packed.contiguous()
+
+    dy = torch.matmul(dx.view(seq_len * n_dirs, in_dim), w.transpose(0, 1)).view(seq_len, n_dirs, out_dim)
+    dy.view(seq_len, n_dirs * out_dim).addmm_(x, dw_packed.view(n_dirs * out_dim, in_dim).transpose(0, 1))
+    if db_packed is not None:
+        dy.add_(db_packed.unsqueeze(0))
     return y, dy
+
+
+def _linear_jvp_residual_add_skh(
+    h: torch.Tensor,
+    dh: torch.Tensor,
+    x: torch.Tensor,
+    dx: torch.Tensor,
+    w: torch.Tensor,
+    dw_packed: torch.Tensor | None,
+    bias: torch.Tensor | None = None,
+    db_packed: torch.Tensor | None = None,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Fused residual linear JVP: `h_out = h + F.linear(x, w, bias)` and in-place `dh += dx@W^T + x@dW^T`."""
+    import torch.nn.functional as F
+
+    h_out = h + F.linear(x, w, bias)
+    n_dirs = int(dx.shape[1])
+    if n_dirs == 0:
+        return h_out, dh
+    assert dw_packed is not None
+    seq_len, in_dim = int(x.shape[0]), int(x.shape[1])
+    out_dim = int(w.shape[0])
+    if not dx.is_contiguous():
+        dx = dx.contiguous()
+    if not dh.is_contiguous():
+        dh = dh.contiguous()
+    if not dw_packed.is_contiguous():
+        dw_packed = dw_packed.contiguous()
+
+    dh.view(seq_len * n_dirs, out_dim).addmm_(dx.view(seq_len * n_dirs, in_dim), w.transpose(0, 1))
+    dh.view(seq_len, n_dirs * out_dim).addmm_(x, dw_packed.view(n_dirs * out_dim, in_dim).transpose(0, 1))
+    if db_packed is not None:
+        dh.add_(db_packed.unsqueeze(0))
+    return h_out, dh
+
+
+def _is_blas_row_major_3d(t: torch.Tensor) -> bool:
+    if t.ndim != 3:
+        return False
+    rows, cols = int(t.shape[1]), int(t.shape[2])
+    s0, s1, s2 = int(t.stride(0)), int(t.stride(1)), int(t.stride(2))
+    return s2 == 1 and s1 >= max(1, cols) and s0 >= s1 * rows
+
+
+def _tiled_causal_attention_jvp_torch(
+    q: torch.Tensor,
+    k: torch.Tensor,
+    v: torch.Tensor,
+    dq: torch.Tensor,
+    dk: torch.Tensor,
+    dv: torch.Tensor,
+    *,
+    scaling: float,
+    block_size: int,
+    dout_layout: str,
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Zero-KV-copy `Hkv`-outer 3D `bmm` + preallocated tile scratch PyTorch attention JVP."""
+    import torch
+    import torch.nn.functional as F
+
+    hq, seq_len, head_dim = int(q.shape[0]), int(q.shape[1]), int(q.shape[2])
+    hkv = int(k.shape[0])
+    n_dirs = int(dq.shape[0])
+    g = hq // hkv
+    scale_f = float(scaling)
+
+    # Ensure contiguous / BLAS-compatible views ONCE before the tile loop (zero-op when already contiguous).
+    q_c = q if q.is_contiguous() else q.contiguous()
+    k_c = k if _is_blas_row_major_3d(k) else k.contiguous()
+    v_c = v if _is_blas_row_major_3d(v) else v.contiguous()
+    q_g = q_c.view(hkv, g, seq_len, head_dim)
+
+    if n_dirs > 0:
+        dq_c = dq if dq.is_contiguous() else dq.contiguous()
+        dk_c = dk if dk.is_contiguous() else dk.contiguous()
+        dv_c = dv if dv.is_contiguous() else dv.contiguous()
+        dq_g = dq_c.view(n_dirs, hkv, g, seq_len, head_dim)
+    else:
+        dk_c = k_c
+        dv_c = v_c
+        dq_g = None
+
+    # Allocate final outputs directly (eliminates full `[Hq, S, D]` / `[K, Hq, S, D]` intermediate buffers).
+    out = torch.empty((seq_len, hq * head_dim), dtype=q_c.dtype, device=q_c.device)
+    out_4d = out.view(seq_len, hkv, g, head_dim)
+    if dout_layout == "skh":
+        dout = torch.empty((seq_len, n_dirs, hq * head_dim), dtype=q_c.dtype, device=q_c.device)
+        dout_5d = dout.view(seq_len, n_dirs, hkv, g, head_dim)
+    else:
+        dout = torch.empty((n_dirs, seq_len, hq * head_dim), dtype=q_c.dtype, device=q_c.device)
+        dout_5d = dout.view(n_dirs, seq_len, hkv, g, head_dim)
+
+    # Preallocate fixed tile scratch buffers ONCE per attention call (zero loop allocator churn).
+    b_max = min(block_size, seq_len)
+    m_max = g * b_max
+    q_pack_buf = torch.empty((hkv * m_max * head_dim,), dtype=q_c.dtype, device=q_c.device)
+    scores_buf = torch.empty((hkv * m_max * seq_len,), dtype=q_c.dtype, device=q_c.device)
+    o_pack_buf = torch.empty((hkv * m_max * head_dim,), dtype=q_c.dtype, device=q_c.device)
+    triu_full = torch.triu(torch.ones((b_max, b_max), dtype=torch.bool, device=q_c.device), diagonal=1)
+
+    if n_dirs > 0:
+        dq_pack_buf = torch.empty((hkv * n_dirs * m_max * head_dim,), dtype=q_c.dtype, device=q_c.device)
+        ds_buf = torch.empty((hkv * n_dirs * m_max * seq_len,), dtype=q_c.dtype, device=q_c.device)
+        do_pack_buf = torch.empty((hkv * n_dirs * m_max * head_dim,), dtype=q_c.dtype, device=q_c.device)
+        row_dot_buf = torch.empty((hkv * n_dirs * m_max,), dtype=q_c.dtype, device=q_c.device)
+    else:
+        dq_pack_buf = q_pack_buf
+        ds_buf = scores_buf
+        do_pack_buf = o_pack_buf
+        row_dot_buf = q_pack_buf
+
+    for q0 in range(0, seq_len, block_size):
+        q1 = min(seq_len, q0 + block_size)
+        bq = q1 - q0
+        m_dim = g * bq
+
+        q_pack_4d = q_pack_buf[: hkv * m_dim * head_dim].view(hkv, g, bq, head_dim)
+        q_pack_4d.copy_(q_g[:, :, q0:q1, :])
+        q_pack = q_pack_4d.view(hkv, m_dim, head_dim)
+
+        # Zero-copy KV views: column-major k_t [Hkv, D, q1] and row-major v_pref [Hkv, q1, D].
+        k_t = k_c[:, :q1, :].transpose(1, 2)
+        v_pref = v_c[:, :q1, :]
+
+        # Primal attention (100% identical instructions for K=0 and K>0).
+        scores = scores_buf[: hkv * m_dim * q1].view(hkv, m_dim, q1)
+        torch.bmm(q_pack, k_t, out=scores)
+        scores.mul_(scale_f)
+        scores.view(hkv, g, bq, q1)[..., q0:q1].masked_fill_(triu_full[:bq, :bq], float("-inf"))
+        probs = F.softmax(scores, dim=-1)
+
+        o_pack = o_pack_buf[: hkv * m_dim * head_dim].view(hkv, m_dim, head_dim)
+        torch.bmm(probs, v_pref, out=o_pack)
+        out_4d[q0:q1].copy_(o_pack.view(hkv, g, bq, head_dim).permute(2, 0, 1, 3))
+
+        if dq_g is not None:
+            dq_pack_5d = dq_pack_buf[: hkv * n_dirs * m_dim * head_dim].view(hkv, n_dirs, g, bq, head_dim)
+            dq_pack_5d.copy_(dq_g[:, :, :, q0:q1, :].transpose(0, 1))
+            dq_pack = dq_pack_5d.view(hkv, n_dirs * m_dim, head_dim)
+
+            ds = ds_buf[: hkv * n_dirs * m_dim * q1].view(hkv, n_dirs, m_dim, q1)
+            # 1) Single Hkv-outer 3D bmm for dQ @ K^T (ZERO KV copy).
+            torch.bmm(dq_pack, k_t, out=ds.view(hkv, n_dirs * m_dim, q1))
+
+            # 2) In-place strided baddbmm_ for Q @ dK^T (ZERO s2 buffer, ZERO KV copy).
+            for d_idx in range(n_dirs):
+                dk_t = dk_c[d_idx, :, :q1, :].transpose(1, 2)
+                ds[:, d_idx, :, :].baddbmm_(q_pack, dk_t)
+
+            # 3) In-place causal epilogue on ds + row sum.
+            ds.mul_(scale_f)
+            ds.mul_(probs.unsqueeze(1))
+            ds.view(hkv, n_dirs, g, bq, q1)[..., q0:q1].masked_fill_(triu_full[:bq, :bq], 0.0)
+            row_dot = row_dot_buf[: hkv * n_dirs * m_dim].view(hkv, n_dirs, m_dim, 1)
+            torch.sum(ds, dim=-1, keepdim=True, out=row_dot)
+
+            # 4) Single Hkv-outer 3D bmm for W @ V (ZERO V copy).
+            do_pack = do_pack_buf[: hkv * n_dirs * m_dim * head_dim].view(hkv, n_dirs, m_dim, head_dim)
+            torch.bmm(ds.view(hkv, n_dirs * m_dim, q1), v_pref, out=do_pack.view(hkv, n_dirs * m_dim, head_dim))
+
+            # 5) In-place strided baddbmm_ for P @ dV (ZERO probs broadcast, ZERO dV copy).
+            for d_idx in range(n_dirs):
+                do_pack[:, d_idx, :, :].baddbmm_(probs, dv_c[d_idx, :, :q1, :])
+
+            # 6) Subtract row_dot * o_pack in-place and scatter directly into target layout.
+            do_pack.addcmul_(o_pack.unsqueeze(1), row_dot, value=-1.0)
+            do_5d = do_pack.view(hkv, n_dirs, g, bq, head_dim)
+            if dout_layout == "skh":
+                dout_5d[q0:q1].copy_(do_5d.permute(3, 1, 0, 2, 4))
+            else:
+                dout_5d[:, q0:q1].copy_(do_5d.permute(1, 3, 0, 2, 4))
+
+    return out, dout
 
 
 def tiled_causal_attention_jvp(
@@ -318,8 +748,9 @@ def tiled_causal_attention_jvp(
     *,
     scaling: float,
     block_size: int = 256,
+    dout_layout: str = "ksh",
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Zero-KV-copy grouped-`bmm` causal GQA attention + exact analytical JVP.
+    """Zero-KV-copy `Hkv`-outer 3D `bmm` causal GQA attention + exact analytical JVP.
 
     Args:
         q: `[Hq, S, D]` query states (post-RoPE).
@@ -329,15 +760,18 @@ def tiled_causal_attention_jvp(
         dk: `[K, Hkv, S, D]` key tangents.
         dv: `[K, Hkv, S, D]` value tangents.
         scaling: Attention logit scale factor (`1 / sqrt(D)`).
-        block_size: Query tile size (default `256`).
+        block_size: Query tile size (default `256`; supports `512` cleanly).
+        dout_layout: `"ksh"` returns `[K, S, Hq * D]` (public default);
+            `"skh"` returns `[S, K, Hq * D]` (backbone zero-transpose path).
 
     Returns:
-        `(out [S, Hq * D], dout [K, S, Hq * D])`.
+        `(out [S, Hq * D], dout)` where `dout` is `[K, S, Hq * D]` or `[S, K, Hq * D]`.
     """
     import torch
-    import torch.nn.functional as F
 
     _validate_positive_int(block_size, "block_size")
+    if dout_layout not in ("ksh", "skh"):
+        raise ValueError(f"dout_layout must be 'ksh' or 'skh', got {dout_layout!r}")
     if q.ndim != 3 or k.ndim != 3 or v.ndim != 3:
         raise ValueError(f"Expected 3D q/k/v, got {tuple(q.shape)}, {tuple(k.shape)}, {tuple(v.shape)}")
     if dq.ndim != 4 or dk.ndim != 4 or dv.ndim != 4:
@@ -357,56 +791,37 @@ def tiled_causal_attention_jvp(
     ):
         raise ValueError("Incompatible tangent shapes for tiled_causal_attention_jvp")
 
-    if q.is_cuda and q.dtype == torch.float32 and n_dirs > 0:
+    # Dispatch BOTH K=0 and K>0 through `_jvp_triton` on CUDA FP32 so primal `out`
+    # executes the exact same kernels and stays bit-for-bit `torch.equal`.
+    if q.is_cuda and q.dtype == torch.float32 and head_dim <= 1024:
         triton_mod = _load_triton_backend()
-        if triton_mod is not None and hasattr(triton_mod, "tiled_causal_attention_jvp"):
-            return triton_mod.tiled_causal_attention_jvp(q, k, v, dq, dk, dv, scaling=scaling, block_size=block_size)
+        if (
+            triton_mod is not None
+            and bool(getattr(triton_mod, "is_triton_available", lambda: True)())
+            and hasattr(triton_mod, "tiled_causal_attention_jvp")
+        ):
+            return triton_mod.tiled_causal_attention_jvp(
+                q,
+                k,
+                v,
+                dq,
+                dk,
+                dv,
+                scaling=scaling,
+                block_size=block_size,
+                dout_layout=dout_layout,
+            )
 
-    g = hq // hkv
-    q_g = q.view(hkv, g, seq_len, head_dim)
-    dq_g = dq.view(n_dirs, hkv, g, seq_len, head_dim) if n_dirs > 0 else None
-    out = torch.empty((hq, seq_len, head_dim), dtype=q.dtype, device=q.device)
-    dout = torch.empty((n_dirs, hq, seq_len, head_dim), dtype=q.dtype, device=q.device)
-    triu_full = torch.triu(torch.ones((block_size, block_size), dtype=torch.bool, device=q.device), diagonal=1)
-    scale_f = float(scaling)
-
-    for q0 in range(0, seq_len, block_size):
-        q1 = min(seq_len, q0 + block_size)
-        bq = q1 - q0
-        q_pack = q_g[:, :, q0:q1, :].reshape(hkv, g * bq, head_dim)
-        k_t = k[:, :q1, :].transpose(1, 2)
-        v_pref = v[:, :q1, :]
-
-        scores = torch.bmm(q_pack, k_t)
-        scores.mul_(scale_f)
-        scores.view(hq, bq, q1)[..., q0:q1].masked_fill_(triu_full[:bq, :bq], float("-inf"))
-        probs = F.softmax(scores, dim=-1)
-        del scores
-
-        o_pack = torch.bmm(probs, v_pref)
-        out[:, q0:q1, :] = o_pack.view(hq, bq, head_dim)
-
-        if dq_g is not None:
-            for d_idx in range(n_dirs):
-                dq_pack = dq_g[d_idx, :, :, q0:q1, :].reshape(hkv, g * bq, head_dim)
-                dk_t = dk[d_idx, :, :q1, :].transpose(1, 2)
-                dv_pref = dv[d_idx, :, :q1, :]
-
-                p_dot_s = torch.bmm(dq_pack, k_t)
-                p_dot_s.baddbmm_(q_pack, dk_t)
-                p_dot_s.mul_(scale_f)
-                p_dot_s.mul_(probs)
-
-                do_pack = torch.bmm(probs, dv_pref)
-                do_pack.baddbmm_(p_dot_s, v_pref)
-                do_pack.addcmul_(o_pack, p_dot_s.sum(dim=-1, keepdim=True), value=-1.0)
-                dout[d_idx, :, q0:q1, :] = do_pack.view(hq, bq, head_dim)
-                del p_dot_s, do_pack, dq_pack
-        del probs, o_pack, q_pack
-
-    return (
-        out.transpose(0, 1).contiguous().view(seq_len, hq * head_dim),
-        dout.transpose(1, 2).contiguous().view(n_dirs, seq_len, hq * head_dim),
+    return _tiled_causal_attention_jvp_torch(
+        q,
+        k,
+        v,
+        dq,
+        dk,
+        dv,
+        scaling=scaling,
+        block_size=block_size,
+        dout_layout=dout_layout,
     )
 
 
@@ -438,14 +853,43 @@ def forward_qwen3_hidden_and_tangents(
     if validate_model:
         validate_qwen3_model(model)
 
+    packed_layers: tuple[PackedLayerTangents, ...]
+    embed_tangents: tuple[torch.Tensor, ...]
+    dw_final_norm: torch.Tensor | None
+
     if prepared is None:
-        u_dirs_list: Sequence[Mapping[str, torch.Tensor]] = ()
+        n_dirs = 0
+        packed_layers = ()
+        embed_tangents = ()
+        dw_final_norm = None
     elif isinstance(prepared, PreparedDirections):
         if validate_model:
             check_prepared_compatible(model, prepared)
-        u_dirs_list = prepared.tensors
+        n_dirs = len(prepared.names)
+        if n_dirs == 0:
+            packed_layers = ()
+            embed_tangents = ()
+            dw_final_norm = None
+        elif len(prepared.packed_layers) == len(model.model.layers) and prepared.dw_final_norm is not None:
+            packed_layers = prepared.packed_layers
+            embed_tangents = (
+                prepared.embed_tangents
+                if len(prepared.embed_tangents) == n_dirs
+                else tuple(d["model.embed_tokens.weight"] for d in prepared.tensors)
+            )
+            dw_final_norm = prepared.dw_final_norm
+        else:
+            packed_layers, dw_final_norm, _ = _pack_layer_tangents(model, prepared.tensors)
+            embed_tangents = tuple(d["model.embed_tokens.weight"] for d in prepared.tensors)
     else:
-        u_dirs_list = prepared
+        n_dirs = len(prepared)
+        if n_dirs == 0:
+            packed_layers = ()
+            embed_tangents = ()
+            dw_final_norm = None
+        else:
+            packed_layers, dw_final_norm, _ = _pack_layer_tangents(model, prepared)
+            embed_tangents = tuple(d["model.embed_tokens.weight"] for d in prepared)
 
     if input_ids.dtype == torch.bool or input_ids.is_floating_point() or input_ids.is_complex():
         raise ValueError(f"input_ids must have integer dtype, got {input_ids.dtype}")
@@ -461,107 +905,127 @@ def forward_qwen3_hidden_and_tangents(
 
     seq_len = int(ids_long.shape[0])
     device = ids_long.device
-    n_dirs = len(u_dirs_list)
-
-    def _dl(key: str) -> list[torch.Tensor]:
-        return [d[key] for d in u_dirs_list] if n_dirs > 0 else []
-
-    def _db(key: str, bias: torch.Tensor | None) -> list[torch.Tensor] | None:
-        if bias is None or n_dirs == 0:
-            return None
-        return [d[key] for d in u_dirs_list]
-
-    def _stack_dl(key: str) -> torch.Tensor | None:
-        return torch.stack([d[key] for d in u_dirs_list], dim=0) if n_dirs > 0 else None
 
     with torch.no_grad():
         h = F.embedding(ids_long, backbone.embed_tokens.weight)
         dh = (
-            torch.stack([F.embedding(ids_long, de) for de in _dl("model.embed_tokens.weight")], dim=0)
+            torch.stack([F.embedding(ids_long, de) for de in embed_tangents], dim=1).contiguous()
             if n_dirs > 0
-            else torch.empty((0, seq_len, h.shape[-1]), dtype=h.dtype, device=device)
+            else torch.empty((seq_len, 0, h.shape[-1]), dtype=h.dtype, device=device)
         )
+
+        triton_mod = _load_triton_backend() if (h.is_cuda and h.dtype == torch.float32) else None
+        if triton_mod is not None and not bool(getattr(triton_mod, "is_triton_available", lambda: True)()):
+            triton_mod = None
 
         pos = torch.arange(seq_len, device=device, dtype=torch.long).unsqueeze(0)
         cos, sin = backbone.rotary_emb(h.unsqueeze(0), pos)
         cos, sin = cos.to(dtype=h.dtype), sin.to(dtype=h.dtype)
+        cos_2d = cos[0].contiguous()
+        sin_2d = sin[0].contiguous()
         cos4, sin4 = (cos.unsqueeze(0), sin.unsqueeze(0)) if n_dirs > 0 else (None, None)
 
         for li, layer in enumerate(backbone.layers):
-            prefix = f"model.layers.{li}"
             attn, mlp = layer.self_attn, layer.mlp
+            pl = packed_layers[li] if n_dirs > 0 else None
 
-            xn, dxn = _rmsnorm_jvp(
+            # 1. Input RMSNorm JVP (`[S, H]` & `[S, K, H]`).
+            xn, dxn = _rmsnorm_jvp_2d(
                 h,
                 dh,
                 layer.input_layernorm.weight,
-                _stack_dl(f"{prefix}.input_layernorm.weight"),
-                layer.input_layernorm.variance_epsilon,
+                None if pl is None else pl.dw_input_ln,
+                float(layer.input_layernorm.variance_epsilon),
+                triton_mod,
             )
-            ql, dql = _linear_jvp(
-                xn,
-                dxn,
-                attn.q_proj.weight,
-                _dl(f"{prefix}.self_attn.q_proj.weight"),
-                attn.q_proj.bias,
-                _db(f"{prefix}.self_attn.q_proj.bias", attn.q_proj.bias),
-            )
-            kl, dkl = _linear_jvp(
-                xn,
-                dxn,
-                attn.k_proj.weight,
-                _dl(f"{prefix}.self_attn.k_proj.weight"),
-                attn.k_proj.bias,
-                _db(f"{prefix}.self_attn.k_proj.bias", attn.k_proj.bias),
-            )
-            vl, dvl = _linear_jvp(
-                xn,
-                dxn,
-                attn.v_proj.weight,
-                _dl(f"{prefix}.self_attn.v_proj.weight"),
-                attn.v_proj.bias,
-                _db(f"{prefix}.self_attn.v_proj.bias", attn.v_proj.bias),
-            )
-            del xn, dxn
 
+            # 2. Merged QKV linear JVP (1 primal GEMM + 2 large tangent GEMMs; primal weights never cached).
+            oq = int(attn.q_proj.weight.shape[0])
+            ok = int(attn.k_proj.weight.shape[0])
+            ov = int(attn.v_proj.weight.shape[0])
+            w_qkv = torch.cat((attn.q_proj.weight, attn.k_proj.weight, attn.v_proj.weight), dim=0)
+            b_qkv = _cat_optional_biases(
+                (attn.q_proj.bias, attn.k_proj.bias, attn.v_proj.bias),
+                (oq, ok, ov),
+                dtype=h.dtype,
+                device=device,
+            )
+            qkv, dqkv = _merged_linear_jvp_skh(
+                xn,
+                dxn,
+                w_qkv,
+                None if pl is None else pl.dw_qkv,
+                b_qkv,
+                None if pl is None else pl.db_qkv,
+            )
+            del w_qkv, b_qkv, xn, dxn
+
+            # 3. Q-Norm + K-Norm + RoPE + Permute into `[H, S, D]` / `[K, H, S, D]`.
             hd = int(attn.head_dim)
-            hq, hkv = int(ql.shape[-1]) // hd, int(kl.shape[-1]) // hd
-            qn, dqn = _rmsnorm_jvp(
-                ql.view(seq_len, hq, hd),
-                dql.view(n_dirs, seq_len, hq, hd),
-                attn.q_norm.weight,
-                _stack_dl(f"{prefix}.self_attn.q_norm.weight"),
-                attn.q_norm.variance_epsilon,
-            )
-            kn, dkn = _rmsnorm_jvp(
-                kl.view(seq_len, hkv, hd),
-                dkl.view(n_dirs, seq_len, hkv, hd),
-                attn.k_norm.weight,
-                _stack_dl(f"{prefix}.self_attn.k_norm.weight"),
-                attn.k_norm.variance_epsilon,
-            )
-            del ql, dql, kl, dkl
+            hq, hkv = oq // hd, ok // hd
+            ql_v = qkv[:, :oq].view(seq_len, hq, hd)
+            kl_v = qkv[:, oq : oq + ok].view(seq_len, hkv, hd)
+            vl_v = qkv[:, oq + ok :].view(seq_len, hkv, hd)
+            dql_v = dqkv[:, :, :oq].view(seq_len, n_dirs, hq, hd)
+            dkl_v = dqkv[:, :, oq : oq + ok].view(seq_len, n_dirs, hkv, hd)
+            dvl_v = dqkv[:, :, oq + ok :].view(seq_len, n_dirs, hkv, hd)
 
-            qh = qn.transpose(0, 1)
-            kh = kn.transpose(0, 1)
-            vh = vl.view(seq_len, hkv, hd).transpose(0, 1).contiguous()
-            q_rope = (qh * cos + _rotate_half(qh) * sin).contiguous()
-            k_rope = (kh * cos + _rotate_half(kh) * sin).contiguous()
-
-            if n_dirs > 0:
-                assert cos4 is not None and sin4 is not None
-                dqh = dqn.transpose(1, 2)
-                dkh = dkn.transpose(1, 2)
-                dvh = dvl.view(n_dirs, seq_len, hkv, hd).transpose(1, 2).contiguous()
-                dq_rope = (dqh * cos4 + _rotate_half(dqh) * sin4).contiguous()
-                dk_rope = (dkh * cos4 + _rotate_half(dkh) * sin4).contiguous()
-                del dqh, dkh
+            if triton_mod is not None and hd % 2 == 0 and hd <= 1024:
+                q_rope, dq_rope = triton_mod.triton_rmsnorm_rope_jvp_permute(
+                    ql_v,
+                    dql_v,
+                    attn.q_norm.weight,
+                    None if pl is None else pl.dw_q_norm,
+                    cos_2d,
+                    sin_2d,
+                    float(attn.q_norm.variance_epsilon),
+                )
+                k_rope, dk_rope = triton_mod.triton_rmsnorm_rope_jvp_permute(
+                    kl_v,
+                    dkl_v,
+                    attn.k_norm.weight,
+                    None if pl is None else pl.dw_k_norm,
+                    cos_2d,
+                    sin_2d,
+                    float(attn.k_norm.variance_epsilon),
+                )
+                vh, dvh = triton_mod.triton_permute_v_jvp(vl_v, dvl_v)
             else:
-                dq_rope = torch.empty((0, hq, seq_len, hd), dtype=h.dtype, device=device)
-                dk_rope = torch.empty((0, hkv, seq_len, hd), dtype=h.dtype, device=device)
-                dvh = torch.empty((0, hkv, seq_len, hd), dtype=h.dtype, device=device)
-            del qn, dqn, kn, dkn, vl, dvl, qh, kh
+                qn, dqn = _rmsnorm_jvp_skh_torch(
+                    ql_v,
+                    dql_v,
+                    attn.q_norm.weight,
+                    None if pl is None else pl.dw_q_norm,
+                    float(attn.q_norm.variance_epsilon),
+                )
+                kn, dkn = _rmsnorm_jvp_skh_torch(
+                    kl_v,
+                    dkl_v,
+                    attn.k_norm.weight,
+                    None if pl is None else pl.dw_k_norm,
+                    float(attn.k_norm.variance_epsilon),
+                )
+                qh = qn.transpose(0, 1)
+                kh = kn.transpose(0, 1)
+                vh = vl_v.transpose(0, 1).contiguous()
+                q_rope = (qh * cos + _rotate_half(qh) * sin).contiguous()
+                k_rope = (kh * cos + _rotate_half(kh) * sin).contiguous()
+                if n_dirs > 0:
+                    assert cos4 is not None and sin4 is not None
+                    dqh = dqn.permute(1, 2, 0, 3)
+                    dkh = dkn.permute(1, 2, 0, 3)
+                    dvh = dvl_v.permute(1, 2, 0, 3).contiguous()
+                    dq_rope = (dqh * cos4 + _rotate_half(dqh) * sin4).contiguous()
+                    dk_rope = (dkh * cos4 + _rotate_half(dkh) * sin4).contiguous()
+                    del dqh, dkh
+                else:
+                    dq_rope = torch.empty((0, hq, seq_len, hd), dtype=h.dtype, device=device)
+                    dk_rope = torch.empty((0, hkv, seq_len, hd), dtype=h.dtype, device=device)
+                    dvh = torch.empty((0, hkv, seq_len, hd), dtype=h.dtype, device=device)
+                del qn, dqn, kn, dkn, qh, kh
+            del qkv, dqkv, ql_v, kl_v, vl_v, dql_v, dkl_v, dvl_v
 
+            # 4. Zero-KV-copy causal GQA attention JVP emitting `ao [S, Oq]` & `dao [S, K, Oq]` directly.
             ao, dao = tiled_causal_attention_jvp(
                 q_rope,
                 k_rope,
@@ -571,81 +1035,102 @@ def forward_qwen3_hidden_and_tangents(
                 dvh,
                 scaling=float(attn.scaling),
                 block_size=block_size,
+                dout_layout="skh",
             )
             del q_rope, k_rope, vh, dq_rope, dk_rope, dvh
 
-            oo, doo = _linear_jvp(
+            # 5. O-proj linear JVP + residual add in-place into `dh [S, K, H]`.
+            h, dh = _linear_jvp_residual_add_skh(
+                h,
+                dh,
                 ao,
                 dao,
                 attn.o_proj.weight,
-                _dl(f"{prefix}.self_attn.o_proj.weight"),
+                None if pl is None else pl.dw_o,
                 attn.o_proj.bias,
-                _db(f"{prefix}.self_attn.o_proj.bias", attn.o_proj.bias),
+                None if pl is None else pl.db_o,
             )
-            h = h + oo
-            if n_dirs > 0:
-                dh = dh + doo
-            del ao, dao, oo, doo
+            del ao, dao
 
-            mi, dmi = _rmsnorm_jvp(
+            # 6. Post-attention RMSNorm JVP.
+            mi, dmi = _rmsnorm_jvp_2d(
                 h,
                 dh,
                 layer.post_attention_layernorm.weight,
-                _stack_dl(f"{prefix}.post_attention_layernorm.weight"),
-                layer.post_attention_layernorm.variance_epsilon,
+                None if pl is None else pl.dw_post_ln,
+                float(layer.post_attention_layernorm.variance_epsilon),
+                triton_mod,
             )
-            gt, dgt = _linear_jvp(
-                mi,
-                dmi,
-                mlp.gate_proj.weight,
-                _dl(f"{prefix}.mlp.gate_proj.weight"),
-                mlp.gate_proj.bias,
-                _db(f"{prefix}.mlp.gate_proj.bias", mlp.gate_proj.bias),
-            )
-            up, dup = _linear_jvp(
-                mi,
-                dmi,
-                mlp.up_proj.weight,
-                _dl(f"{prefix}.mlp.up_proj.weight"),
-                mlp.up_proj.bias,
-                _db(f"{prefix}.mlp.up_proj.bias", mlp.up_proj.bias),
-            )
-            del mi, dmi
 
-            sig = torch.sigmoid(gt)
-            silu_g = gt * sig
-            mid = silu_g * up
-            if n_dirs > 0:
-                silu_p = sig * (1.0 + gt * (1.0 - sig))
-                dmid = (silu_p.unsqueeze(0) * dgt) * up.unsqueeze(0) + silu_g.unsqueeze(0) * dup
-                del silu_p
+            # 7. Merged GateUp linear JVP (1 primal GEMM + 2 large tangent GEMMs; primal weights never cached).
+            o_gate = int(mlp.gate_proj.weight.shape[0])
+            o_up = int(mlp.up_proj.weight.shape[0])
+            w_gu = torch.cat((mlp.gate_proj.weight, mlp.up_proj.weight), dim=0)
+            b_gu = _cat_optional_biases(
+                (mlp.gate_proj.bias, mlp.up_proj.bias),
+                (o_gate, o_up),
+                dtype=h.dtype,
+                device=device,
+            )
+            gu, dgu = _merged_linear_jvp_skh(
+                mi,
+                dmi,
+                w_gu,
+                None if pl is None else pl.dw_gate_up,
+                b_gu,
+                None if pl is None else pl.db_gate_up,
+            )
+            del w_gu, b_gu, mi, dmi
+
+            # 8. SwiGLU JVP directly on merged `gu [S, 2*I]` & `dgu [S, K, 2*I]`.
+            if triton_mod is not None and o_gate == o_up:
+                mid, dmid = triton_mod.triton_swiglu_jvp(gu, dgu)
             else:
-                dmid = torch.empty((0, seq_len, mid.shape[-1]), dtype=mid.dtype, device=device)
-            del gt, dgt, up, dup, sig, silu_g
+                gt = gu[:, :o_gate]
+                up = gu[:, o_gate:]
+                sig = torch.sigmoid(gt)
+                silu_g = gt * sig
+                mid = silu_g * up
+                if n_dirs > 0:
+                    dgt = dgu[:, :, :o_gate]
+                    dup = dgu[:, :, o_gate:]
+                    silu_p = sig * (1.0 + gt * (1.0 - sig))
+                    dmid = (silu_p.unsqueeze(1) * dgt) * up.unsqueeze(1) + silu_g.unsqueeze(1) * dup
+                    del dgt, dup, silu_p
+                else:
+                    dmid = torch.empty((seq_len, 0, o_gate), dtype=mid.dtype, device=device)
+                del gt, up, sig, silu_g
+            del gu, dgu
 
-            mo, dmo = _linear_jvp(
+            # 9. Down-proj linear JVP + residual add in-place into `dh [S, K, H]`.
+            h, dh = _linear_jvp_residual_add_skh(
+                h,
+                dh,
                 mid,
                 dmid,
                 mlp.down_proj.weight,
-                _dl(f"{prefix}.mlp.down_proj.weight"),
+                None if pl is None else pl.dw_down,
                 mlp.down_proj.bias,
-                _db(f"{prefix}.mlp.down_proj.bias", mlp.down_proj.bias),
+                None if pl is None else pl.db_down,
             )
-            h = h + mo
-            if n_dirs > 0:
-                dh = dh + dmo
-            del mid, dmid, mo, dmo
+            del mid, dmid
 
-        return _rmsnorm_jvp(
+        # 10. Final RMSNorm JVP + single `[S, K, H] -> [K, S, H]` layout return.
+        h_final, dh_skh = _rmsnorm_jvp_2d(
             h,
             dh,
             backbone.norm.weight,
-            _stack_dl("model.norm.weight"),
-            backbone.norm.variance_epsilon,
+            dw_final_norm,
+            float(backbone.norm.variance_epsilon),
+            triton_mod,
         )
+        if n_dirs > 0:
+            return h_final, dh_skh.transpose(0, 1).contiguous()
+        return h_final, torch.empty((0, seq_len, h_final.shape[-1]), dtype=h_final.dtype, device=device)
 
 
 __all__ = [
+    "PackedLayerTangents",
     "PreparedDirections",
     "check_prepared_compatible",
     "forward_qwen3_hidden_and_tangents",
