@@ -337,6 +337,7 @@ def test_guardrail_7_hydra_callback_policy_whitelist_and_no_retired_fqns(
                     "verifier": "math",
                     "n": 1,
                     "protocol": "public",
+                    "panel_ids": ["q0"],
                 }
             ],
             "protocols": {"public": {"temperature": 1.0, "max_new_tokens": 512, "prompt_limit": 256}},

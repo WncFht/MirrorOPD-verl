@@ -172,8 +172,14 @@ def validate_run_policy(
             raise ValueError("formal runs forbid inner-update heldout reads unless allow_inner_readout=True")
 
     parsed = EvaluationConfig.parse(options)
-    if not parsed.datasets:
-        raise ValueError("formal runs require at least one dataset in trainer.evaluation.datasets")
+    has_public_panel = any(len(d.panel_ids) > 0 for d in parsed.datasets)
+    has_external_fixed = bool(parsed.fixed_banks)
+    has_source_holdout = bool(parsed.source_enabled)
+    if not (has_public_panel or has_external_fixed or has_source_holdout):
+        raise ValueError(
+            "formal runs require a non-empty effective heldout panel "
+            "(non-empty trainer.evaluation.datasets[*].panel_ids, fixed_banks, or source_enabled=True)"
+        )
     boot = Path(parsed.bootstrap).expanduser().resolve()
     out = Path(parsed.output).expanduser().resolve()
     if boot == out or boot.is_relative_to(out) or out.is_relative_to(boot):

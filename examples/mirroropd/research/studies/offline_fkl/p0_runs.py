@@ -381,12 +381,15 @@ def _base_ppo_trainer_config() -> dict[str, Any]:
 
 
 def _default_py_executable() -> str:
+    """Return the stable shared project Python for immutable config serialization.
+
+    Node-local managed virtualenv selection happens exclusively at execution time via
+    ``launchers.train._maybe_rewrite_ray_py_executable`` on per-attempt launch configs,
+    keeping ``config.yaml`` and ``train_complete_binding`` independent of submission-host
+    managed-venv state.
+    """
     from examples.mirroropd.launchers import runtime
 
-    dst_dir = runtime.default_venv_dst()
-    dst_py = dst_dir / "bin" / "python"
-    if dst_py.is_file() and (dst_dir / runtime.VENV_MANAGED_SENTINEL).is_file():
-        return str(dst_py)
     src_py = runtime.default_venv_src() / "bin" / "python"
     if src_py.is_file():
         return str(src_py)
@@ -404,9 +407,15 @@ def _cached_eval_panel_ids(dataset_path_str: str, mtime_ns: int, size: int) -> t
 
 def _load_eval_panel_ids(dataset_path: Path) -> list[str]:
     if not dataset_path.is_file():
-        return []
+        raise FileNotFoundError(
+            f"Formal heldout evaluation parquet not found: {dataset_path}; "
+            "provision the prepared panel parquet before preparing formal runs"
+        )
     st = dataset_path.stat()
-    return list(_cached_eval_panel_ids(str(dataset_path), st.st_mtime_ns, st.st_size))
+    panel_ids = list(_cached_eval_panel_ids(str(dataset_path), st.st_mtime_ns, st.st_size))
+    if not panel_ids:
+        raise ValueError(f"Formal heldout evaluation parquet contains no question IDs: {dataset_path}")
+    return panel_ids
 
 
 def _formal_evaluation_config(
@@ -858,8 +867,8 @@ def build_p0_arm_config(
     return cfg
 
 
-def _is_bootstrap_complete(bootstrap_dir: str | os.PathLike[str]) -> bool:
-    manifest_path = Path(bootstrap_dir).expanduser() / "manifest.json"
+def _is_artifact_complete(artifact_dir: str | os.PathLike[str]) -> bool:
+    manifest_path = Path(artifact_dir).expanduser() / "manifest.json"
     if not manifest_path.is_file():
         return False
     try:
@@ -867,6 +876,10 @@ def _is_bootstrap_complete(bootstrap_dir: str | os.PathLike[str]) -> bool:
     except (OSError, json.JSONDecodeError):
         return False
     return isinstance(payload, dict) and payload.get("schema_version") == 1 and payload.get("status") == "complete"
+
+
+def _is_bootstrap_complete(bootstrap_dir: str | os.PathLike[str]) -> bool:
+    return _is_artifact_complete(bootstrap_dir)
 
 
 def build_p0_hq_tasks(
@@ -878,7 +891,7 @@ def build_p0_hq_tasks(
     use_gpu_guard: bool = True,
     priority: int = 0,
 ) -> list[dict[str, Any]]:
-    """Build canonical bootstrap (formal when missing) + train + CPU HF export DAG via ``launchers.hq``."""
+    """Build canonical bootstrap (formal when missing/partial) + train + CPU HF export DAG via ``launchers.hq``."""
     from examples.mirroropd.launchers import hq as hq_launcher
 
     if mode not in {"formal", "tmp"}:
@@ -899,7 +912,10 @@ def build_p0_hq_tasks(
 
     eval_cfg = cfg.get("trainer", {}).get("evaluation")
     bootstrap_raw = eval_cfg.get("bootstrap") if isinstance(eval_cfg, Mapping) else None
-    if not bootstrap_raw or _is_bootstrap_complete(str(bootstrap_raw)):
+    if not bootstrap_raw:
+        return base_tasks
+    bootstrap_root = Path(str(bootstrap_raw)).expanduser()
+    if _is_artifact_complete(bootstrap_root):
         return base_tasks
 
     resolved_cfg_path = Path(config_yaml).expanduser().resolve()
@@ -908,57 +924,48 @@ def build_p0_hq_tasks(
     common_env = hq_launcher._worker_environment()
     cpu_env = {**common_env, "CUDA_VISIBLE_DEVICES": ""}
 
-    bootstrap_tasks: list[dict[str, Any]] = [
+    producers: list[str] = ["initial", "teacher"]
+    if isinstance(eval_cfg, Mapping) and bool(eval_cfg.get("source_enabled", False)):
+        producers.append("source")
+
+    bootstrap_tasks: list[dict[str, Any]] = []
+    prev_id: int | None = None
+    for producer in producers:
+        if _is_artifact_complete(bootstrap_root / producer):
+            continue
+        task_id = len(bootstrap_tasks)
+        bootstrap_tasks.append(
+            {
+                "id": task_id,
+                "name": f"bootstrap_{producer}",
+                "command": hq_launcher._wrap_gpu_guard(
+                    [
+                        py,
+                        "-m",
+                        "verl.trainer.evaluation.bootstrap",
+                        "--config",
+                        str(resolved_cfg_path),
+                        "--producer",
+                        producer,
+                    ],
+                    log_path=log_dir / f"bootstrap_{producer}.guard.log",
+                    use_gpu_guard=use_gpu_guard,
+                ),
+                "cpus": 64,
+                "gpus": 8,
+                "deps": [prev_id] if prev_id is not None else [],
+                "env": common_env,
+                "log": str(log_dir / f"bootstrap_{producer}.log"),
+                "priority": priority,
+                "resources": {"cpus": 64, "gpus/nvidia": 8},
+            }
+        )
+        prev_id = task_id
+
+    finalize_id = len(bootstrap_tasks)
+    bootstrap_tasks.append(
         {
-            "id": 0,
-            "name": "bootstrap_initial",
-            "command": hq_launcher._wrap_gpu_guard(
-                [
-                    py,
-                    "-m",
-                    "verl.trainer.evaluation.bootstrap",
-                    "--config",
-                    str(resolved_cfg_path),
-                    "--producer",
-                    "initial",
-                ],
-                log_path=log_dir / "bootstrap_initial.guard.log",
-                use_gpu_guard=use_gpu_guard,
-            ),
-            "cpus": 64,
-            "gpus": 8,
-            "deps": [],
-            "env": common_env,
-            "log": str(log_dir / "bootstrap_initial.log"),
-            "priority": priority,
-            "resources": {"cpus": 64, "gpus/nvidia": 8},
-        },
-        {
-            "id": 1,
-            "name": "bootstrap_teacher",
-            "command": hq_launcher._wrap_gpu_guard(
-                [
-                    py,
-                    "-m",
-                    "verl.trainer.evaluation.bootstrap",
-                    "--config",
-                    str(resolved_cfg_path),
-                    "--producer",
-                    "teacher",
-                ],
-                log_path=log_dir / "bootstrap_teacher.guard.log",
-                use_gpu_guard=use_gpu_guard,
-            ),
-            "cpus": 64,
-            "gpus": 8,
-            "deps": [0],
-            "env": common_env,
-            "log": str(log_dir / "bootstrap_teacher.log"),
-            "priority": priority,
-            "resources": {"cpus": 64, "gpus/nvidia": 8},
-        },
-        {
-            "id": 2,
+            "id": finalize_id,
             "name": "bootstrap_finalize",
             "command": [
                 py,
@@ -971,16 +978,15 @@ def build_p0_hq_tasks(
             ],
             "cpus": 12,
             "gpus": 0,
-            "deps": [1],
+            "deps": [prev_id] if prev_id is not None else [],
             "env": cpu_env,
             "log": str(log_dir / "bootstrap_finalize.log"),
             "priority": priority,
             "resources": {"cpus": 12},
-        },
-    ]
+        }
+    )
 
     offset = len(bootstrap_tasks)
-    finalize_id = bootstrap_tasks[-1]["id"]
     shifted_tasks: list[dict[str, Any]] = []
     for task in base_tasks:
         shifted = dict(task)
@@ -1013,6 +1019,14 @@ def cmd_prepare_runs(args: argparse.Namespace) -> list[dict[str, Any]]:
         if not args.run_suffix.strip():
             raise ValueError("--resume-from requires a non-empty --run-suffix for fresh-fork continuation")
 
+    eval_bootstrap_raw = str(getattr(args, "eval_bootstrap", "") or "").strip()
+    eval_bootstrap_arg: str | None = eval_bootstrap_raw or None
+    if eval_bootstrap_arg is not None and len(arms) != 1:
+        raise ValueError(
+            "--eval-bootstrap requires selecting a single P0 arm via --arms <arm>; "
+            "distinct arms have different initial model identities and cannot share one bootstrap root"
+        )
+
     manifest: list[dict[str, Any]] = []
     sub_stamp = f"sub-{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
     for arm in arms:
@@ -1035,7 +1049,7 @@ def cmd_prepare_runs(args: argparse.Namespace) -> list[dict[str, Any]]:
             save_steps=save_steps,
             ppo_epochs=args.ppo_epochs,
             overrides=args.override or (),
-            eval_bootstrap=getattr(args, "eval_bootstrap", "") or None,
+            eval_bootstrap=eval_bootstrap_arg,
             validate_distillation=True,
             validate_policy=True,
         )

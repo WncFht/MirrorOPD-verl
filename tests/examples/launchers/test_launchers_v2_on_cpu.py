@@ -35,6 +35,7 @@ def _formal_cfg(tmp_path: Path, *, target: str = policy.COORDINATOR_TARGET, extr
                 "verifier": "math",
                 "n": 1,
                 "protocol": "public",
+                "panel_ids": ["q0"],
             }
         ],
         "protocols": {"public": {"prompt_limit": 2048, "max_new_tokens": 4096}},
@@ -1421,10 +1422,40 @@ def test_p0a_real_evaluation_coordinator_lifecycle_policy_and_hq_bootstrap_dag(
     monkeypatch.setenv("MIRROROPD_STORE", str(store_dir))
     monkeypatch.setenv("MODEL_ROOT", str(tmp_path / "models"))
 
-    # 1. Policy rejects empty datasets and overlapping/nested bootstrap & output paths.
+    # 1. Policy rejects empty datasets, existing dataset with empty panel_ids, and overlapping bootstrap/output.
     empty_ds_cfg = _formal_cfg(store_dir, extra_eval={"datasets": [], "protocols": {}})
-    with pytest.raises(ValueError, match="at least one dataset"):
+    with pytest.raises(ValueError, match="non-empty effective heldout panel"):
         policy.validate_run_policy(empty_ds_cfg, mode="formal", env={"SWANLAB_MODE": "cloud"})
+
+    empty_panel_cfg = _formal_cfg(store_dir)
+    empty_panel_cfg["trainer"]["evaluation"]["datasets"][0]["panel_ids"] = []
+    with pytest.raises(ValueError, match="non-empty effective heldout panel"):
+        policy.validate_run_policy(empty_panel_cfg, mode="formal", env={"SWANLAB_MODE": "cloud"})
+
+    # Explicit fixed_banks or source_enabled=True satisfies the non-empty effective heldout requirement.
+    fixed_banks_cfg = _formal_cfg(
+        store_dir,
+        extra_eval={
+            "datasets": [],
+            "protocols": {},
+            "fixed_banks": {
+                "public_initial": str(store_dir / "ext_initial"),
+                "public_teacher": str(store_dir / "ext_teacher"),
+            },
+        },
+    )
+    policy.validate_run_policy(fixed_banks_cfg, mode="formal", env={"SWANLAB_MODE": "cloud"})
+
+    source_only_cfg = _formal_cfg(
+        store_dir,
+        extra_eval={
+            "datasets": [],
+            "protocols": {"source": {"prompt_limit": 2048, "max_new_tokens": 4096}},
+            "source_enabled": True,
+            "source_file": str(store_dir / "source.parquet"),
+        },
+    )
+    policy.validate_run_policy(source_only_cfg, mode="formal", env={"SWANLAB_MODE": "cloud"})
 
     eval_out = store_dir / "evaluation"
     for bad_boot in (eval_out, eval_out / "bootstrap", store_dir):
@@ -1623,13 +1654,141 @@ def test_p0b_default_venv_dst_and_resolve_python_unmanaged_fallback(
     assert runtime.resolve_python(env={"MIRROROPD_VENV_SRC": str(missing_src)}) == Path(sys.executable)
     assert not (unmanaged / runtime.VENV_MANAGED_SENTINEL).exists()
 
-    # 4. p0_runs._default_py_executable() skips unmanaged dst and falls back to shared src or sys.executable.
+    # 4. P1-B1: p0_runs._default_py_executable() ALWAYS serializes the stable shared interpreter,
+    #    independent of whether the host managed venv is cold or already warmed!
     (unmanaged / "bin").mkdir()
     (unmanaged / "bin" / "python").write_text("#!/bin/sh\n", encoding="utf-8")
     monkeypatch.setattr(runtime, "default_venv_src", lambda env=None: src)
     assert p0_runs._default_py_executable() == str(shared_py)
     (unmanaged / runtime.VENV_MANAGED_SENTINEL).write_text("mirroropd-managed-venv\n", encoding="utf-8")
-    assert p0_runs._default_py_executable() == str(unmanaged / "bin" / "python")
+    assert p0_runs._default_py_executable() == str(shared_py)
+
+
+def test_p0a1_p0a2_p1b1_round3_formal_panel_bootstrap_collision_and_binding_stability(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from examples.mirroropd.launchers import train
+    from examples.mirroropd.research.studies.offline_fkl import p0_runs
+    from verl.trainer.evaluation.prepare import QUESTION
+
+    store_dir = tmp_path / "store"
+    monkeypatch.setenv("MIRROROPD_STORE", str(store_dir))
+    monkeypatch.setenv("MODEL_ROOT", str(tmp_path / "models"))
+
+    # P0-A1: missing or empty eval parquet MUST fail loudly during formal preparation (never silent panel_ids=[]).
+    missing_pq = tmp_path / "does_not_exist.parquet"
+    with pytest.raises(FileNotFoundError, match="Formal heldout evaluation parquet not found"):
+        p0_runs._load_eval_panel_ids(missing_pq)
+
+    empty_pq = tmp_path / "empty_panel.parquet"
+    pq.write_table(pa.Table.from_pylist([], schema=QUESTION), empty_pq)
+    with pytest.raises(ValueError, match="contains no question IDs"):
+        p0_runs._load_eval_panel_ids(empty_pq)
+
+    # P0-A2 (1): --eval-bootstrap with multi-arm selection MUST be rejected before touching disk.
+    shared_boot = tmp_path / "shared_bootstrap"
+    args_multi = p0_runs.build_parser().parse_args(
+        ["prepare-runs", "--arms", "all", "--eval-bootstrap", str(shared_boot), "--dry-run"]
+    )
+    with pytest.raises(ValueError, match="single P0 arm"):
+        p0_runs.cmd_prepare_runs(args_multi)
+
+    args_two = p0_runs.build_parser().parse_args(
+        ["prepare-runs", "--arms", "weak_rkl,strong_rkl", "--eval-bootstrap", str(shared_boot), "--dry-run"]
+    )
+    with pytest.raises(ValueError, match="single P0 arm"):
+        p0_runs.cmd_prepare_runs(args_two)
+
+    # P0-A2 (2): Partially completed bootstrap retries skip completed child producers cleanly!
+    arm = p0_runs.select_p0_arms("weak_rkl")[0]
+    cfg = p0_runs.build_p0_arm_config(
+        arm, mode="formal", eval_bootstrap=shared_boot, validate_distillation=True, validate_policy=True
+    )
+    cfg_yaml = tmp_path / "weak_rkl.yaml"
+
+    # Case 1: Nothing complete -> initial(0) -> teacher(1) -> finalize(2) -> train(3) -> exports(4,5,6)
+    tasks_fresh = p0_runs.build_p0_hq_tasks(arm.exp_name, cfg_yaml, cfg, mode="formal")
+    assert [t["name"] for t in tasks_fresh[:4]] == [
+        "bootstrap_initial",
+        "bootstrap_teacher",
+        "bootstrap_finalize",
+        "train",
+    ]
+    assert [t["deps"] for t in tasks_fresh[:4]] == [[], [0], [1], [2]]
+
+    # Case 2: initial child complete -> teacher(0) -> finalize(1) -> train(2) -> exports(3,4,5)
+    (shared_boot / "initial").mkdir(parents=True, exist_ok=True)
+    (shared_boot / "initial" / "manifest.json").write_text(
+        json.dumps({"schema_version": 1, "status": "complete"}), encoding="utf-8"
+    )
+    tasks_after_init = p0_runs.build_p0_hq_tasks(arm.exp_name, cfg_yaml, cfg, mode="formal")
+    assert [t["name"] for t in tasks_after_init[:3]] == ["bootstrap_teacher", "bootstrap_finalize", "train"]
+    assert [t["deps"] for t in tasks_after_init[:3]] == [[], [0], [1]]
+    assert all(t["deps"] == [2] for t in tasks_after_init[3:])
+
+    # Case 3: both initial & teacher complete -> finalize(0) -> train(1) -> exports(2,3,4)
+    (shared_boot / "teacher").mkdir(parents=True, exist_ok=True)
+    (shared_boot / "teacher" / "manifest.json").write_text(
+        json.dumps({"schema_version": 1, "status": "complete"}), encoding="utf-8"
+    )
+    tasks_after_both = p0_runs.build_p0_hq_tasks(arm.exp_name, cfg_yaml, cfg, mode="formal")
+    assert [t["name"] for t in tasks_after_both[:2]] == ["bootstrap_finalize", "train"]
+    assert [t["deps"] for t in tasks_after_both[:2]] == [[], [0]]
+    assert all(t["deps"] == [1] for t in tasks_after_both[2:])
+
+    # Case 4: top-level bootstrap complete -> train(0) -> exports(1,2,3)
+    (shared_boot / "manifest.json").write_text(
+        json.dumps({"schema_version": 1, "status": "complete"}), encoding="utf-8"
+    )
+    tasks_done = p0_runs.build_p0_hq_tasks(arm.exp_name, cfg_yaml, cfg, mode="formal")
+    assert tasks_done[0]["name"] == "train" and tasks_done[0]["deps"] == []
+    assert len(tasks_done) == 4
+
+    # P1-B1: Cold vs warm managed venv MUST produce identical serialized config and identical train_complete_binding!
+    shared_src = tmp_path / "shared_venv"
+    (shared_src / "bin").mkdir(parents=True)
+    shared_py = shared_src / "bin" / "python"
+    shared_py.write_text("#!/bin/sh\n", encoding="utf-8")
+
+    managed_dst = tmp_path / "managed_dst"
+    monkeypatch.setattr(runtime, "default_venv_src", lambda env=None: shared_src)
+    monkeypatch.setattr(runtime, "default_venv_dst", lambda env=None: managed_dst)
+
+    cfg_cold = p0_runs.build_p0_arm_config(arm, mode="formal", validate_distillation=True, validate_policy=True)
+    bind_cold = checkpoints.train_complete_binding(arm.exp_name, cfg_cold, 48)
+
+    # Now simulate warmed managed venv on submission host.
+    (managed_dst / "bin").mkdir(parents=True)
+    managed_py = managed_dst / "bin" / "python"
+    managed_py.write_text("#!/bin/sh\n", encoding="utf-8")
+    (managed_dst / runtime.VENV_MANAGED_SENTINEL).write_text("mirroropd-managed-venv\n", encoding="utf-8")
+
+    cfg_warm = p0_runs.build_p0_arm_config(arm, mode="formal", validate_distillation=True, validate_policy=True)
+    bind_warm = checkpoints.train_complete_binding(arm.exp_name, cfg_warm, 48)
+
+    assert cfg_cold["ray_kwargs"]["ray_init"]["runtime_env"]["py_executable"] == str(shared_py)
+    assert cfg_warm == cfg_cold
+    assert bind_warm == bind_cold
+
+    # At runtime on worker node after local-venv re-exec, per-attempt launch_cfg still rewrites to managed_py!
+    import copy
+
+    launch_copy = copy.deepcopy(cfg_cold)
+    monkeypatch.setattr(train.sys, "executable", str(managed_py))
+    rewrote = train._maybe_rewrite_ray_py_executable(
+        launch_copy,
+        {
+            "MIRROROPD_LOCAL_VENV_REEXEC": "1",
+            "MIRROROPD_VENV_SRC": str(shared_src),
+            "MIRROROPD_VENV_DST": str(managed_dst),
+        },
+    )
+    assert rewrote is True
+    assert launch_copy["ray_kwargs"]["ray_init"]["runtime_env"]["py_executable"] == str(managed_py)
+    assert cfg_cold["ray_kwargs"]["ray_init"]["runtime_env"]["py_executable"] == str(shared_py)
 
 
 def test_p0e_train_complete_revalidates_recovery_artifacts_before_skip(

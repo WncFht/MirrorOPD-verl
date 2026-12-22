@@ -124,6 +124,7 @@ def _formal_cfg(exp_name: str, *, save_freq: int = 1, update_budget: dict[str, A
                     "verifier": "math",
                     "n": 1,
                     "protocol": "public",
+                    "panel_ids": ["q0"],
                 }
             ],
             "protocols": {"public": {"temperature": 1.0, "max_new_tokens": 512, "prompt_limit": 256}},
@@ -228,6 +229,7 @@ def test_train_config_mutual_exclusion_and_yaml_hydra_composition(
         "        verifier: math\n"
         "        n: 1\n"
         "        protocol: public\n"
+        "        panel_ids: [q0]\n"
         "    protocols:\n"
         "      public:\n"
         "        temperature: 1.0\n"
