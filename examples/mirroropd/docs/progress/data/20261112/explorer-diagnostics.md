@@ -141,129 +141,129 @@ $$
 
 ### R1-1.5B
 
-![R1-1.5B：终点吸收量](figures/absorption-diagnostics/r1-absorption.png)
+![R1-1.5B：终点吸收量](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/r1-absorption.png)
 
-[矢量 PDF](figures/absorption-diagnostics/r1-absorption.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/r1-absorption.pdf)
 
-![R1-1.5B：累计迁移效率](figures/absorption-diagnostics/r1-efficiency.png)
+![R1-1.5B：累计迁移效率](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/r1-efficiency.png)
 
-[矢量 PDF](figures/absorption-diagnostics/r1-efficiency.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/r1-efficiency.pdf)
 
-![R1-1.5B：早期—后期迁移效率](figures/absorption-diagnostics/r1-windows.png)
+![R1-1.5B：早期—后期迁移效率](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/r1-windows.png)
 
-[矢量 PDF](figures/absorption-diagnostics/r1-windows.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/r1-windows.pdf)
 
-![R1-1.5B：累计吸收差 Δ_D 随 step](figures/absorption-diagnostics/r1-drift.png)
+![R1-1.5B：累计吸收差 Δ_D 随 step](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/r1-drift.png)
 
-[矢量 PDF](figures/absorption-diagnostics/r1-drift.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/r1-drift.pdf)
 
 ### R1-7B
 
-![R1-7B：终点吸收量](figures/absorption-diagnostics/r7-absorption.png)
+![R1-7B：终点吸收量](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/r7-absorption.png)
 
-[矢量 PDF](figures/absorption-diagnostics/r7-absorption.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/r7-absorption.pdf)
 
-![R1-7B：累计迁移效率](figures/absorption-diagnostics/r7-efficiency.png)
+![R1-7B：累计迁移效率](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/r7-efficiency.png)
 
-[矢量 PDF](figures/absorption-diagnostics/r7-efficiency.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/r7-efficiency.pdf)
 
-![R1-7B：早期—后期迁移效率](figures/absorption-diagnostics/r7-windows.png)
+![R1-7B：早期—后期迁移效率](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/r7-windows.png)
 
-[矢量 PDF](figures/absorption-diagnostics/r7-windows.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/r7-windows.pdf)
 
-![R1-7B：累计吸收差 Δ_D 随 step](figures/absorption-diagnostics/r7-drift.png)
+![R1-7B：累计吸收差 Δ_D 随 step](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/r7-drift.png)
 
-[矢量 PDF](figures/absorption-diagnostics/r7-drift.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/r7-drift.pdf)
 
 ### Qwen3-1.7B / thinking
 
-![Qwen3-1.7B / thinking：终点吸收量](figures/absorption-diagnostics/q3-1.7-absorption.png)
+![Qwen3-1.7B / thinking：终点吸收量](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-absorption.png)
 
-[矢量 PDF](figures/absorption-diagnostics/q3-1.7-absorption.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-absorption.pdf)
 
-![Qwen3-1.7B / thinking：累计迁移效率](figures/absorption-diagnostics/q3-1.7-efficiency.png)
+![Qwen3-1.7B / thinking：累计迁移效率](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-efficiency.png)
 
-[矢量 PDF](figures/absorption-diagnostics/q3-1.7-efficiency.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-efficiency.pdf)
 
-![Qwen3-1.7B / thinking：早期—后期迁移效率](figures/absorption-diagnostics/q3-1.7-windows.png)
+![Qwen3-1.7B / thinking：早期—后期迁移效率](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-windows.png)
 
-[矢量 PDF](figures/absorption-diagnostics/q3-1.7-windows.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-windows.pdf)
 
-![Qwen3-1.7B / thinking：累计吸收差 Δ_D 随 step](figures/absorption-diagnostics/q3-1.7-drift.png)
+![Qwen3-1.7B / thinking：累计吸收差 Δ_D 随 step](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-drift.png)
 
-[矢量 PDF](figures/absorption-diagnostics/q3-1.7-drift.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-drift.pdf)
 
 ### Qwen3-1.7B / non-thinking
 
-![Qwen3-1.7B / non-thinking：终点吸收量](figures/absorption-diagnostics/q3-1.7-nonthinking-absorption.png)
+![Qwen3-1.7B / non-thinking：终点吸收量](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-nonthinking-absorption.png)
 
-[矢量 PDF](figures/absorption-diagnostics/q3-1.7-nonthinking-absorption.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-nonthinking-absorption.pdf)
 
-![Qwen3-1.7B / non-thinking：累计迁移效率](figures/absorption-diagnostics/q3-1.7-nonthinking-efficiency.png)
+![Qwen3-1.7B / non-thinking：累计迁移效率](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-nonthinking-efficiency.png)
 
-[矢量 PDF](figures/absorption-diagnostics/q3-1.7-nonthinking-efficiency.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-nonthinking-efficiency.pdf)
 
-![Qwen3-1.7B / non-thinking：早期—后期迁移效率](figures/absorption-diagnostics/q3-1.7-nonthinking-windows.png)
+![Qwen3-1.7B / non-thinking：早期—后期迁移效率](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-nonthinking-windows.png)
 
-[矢量 PDF](figures/absorption-diagnostics/q3-1.7-nonthinking-windows.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-nonthinking-windows.pdf)
 
-![Qwen3-1.7B / non-thinking：累计吸收差 Δ_D 随 step](figures/absorption-diagnostics/q3-1.7-nonthinking-drift.png)
+![Qwen3-1.7B / non-thinking：累计吸收差 Δ_D 随 step](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-nonthinking-drift.png)
 
-[矢量 PDF](figures/absorption-diagnostics/q3-1.7-nonthinking-drift.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-nonthinking-drift.pdf)
 
 ### Llama-3.2-3B-Instruct
 
-![Llama-3.2-3B-Instruct：终点吸收量](figures/absorption-diagnostics/llama3-3b-off-absorption.png)
+![Llama-3.2-3B-Instruct：终点吸收量](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/llama3-3b-off-absorption.png)
 
-[矢量 PDF](figures/absorption-diagnostics/llama3-3b-off-absorption.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/llama3-3b-off-absorption.pdf)
 
-![Llama-3.2-3B-Instruct：累计迁移效率](figures/absorption-diagnostics/llama3-3b-off-efficiency.png)
+![Llama-3.2-3B-Instruct：累计迁移效率](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/llama3-3b-off-efficiency.png)
 
-[矢量 PDF](figures/absorption-diagnostics/llama3-3b-off-efficiency.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/llama3-3b-off-efficiency.pdf)
 
-![Llama-3.2-3B-Instruct：早期—后期迁移效率](figures/absorption-diagnostics/llama3-3b-off-windows.png)
+![Llama-3.2-3B-Instruct：早期—后期迁移效率](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/llama3-3b-off-windows.png)
 
-[矢量 PDF](figures/absorption-diagnostics/llama3-3b-off-windows.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/llama3-3b-off-windows.pdf)
 
-![Llama-3.2-3B-Instruct：累计吸收差 Δ_D 随 step](figures/absorption-diagnostics/llama3-3b-off-drift.png)
+![Llama-3.2-3B-Instruct：累计吸收差 Δ_D 随 step](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/llama3-3b-off-drift.png)
 
-[矢量 PDF](figures/absorption-diagnostics/llama3-3b-off-drift.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/llama3-3b-off-drift.pdf)
 
 ### Qwen3-1.7B / native Thinking-2507
 
-![Qwen3-1.7B / native Thinking-2507：终点吸收量](figures/absorption-diagnostics/q3-1.7-native-thinking2507-absorption.png)
+![Qwen3-1.7B / native Thinking-2507：终点吸收量](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-native-thinking2507-absorption.png)
 
-[矢量 PDF](figures/absorption-diagnostics/q3-1.7-native-thinking2507-absorption.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-native-thinking2507-absorption.pdf)
 
-![Qwen3-1.7B / native Thinking-2507：累计迁移效率](figures/absorption-diagnostics/q3-1.7-native-thinking2507-efficiency.png)
+![Qwen3-1.7B / native Thinking-2507：累计迁移效率](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-native-thinking2507-efficiency.png)
 
-[矢量 PDF](figures/absorption-diagnostics/q3-1.7-native-thinking2507-efficiency.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-native-thinking2507-efficiency.pdf)
 
-![Qwen3-1.7B / native Thinking-2507：早期—后期迁移效率](figures/absorption-diagnostics/q3-1.7-native-thinking2507-windows.png)
+![Qwen3-1.7B / native Thinking-2507：早期—后期迁移效率](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-native-thinking2507-windows.png)
 
-[矢量 PDF](figures/absorption-diagnostics/q3-1.7-native-thinking2507-windows.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-native-thinking2507-windows.pdf)
 
-![Qwen3-1.7B / native Thinking-2507：累计吸收差 Δ_D 随 step](figures/absorption-diagnostics/q3-1.7-native-thinking2507-drift.png)
+![Qwen3-1.7B / native Thinking-2507：累计吸收差 Δ_D 随 step](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-native-thinking2507-drift.png)
 
-[矢量 PDF](figures/absorption-diagnostics/q3-1.7-native-thinking2507-drift.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-native-thinking2507-drift.pdf)
 
 ### Qwen3-1.7B / native Instruct-2507
 
-![Qwen3-1.7B / native Instruct-2507：终点吸收量](figures/absorption-diagnostics/q3-1.7-native-instruct2507-absorption.png)
+![Qwen3-1.7B / native Instruct-2507：终点吸收量](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-native-instruct2507-absorption.png)
 
-[矢量 PDF](figures/absorption-diagnostics/q3-1.7-native-instruct2507-absorption.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-native-instruct2507-absorption.pdf)
 
-![Qwen3-1.7B / native Instruct-2507：累计迁移效率](figures/absorption-diagnostics/q3-1.7-native-instruct2507-efficiency.png)
+![Qwen3-1.7B / native Instruct-2507：累计迁移效率](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-native-instruct2507-efficiency.png)
 
-[矢量 PDF](figures/absorption-diagnostics/q3-1.7-native-instruct2507-efficiency.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-native-instruct2507-efficiency.pdf)
 
-![Qwen3-1.7B / native Instruct-2507：早期—后期迁移效率](figures/absorption-diagnostics/q3-1.7-native-instruct2507-windows.png)
+![Qwen3-1.7B / native Instruct-2507：早期—后期迁移效率](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-native-instruct2507-windows.png)
 
-[矢量 PDF](figures/absorption-diagnostics/q3-1.7-native-instruct2507-windows.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-native-instruct2507-windows.pdf)
 
-![Qwen3-1.7B / native Instruct-2507：累计吸收差 Δ_D 随 step](figures/absorption-diagnostics/q3-1.7-native-instruct2507-drift.png)
+![Qwen3-1.7B / native Instruct-2507：累计吸收差 Δ_D 随 step](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-native-instruct2507-drift.png)
 
-[矢量 PDF](figures/absorption-diagnostics/q3-1.7-native-instruct2507-drift.pdf)
+[矢量 PDF](../../../experiments/teacher-transfer/fixed-state-results/figures/absorption-diagnostics/q3-1.7-native-instruct2507-drift.pdf)
 
 ## 符号与导出字段
 
@@ -328,27 +328,27 @@ Math 上这个差异更清楚：RL/SFT 的 initial-bank 吸收量分别为 1.043
 
 ### Initial-student bank 图
 
-![MiMo initial bank 各域 RKL 随训练变化](figures/mimo-absorption-20261107/public_initial-rkl.png)
+![MiMo initial bank 各域 RKL 随训练变化](../../../experiments/teacher-transfer/fixed-state-results/figures/mimo-absorption-20261107/public_initial-rkl.png)
 
-![MiMo initial bank 各域吸收量](figures/mimo-absorption-20261107/public_initial-log_absorption.png)
+![MiMo initial bank 各域吸收量](../../../experiments/teacher-transfer/fixed-state-results/figures/mimo-absorption-20261107/public_initial-log_absorption.png)
 
-![MiMo initial bank 训练 rollout 与固定留出相图](figures/mimo-absorption-20261107/public_initial-phase.png)
+![MiMo initial bank 训练 rollout 与固定留出相图](../../../experiments/teacher-transfer/fixed-state-results/figures/mimo-absorption-20261107/public_initial-phase.png)
 
-![MiMo initial bank rollout 参照累计吸收差](figures/mimo-absorption-20261107/public_initial-gap_proxy.png)
+![MiMo initial bank rollout 参照累计吸收差](../../../experiments/teacher-transfer/fixed-state-results/figures/mimo-absorption-20261107/public_initial-gap_proxy.png)
 
-![MiMo initial bank rollout 参照累计效率](figures/mimo-absorption-20261107/public_initial-efficiency_proxy.png)
+![MiMo initial bank rollout 参照累计效率](../../../experiments/teacher-transfer/fixed-state-results/figures/mimo-absorption-20261107/public_initial-efficiency_proxy.png)
 
 ### Teacher bank 图
 
-![MiMo teacher bank 各域 RKL 随训练变化](figures/mimo-absorption-20261107/public_teacher-rkl.png)
+![MiMo teacher bank 各域 RKL 随训练变化](../../../experiments/teacher-transfer/fixed-state-results/figures/mimo-absorption-20261107/public_teacher-rkl.png)
 
-![MiMo teacher bank 各域吸收量](figures/mimo-absorption-20261107/public_teacher-log_absorption.png)
+![MiMo teacher bank 各域吸收量](../../../experiments/teacher-transfer/fixed-state-results/figures/mimo-absorption-20261107/public_teacher-log_absorption.png)
 
-![MiMo teacher bank 训练 rollout 与固定留出相图](figures/mimo-absorption-20261107/public_teacher-phase.png)
+![MiMo teacher bank 训练 rollout 与固定留出相图](../../../experiments/teacher-transfer/fixed-state-results/figures/mimo-absorption-20261107/public_teacher-phase.png)
 
-![MiMo teacher bank rollout 参照累计吸收差](figures/mimo-absorption-20261107/public_teacher-gap_proxy.png)
+![MiMo teacher bank rollout 参照累计吸收差](../../../experiments/teacher-transfer/fixed-state-results/figures/mimo-absorption-20261107/public_teacher-gap_proxy.png)
 
-![MiMo teacher bank rollout 参照累计效率](figures/mimo-absorption-20261107/public_teacher-efficiency_proxy.png)
+![MiMo teacher bank rollout 参照累计效率](../../../experiments/teacher-transfer/fixed-state-results/figures/mimo-absorption-20261107/public_teacher-efficiency_proxy.png)
 
 每张图同时提供同名 PDF；[完整指标 CSV](figures/mimo-absorption-20261107/metrics.csv)含 220 行，覆盖三个 run、两套 bank、五个 domain 汇总和全部已保存检查点。[来源回执](figures/mimo-absorption-20261107/provenance.json)保留输入与生成器哈希。生成器为 [mimo_absorption.py](../../../../research/studies/fixed_transfer/mimo_absorption.py)，在仓库根目录执行：
 

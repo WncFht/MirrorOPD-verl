@@ -217,9 +217,9 @@ E91 使用 `MiMo-7B-RL-Zero → MiMo-7B-SFT`：teacher 是 Base 上直接做 RL 
 
 最终训练点的 full-vocabulary RKL loss 为 `0.039824`，梯度范数为 `0.0600`；outer-020 的 current-student 全域 question-mean RKL 为 `0.106075`，teacher-prefix RKL 为 `0.261616`，相对初始 student bank 的 RKL 降幅为 `49.98%`。
 
-![E91 实时训练与评估进度](figures/e91-live-20261108/e91-live-progress.png)
+![E91 实时训练与评估进度](../../../experiments/teacher-transfer/figures/e91-live-20261108/e91-live-progress.png)
 
-[矢量 PDF](figures/e91-live-20261108/e91-live-progress.pdf)；[训练 CSV](figures/e91-live-20261108/training.csv)；[评估 CSV](figures/e91-live-20261108/evaluation.csv)；[来源回执](figures/e91-live-20261108/provenance.json)
+[矢量 PDF](../../../experiments/teacher-transfer/figures/e91-live-20261108/e91-live-progress.pdf)；[训练 CSV](figures/e91-live-20261108/training.csv)；[评估 CSV](figures/e91-live-20261108/evaluation.csv)；[来源回执](figures/e91-live-20261108/provenance.json)
 
 E91 测试已完成 SFT 的 student 对同源 direct-RL teacher 的吸收；`SFT → RL → SFT` 对照由 E93 的 `MiMo-7B-RL` teacher 提供。
 
@@ -244,7 +244,7 @@ E91 测试已完成 SFT 的 student 对同源 direct-RL teacher 的吸收；`SFT
 
 2026-11-07 15:05（UTC+8），initial generation 与 initial accuracy 完整发布，覆盖 1,648 道题、6,703 条回答；initial 进程用时 16,429 秒。它是 MiMo-7B-SFT 在 E91 更新前的能力基线。
 
-![E91 初始 SFT checkpoint 的八项准确率、回答长度与停止原因](figures/e91-initial-20261107/initial-readout.png)
+![E91 初始 SFT checkpoint 的八项准确率、回答长度与停止原因](../../../experiments/teacher-transfer/figures/e91-initial-20261107/initial-readout.png)
 
 | 基准         | 题数 / n | Accuracy avg@n | 平均长度，token | Length stop | Repetition stop |
 | ------------ | -------- | -------------- | --------------- | ----------- | --------------- |
@@ -348,13 +348,13 @@ E71 的训练终点由 50 outer 缩短为 25，已经执行的 reuse32 更新保
 
 2026-11-04 11:10（北京时间）的冻结快照覆盖全部三个终点：E71 为 25 outer／800 次更新，E72、E73 均为 20 outer／320 次更新。三组分别使用 SFT+RL、direct RL 和 SFT 教师，均从同一 Base 与 fresh Adam 开始。E71 训练 3200 道题、reuse32；E72／E73 各训练 2560 道题、reuse16。三组终点 accuracy、HF 导出和原生重载审计均已完成，正式队列于 11 月 4 日 02:12 结束。
 
-![MiMo 三组逐更新训练 RKL、梯度、回答长度与长度上限结束比例](figures/mimo-stage-20261104-final/training.png)
+![MiMo 三组逐更新训练 RKL、梯度、回答长度与长度上限结束比例](../../../experiments/teacher-transfer/figures/mimo-stage-20261104-final/training.png)
 
 每批复用同一学生轨迹，换批后前缀分布改变，曲线呈锯齿。E71 最后一批 loss 为 0.10628→0.04200，E72 为 0.000749→0.000356，E73 为 0.09908→0.06291；这些是各自教师和学生状态上的更新前 forward，用于训练过程读出。
 
 E71／E72 终点平均回答长分别为 6374.1／4991.8 token，触及 7168 上限的比例为 71.09%／57.03%；E73 为 7063.3 token、97.66%。训练轨迹的长度分布因此受 response cap 影响。
 
-![MiMo 各组在 Base 与各自教师固定前缀上的四域 RKL](figures/mimo-stage-20261104-final/fixed-bank-rkl.png)
+![MiMo 各组在 Base 与各自教师固定前缀上的四域 RKL](../../../experiments/teacher-transfer/figures/mimo-stage-20261104-final/fixed-bank-rkl.png)
 
 固定银行每域 128 题、sample0；先按题内有效 token 平均，再按题平均，四域等权。E71–E73 共享 Base 初始前缀，E91/E93 各自使用初始 SFT 前缀；teacher 前缀按分支生成。下表列出五个终点，teacher-bank 的相对降幅见后面的合并图。
 
@@ -368,9 +368,9 @@ E71／E72 终点平均回答长分别为 6374.1／4991.8 token，触及 7168 上
 
 E71 的 Teacher 前缀四域均值由初始 0.406126 降至 0.288201，IF 残差最大；E72 已接近自身 direct-RL 教师分布。
 
-![MiMo 五分支最终 student accuracy，以及 E91/E93 各自初始 SFT 基线](figures/mimo-stage-20261104-final/e91-comparison/accuracy-comparison.png)
+![MiMo 五分支最终 student accuracy，以及 E91/E93 各自初始 SFT 基线](../../../experiments/teacher-transfer/figures/mimo-stage-20261104-final/e91-comparison/accuracy-comparison.png)
 
-下表为百分数，统计单位是题：先平均该题的 n 个回答分数，再平均题目，即 avg@n。每个模型、节点覆盖 1648 题、6703 个回答；各任务 n 为 1／16／16／16／16／10／4／1，训练 seed 为 42。E91/E93 使用 SFT student，E71–E73 使用 Base student；E91/E93 开启重复停止，其余公共长度和采样条件见上文。E71–E73 原来的[初始／教师／终点三角色图](figures/mimo-stage-20261104-final/accuracy.png)保留作参考。
+下表为百分数，统计单位是题：先平均该题的 n 个回答分数，再平均题目，即 avg@n。每个模型、节点覆盖 1648 题、6703 个回答；各任务 n 为 1／16／16／16／16／10／4／1，训练 seed 为 42。E91/E93 使用 SFT student，E71–E73 使用 Base student；E91/E93 开启重复停止，其余公共长度和采样条件见上文。E71–E73 原来的[初始／教师／终点三角色图](../../../experiments/teacher-transfer/figures/mimo-stage-20261104-final/accuracy.png)保留作参考。
 
 | 模型／节点                 | MATH-500 | AMC23 | AIME24 | AIME25 | AIME26 | LCBv5 | GPQA-Diamond | IFEval |
 | -------------------------- | -------: | ----: | -----: | -----: | -----: | ----: | -----------: | -----: |
@@ -390,13 +390,13 @@ E71 在数学和代码上高于初始 Base，但低于自己的教师；GPQA 学
 
 E91 的 MATH-500 为 91.40%，接近 E71 的 92.60%；AMC23、AIME25、AIME26、LCBv5 和 IFEval 的点估计高于 E71。但相对自身 SFT 起点，E91 仅 AIME25 上升（42.08%→47.50%），其余七项下降，其中 GPQA-Diamond 为 29.04%→8.08%，IFEval 为 52.87%→44.73%。E91 的较高数学与代码终点同时包含了较强的 SFT 初始化。
 
-![MiMo 五分支的 teacher-bank RKL 吸收进度](figures/mimo-stage-20261104-final/e91-comparison/rkl-absorption-comparison.png)
+![MiMo 五分支的 teacher-bank RKL 吸收进度](../../../experiments/teacher-transfer/figures/mimo-stage-20261104-final/e91-comparison/rkl-absorption-comparison.png)
 
 RKL 图按各分支自己的 teacher-prefix 初始值计算降幅 $100(1-R_t/R_0)$：E71、E72、E73 的终点降幅分别为 29.04%、95.68%、27.13%，E91 为 31.34%，E93 为 90.02%。E91 的 teacher-bank RKL 为 0.381016→0.261616，E72 为 0.064745→0.002795；相同 teacher 和 320 更新下，SFT 初始化组的绝对残差更大、相对降幅更小。这组读出未支持 SFT 初始化更容易吸收 direct-RL 教师；各组 teacher 前缀独立生成，绝对残差仍依赖轨迹。
 
 E93 的八项准确率相对自身 SFT 起点分别提高 1.80／2.81／7.29／12.29／8.54／2.62／4.42／2.59 个百分点。同为 SFT 初始化、320 次更新的 E91/E93，E93 八项终点均更高，teacher-bank 绝对残差也更低；各自初始 teacher-bank RKL 为 0.381016／0.042049，起点距离相差约 9.1 倍。E93 与 E71 使用同一 SFT+RL 教师，但 E71 从 Base 开始且训练 800 步，二者不能单独识别初始化与预算的效应。
 
-完整逐点数据见[RKL 对比 CSV](figures/mimo-stage-20261104-final/e91-comparison/rkl-comparison.csv)、[accuracy 对比 CSV](figures/mimo-stage-20261104-final/e91-comparison/accuracy-comparison.csv)和[来源回执](figures/mimo-stage-20261104-final/e91-comparison/provenance.json)。E91/E93 各自初始与终点 accuracy 已从逐回答 Parquet 重算，七个节点的 teacher-bank RKL 已从逐题 Parquet 重算；E93 同时核验 initial-bank RKL，见[核验结果](figures/mimo-stage-20261104-final/e91-comparison/source-audit.json)。[合并图生成脚本](../../../research/studies/fixed_transfer/plot_mimo_e91_comparison.py)导出 PNG、PDF、SVG；[RKL PDF](figures/mimo-stage-20261104-final/e91-comparison/rkl-absorption-comparison.pdf)和[accuracy PDF](figures/mimo-stage-20261104-final/e91-comparison/accuracy-comparison.pdf)可直接用于汇报。
+完整逐点数据见[RKL 对比 CSV](figures/mimo-stage-20261104-final/e91-comparison/rkl-comparison.csv)、[accuracy 对比 CSV](figures/mimo-stage-20261104-final/e91-comparison/accuracy-comparison.csv)和[来源回执](figures/mimo-stage-20261104-final/e91-comparison/provenance.json)。E91/E93 各自初始与终点 accuracy 已从逐回答 Parquet 重算，七个节点的 teacher-bank RKL 已从逐题 Parquet 重算；E93 同时核验 initial-bank RKL，见[核验结果](figures/mimo-stage-20261104-final/e91-comparison/source-audit.json)。[合并图生成脚本](../../../research/studies/fixed_transfer/plot_mimo_e91_comparison.py)导出 PNG、PDF、SVG；[RKL PDF](../../../experiments/teacher-transfer/figures/mimo-stage-20261104-final/e91-comparison/rkl-absorption-comparison.pdf)和[accuracy PDF](../../../experiments/teacher-transfer/figures/mimo-stage-20261104-final/e91-comparison/accuracy-comparison.pdf)可直接用于汇报。
 
 准确率从逐回答 Parquet 重算，固定银行 RKL 从逐题行重算。[逐任务准确率](data/mimo-stage-20261104-final/accuracy.csv)、[逐题准确率](../../../../../../wandb-logs/MirrorOPD-verl/analysis/document-evidence-20261104/experiments/teacher-transfer/data/mimo-stage-20261104-final/accuracy-per-question.csv)、[冻结绘图数据](data/mimo-stage-20261104-final/plot-data.json)和[来源及哈希](data/mimo-stage-20261104-final/manifest.json)保存完整数据。分支摘要与逐更新、逐轮数据见 [E71](data/mimo-stage-20261104-final/E71/summary.json)、[E72](data/mimo-stage-20261104-final/E72/summary.json)、[E73](data/mimo-stage-20261104-final/E73/summary.json)；绘图与复算入口为 [`report_mimo_snapshot.py`](../../../research/studies/pipeline/report_mimo_snapshot.py)。PNG、PDF 与 SVG 同目录，审计记录在[figure-audit.json](figures/mimo-stage-20261104-final/figure-audit.json)。[早期 outer22 数据](data/mimo-e71-20261102-outer22/manifest.json)保持冻结，性能分析见[MiMo 训练成本](../../infra/performance/full-vocab/training.md#mimo-stage-cost)。
 
@@ -472,11 +472,11 @@ E74 先生成 initial 与 teacher 银行、绑定并训练；E75 核对后复用
 
 [冻结计划](../../../../research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/plan.json)记录提交前配置，[实际提交回执](../../../../research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/submitted.json)记录已提交状态；[E74 配置](../../../../research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/configs/E74.yaml)、[E75 配置](../../../../research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/configs/E75.yaml)及[源码／配置合同](../../../../research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/source-contract.json)固定运行身份。2026-11-04 11:07 核对时，E74 已完成 800/1600 次有效更新，正在执行 outer25 全量公共读出，生成进度为 3776/6703 个回答；该节点尚未完成，accuracy 不作为中期结果发布。更新记录的 loss、梯度均有限，无跳过更新。E75 排在 E74 之后，尚未启动。动态进度见[队列状态](../../../../research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/queue-state.json)和[训练日志](../../../../research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/logs/E74-train.log)。MiMo 队列已经结束；Olmo3 队列在 E75 成功完成后结束，E76／E77 只有预设，未排队。
 
-![Olmo3 E74 已完成 outer1–24 的训练曲线](figures/olmo3-e74-20261104-outer24/training.png)
+![Olmo3 E74 已完成 outer1–24 的训练曲线](../../../experiments/teacher-transfer/figures/olmo3-e74-20261104-outer24/training.png)
 
 训练图冻结到完整结束的 outer24／768 更新；outer25 已做完的 32 次更新正在等待公共读出，因此运行进度与图的截点不同。Outer24 首末次 forward loss 为 0.14654／0.08011，平均回答长 3945.2 token，18.75% 以 7168 长度上限结束。首批 loss 为 0.73552，首批最后一次 forward 为 0.27684；跨批状态变化下的训练 loss 不直接代表任务能力。
 
-![Olmo3 E74 固定 Base 与教师前缀上的四域 RKL](figures/olmo3-e74-20261104-outer24/fixed-bank-rkl.png)
+![Olmo3 E74 固定 Base 与教师前缀上的四域 RKL](../../../experiments/teacher-transfer/figures/olmo3-e74-20261104-outer24/fixed-bank-rkl.png)
 
 固定读出已完成 outer0／1／2／5／10／15／20，outer25 不插值。每域 128 题、sample0，先题内有效 token 平均，再按题平均。Outer20 的 Base／Teacher 前缀四域等权均值分别为 0.273437／0.274766；Teacher 前缀 Math／Code／Science／IF 分别为 0.134380／0.270272／0.293137／0.401272。固定状态上分布仍有残差，数学训练后公共准确率的判断需等完整读出。
 

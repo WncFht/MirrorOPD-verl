@@ -1,0 +1,14 @@
+role,teacher,model,path
+initial,r1,deepseek-ai/DeepSeek-R1-Distill-Qwen-1.5B,model/hub/deepseek-ai--DeepSeek-R1-Distill-Qwen-1.5B/ad9f0ae0864d7fbcd1cd905e3c6c5b069cc8b562
+teacher,justrl,hbx/JustRL-DeepSeek-1.5B,model/hub/hbx--JustRL-DeepSeek-1.5B/0637e4096c789c67f9eecbe8355e0bdeddede1c2
+teacher,nemotron,nvidia/Nemotron-Research-Reasoning-Qwen-1.5B,model/hub/nvidia--Nemotron-Research-Reasoning-Qwen-1.5B/b89048893f95246c6b5749b287f0049e6df42ee9
+teacher,minimath,oumi-ai/MiniMath-R1-1.5B,model/hub/oumi-ai--MiniMath-R1-1.5B/9fcff43e7b6739a86f1e443e3b8d8b85fb00a998
+teacher,deepscaler,agentica-org/DeepScaleR-1.5B-Preview,model/hub/agentica-org--DeepScaleR-1.5B-Preview/e3f524ce413a296b4d388e7560dd5c82c1c56725
+teacher,brorl,nvidia/Nemotron-Research-Reasoning-Qwen-1.5B,model/hub/nvidia--Nemotron-Research-Reasoning-Qwen-1.5B/3441fcdf8c6e81a2959e6352ff50122e3c677d72
+teacher,deepcoder,agentica-org/DeepCoder-1.5B-Preview,model/hub/agentica-org--DeepCoder-1.5B-Preview/103033da54f104b0d0a3570547fb3721fba99962
+student320,justrl,CONT-J,model/checkpoints/r1-samesize-deterministic320-20261030/models/CONT-J/step320
+student320,nemotron,CONT-N,model/checkpoints/r1-samesize-deterministic320-20261030/models/CONT-N/step320
+student320,minimath,CONT-M,model/checkpoints/r1-samesize-deterministic320-20261030/models/CONT-M/step320
+student320,deepscaler,NEW-DS,model/checkpoints/r1-samesize-deterministic320-20261030/models/NEW-DS/step320
+student320,brorl,NEW-BRO,model/checkpoints/r1-samesize-deterministic320-20261030/models/NEW-BRO/step320
+student320,deepcoder,NEW-DC,model/checkpoints/r1-samesize-deterministic320-20261030/models/NEW-DC/step320

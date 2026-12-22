@@ -1,0 +1,180 @@
+\topic{A wider comparison on fixed histories}
+\begin{center}\small\captionof{table}{Fixed64 Math5 percentages. T denotes the teacher, S its u64 student. The initial student scores 44.66 at 31K. Teachers and students are evaluated separately.}\par
+\begin{tabular}{lrrrrrr}\toprule
+Teacher & T avg 31 & S avg 8 & S avg 31 & S pass4 8 & S pass4 31 & S stop 31\\\midrule
+justrl & 63.26 & 42.18 & 51.45 & 55.83 & 64.55 & 93.61\\
+brorl & 62.64 & 45.46 & 49.91 & 58.85 & 65.79 & 93.39\\
+nemotron & 58.43 & 39.73 & 52.00 & 55.13 & 67.84 & 81.67\\
+deepscaler & 54.52 & 42.29 & 50.52 & 54.19 & 64.13 & 88.14\\
+deepcoder & 57.46 & 46.20 & 51.98 & 57.45 & 65.18 & 90.88\\
+r7 & 65.78 & 37.45 & 45.67 & 51.19 & 62.81 & 85.99\\
+polaris & 75.78 & 32.89 & 45.26 & 44.29 & 60.72 & 73.17\\
+light & 66.24 & 34.93 & 45.66 & 50.77 & 60.85 & 77.20\\
+skywork & 73.35 & 20.58 & 33.30 & 31.03 & 53.16 & 54.22\\
+minimath & 31.40 & 39.45 & 43.10 & 52.15 & 56.56 & 95.05\\
+\bottomrule\end{tabular}\end{center}
+\subsubsection{Single-draw versus repeated success at different deadlines}
+\begin{center}\small\captionof{table}{Contest2 u480. The avg column is the mean over 16 draws. The other columns show oracle pass rates. The very early floor is visible at 2K.}\par
+\begin{tabular}{lrrrrrrrr}\toprule
+Cap & J avg & P avg & J @4 & P @4 & J @8 & P @8 & J @16 & P @16\\\midrule
+2K & 4.38 & 6.72 & 7.86 & 10.64 & 9.57 & 11.22 & 11.25 & 11.25\\
+4K & 22.14 & 21.30 & 30.33 & 30.65 & 34.44 & 34.62 & 37.08 & 37.50\\
+7K & 45.73 & 35.13 & 62.45 & 47.91 & 69.90 & 56.15 & 75.00 & 65.00\\
+8K & 53.78 & 38.75 & 71.18 & 53.97 & 77.00 & 62.21 & 81.25 & 69.58\\
+12K & 66.04 & 50.03 & 79.61 & 71.16 & 83.41 & 79.03 & 85.83 & 82.50\\
+16K & 67.84 & 55.42 & 80.80 & 75.04 & 84.07 & 80.46 & 85.83 & 82.50\\
+20K & 68.23 & 57.99 & 81.33 & 76.92 & 84.92 & 82.41 & 87.50 & 85.83\\
+24K & 68.41 & 59.22 & 81.74 & 77.51 & 85.38 & 83.10 & 87.50 & 87.08\\
+\bottomrule\end{tabular}\end{center}
+\topic{Complete u160 simultaneous comparison}
+The reference is R, B256 current RKL at $10^{-6}$. Each entry gives a difference in percentage points. Intervals reported in the last column apply to the 24K average, adjusted over the full four-outcome family. A positive estimate can be small relative to this uncertainty.
+\begin{center}\footnotesize\captionof{table}{The 24 alternatives evaluated on all four metrics. R and F with numerical suffixes denote learning rates in units of one millionth. F10 and F100 are u160 readouts from longer sweeps.}\par
+\begin{tabular}{lrrrrr}\toprule
+Checkpoint & 8K & 24K & pass@32 & OOD3 & Joint CI, 24K\\\midrule
+\file{C7} & -1.79 & 2.25 & 0.21 & -1.69 & [0.08, 4.42]\\
+\file{S7} & -4.75 & 1.70 & -2.92 & 1.20 & [-0.75, 4.16]\\
+\file{F} & -2.68 & -0.40 & -3.12 & 2.18 & [-2.82, 2.02]\\
+\file{S4} & -5.05 & 2.11 & -2.29 & 0.17 & [-0.51, 4.74]\\
+\file{EMA} & -4.78 & 0.59 & -0.62 & 0.10 & [-1.90, 3.09]\\
+\file{rkl-ema-tau0p15-u160} & -2.89 & 1.37 & -2.50 & -1.43 & [-0.91, 3.66]\\
+\file{full-tv-u160} & -1.11 & -1.20 & -1.67 & 1.03 & [-3.29, 0.89]\\
+\file{topq-rescue-u160} & -0.84 & -0.11 & -3.96 & 0.44 & [-2.18, 1.97]\\
+\file{topd-eta0p1-u160} & -4.34 & -6.75 & -8.33 & -6.11 & [-10.07, -3.43]\\
+\file{p0a-local-bc-u160} & -0.83 & -0.55 & -3.12 & 1.05 & [-2.67, 1.57]\\
+\file{p0b-warmup-u160} & -0.69 & -0.23 & -2.50 & -0.33 & [-2.12, 1.66]\\
+\file{fkl-to-rkl-sw80-u160} & -1.02 & -0.60 & -2.50 & 1.52 & [-2.87, 1.66]\\
+\file{fkl-rstm-wu-u160} & -2.67 & -0.34 & -2.50 & 0.69 & [-3.02, 2.35]\\
+\file{R5-u160} & -1.60 & -1.12 & -6.46 & -1.16 & [-4.01, 1.77]\\
+\file{R10-u160} & -3.56 & -3.88 & -4.79 & -1.95 & [-7.38, -0.38]\\
+\file{R20-u160} & -5.67 & -6.24 & -10.42 & -3.63 & [-9.90, -2.57]\\
+\file{F5-u160} & -3.56 & -2.57 & -7.29 & -1.22 & [-5.58, 0.44]\\
+\file{F10} & -2.71 & -1.84 & -6.46 & -4.62 & [-5.34, 1.67]\\
+\file{F100} & -12.48 & -12.76 & -13.96 & -22.47 & [-17.39, -8.14]\\
+\file{rkl-lr3e-6-u160-u160} & -1.07 & -0.96 & -7.08 & 2.13 & [-3.48, 1.55]\\
+\file{fkl-lr3e-6-u160-u160} & -2.15 & -0.50 & -6.67 & -1.96 & [-2.93, 1.93]\\
+\file{rkl-lr2e6-u160-v2-u160} & -0.71 & -1.08 & -4.17 & 1.15 & [-3.27, 1.12]\\
+\file{muon-m80} & -1.41 & -2.04 & -0.63 & -2.62 & [-4.85, 0.77]\\
+\file{muon-m95} & -1.35 & -3.07 & -0.83 & -3.70 & [-5.90, -0.24]\\
+\bottomrule\end{tabular}\end{center}
+The shared multiplier is the bootstrap 95th percentile of the largest absolute centered effect divided by its bootstrap standard deviation across 96 cells. All cells reuse each question draw within task. For a bootstrap standard deviation of zero we apply a numerical floor. A pointwise interval for the same estimand in another table can differ slightly because the independent task resampling streams are indexed within each panel.
+\must{Selection.} The screen groups alternative u160 Qwen recipes with complete auxiliary-domain linkage, separating the B64 teacher fork and the B64 current-only branch. It includes schedule and optimizer changes. It is a retrospective family of comparisons, not a matched factorial or a correction for every exploratory choice.
+\topic{Math5 evaluation ledger, part 1 of 3}
+Each row is a recorded evaluation. Columns 4K through 24K are strict single-draw percentages on Math5. The next column is Contest4 pass@32 at 24K. Stop is natural completion on Math5 at 24K. OOD3 uses separate task deadlines. A dash indicates no linked record.
+\begin{center}\footnotesize\captionof{table}{Historical keys identify records, including repeated evaluations and unequal training budgets. See the source map for weight identity.}\par
+\begin{tabular}{lrrrrrrr}\toprule
+Evaluation key & 4K & 8K & 16K & 24K & @32 & Stop & OOD3\\\midrule
+\file{C7} & 34.64 & 42.66 & 49.32 & 50.79 & 73.75 & 92.29 & 34.80\\
+\file{C7early} & 34.23 & 41.24 & 47.39 & 49.56 & 73.75 & 82.05 & 33.73\\
+\file{EMA} & 32.81 & 39.67 & 46.68 & 49.14 & 72.92 & 76.88 & 36.59\\
+\file{F} & 30.77 & 41.77 & 48.14 & 48.14 & 70.42 & 79.51 & 38.67\\
+\file{F10} & 31.59 & 41.74 & 46.70 & 46.70 & 67.08 & 75.05 & 31.87\\
+\file{F100} & 23.82 & 31.97 & 35.78 & 35.78 & 59.58 & 64.31 & 14.02\\
+\file{F5-u160} & 30.47 & 40.88 & 45.97 & 45.97 & 66.25 & 74.06 & 35.27\\
+\file{F5-u32} & 33.26 & 41.73 & 45.54 & 45.61 & 68.75 & 99.40 & 36.82\\
+\file{F5-u80} & 31.52 & 41.37 & 46.71 & 46.71 & 68.75 & 76.10 & 34.48\\
+\file{R} & 35.46 & 44.45 & 48.54 & 48.54 & 73.54 & 94.04 & 36.49\\
+\file{R10-u160} & 32.38 & 40.89 & 44.67 & 44.67 & 68.75 & 77.59 & 34.54\\
+\file{R10-u32} & 2.13 & 2.36 & 2.49 & 2.49 & 19.17 & 3.36 & 17.58\\
+\file{R10-u80} & 32.76 & 41.19 & 44.36 & 44.36 & 63.54 & 75.79 & 33.97\\
+\file{R20-u160} & 30.45 & 38.78 & 42.30 & 42.30 & 63.12 & 76.04 & 32.86\\
+\file{R20-u32} & 0.01 & 0.01 & 0.01 & 0.01 & 0.00 & 0.05 & 3.65\\
+\file{R20-u80} & 32.35 & 40.34 & 43.20 & 43.20 & 63.12 & 72.17 & 31.91\\
+\file{R5-u160} & 33.50 & 42.85 & 47.42 & 47.42 & 67.08 & 90.43 & 35.33\\
+\file{R5-u32} & 34.46 & 43.15 & 46.91 & 46.98 & 69.38 & 99.15 & 36.51\\
+\file{R512} & 35.70 & 42.82 & 47.86 & 50.18 & 75.42 & 82.99 & ---\\
+\file{S4} & 31.87 & 39.39 & 46.89 & 50.66 & 71.25 & 66.03 & 36.66\\
+\file{S4r1} & 31.77 & 39.67 & 48.71 & 52.61 & 75.00 & 67.24 & 35.71\\
+\file{S4r1-100} & 32.03 & 39.74 & 48.07 & 51.92 & 72.92 & 65.93 & 35.45\\
+\file{S4r1-80} & 31.94 & 39.94 & 48.02 & 51.94 & 72.92 & 66.35 & 36.68\\
+\file{S7} & 32.44 & 39.70 & 47.32 & 50.25 & 70.62 & 67.83 & 37.69\\
+\file{S7early} & 30.88 & 37.68 & 46.02 & 50.41 & 75.21 & 63.22 & 37.74\\
+\file{T80} & 30.71 & 36.58 & 41.30 & 42.04 & 68.75 & 93.44 & 31.46\\
+\file{TC240} & 29.98 & 40.87 & 47.50 & 47.50 & 65.42 & 78.31 & 37.20\\
+\file{TC320} & 30.81 & 41.36 & 47.85 & 47.85 & 67.71 & 76.92 & 37.07\\
+\file{TC400} & 30.25 & 42.33 & 47.81 & 47.81 & 68.75 & 79.79 & 36.69\\
+\file{TC480} & 31.18 & 42.45 & 48.76 & 48.76 & 70.21 & 82.45 & 35.69\\
+\file{TtoC} & 30.05 & 41.49 & 48.17 & 48.17 & 72.92 & 90.26 & 37.58\\
+\file{TtoT} & 30.87 & 37.08 & 41.39 & 41.59 & 66.04 & 91.24 & 32.63\\
+\file{arm1a-u160} & 34.85 & 43.69 & 47.43 & 47.43 & 66.25 & 95.86 & ---\\
+\file{arm1b-u160} & 35.26 & 44.01 & 48.20 & 48.22 & 71.88 & 98.29 & ---\\
+\bottomrule\end{tabular}\end{center}
+\topic{Math5 evaluation ledger, part 2 of 3}
+Each row is a recorded evaluation. Columns 4K through 24K are strict single-draw percentages on Math5. The next column is Contest4 pass@32 at 24K. Stop is natural completion on Math5 at 24K. OOD3 uses separate task deadlines. A dash indicates no linked record.
+\begin{center}\footnotesize\captionof{table}{Historical keys identify records, including repeated evaluations and unequal training budgets. See the source map for weight identity.}\par
+\begin{tabular}{lrrrrrrr}\toprule
+Evaluation key & 4K & 8K & 16K & 24K & @32 & Stop & OOD3\\\midrule
+\file{arm1b-u80} & 34.59 & 42.78 & 46.86 & 46.90 & 72.92 & 99.46 & ---\\
+\file{baseline-u240} & 34.66 & 43.03 & 47.67 & 47.69 & 68.54 & 98.02 & 36.47\\
+\file{baseline-u320} & 34.35 & 42.70 & 46.69 & 46.71 & 70.42 & 95.35 & 36.43\\
+\file{baseline-u80} & 34.92 & 43.74 & 47.65 & 47.65 & 72.92 & 99.39 & 36.73\\
+\file{eopd-u144} & 33.77 & 43.55 & 48.22 & 48.22 & 69.58 & 83.11 & 36.68\\
+\file{eopd-u192} & 33.46 & 43.24 & 47.02 & 47.02 & 67.08 & 79.07 & 35.19\\
+\file{eopd-u240} & 34.00 & 43.94 & 48.68 & 48.68 & 70.42 & 79.52 & 35.80\\
+\file{eopd-u320} & 34.64 & 44.14 & 48.73 & 48.73 & 71.88 & 80.94 & ---\\
+\file{eopd-u80} & 33.66 & 44.46 & 48.97 & 48.97 & 69.58 & 99.58 & 36.08\\
+\file{fixedcap-u160} & 33.87 & 40.46 & 45.75 & 48.53 & 71.88 & 70.98 & ---\\
+\file{fkl-lr1e-5-probe-u32} & 31.59 & 41.17 & 47.53 & 47.65 & 67.92 & 99.62 & 34.63\\
+\file{fkl-lr1e-5-probe-u48} & 29.94 & 41.62 & 47.52 & 47.52 & 69.58 & 98.10 & 35.29\\
+\file{fkl-lr1e-6-baseline-u32} & 28.97 & 39.93 & 48.10 & 49.01 & 68.75 & 99.22 & 32.93\\
+\file{fkl-lr1e-6-baseline-u80} & 30.43 & 41.60 & 48.97 & 49.00 & 70.42 & 99.74 & 38.63\\
+\file{fkl-lr1e4-u240-u240} & 22.93 & 29.94 & 32.94 & 32.94 & 55.62 & 65.22 & 15.14\\
+\file{fkl-lr1e4-u240-u32} & 18.66 & 28.96 & 33.92 & 33.98 & 53.96 & 64.91 & 6.87\\
+\file{fkl-lr1e4-u240-u80} & 25.58 & 33.16 & 38.70 & 38.72 & 62.08 & 69.87 & 17.24\\
+\file{fkl-lr1e5-u240-u240} & 30.76 & 40.57 & 45.79 & 45.79 & 66.25 & 73.06 & 30.92\\
+\file{fkl-lr1e5-u240-u32} & 30.72 & 40.58 & 47.76 & 48.10 & 68.75 & 99.66 & 35.36\\
+\file{fkl-lr1e5-u240-u80} & 30.70 & 41.05 & 46.64 & 46.64 & 61.25 & 73.98 & 31.43\\
+\file{fkl-lr3e-6-u160-u160} & 31.41 & 42.30 & 48.04 & 48.04 & 66.88 & 76.63 & 34.53\\
+\file{fkl-lr3e-6-u160-u32} & 31.08 & 40.73 & 46.58 & 47.13 & 68.75 & 98.50 & 37.22\\
+\file{fkl-lr3e-6-u160-u80} & 30.91 & 41.56 & 46.41 & 46.41 & 65.42 & 79.04 & 36.01\\
+\file{fkl-rstm-wu-u160} & 30.84 & 41.78 & 48.15 & 48.21 & 71.04 & 88.06 & 37.18\\
+\file{fkl-rstm-wu-u320} & 30.36 & 41.35 & 48.21 & 48.21 & 63.75 & 78.08 & 37.08\\
+\file{fkl-rstm-wu-u80} & 29.83 & 40.76 & 48.74 & 49.23 & 70.42 & 99.46 & 34.91\\
+\file{fkl-to-rkl-sw80-u160} & 34.80 & 43.43 & 47.94 & 47.94 & 71.04 & 96.98 & 38.02\\
+\file{full-fkl-u240} & 30.66 & 41.61 & 48.27 & 48.29 & 63.75 & 80.24 & 35.90\\
+\file{full-fkl-u320} & 31.81 & 41.47 & 47.53 & 47.53 & 68.75 & 78.34 & 36.58\\
+\file{full-fkl-u80} & 29.57 & 40.68 & 48.97 & 49.13 & 68.75 & 99.76 & 37.17\\
+\file{full-tv-u160} & 34.49 & 43.34 & 47.34 & 47.34 & 71.88 & 99.67 & 37.52\\
+\file{full-tv-u240} & 33.75 & 43.50 & 47.91 & 47.91 & 72.92 & 99.37 & 38.74\\
+\file{full-tv-u80} & 33.99 & 42.51 & 47.66 & 47.78 & 72.71 & 99.32 & 34.05\\
+\file{init} & 29.46 & 29.75 & 29.75 & 29.75 & 53.54 & 99.58 & ---\\
+\bottomrule\end{tabular}\end{center}
+\topic{Math5 evaluation ledger, part 3 of 3}
+Each row is a recorded evaluation. Columns 4K through 24K are strict single-draw percentages on Math5. The next column is Contest4 pass@32 at 24K. Stop is natural completion on Math5 at 24K. OOD3 uses separate task deadlines. A dash indicates no linked record.
+\begin{center}\footnotesize\captionof{table}{Historical keys identify records, including repeated evaluations and unequal training budgets. See the source map for weight identity.}\par
+\begin{tabular}{lrrrrrrr}\toprule
+Evaluation key & 4K & 8K & 16K & 24K & @32 & Stop & OOD3\\\midrule
+\file{init2} & 29.49 & 29.62 & 29.62 & 29.62 & 54.38 & 99.51 & ---\\
+\file{muon-m80} & 35.41 & 43.04 & 46.50 & 46.50 & 72.92 & 99.38 & 33.87\\
+\file{muon-m95} & 35.61 & 43.10 & 45.46 & 45.47 & 72.71 & 99.47 & 32.80\\
+\file{oldF} & 30.47 & 41.96 & 49.97 & 49.97 & 68.75 & 91.93 & 38.88\\
+\file{oldR} & 35.54 & 44.15 & 48.39 & 48.39 & 71.04 & 93.23 & ---\\
+\file{p0a-local-bc-u160} & 34.78 & 43.62 & 47.99 & 47.99 & 70.42 & 92.34 & 37.54\\
+\file{p0a-local-bc-u80} & 34.52 & 43.14 & 46.99 & 47.00 & 69.38 & 99.40 & 37.63\\
+\file{p0b-warmup-u160} & 35.09 & 43.76 & 48.29 & 48.31 & 71.04 & 96.31 & 36.16\\
+\file{p0b-warmup-u240} & 35.86 & 44.27 & 48.54 & 48.54 & 71.25 & 95.55 & 35.89\\
+\file{p0b-warmup-u80} & 35.10 & 43.45 & 47.44 & 47.51 & 70.42 & 99.29 & 33.26\\
+\file{r512-globalnorm-u80} & 34.69 & 40.70 & 46.62 & 49.11 & 74.38 & 75.25 & ---\\
+\file{r512-soft-u160} & 34.01 & 40.87 & 46.28 & 48.41 & 72.71 & 76.21 & ---\\
+\file{rkl-ema-tau0p05-u240} & 33.79 & 41.55 & 48.42 & 50.43 & 72.92 & 90.38 & 35.67\\
+\file{rkl-ema-tau0p05-u80} & 31.78 & 38.59 & 46.17 & 50.12 & 74.58 & 66.39 & 36.58\\
+\file{rkl-ema-tau0p15-u160} & 33.92 & 41.56 & 48.03 & 49.92 & 71.04 & 92.05 & 35.06\\
+\file{rkl-ema-tau0p15-u240} & 34.01 & 41.75 & 47.55 & 48.50 & 71.88 & 96.10 & ---\\
+\file{rkl-lr1e-5-probe-u32} & 34.47 & 42.84 & 46.25 & 46.27 & 71.25 & 93.59 & 35.96\\
+\file{rkl-lr1e-5-probe-u48} & 33.40 & 41.31 & 44.50 & 44.50 & 65.42 & 99.06 & 36.44\\
+\file{rkl-lr1e-6-baseline-u32} & 35.94 & 42.67 & 45.02 & 45.08 & 68.54 & 99.42 & 28.11\\
+\file{rkl-lr2e6-u160-v2-u160} & 34.28 & 43.74 & 47.47 & 47.47 & 69.38 & 95.20 & 37.64\\
+\file{rkl-lr2e6-u160-v2-u32} & 36.55 & 41.49 & 42.99 & 43.06 & 68.54 & 97.45 & 30.59\\
+\file{rkl-lr2e6-u160-v2-u80} & 34.57 & 43.73 & 47.59 & 47.62 & 72.71 & 97.65 & 39.51\\
+\file{rkl-lr3e-6-u160-u160} & 34.07 & 43.38 & 47.58 & 47.58 & 66.46 & 96.62 & 38.62\\
+\file{rkl-lr3e-6-u160-u32} & 35.53 & 41.00 & 43.68 & 43.92 & 67.92 & 98.37 & 34.13\\
+\file{rkl-lr3e-6-u160-u80} & 34.38 & 42.65 & 46.37 & 46.37 & 69.58 & 93.24 & 37.88\\
+\file{rkl-lr5e-6-u160-u80} & 33.53 & 41.44 & 45.16 & 45.20 & 67.92 & 87.47 & 35.64\\
+\file{rkl-s0-4k-u80} & 31.17 & 38.06 & 46.27 & 50.29 & 72.08 & 62.75 & 37.32\\
+\file{topd-eta0p1-u160} & 35.04 & 40.11 & 41.76 & 41.80 & 65.21 & 99.76 & 30.39\\
+\file{topd-eta0p1-u320} & 33.41 & 42.63 & 46.97 & 46.99 & 69.58 & 99.79 & 33.41\\
+\file{topd-eta0p1-u480} & 32.17 & 42.23 & 47.71 & 47.71 & 67.92 & 99.71 & 35.88\\
+\file{topd-eta0p1-u80} & 33.17 & 34.81 & 35.01 & 35.01 & 61.46 & 99.83 & 27.69\\
+\file{topq-rescue-u160} & 33.48 & 43.61 & 48.42 & 48.44 & 69.58 & 81.91 & 36.93\\
+\file{topq-rescue-u240} & 33.68 & 44.36 & 48.86 & 48.86 & 72.71 & 84.86 & 36.14\\
+\file{topq-rescue-u80} & 33.51 & 42.71 & 48.13 & 48.13 & 71.25 & 99.62 & 37.79\\
+\bottomrule\end{tabular}\end{center}

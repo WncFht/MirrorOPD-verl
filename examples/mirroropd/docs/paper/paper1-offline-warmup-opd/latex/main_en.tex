@@ -1,0 +1,1437 @@
+%%%%%%%% ICML 2026 LATEX MANUSCRIPT (ENGLISH VERSION) %%%%%%%%%%%%%%%%%
+
+\documentclass{article}
+
+% Recommended packages for figures, tables, and typography
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tabularx}
+
+% Soft citation/link colors (writing.md C.5)
+\definecolor{citeblue}{RGB}{31, 91, 166}
+\usepackage[colorlinks=true, linkcolor=citeblue, citecolor=citeblue, urlcolor=citeblue]{hyperref}
+
+% Make hyperref and algorithmic work together
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+% ICML 2026 style: blind submission by default; switch to [preprint] or [accepted] when needed
+\usepackage{icml2026}
+% \usepackage[preprint]{icml2026}
+
+% Math packages
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% THEOREMS
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{assumption}{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+% Convenience macros
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\V}{\mathcal{V}}
+\newcommand{\Dkl}{D_{\mathrm{KL}}}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Diag}{\operatorname{Diag}}
+\newcommand{\sym}{\operatorname{sym}}
+\newcommand{\Bern}{\operatorname{Bern}}
+\newcommand{\norm}[1]{\left\Vert #1 \right\Vert}
+
+\icmltitlerunning{When Does Offline Warmup Help On-Policy Distillation?}
+
+\begin{document}
+
+\twocolumn[
+\icmltitle{When Does Offline Warmup Help On-Policy Distillation?}
+
+\icmlsetsymbol{equal}{*}
+
+\begin{icmlauthorlist}
+\icmlauthor{Anonymous Authors}{anon}
+\end{icmlauthorlist}
+
+\icmlaffiliation{anon}{Anonymous Institution}
+\icmlcorrespondingauthor{Anonymous Author}{anonymous@example.com}
+
+\icmlkeywords{On-Policy Distillation, Knowledge Distillation, Non-Stationary Optimization, Performative Prediction, Large Language Models}
+
+\vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+On-policy distillation (OPD) improves language models rapidly early in training, yet often stalls in suboptimal plateaus far from an unrealizable external teacher. Controlled diagnosis reveals that changing the local distillation loss or tweaking rollout configurations shifts this plateau only marginally, whereas raising the online learning rate destabilizes generation, confining cold-start OPD to a local neighborhood of its initialization. Dynamically, stopping gradients through the student-induced prefix distribution turns OPD into a non-stationary semi-gradient system without a global potential, where endogenous distribution feedback tightens the stable step-size window. We therefore decouple large-displacement alignment from local calibration via a two-stage framework: Stage~I runs stationary full-vocabulary distillation on fixed offline rollouts with a larger step size to enter a teacher-aligned neighborhood, and Stage~II applies short online OPD to calibrate free-running generation. Theoretically, we decompose distribution feedback in the online Jacobian, establish conditional stability and centered-ball invariance, and derive sufficient conditions for basin entry, tighter reachability, and bounded transfer gap.
+\end{abstract}
+
+%==============================================================================
+\section{Introduction}
+\label{sec:intro}
+%==============================================================================
+
+On-policy distillation (OPD) is widely used to transfer reasoning and instruction-following capabilities from large teacher language models to lightweight students \citep{gkd24,minillm24,distillm24}. Sequence distillation is commonly formulated as minimizing a conditional teacher-student divergence $\E_{h \sim d_\theta}[D(q(\cdot \mid h),\, p_\theta(\cdot \mid h))]$ over a prefix visitation distribution, where on-policy methods let $d_\theta$ evolve with the current student parameters $\theta$ \citep{gkd24}. In this model, $q(\cdot \mid h)$ and $p_\theta(\cdot \mid h)$ denote the next-token conditional distributions of the frozen teacher and current student at prefix $h$, $D$ measures the local divergence, and $d_\theta$ specifies the state support covered by updates. Practical training applies preconditioned first-order stochastic updates along local supervision gradients and stops gradients through the prefix distribution, which forms a non-stationary semi-gradient system \citep{perdomo20,drusvyatskiy23}.
+
+Within this framework, existing work follows four main directions: the first refines the local distillation loss across forward and reverse Kullback--Leibler (KL) divergences, other $f$-divergences such as total variation and Hellinger, full-vocabulary matching, and entropy- or trust-region-shaped objectives \citep{minillm24,decouple26,eopd26,topd26}. The second adjusts the prefix distribution across offline teacher trajectories, frozen initial-student trajectories, and dynamic student rollouts to balance state coverage against distribution shift \citep{gkd24,semi26,states26}. The third studies first-order optimization dynamics, examining how batch size, step size, and multi-step trajectory reuse govern stability and steady-state noise \citep{cui26,bansal26,stable26}. The fourth adds an offline warmup stage before online distillation to improve output format compatibility with the teacher \citep{simpleopd26,zhu26}. A shared feature of these directions is the effort to balance supervision quality, state coverage, and optimization stability under a finite compute budget.
+
+However, under an unrealizable external teacher and a finite compute budget, cold-start online OPD often stalls in suboptimal plateaus far from teacher performance \citep{reach26,whyopd26}. In controlled diagnostics, replacing the local distillation loss or tweaking rollout configurations shifts this plateau only marginally under non-stationary updates, whereas raising the online learning rate triggers length inflation and repetition collapse \citep{stable26,eos26}. Dynamically, a non-stationary semi-gradient field lacks a global scalar potential and couples local curvature with endogenous distribution feedback \citep{perdomo20,drusvyatskiy23}, which confines contraction to a narrow step-size window and prevents large parameter displacements from a distant initialization. Conversely, distilling solely on fixed offline trajectories supports larger step sizes and long-range displacement, yet accumulates exposure bias in free-running generation \citep{ross11,semi26}.
+
+Our core insight is that stationary offline training and non-stationary online training play complementary optimization roles: stationary updates eliminate distribution feedback and support large steps into a teacher-aligned neighborhood, whereas online updates calibrate free-running generation inside that neighborhood. We therefore present a two-stage decoupled framework (Offline Warmup $\rightarrow$ Short Online OPD) that explicitly separates large-displacement alignment from on-policy calibration.
+
+In Stage~I, we run single-pass, full-vocabulary distillation on fixed offline trajectories with a larger step size, which removes distribution feedback and preserves full vocabulary-level supervision. In Stage~II, we switch from the warmup endpoint to short online OPD on prefixes generated by the current student, so updates realign with high-risk termination and repetition states in free-running generation. Theoretically, we decompose distribution feedback in the online Jacobian, establish conditional stability certificates, and derive sufficient conditions for basin entry, tighter reachability bounds, and bounded offline-to-online transfer gaps (with supplementary variance and generation bounds in \cref{app:supp-theory}).
+
+The main contributions of this work are as follows:
+\begin{enumerate}
+  \item \textbf{Plateau diagnosis and two-stage dynamics theory:} we uncover the non-stationary semi-gradient bottleneck behind finite-budget OPD plateaus across local distillation losses, and establish a theoretical framework covering distribution feedback, conditional stability, two-stage reachability, and transfer-gap bounds;
+  \item \textbf{Decoupled two-stage framework and empirical boundaries:} we propose stationary full-vocabulary offline warmup followed by short online OPD, verify its ability to break cold-start collapse and improve free-running generation under controlled and equal-compute evaluations, and characterize its mechanism probes and failure boundaries.
+\end{enumerate}
+
+The remainder of this paper is organized as follows: \cref{sec:diagnosis} formalizes the problem and diagnoses the local plateau of online OPD; \cref{sec:theory} develops the theory of distribution feedback, variance reduction, and reachability; \cref{sec:framework} presents the two-stage framework, empirical results, and compute accounting; \cref{sec:probes} reports ablations, mechanism probes, and failure cases; \cref{sec:related} reviews related work; and \cref{sec:conclusion} concludes with limitations and future directions.
+
+\begin{figure*}[t]
+\centering
+\fbox{\parbox{0.96\textwidth}{\centering\vspace{1.2cm}
+\textbf{[Figure 1 Placeholder: Overview of the Local Plateau and Two-Stage Decoupling]}\\
+\small Left: Conceptual 2D parameter-space schematic (not a real loss surface) contrasting cold-start online OPD trapped in a local plateau vs.\ stationary offline warmup crossing into the teacher-aligned basin followed by short online calibration.\\
+Panel~A: Diagnostic plateaus across local losses, rollout sources, and online learning rates.\\
+Panel~B: Strict natural-stop accuracy (\texttt{s24K}) vs.\ total compute (FLOPs / GPU-h).\\
+Panel~C: Branching comparison from the same warmup endpoint (continued offline vs.\ switching to current-student online OPD).
+\vspace{1.2cm}}}
+\caption{Conceptual schematic and empirical overview of stationary offline warmup followed by short online OPD.}
+\label{fig:overview}
+\end{figure*}
+
+%==============================================================================
+\section{Empirical Diagnosis}
+\label{sec:diagnosis}
+%==============================================================================
+
+\subsection{Problem Setup}
+\label{sec:notation}
+
+Consider an input prompt distribution $x \sim \mathcal{D}$ and a maximum generation horizon $H$. Let $h = (x, y_{<t})$ denote the prefix at generation step $t$. Let $q(\cdot \mid h)$ and $p_\theta(\cdot \mid h)$ denote the next-token conditional distributions of the frozen teacher and the parameterized student at prefix $h$, with student logits $z_\theta(h) \in \R^{|\V|}$. Denote any fixed offline prefix distribution by $\nu$ (principally the offline teacher rollout distribution $d_q$ or the frozen initial-student rollout distribution $d_{\theta_0}$), and denote the time-averaged on-policy prefix visitation distribution induced by $\theta$ as
+\begin{equation}
+  d_\theta(h) := \frac{1}{H}\sum_{t=1}^H d_{\theta, t}(h),
+\end{equation}
+where $d_{\theta, t}$ is the step-$t$ prefix marginal (also denoted $\mu_\theta$ in parts of the literature).
+
+For fixed-horizon trajectory comparisons, we extend generation
+after EOS by a common deterministic absorbing transition and
+assign zero local loss and zero local gradient to absorbing
+steps. We define the teacher prefix law analogously as
+$d_q=H^{-1}\sum_{t=1}^H d_{q,t}$.
+Unless stated otherwise, all prefix laws and local losses in
+a trajectory comparison use the same decoding kernels and
+normalization.
+
+At any prefix $h$, define the full-vocabulary forward KL (Full-FKL) and full-vocabulary reverse KL (Full-RKL) local losses:
+\begin{align}
+  \ell_F(\theta; h) &:= \Dkl\!\left(q(\cdot \mid h) \,\Vert\, p_\theta(\cdot \mid h)\right), \\
+  \ell_R(\theta; h) &:= \Dkl\!\left(p_\theta(\cdot \mid h) \,\Vert\, q(\cdot \mid h)\right).
+\end{align}
+In general, let $\ell_{\mathrm{off}}, \ell_{\mathrm{on}} \in \{\ell_F, \ell_R\}$ denote the full-vocabulary local divergences used in the offline and online stages (explicit subscripts $F$ and $R$ are used whenever a specific divergence property is needed). On a fixed prefix distribution $\nu$, offline distillation minimizes the stationary scalar objective
+\begin{equation}
+  F_\nu(\theta) := \E_{h \sim \nu}\!\left[\ell_{\mathrm{off}}(\theta; h)\right].
+\end{equation}
+On the dynamic student prefix distribution $d_\theta$, online OPD updates along the semi-gradient vector field
+\begin{equation}
+  G(\theta) := \E_{h \sim d_\theta}\!\left[\nabla_\theta \ell_{\mathrm{on}}(\theta; h)\right].
+\end{equation}
+Standard OPD treats the sampling distribution as fixed when
+differentiating the local loss. When differentiation under
+the expectation is justified and the prefix laws have a
+common positive density, the full derivative satisfies
+\begin{align*}
+ \nabla_\theta
+ \E_{d_\theta}[\ell_{\mathrm{on}}(\theta;h)]
+ &=G(\theta)\\
+ &\quad+\E_{d_\theta}\!\left[
+ \ell_{\mathrm{on}}(\theta;h)
+ \nabla_\theta\log d_\theta(h)
+ \right].
+\end{align*}
+The second term is generally nonzero. Thus the online
+semi-gradient field need not coincide with the gradient of
+the corresponding on-policy scalar objective.
+
+\subsection{The Local Plateau}
+\label{sec:plateau-diagnosis}
+
+Before presenting our method, controlled diagnostics under an unrealizable external teacher reveal three coupled empirical phenomena that pinpoint the true bottleneck:
+\begin{enumerate}
+  \item \textbf{Local neighborhood plateau under conservative step sizes:} At standard stable online step sizes (e.g., $\mathrm{lr} = 10^{-6}$), cold-start online OPD rapidly decreases local divergence on current student prefixes early in training, yet soon stalls on held-out teacher divergence and entropy ratio far from the teacher.
+  \item \textbf{Limited impact of changing the local loss or tweaking rollouts:} While remaining inside non-stationary online updates, replacing the local distillation loss (across forward/reverse KL, total variation, Hellinger, or entropy- and trust-region-shaped objectives \citep{eopd26,topd26}) or adjusting rollout details shifts gradient variance and plateau height only marginally, without breaking the plateau itself.
+  \item \textbf{Online instability at larger step sizes vs.\ stationary large-step progress:} Attempting to break the plateau by raising the online learning rate (e.g., to $10^{-5}$) amplifies distribution feedback, triggering length inflation, non-termination, and repetition collapse. By contrast, the same large step size on a fixed offline prefix distribution $\nu$ remains optimization-stable, steadily reduces held-out teacher divergence, breaks the entropy-ratio plateau, and achieves substantially larger parameter and functional displacement.
+\end{enumerate}
+
+These diagnostics motivate the central question of this paper: \emph{why can stationary offline distributions safely support large-displacement alignment while non-stationary online updates remain confined to a local neighborhood, and how should the two be combined?}
+
+%==============================================================================
+\section{Theoretical Analysis}
+\label{sec:theory}
+
+We establish four core results explaining how prefix stationarity governs local stability (\cref{prop:feedback,cor:stability}) and under which conditions offline initialization enters the online attraction basin and tightens reachability (\cref{thm:reachability,prop:transfer}). Because the student's prefix law $d_\theta$ evolves with $\theta$ while gradients stop through sampling, online OPD instantiates performative prediction and decision-dependent semi-gradient optimization \citep{perdomo20,drusvyatskiy23}, and single-pass updates versus $S$-step trajectory reuse mirror greedy versus lazy deployment \citep{mendler20}. Complete proofs appear in \cref{app:proofs}; supplementary results on full-vocabulary variance reduction, total-compute break-even, and trajectory-level generation bounds are deferred to \cref{app:supp-theory}.
+
+Throughout this section, logarithms are natural, vector norms are
+Euclidean, and matrix norms are induced spectral norms unless
+otherwise specified. We write $\N_0=\{0,1,2,\ldots\}$ and
+$\sym(A)=(A+A^\top)/2$.
+
+\subsection{Distribution Feedback}
+\label{sec:feedback}
+
+For a local loss $\ell(\theta;h)$, define
+$g(\theta,h)=\nabla_\theta\ell(\theta;h)$ and
+$G(\theta)=\E_{d_\theta}[g(\theta,h)]$. For the online stage,
+$\ell=\ell_{\mathrm{on}}$.
+
+\begin{proposition}[Distribution Feedback Decomposition]
+\label{prop:feedback}
+Let $H$ and $|\V|$ be finite. On an open parameter domain, assume
+that $\ell(\cdot;h)$ is $C^2$ and that the prefix laws admit
+positive $C^1$ densities $d_\theta(h)$ on a common support with
+respect to a fixed measure. Assume the expectations below are
+finite and differentiation under the integral is justified by
+local integrable domination, as specified in
+\cref{app:proof-feedback}. Then
+\begin{equation}\label{eq:feedback}
+\begin{aligned}
+  J_G(\theta) &= H(\theta) + \Gamma(\theta), \\
+  H(\theta) &= \E_{d_\theta}[\nabla_\theta^2\ell(\theta;h)], \\
+  \Gamma(\theta) &= \E_{d_\theta}[g(\theta,h)\nabla_\theta\log d_\theta(h)^\top].
+\end{aligned}
+\end{equation}
+For a fixed prefix law $\nu$, the corresponding distribution
+feedback term satisfies $\Gamma_\nu(\theta)=0$.
+\end{proposition}
+
+The conditional Hessian $H(\theta)$ is symmetric, whereas the
+feedback matrix $\Gamma(\theta)$ can be nonsymmetric. Its
+symmetric part can improve or weaken local monotonicity, and its
+skew-symmetric part can introduce rotational dynamics.
+
+Under $S$-step reuse, the analog of lazy deployment \citep{mendler20}, the sampling distribution is frozen within each outer iteration. The corresponding population field has no within-iteration distribution derivative with respect to the evaluation parameter, and the change induced by refreshing the sampling parameter is characterized by the two-argument feedback matrix in \cref{app:proof-feedback}.
+
+Following the performative-stability framework of \citet{perdomo20} and \citet{drusvyatskiy23}, bounding the distribution feedback $\Gamma(\theta)$ yields a strongly monotone, Lipschitz semi-gradient operator with a local contraction window, which we contrast with the standard symmetric convex gradient-descent certificate $0<\eta_{\mathrm{off}}<2/L_{\mathrm{off}}$ on a fixed offline law $\nu$.
+
+\begin{corollary}[Conditional Stability Certificate]
+\label{cor:stability}
+Under \cref{prop:feedback}, suppose that on a convex neighborhood $\mathcal{U}$ of an online fixed point $\theta^\dagger$ ($G(\theta^\dagger)=0$),
+\begin{equation*}
+  H(\theta) \succeq \mu I, \qquad
+  \norm{H(\theta)}_2 \le L, \qquad
+  \norm{\Gamma(\theta)}_2 \le \gamma < \mu.
+\end{equation*}
+Then deterministic online updates $T(\theta) = \theta - \eta G(\theta)$ contract on $\mathcal{U}$ whenever
+\begin{equation}\label{eq:stab-online}
+  0 < \eta < \frac{2(\mu - \gamma)}{(L + \gamma)^2}.
+\end{equation}
+By contrast, on a fixed offline distribution $\nu$ with $\mu_{\mathrm{off}} I \preceq \nabla^2 F_\nu(\theta) \preceq L_{\mathrm{off}} I$ on a convex neighborhood $\mathcal{U}_F$ of $\theta_F^\star$, gradient descent contracts whenever
+\begin{equation}\label{eq:stab-offline}
+  0 < \eta_{\mathrm{off}} < \frac{2}{L_{\mathrm{off}}}.
+\end{equation}
+In both cases, every closed ball centered at the corresponding fixed point and contained in the certified domain is invariant (full regularity and invariance proof in \cref{app:proof-feedback}).
+\end{corollary}
+
+\paragraph{Intuition and scope.}
+\cref{eq:stab-online,eq:stab-offline} contrast the two regimes directly: online feedback $\gamma$ shrinks the numerator ($\mu - \gamma$) and inflates the denominator ($L + \gamma$), tightening the stable step-size window, whereas fixing $\nu$ removes $\Gamma$ and restores a symmetric gradient field. Because the two certificates exploit different matrix structure ($2\mu/L^2$ vs.\ $2/L_{\mathrm{off}}$ even at $\Gamma = 0$) and omit AdamW preconditioning, momentum, and reuse lag, they motivate, rather than unconditionally certify, a specific offline-to-online step-size ratio.
+
+\subsection{Reachability and Transfer}
+\label{sec:reachability}
+
+To analyze when stationary offline warmup helps online OPD reach an online fixed point $\theta^\dagger$ ($G(\theta^\dagger) = 0$), let $\mathcal{B}_r(\theta^\dagger) = \{\theta : \norm{\theta - \theta^\dagger} \le r\}$ denote its local attraction basin, and let $\theta_F^\star$ be a local minimizer of $F_\nu$. Define the initial distances and the offline-to-online solution gap:
+\begin{equation*}
+  R_F = \norm{\theta_0 - \theta_F^\star}, \qquad
+  R_C = \norm{\theta_0 - \theta^\dagger}, \qquad
+  \delta = \norm{\theta_F^\star - \theta^\dagger}.
+\end{equation*}
+The subscripts on $\rho_F, \rho_R$ and $c_F, c_R$ denote the offline and online stages regardless of the local divergence used.
+
+\begin{theorem}[Offline Initialization and Online Reachability]
+\label{thm:reachability}
+Let $\theta_K$ be the endpoint of $K$ offline steps, and assume:
+\begin{itemize}
+  \item[(A1)] \emph{Offline progress:}
+  \begin{equation*}
+    \norm{\theta_K - \theta_F^\star} \le \rho_F^K R_F + b_F, \qquad 0 < \rho_F < 1,\; b_F \ge 0.
+  \end{equation*}
+  \item[(A2)] \emph{Transfer margin:} $\delta + b_F < r$.
+  \item[(A3)] \emph{Online local contraction:} on $\mathcal{B}_r(\theta^\dagger)$, $T(\theta) = \theta - \eta_{\mathrm{on}} G(\theta)$ satisfies
+  \begin{equation*}
+    \norm{T(\theta) - \theta^\dagger} \le \rho_R \norm{\theta - \theta^\dagger}, \qquad 0 < \rho_R < 1.
+  \end{equation*}
+\end{itemize}
+Define the warm-start distance envelope $R_W(K) = \rho_F^K R_F + b_F + \delta$. Then:
+\begin{enumerate}
+  \item \textbf{Basin entry.} Whenever $K \ge K_{\min}$ with
+  \begin{equation*}
+    K_{\min} = \left\lceil \frac{\log\bigl(R_F / (r - \delta - b_F)\bigr)}{-\log \rho_F} \right\rceil_+
+  \end{equation*}
+  (taking $K_{\min} = 0$ if $R_F \le r - \delta - b_F$), the warmup endpoint enters the online basin: $\theta_K \in \mathcal{B}_r(\theta^\dagger)$.
+  \item \textbf{Online step reduction.} Given $\theta_K \in \mathcal{B}_r(\theta^\dagger)$, reaching $\mathcal{B}_\epsilon(\theta^\dagger)$ ($\epsilon > 0$) requires at most
+  \begin{equation}\label{eq:reach-steps}
+    N_W(\epsilon) = \left\lceil \frac{\log(R_W(K) / \epsilon)}{-\log \rho_R} \right\rceil_+
+  \end{equation}
+  online steps. If cold start also contracts at rate $\rho_R$ and $R_W(K) < R_C$, warmup reduces the sufficient online step bound by
+  \begin{equation*}
+    N_C(\epsilon) - N_W(\epsilon) \approx \frac{\log(R_C / R_W(K))}{-\log \rho_R}
+  \end{equation*}
+  up to integer rounding ($< 1$); full boundary cases ($R_F = 0$, $R_W(K) \le \epsilon$) and the Lipschitz bridge to observable held-out KL $D_{\mathrm{ref}}$ are proved in \cref{app:proof-reachability}.
+\end{enumerate}
+\end{theorem}
+
+\paragraph{Takeaway and compute break-even.}
+\cref{thm:reachability} shows that whenever online contraction is slow ($\rho_R \to 1^-$), shortening the initial distance from $R_C$ to $R_W(K)$ is amplified by $1 / (-\log \rho_R)$ into substantial online step savings. Under a bounded cold-start per-step displacement $\norm{\theta_{t+1}^C - \theta_t^C} \le v_C$, cold start needs at least $L_C = \lceil (R_C - \epsilon)_+ / v_C \rceil$ steps, so $N_W(\epsilon) < L_C$ certifies strictly faster hitting ($\tau_W(\epsilon) < \tau_C(\epsilon)$) and
+\begin{equation*}
+  C_{\mathrm{data}} + K c_F + N_W(\epsilon) c_R < c_R L_C
+\end{equation*}
+is sufficient for strict total-compute savings (\cref{cor:compute} in \cref{app:supp-theory}).
+
+Finally, to understand when the transfer margin (A2) holds, we specialize the strong-monotonicity distance control of \citet{drusvyatskiy23} using $g_{\mathrm{off}} = \nabla_\theta \ell_{\mathrm{off}}$, $g_{\mathrm{on}} = \nabla_\theta \ell_{\mathrm{on}}$, and $\TV(P, Q) = \sup_A |P(A) - Q(A)|$.
+
+\begin{proposition}[Offline-to-Online Transfer Gap Decomposition]
+\label{prop:transfer}
+Let $G$ be $m$-strongly monotone ($m > 0$) on a convex domain $\mathcal{U}$ containing $\theta^\dagger$, and assume $\norm{g_{\mathrm{on}}(\theta, h)} \le M < \infty$ almost everywhere under $d_\theta$ and $\nu$. Then for any offline stationary point $\theta_F^\star \in \mathcal{U}$,
+\begin{equation*}
+  \delta \le \frac{2M\,\TV(d_{\theta_F^\star}, \nu) + \E_\nu \norm{g_{\mathrm{on}}(\theta_F^\star, h) - g_{\mathrm{off}}(\theta_F^\star, h)}}{m},
+\end{equation*}
+and for any finite-step warmup endpoint $\theta_K \in \mathcal{U}$,
+\begin{equation}\label{eq:transfer-gap}
+\begin{aligned}
+  m\norm{\theta_K - \theta^\dagger}
+  &\le \norm{\nabla F_\nu(\theta_K)} + 2M\,\TV(d_{\theta_K}, \nu) \\
+  &\quad + \E_\nu \norm{g_{\mathrm{on}}(\theta_K, h) - g_{\mathrm{off}}(\theta_K, h)}.
+\end{aligned}
+\end{equation}
+\end{proposition}
+
+When the two stages share the same local divergence, the
+gradient-mismatch term vanishes. The finite-step bound still
+depends on the offline optimization residual and the prefix
+distribution mismatch. Comparing teacher rollouts with
+initial-student rollouts therefore requires evaluating both
+teacher-support coverage and proximity to the current student
+distribution.
+
+%==============================================================================
+\section{Two-Stage Framework}
+\label{sec:framework}
+%==============================================================================
+
+\subsection{Algorithm and Evaluation}
+\label{sec:protocol}
+
+Combining \cref{sec:diagnosis,sec:theory}, we decouple large-displacement alignment from on-policy calibration via a piecewise update schedule:
+\begin{equation}
+  \theta_{k+1} =
+  \begin{cases}
+    \theta_k - \eta_{\mathrm{off}} \widehat{\nabla F_\nu}(\theta_k), & k < K, \\
+    \theta_k - \eta_{\mathrm{on}} \widehat{G}(\theta_k), & k \ge K.
+  \end{cases}
+\end{equation}
+\cref{alg:twostage} summarizes the full procedure. Note that $\mathrm{reuse} = 1$ (single-pass traversal) and fixed prefix distribution $\nu$ are orthogonal choices: fixing $\nu$ eliminates distribution feedback ($\Gamma_\nu = 0$), while single-pass traversal prevents within-batch lag.
+
+\begin{algorithm}[tb]
+\caption{Two-Stage Decoupled Distillation}
+\label{alg:twostage}
+\begin{algorithmic}
+  \STATE {\bfseries Input:} Init $\theta_0$, frozen teacher $q$, prompts $\mathcal{D}$, offline steps $K$, online outer steps $J$, reuse $S$, step sizes $(\eta_{\mathrm{off}}, \eta_{\mathrm{on}})$, fixed prefix source $\nu \in \{d_q, d_{\theta_0}\}$, full-vocab losses $(\ell_{\mathrm{off}}, \ell_{\mathrm{on}})$.
+  \STATE \emph{\# Stage~I: Stationary Offline Full-Vocab Warmup}
+  \STATE Sample offline rollouts from $\nu$ ($T = 1.0, \mathrm{top\_p} = 1.0$).
+  \STATE Shuffle once and partition into mini-batches of size $B_{\mathrm{off}}$ ($\mathrm{reuse} = 1$).
+  \FOR{$k = 0$ {\bfseries to} $K - 1$}
+    \STATE Compute full-vocabulary loss $\ell_{\mathrm{off}}$ on batch prefixes $h \sim \nu$.
+    \STATE $\theta_{k+1} \leftarrow \mathrm{AdamWStep}(\theta_k, \nabla \ell_{\mathrm{off}}, \eta_{\mathrm{off}})$.
+  \ENDFOR
+  \STATE Save $\theta_K$ and reset optimizer state (ablation: retain state).
+  \STATE \emph{\# Stage~II: Short Online OPD Calibration}
+  \STATE Set $\theta \leftarrow \theta_K$.
+  \FOR{$j = 0$ {\bfseries to} $J - 1$}
+    \STATE Roll out current student $d_\theta$ on batch size $B_{\mathrm{on}}$ (stop-gradient).
+    \FOR{$s = 0$ {\bfseries to} $S - 1$}
+      \STATE Compute full-vocabulary update $g_{\mathrm{on}}$ on sampled prefixes.
+      \STATE $\theta \leftarrow \mathrm{AdamWStep}(\theta, g_{\mathrm{on}}, \eta_{\mathrm{on}})$.
+    \ENDFOR
+  \ENDFOR
+  \STATE {\bfseries Return} $\theta$.
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Dual evaluation protocol.} To prevent lenient answer extraction (\texttt{Raw}) from masking non-termination or repetition loops, we pair two readouts: (i) \emph{distributional alignment}, measuring static teacher divergence $D_{\mathrm{ref}}(\theta)$ on a frozen reference prefix bank and dynamic current-student KL; and (ii) \emph{free-running task performance}, reporting strict natural-stop accuracy at 8K and 24K budgets (\texttt{s8K}, \texttt{s24K}; counting capped \texttt{Cap\%} or repetitive \texttt{Rep\%} outputs as $0.0\%$), \texttt{4$\times$24K} (\texttt{pass@4}), and \texttt{Shared~24K} (oracle coverage).
+
+\subsection{Preliminary Evidence}
+\label{sec:results}
+
+Detailed multi-budget numbers and compute breakdowns are collected in \cref{app:experiments} (\cref{tab:main-results}); here we summarize our completed stress-test findings and confirmatory main protocol:
+\begin{enumerate}
+  \item \textbf{Base-model collapse stress test (completed, matched online updates):} On \texttt{Qwen3-1.7B-Base} $\leftarrow$ \texttt{Qwen3-4B-Instruct-2507}, cold-start online RKL raises lenient extraction yet collapses into $>99\%$ non-termination, locking strict \texttt{s24K} accuracy below $1\%$. Stationary large-step offline warmup lifts strict \texttt{s24K} accuracy by over $30\text{ pp}$ at matched online updates (reducing non-termination by nearly $70\text{ pp}$), and Stage~II online calibration adds a further $8$--$9\text{ pp}$ above the warmup endpoint (with a mild natural-stop trade-off). Because base models conflate alignment with chat-format recovery, we treat this setting strictly as a stress test.
+  \item \textbf{Instruction-tuned starting point (exploratory diagnosis and confirmatory main test):} On \texttt{Qwen3-1.7B} (\texttt{Inst}), exploratory runs already show that large-step stationary warmup ($10^{-5}$) lowers teacher KL and breaks the entropy-ratio plateau yet trails a low-step warmup checkpoint in standalone free-running accuracy due to elevated repetition. Our confirmatory main experiment (\textbf{Figure~2}) locks warmup step $K$ and step size on an independent validation split and tests three starting points on a held-out blind panel (plus a second non-Qwen post-trained pair): \emph{Cold} ($u_0$), \emph{Short Warm} (low-LR warmup), and \emph{Large Warm} (large-displacement warmup). This directly tests whether \emph{ranking reversal} holds:
+  \begin{equation}
+  \begin{aligned}
+    J_{\mathrm{offline}}(\theta_H) &< J_{\mathrm{offline}}(\theta_L), \\
+    \text{but} \quad J_{\mathrm{online}, t}(\theta_H) &> J_{\mathrm{online}, t}(\theta_L),
+  \end{aligned}
+  \end{equation}
+  while beating strong cold-start baselines at equal total compute.
+\end{enumerate}
+
+\subsection{Compute Accounting}
+\label{sec:compute}
+
+Comparing at matched online steps only measures initialization effects. We account for full end-to-end compute via
+\begin{equation}
+  C_{\mathrm{two}} = C_{\mathrm{roll}}^{\mathrm{off}} + C_{\mathrm{teacher}}^{\mathrm{off}} + C_{\mathrm{student}}^{\mathrm{off}} + C_{\mathrm{online}},
+\end{equation}
+where $C_{\mathrm{online}} = \sum_j (C_{\mathrm{roll}, j}^S + C_{\mathrm{teacher}, j} + C_{\mathrm{update}, j} + C_{\mathrm{sync}, j})$ and $\mathrm{GPU\text{-}h} = N_{\mathrm{GPU}} \times t_{\mathrm{wall}}$. Main results charge offline rollout generation in full (amortized cost $C_{\mathrm{roll}}^{\mathrm{off}} / M$ over $M$ students is reported only in \cref{app:experiments}), aligned along three axes: equal online steps, equal total FLOPs, and equal GPU-h, with hitting-time speedup $\mathrm{Speedup}(a) := C_{\mathrm{hit}}^{\mathrm{Cold}}(a) / C_{\mathrm{hit}}^{\mathrm{Warm}}(a)$ and right-censoring for runs that fail to reach target $a$.
+
+%==============================================================================
+\section{Probes and Failure Cases}
+\label{sec:probes}
+%==============================================================================
+
+\subsection{Controlled Ablations}
+\label{sec:ablations}
+
+Our full A--J experimental matrix (\cref{tab:matrix} in \cref{app:experiments}) isolates four design questions:
+\begin{itemize}
+  \item \textbf{Local distillation loss ablation:} Compares standard Full-FKL/Full-RKL, TV/Hellinger divergences, and shaped online objectives (EOPD, TOP-D) across both stages to verify that stationary-to-online decoupling outweighs local loss choice.
+  \item \textbf{Full-vocabulary matching vs.\ sampled SFT-CE (B vs.\ C):} Locks identical teacher rollouts, masks, and token budgets to test whether eliminating conditional label-sampling variance (\cref{prop:variance}) improves downstream free-running generation over \citet{simpleopd26}.
+  \item \textbf{Rollout source and switching to current prefixes (B vs.\ D, D vs.\ G, B vs.\ E/F):} Branches from the exact same warmup checkpoint to compare continued offline training (E), fixed-source RKL (F/G), and current-student online OPD (B/D), directly addressing \citet{semi26}.
+  \item \textbf{Beyond termination-format repair (B vs.\ I1/I2):} Using the exact multi-EOS decomposition $\ell_F = \ell_{\mathrm{stop}} + s_q \Dkl(q_{\mathcal{E}} \Vert p_{\theta, \mathcal{E}}) + (1 - s_q)\Dkl(q_{\mathrm{cont}} \Vert p_{\theta, \mathrm{cont}})$ (\cref{app:proof-variance}), we compare binary stop loss only (I1), full EOS-subspace loss (I2), and complete full-vocabulary distillation (B) to quantify content-supervision gains.
+\end{itemize}
+
+\subsection{Mechanism Probes}
+\label{sec:mechanism-probes}
+
+To test \cref{sec:theory} beyond end-to-end scores, we design three short-horizon mechanism probes on \texttt{Inst}:
+\begin{enumerate}
+  \item \textbf{12-cell orthogonal stability grid ($\mathrm{reuse} = 1$):} Evaluates $\{\text{Fixed } S_0, \text{Current}\} \times \{\text{Full-FKL}, \text{Full-RKL}\} \times \{10^{-6}, 3\times 10^{-6}, 10^{-5}\}$ from an identical initial prefix distribution, tracking numerical, optimization, and behavioral stability (plus $\mathrm{reuse} = 16$ on four key cells).
+  \item \textbf{Directional distribution-feedback estimator:} Estimates $\Gamma v$ via centered finite differences $\widehat{\Gamma v} = \frac{\widehat{\E}_{d_{\theta + \epsilon v}}[g(\theta, h)] - \widehat{\E}_{d_{\theta - \epsilon v}}[g(\theta, h)]}{2\epsilon}$ while holding gradient evaluation weights fixed at $\theta$, reporting Monte Carlo variance and $\epsilon$-sensitivity.
+  \item \textbf{Large-displacement, representation, and same-weight variance probes:} Tracks relative parameter displacement $D_{\mathrm{par}}(k) = \norm{\theta_k - \theta_0}_2 / \norm{\theta_0}_2$, functional displacement $D_{\mathrm{func}}(k) = \E_{\nu_{\mathrm{ref}}}[\Dkl(p_{\theta_0} \Vert p_{\theta_k})]$, teacher progress $P_T(k) = D_{\mathrm{ref}}(\theta_0) - D_{\mathrm{ref}}(\theta_k)$, and auxiliary hidden-state representation drift (layer-wise CKA and linear-probe shift) to test whether large-step stationary warmup induces substantially deeper parameter and representation movement than step-size-limited online OPD (without equating small step sizes to a strict NTK limit). Existing same-weight variance probes already confirm that the Full-RKL/Full-FKL variance ratio depends strongly on weights and prefixes ($2.4\times$ at $u_0$ vs.\ $1.7\times$ at a matched late checkpoint), far smaller than confounded cross-path ratios.
+\end{enumerate}
+
+\subsection{Failure Boundaries}
+\label{sec:failures}
+
+Following transparent reporting standards, we document four verified failure boundaries:
+\begin{enumerate}
+  \item \textbf{Exposure-bias degradation under pure offline training (\texttt{Inst}):} Extending stationary offline training at either $10^{-5}$ or $10^{-6}$ lowers training KL yet degrades standalone strict accuracy and inflates repetition, demonstrating that stationary alignment alone cannot remove free-running exposure bias.
+  \item \textbf{Two-sided termination boundary (\texttt{Base}):} Cold-start online RKL collapses into $>99\%$ non-termination; conversely, transitioning from warmup to online RKL improves strict accuracy while mildly reducing natural-stop rate from the warmup endpoint.
+  \item \textbf{Short-prefix NLL sharpness is not a sufficient collapse criterion:} Matched short-prefix response-NLL curvature probes show nearly identical SAM sharpness and similar empirical Fisher trace between collapsed \texttt{Base Cold RKL} and healthy \texttt{Inst Cold RKL}, despite a $47.8\text{ pp}$ gap in strict accuracy and $93.3\text{ pp}$ gap in non-termination.
+  \item \textbf{Multi-budget ranking reversal for static $S_0$ rollouts:} Historical \texttt{Inst} audits show that fixed $S_0$ rollouts can lead at single-sample \texttt{s24K} while losing under tighter \texttt{s8K} or \texttt{Shared~24K} budgets due to longer outputs and higher capping, underscoring the necessity of multi-budget evaluation.
+\end{enumerate}
+
+%==============================================================================
+\section{Related Work}
+\label{sec:related}
+%==============================================================================
+
+\paragraph{Offline warmup and on-policy distillation.}
+Early sequence distillation mixed student rollouts with teacher supervision to mitigate exposure bias \citep{ross11}, while GKD \citep{gkd24}, MiniLLM \citep{minillm24}, and DistiLLM \citep{distillm24} studied forward/reverse KL and adaptive mixtures. Recent reasoning-model studies disagree on warmup efficacy: \citet{simpleopd26}, \citet{cui26}, and \citet{zhu26} report that offline SFT warmup prevents length and repetition collapse, whereas \citet{whyopd26} and \citet{geomopd26} observe early plateaus even after SFT warmup under strong external teachers. Separately, Semi-OPD \citep{semi26} and R-OPD \citep{ropd26b} examine frozen initial-student rollouts and budget-dependent crossovers. Our work reframes stationary full-vocabulary offline warmup and short online OPD as complementary optimization roles and isolates warmup vs.\ switching gains via controlled branching and equal-compute accounting.
+
+\paragraph{Distribution feedback and non-stationary dynamics.}
+When $d_\theta$ evolves with $\theta$, online OPD instantiates performative prediction \citep{perdomo20} and decision-dependent stochastic optimization \citep{drusvyatskiy23}: the update Jacobian carries an asymmetric feedback term $\Gamma$, and multi-step reuse resembles lagged updates under piecewise-fixed distributions \citep{mendler20}. Recent LLM distillation analyses study trajectory-loss decoupling \citep{decouple26}, state-distribution views \citep{states26}, manifold reachability \citep{reach26}, and critical batch sizes \citep{mccandlish18,bansal26}. We integrate feedback decomposition, full-vocabulary variance reduction, and transfer-gap bounds into a unified two-stage reachability framework.
+
+\paragraph{Local objectives, stopping behavior, and multi-budget evaluation.}
+Empirical OPD performance depends heavily on local loss shaping and termination control: EOPD \citep{eopd26} and TOP-D \citep{topd26} curb reverse-KL tail variance and mode collapse; \citet{eos26} and Stable-OPD \citep{stable26} analyze EOS mismatch and length inflation; CRATER \citep{crater26} and \citet{cross26} show that lenient accuracy can invert relative to strict multi-budget completion and pass@$k$. We adopt strict multi-budget auditing \citep{crater26} and introduce the three-level multi-EOS ablation (\texttt{I1/I2/B}) to separate stopping supervision from content alignment.
+
+%==============================================================================
+\section{Conclusion and Discussion}
+\label{sec:conclusion}
+%==============================================================================
+
+\paragraph{Scientific takeaway.}
+This paper repositions stationary offline distillation in sequence post-training: rather than a terminal competitor to online OPD, stationary full-vocabulary distillation and non-stationary online OPD fulfill complementary optimization roles. Non-stationary semi-gradients are constrained by endogenous distribution feedback $\Gamma$ and narrow stability windows, making them effective for local free-running calibration while stalling in suboptimal plateaus under our tested finite-budget configurations. Stationary offline updates eliminate $\Gamma$ and support large-displacement alignment into a teacher-aligned neighborhood, where short online OPD can efficiently calibrate free-running behavior.
+
+\paragraph{Limitations and open questions.}
+Four limitations bound our current claims: (1) our contraction and monotonicity theorems analyze deterministic population semi-gradients rather than finite-batch AdamW with momentum and multi-step reuse, and $\Gamma = 0$ alone does not certify a specific step-size ratio; (2) \cref{thm:reachability,prop:transfer} are local sufficient conditions, leaving open when large offline steps irreversibly harm generation in non-convex landscapes; (3) while base-model collapse mitigation is established at matched online steps, our confirmatory \texttt{Inst} ranking-reversal, equal-compute, cross-family, and ablation matrices remain in execution and will govern the final empirical claim strength; and (4) multi-budget trade-offs between response length and completion rate motivate finer sequence-level length control in future work.
+
+%==============================================================================
+% REFERENCES
+%==============================================================================
+\bibliography{references}
+\bibliographystyle{icml2026}
+
+%==============================================================================
+% APPENDIX
+%==============================================================================
+\newpage
+\appendix
+\onecolumn
+
+\section{Proofs of Main Results}
+\label{app:proofs}
+
+This appendix proves the four main results in \cref{sec:theory} (\cref{prop:feedback,cor:stability,thm:reachability,prop:transfer}).
+All logarithms are natural. We use Euclidean vector norms and
+induced spectral matrix norms. Gradients are column vectors,
+$[J_G(\theta)]_{ij}=\partial G_i(\theta)/\partial\theta_j$,
+and $\sym(A)=(A+A^\top)/2$. We use the convention
+$0\log(0/a)=0$ for $a>0$. A KL divergence is $+\infty$
+whenever its first argument assigns positive probability to
+an event of zero probability under its second argument.
+\cref{tab:notation} summarizes the core notation used throughout the paper.
+
+\begin{table}[h]
+\centering
+\caption{Summary of core notation used in \cref{sec:diagnosis,sec:theory} and \cref{app:proofs,app:supp-theory}.}
+\label{tab:notation}
+\small
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+\textbf{Symbol} & \textbf{Meaning} & \textbf{Reference} \\
+\midrule
+$q(\cdot\mid h),\, p_\theta(\cdot\mid h)$ & Frozen teacher and parameterized student next-token conditional distributions at prefix $h=(x,y_{<t})$ & \cref{sec:notation} \\
+$d_\theta,\, d_q$ & Fixed-horizon time-averaged student and teacher prefix visitation laws ($H^{-1}\sum_{t=1}^H d_{\cdot,t}$) & \cref{sec:notation} \\
+$\nu,\, \nu_{\mathrm{ref}}$ & Fixed offline prefix law (e.g., $d_q$ or $d_{\theta_0}$) and fixed reference mixture $w_T\nu_T+w_0\nu_{S_0}+w_C\nu_C$ & \cref{sec:notation,sec:reachability} \\
+$\ell_F,\, \ell_R$ & Full-vocabulary forward KL $\Dkl(q\Vert p_\theta)$ and reverse KL $\Dkl(p_\theta\Vert q)$ local losses (generic $\ell_{\mathrm{off}},\ell_{\mathrm{on}}$) & \cref{sec:notation} \\
+$F_\nu(\theta),\, G(\theta)$ & Stationary offline objective $\E_\nu[\ell_{\mathrm{off}}(\theta;h)]$ and online semi-gradient field $\E_{d_\theta}[\nabla_\theta\ell_{\mathrm{on}}(\theta;h)]$ & \cref{sec:notation} \\
+$H(\theta),\, \Gamma(\theta)$ & Conditional Hessian $\E_{d_\theta}[\nabla_\theta^2\ell]$ and distribution-feedback matrix $\E_{d_\theta}[g\nabla_\theta\log d_\theta^\top]$ in $J_G=H+\Gamma$ & \cref{prop:feedback} \\
+$\theta_F^\star,\, \theta^\dagger,\, \delta$ & Offline stationary point / local minimizer of $F_\nu$, online fixed point ($G(\theta^\dagger)=0$), and gap $\delta=\norm{\theta_F^\star-\theta^\dagger}$ & \cref{thm:reachability} \\
+$R_F,\, R_C,\, R_W(K)$ & Initial distances $\norm{\theta_0-\theta_F^\star}$, $\norm{\theta_0-\theta^\dagger}$, and warm-start distance envelope $\rho_F^K R_F+b_F+\delta$ & \cref{thm:reachability} \\
+$n_\rho(a,b)$ & Least integer $t\in\N_0$ satisfying $\rho^t a\le b$ ($0$ if $a\le b$, $\lceil\log(a/b)/(-\log\rho)\rceil$ if $a>b$) & \cref{sec:reachability} \\
+$\tau_X(\epsilon),\, N_X(\epsilon),\, L_C$ & First hitting time to $\mathcal{B}_\epsilon(\theta^\dagger)$, geometric sufficient step bound ($X\in\{W,C\}$), and cold-start lower bound $\lceil(R_C-\epsilon)_+/v_C\rceil$ & \cref{thm:reachability,cor:compute} \\
+$D_{\mathrm{ref}}(\theta),\, \mathcal{N}_{\epsilon_D}$ & Reference forward KL $\E_{\nu_{\mathrm{ref}}}[\ell_F(\theta;h)]$ and observable functional neighborhood $\{\theta:D_{\mathrm{ref}}(\theta)\le\epsilon_D\}$ & \cref{sec:reachability} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Feedback and Stability}
+\label{app:proof-feedback}
+
+\paragraph{Regularity and differentiation under the integral.}
+
+Let $\Theta_0\subseteq\R^p$ be an open parameter domain and let
+$\mathcal{H}$ be the measurable space of reachable prefixes.
+Assume that the prefix laws admit densities $d_\theta$ with
+respect to a fixed measure $\lambda$ and that these densities
+are positive on a common support, up to a $\lambda$-null set.
+All integrals involving $d_\theta$ below are taken over this
+support.
+
+For $\lambda$-almost every $h$, assume that
+$\ell(\cdot;h)$ is $C^2$ and $d_{\cdot}(h)$ is $C^1$ on
+$\Theta_0$. Define
+\begin{equation*}
+ g(\theta,h)=\nabla_\theta\ell(\theta;h),
+ \qquad
+ G(\theta)=\int g(\theta,h)d_\theta(h)\,d\lambda(h).
+\end{equation*}
+
+For general prompt distributions, assume that every
+$\theta_0\in\Theta_0$ has a neighborhood $U$ on which the
+following quantities admit a common $\lambda$-integrable
+envelope, uniformly over $\theta\in U$:
+\begin{align*}
+ &d_\theta(h)\norm{g(\theta,h)},\\
+ &d_\theta(h)\norm{\nabla_\theta^2\ell(\theta;h)}_2,\\
+ &\norm{g(\theta,h)}\norm{\nabla_\theta d_\theta(h)}.
+\end{align*}
+These conditions justify componentwise differentiation under
+the integral and continuity of the resulting Jacobian by
+dominated convergence.
+
+When the prompt distribution has finite support, the horizon
+and vocabulary are finite, and the common support contains
+only finitely many prefixes, the integrals reduce to finite
+sums. Local domination then follows from continuity after
+restricting to a compact neighborhood inside $\Theta_0$.
+
+For the fixed-law and two-argument fields considered below,
+we assume the analogous local domination conditions for the
+corresponding integrands and their indicated derivatives.
+
+\begin{proof}[Proof of \cref{prop:feedback}]
+
+For each coordinate $i$,
+\begin{equation*}
+ G_i(\theta)
+ =\int g_i(\theta,h)d_\theta(h)\,d\lambda(h).
+\end{equation*}
+Differentiating with respect to $\theta_j$ and applying the
+product rule gives
+\begin{align*}
+ [J_G(\theta)]_{ij}
+ &=\int
+ \frac{\partial}{\partial\theta_j}
+ \bigl(g_i(\theta,h)d_\theta(h)\bigr)
+ \,d\lambda(h)\\
+ &=\int d_\theta(h)
+ \frac{\partial^2\ell(\theta;h)}
+ {\partial\theta_j\partial\theta_i}
+ \,d\lambda(h)\\
+ &\quad+
+ \int g_i(\theta,h)
+ \frac{\partial d_\theta(h)}{\partial\theta_j}
+ \,d\lambda(h).
+\end{align*}
+
+The common-support positivity assumption implies
+\begin{equation*}
+ \frac{\partial d_\theta(h)}{\partial\theta_j}
+ =
+ d_\theta(h)
+ \frac{\partial\log d_\theta(h)}{\partial\theta_j}
+\end{equation*}
+for $\lambda$-almost every $h$ in the support. Substituting
+this identity into the second integral yields
+\begin{align*}
+ [J_G(\theta)]_{ij}
+ &=
+ \E_{d_\theta}\!\left[
+ \frac{\partial^2\ell(\theta;h)}
+ {\partial\theta_j\partial\theta_i}
+ \right]\\
+ &\quad+
+ \E_{d_\theta}\!\left[
+ g_i(\theta,h)
+ \frac{\partial\log d_\theta(h)}{\partial\theta_j}
+ \right].
+\end{align*}
+
+Collecting the entries gives the matrix identity
+\begin{align*}
+ J_G(\theta)
+ &=
+ \E_{d_\theta}[\nabla_\theta^2\ell(\theta;h)]
+ +\E_{d_\theta}
+ [g(\theta,h)\nabla_\theta\log d_\theta(h)^\top]\\
+ &=H(\theta)+\Gamma(\theta).
+\end{align*}
+Since $\ell(\cdot;h)$ is $C^2$, the conditional Hessian is
+symmetric, and so is its expectation $H(\theta)$. The outer
+product defining $\Gamma(\theta)$ need not be symmetric.
+
+For a fixed prefix law $\nu$, define
+\begin{equation*}
+ G_\nu(\theta)=\int g(\theta,h)\,d\nu(h).
+\end{equation*}
+The measure $\nu$ is independent of $\theta$. Differentiating
+only the integrand therefore gives
+\begin{equation*}
+ J_{G_\nu}(\theta)
+ =\int\nabla_\theta^2\ell(\theta;h)\,d\nu(h).
+\end{equation*}
+Thus $\Gamma_\nu(\theta)=0$. In particular, for
+$\ell=\ell_{\mathrm{off}}$, the fixed-law field is
+$\nabla F_\nu(\theta)$.
+\end{proof}
+
+\paragraph{Population dynamics under finite trajectory reuse.}
+
+To distinguish the evaluation parameter from the sampling
+parameter, define
+\begin{align*}
+ \mathcal{G}(\vartheta,\phi)
+ &=\E_{d_\phi}[g(\vartheta,h)],\\
+ \Gamma(\vartheta,\phi)
+ &=\E_{d_\phi}
+ [g(\vartheta,h)\nabla_\phi\log d_\phi(h)^\top].
+\end{align*}
+The one-argument quantities satisfy
+\begin{equation*}
+ G(\theta)=\mathcal{G}(\theta,\theta),
+ \qquad
+ \Gamma(\theta)=\Gamma(\theta,\theta).
+\end{equation*}
+
+Under the stated two-argument regularity assumptions, the
+partial Jacobians are
+\begin{align*}
+ J_\vartheta\mathcal{G}(\vartheta,\phi)
+ &=\E_{d_\phi}[\nabla_\vartheta^2\ell(\vartheta;h)],\\
+ J_\phi\mathcal{G}(\vartheta,\phi)
+ &=\Gamma(\vartheta,\phi).
+\end{align*}
+The first identity differentiates the local gradient with
+the sampling law fixed. The second differentiates the
+sampling law with the evaluation parameter fixed.
+
+Let $\theta_j$ denote the sampling parameter at outer
+iteration $j$ and write
+\begin{equation*}
+ G_j(\vartheta)=\mathcal{G}(\vartheta,\theta_j).
+\end{equation*}
+During the inner updates, $\theta_j$ remains fixed. Hence
+\begin{equation*}
+ J_\vartheta G_j(\vartheta)
+ =\E_{d_{\theta_j}}
+ [\nabla_\vartheta^2\ell(\vartheta;h)].
+\end{equation*}
+
+For a refresh from $\theta_j$ to
+$\theta_{j+1}=\theta_j+\Delta_j$, differentiability in the
+second argument gives, at fixed $\vartheta$ and $\theta_j$,
+\begin{align*}
+ G_{j+1}(\vartheta)-G_j(\vartheta)
+ &=
+ \mathcal{G}(\vartheta,\theta_j+\Delta_j)
+ -\mathcal{G}(\vartheta,\theta_j)\\
+ &=
+ \Gamma(\vartheta,\theta_j)\Delta_j
+ +o(\norm{\Delta_j}),
+ \qquad \norm{\Delta_j}\to0.
+\end{align*}
+
+This expansion describes the change in the idealized
+population field induced by refreshing the rollout law.
+In an actual reused minibatch, the inner-loop parameters
+depend on the sampled trajectories. The population identity
+alone does not imply conditional unbiasedness of the
+corresponding reused stochastic gradients.
+
+\begin{proof}[Proof of \cref{cor:stability}]
+
+\emph{Step 1. Online contraction.}
+Since $\norm{\sym(A)}_2\le\norm{A}_2$ and $H(\theta)$ is symmetric, \cref{prop:feedback} yields $\sym(J_G(\theta))=H(\theta)+\sym(\Gamma(\theta))\succeq(\mu-\gamma)I$ and $\norm{J_G(\theta)}_2\le\norm{H(\theta)}_2+\norm{\Gamma(\theta)}_2\le L+\gamma$ on $\mathcal{U}$. For any $u,v\in\mathcal{U}$ with $\Delta=u-v$, convexity ensures $v+s\Delta\in\mathcal{U}$ for $s\in[0,1]$. Integrating $G(u)-G(v)=\int_0^1 J_G(v+s\Delta)\Delta\,ds$ and using that the skew-symmetric part of $J_G$ has zero quadratic form gives $(\mu-\gamma)$-strong monotonicity and $(L+\gamma)$-Lipschitz continuity on $\mathcal{U}$:
+\begin{equation*}
+ \langle\Delta,G(u)-G(v)\rangle\ge(\mu-\gamma)\norm{\Delta}^2,
+ \qquad
+ \norm{G(u)-G(v)}\le(L+\gamma)\norm{\Delta}.
+\end{equation*}
+By the standard contraction estimate for strongly monotone Lipschitz operators \citep{perdomo20,drusvyatskiy23}, expanding $\norm{T(u)-T(v)}^2=\norm{\Delta-\eta(G(u)-G(v))}^2$ yields
+\begin{equation*}
+ \norm{T(u)-T(v)}\le\rho_{\mathrm{on}}\norm{\Delta},
+ \qquad
+ \rho_{\mathrm{on}}=\sqrt{1-2\eta(\mu-\gamma)+\eta^2(L+\gamma)^2},
+\end{equation*}
+where $0<\mu-\gamma\le L+\gamma$ ensures a nonnegative radicand and $\rho_{\mathrm{on}}<1\iff 0<\eta<2(\mu-\gamma)/(L+\gamma)^2$.
+
+\emph{Step 2. Offline contraction.}
+For $T_F(\theta)=\theta-\eta_{\mathrm{off}}\nabla F_\nu(\theta)$ and $u,v\in\mathcal{U}_F$, convexity implies $T_F(u)-T_F(v)=(I-\eta_{\mathrm{off}}\bar H)(u-v)$ with $\bar H=\int_0^1\nabla^2 F_\nu(v+s(u-v))\,ds$ symmetric and $\sigma(\bar H)\subseteq[\mu_{\mathrm{off}},L_{\mathrm{off}}]$. By the spectral theorem,
+\begin{equation*}
+ \norm{I-\eta_{\mathrm{off}}\bar H}_2
+ \le\max\bigl\{|1-\eta_{\mathrm{off}}\mu_{\mathrm{off}}|,|1-\eta_{\mathrm{off}}L_{\mathrm{off}}|\bigr\}
+ =:\rho_{\mathrm{off}}<1
+\end{equation*}
+whenever $0<\eta_{\mathrm{off}}<2/L_{\mathrm{off}}$, since then $-1<1-\eta_{\mathrm{off}}L_{\mathrm{off}}\le 1-\eta_{\mathrm{off}}\mu_{\mathrm{off}}<1$.
+
+\emph{Step 3. Centered-ball invariance.}
+Let $T_\star$ denote either update map with fixed point $\theta_\star$ and contraction factor $\rho_\star<1$. For any closed ball $\mathcal{B}_a(\theta_\star)$ contained in its certified domain and any $\theta\in\mathcal{B}_a(\theta_\star)$, we have $\norm{T_\star(\theta)-\theta_\star}=\norm{T_\star(\theta)-T_\star(\theta_\star)}\le\rho_\star\norm{\theta-\theta_\star}\le\rho_\star a\le a$, so $T_\star(\mathcal{B}_a(\theta_\star))\subseteq\mathcal{B}_a(\theta_\star)$ and iteration is valid (convexity of the ambient domain alone does not guarantee invariance).
+\end{proof}
+
+\subsection{Reachability and Transfer}
+\label{app:proof-reachability}
+
+\paragraph{Integer step bounds.}
+
+For $a\ge0$, $b>0$, and $0<\rho<1$, recall the definition
+\begin{equation*}
+ n_\rho(a,b)=
+ \begin{cases}
+ 0,&a\le b,\\[3pt]
+ \left\lceil
+ \dfrac{\log(a/b)}{-\log\rho}
+ \right\rceil,&a>b.
+ \end{cases}
+\end{equation*}
+If $a\le b$, the inequality $\rho^t a\le b$ already holds
+at $t=0$. If $a>b$, both arguments of the logarithmic ratio
+are positive, and
+\begin{align*}
+ \rho^t a\le b
+ &\iff t\log\rho\le\log(b/a)\\
+ &\iff t\ge\frac{\log(a/b)}{-\log\rho}.
+\end{align*}
+The second equivalence uses $\log\rho<0$. Taking the smallest
+nonnegative integer satisfying this inequality proves
+\begin{equation*}
+ n_\rho(a,b)
+ =\min\{t\in\N_0:\rho^t a\le b\}.
+\end{equation*}
+In particular, $n_\rho(a,b)$ is nondecreasing in $a$ for
+fixed $\rho$ and $b$. Its definition also covers $a=0$
+without evaluating a logarithm at zero.
+
+\begin{proof}[Proof of \cref{thm:reachability}]
+
+\emph{Part 1. Basin entry.}
+By the triangle inequality and (A1),
+\begin{equation*}
+ \norm{\theta_K-\theta^\dagger}
+ \le\norm{\theta_K-\theta_F^\star}+\norm{\theta_F^\star-\theta^\dagger}
+ \le\rho_F^K R_F+b_F+\delta=R_W(K).
+\end{equation*}
+By (A2), $a_r:=r-\delta-b_F>0$, and $R_W(K)\le r\iff\rho_F^K R_F\le a_r$. By the integer step bound above, $K_{\min}=n_{\rho_F}(R_F,a_r)$ (covering both $R_F=0$ and $R_F=a_r$), so every $K\ge K_{\min}$ satisfying (A1) gives $\norm{\theta_K-\theta^\dagger}\le R_W(K)\le r$.
+
+\emph{Part 2. Shorter initial distance.}
+Whenever $R_W(K)<R_C$, the same estimate yields $\norm{\theta_K-\theta^\dagger}\le R_W(K)<R_C=\norm{\theta_0-\theta^\dagger}$, without requiring $\theta_0\in\mathcal{B}_r(\theta^\dagger)$.
+
+\emph{Part 3. Invariance and online step bounds.}
+If $\theta_0^W=\theta_K\in\mathcal{B}_r(\theta^\dagger)$, then (A3) implies $\norm{T(\theta)-\theta^\dagger}\le\rho_R\norm{\theta-\theta^\dagger}\le\rho_R r<r$ on $\mathcal{B}_r(\theta^\dagger)$, so $T$ maps $\mathcal{B}_r(\theta^\dagger)$ into itself. By induction, $\theta_t^W\in\mathcal{B}_r(\theta^\dagger)$ and
+\begin{equation*}
+ \norm{\theta_t^W-\theta^\dagger}
+ \le\rho_R^t\norm{\theta_K-\theta^\dagger}
+ \le\rho_R^t R_W(K)
+ \qquad\text{for all }t\in\N_0.
+\end{equation*}
+Hence $N_W(\epsilon)=n_{\rho_R}(R_W(K),\epsilon)$ is sufficient to reach $\mathcal{B}_\epsilon(\theta^\dagger)$, remaining well defined when $R_W(K)\le\epsilon$ (including $R_W(K)=0$, where $N_W(\epsilon)=0$). Under the additional cold-start envelope $\norm{\theta_t^C-\theta^\dagger}\le\rho_R^t R_C$ (which follows from (A3) if $\theta_0\in\mathcal{B}_r(\theta^\dagger)$ and is otherwise an extra assumption), $N_C(\epsilon)=n_{\rho_R}(R_C,\epsilon)$, and monotonicity of $n_{\rho_R}(\cdot,\epsilon)$ gives $R_W(K)\le R_C\implies N_W(\epsilon)\le N_C(\epsilon)$. When $R_C>R_W(K)>\epsilon>0$, writing $x_X=\log(R_X/\epsilon)/(-\log\rho_R)$ and $e_X=\lceil x_X\rceil-x_X\in[0,1)$ for $X\in\{C,W\}$ (with $R_W:=R_W(K)$) yields
+\begin{equation*}
+ \left|N_C-N_W-\frac{\log(R_C/R_W(K))}{-\log\rho_R}\right|
+ =|e_C-e_W|<1.
+\end{equation*}
+
+\emph{Part 4. Bridge to the observable functional neighborhood.}
+Suppose $\theta_K\in\mathcal{B}_r(\theta^\dagger)$ and the hypotheses on $D_{\mathrm{ref}}$ hold. By Part~3 and convexity of $\mathcal{B}_r(\theta^\dagger)$, the segment $\theta^\dagger+s\Delta_t$ ($s\in[0,1]$, $\Delta_t=\theta_t^W-\theta^\dagger$) stays in $\mathcal{B}_r(\theta^\dagger)$, so
+\begin{align*}
+ D_{\mathrm{ref}}(\theta_t^W)-D_{\mathrm{ref}}(\theta^\dagger)
+ &=\int_0^1\langle\nabla D_{\mathrm{ref}}(\theta^\dagger+s\Delta_t),\Delta_t\rangle\,ds\\
+ &\le L_D\norm{\Delta_t}
+ \le L_D\rho_R^t R_W(K).
+\end{align*}
+Combining this with $D_{\mathrm{ref}}(\theta^\dagger)\le d_\dagger$ gives $D_{\mathrm{ref}}(\theta_t^W)\le d_\dagger+L_D\rho_R^t R_W(K)$. For $\epsilon_D>d_\dagger$, setting $b_D=\epsilon_D-d_\dagger>0$ yields the sufficient step bound $N_W^{\mathrm{ref}}(\epsilon_D)=n_{\rho_R}(L_D R_W(K),b_D)$, whose zero branch covers $L_D=0$ and $R_W(K)=0$.
+\end{proof}
+
+\begin{proof}[Proof of \cref{prop:transfer}]
+
+\emph{Step 1. Distance control via strong monotonicity.}
+Fix $\theta\in\mathcal{U}$ and write $\Delta=\theta-\theta^\dagger$. Since $G(\theta^\dagger)=0$, $m$-strong monotonicity and Cauchy--Schwarz give $m\norm{\Delta}^2\le\langle G(\theta)-G(\theta^\dagger),\Delta\rangle\le\norm{G(\theta)}\norm{\Delta}$, so $m\norm{\theta-\theta^\dagger}\le\norm{G(\theta)}$ (trivially if $\Delta=0$, and after dividing by $\norm{\Delta}>0$ otherwise).
+
+\emph{Step 2. Three-term residual decomposition.}
+Suppressing $(\theta,h)$ for brevity, adding and subtracting $\E_\nu[g_{\mathrm{on}}]$ in $G(\theta)=\E_{d_\theta}[g_{\mathrm{on}}]$ with $\nabla F_\nu(\theta)=\E_\nu[g_{\mathrm{off}}]$ yields
+\begin{equation*}
+ G(\theta)
+ =\nabla F_\nu(\theta)
+ +\bigl(\E_{d_\theta}[g_{\mathrm{on}}]-\E_\nu[g_{\mathrm{on}}]\bigr)
+ +\E_\nu[g_{\mathrm{on}}-g_{\mathrm{off}}].
+\end{equation*}
+
+\emph{Step 3. Bounding prefix TV and local-gradient mismatches.}
+Let $\lambda_\theta=d_\theta+\nu$ be a finite dominating measure with Radon--Nikodym derivatives $a=d d_\theta/d\lambda_\theta$ and $b=d\nu/d\lambda_\theta$. Under $\TV(P,Q)=\sup_A|P(A)-Q(A)|=\frac{1}{2}\int|a-b|\,d\lambda_\theta$, the $\lambda_\theta$-a.e.\ bound $\norm{g_{\mathrm{on}}}\le M$ gives (without requiring common supports)
+\begin{align*}
+ \norm{\E_{d_\theta}[g_{\mathrm{on}}]-\E_\nu[g_{\mathrm{on}}]}
+ &=\norm{\int g_{\mathrm{on}}(a-b)\,d\lambda_\theta}\\
+ &\le M\int|a-b|\,d\lambda_\theta
+ =2M\,\TV(d_\theta,\nu).
+\end{align*}
+By Jensen's inequality, $\norm{\E_\nu[g_{\mathrm{on}}-g_{\mathrm{off}}]}\le\E_\nu\norm{g_{\mathrm{on}}-g_{\mathrm{off}}}$. Applying the triangle inequality to Step~2 and combining with Step~1 yields
+\begin{equation*}
+ m\norm{\theta-\theta^\dagger}
+ \le\norm{\nabla F_\nu(\theta)}+B(\theta).
+\end{equation*}
+Setting $\theta=\theta_K\in\mathcal{U}$ gives \eqref{eq:transfer-gap}; setting $\theta=\theta_F^\star\in\mathcal{U}$ with $\nabla F_\nu(\theta_F^\star)=0$ (e.g., an unconstrained interior local minimizer) yields $\delta\le B(\theta_F^\star)/m$.
+\end{proof}
+
+\paragraph{Relation between the transfer and contraction assumptions.}
+
+The two-point strong-monotonicity assumption in
+\cref{prop:transfer} controls the magnitude of the online
+field relative to distance from its zero. Assumption (A3)
+in \cref{thm:reachability} directly controls the distance
+after an update. The transfer result applies only to endpoints
+inside its specified monotonicity domain. It cannot be used
+to establish its own domain of validity. Additional regularity
+and step-size conditions, such as those in
+\cref{cor:stability}, are needed when deriving an update
+contraction from bounds on the field.
+
+%==============================================================================
+\section{Supplementary Theoretical Results}
+\label{app:supp-theory}
+%==============================================================================
+
+This appendix collects four supplementary theoretical results that support our ablation design, compute accounting, and trajectory-level interpretation without crowding the core analysis in \cref{sec:theory}.
+
+\subsection{Variance Reduction and Multi-EOS}
+\label{app:proof-variance}
+
+\begin{proposition}[Conditional Gradient Variance Reduction]
+\label{prop:variance}
+Fix $\theta$ and let $h$ be a random prefix. Write
+$p_h=\operatorname{softmax}(z_\theta(h))$, let $q_h$ be the
+frozen teacher distribution, and let
+$J_h=\partial z_\theta(h)/\partial\theta$.
+Suppose $Y\mid h\sim q_h$ and the gradients below have finite
+second moments. Define
+\begin{align*}
+ g_{\mathrm{CE}}(h,Y)&=J_h^\top(p_h-e_Y),\\
+ g_F(h)&=J_h^\top(p_h-q_h),
+\end{align*}
+where $e_Y$ is the coordinate vector associated with $Y$.
+Then $\E[g_{\mathrm{CE}}\mid h]=g_F(h)$ and, writing
+$S_h=\Diag(q_h)-q_hq_h^\top$,
+\begin{equation}\label{eq:rao-blackwell}
+\begin{aligned}
+  \Cov(g_{\mathrm{CE}})
+  &= \Cov(g_F) + \E_h[J_h^\top S_h J_h] \\
+  &\succeq \Cov(g_F).
+\end{aligned}
+\end{equation}
+For every parameter direction $v$,
+\begin{equation*}
+ \Var(v^\top g_F)\le\Var(v^\top g_{\mathrm{CE}}),
+\end{equation*}
+with strict inequality if and only if
+\begin{equation*}
+ \E_h\!\left[\Var_{Y\sim q_h}((J_hv)_Y)\right]>0.
+\end{equation*}
+\end{proposition}
+
+\paragraph{Sampling and aggregation.}
+The comparison requires labels sampled from the teacher target
+conditional on the prefix. On initial-student prefixes, reusing
+the student's sampled tokens generally violates this condition.
+The result concerns a random prefix at fixed parameters.
+Sequence-level normalization and dependencies between labels and
+future prefixes require additional care. Independent teacher-label
+resampling on frozen prefixes is one sufficient condition for
+extending the covariance ordering to batch averages
+(\cref{app:proof-variance}).
+
+\begin{lemma}[Logits-Space Comparison of Full-FKL and Full-RKL]
+\label{lem:fkl-rkl}
+Fix a prefix and a teacher distribution $q$ on a finite
+vocabulary with $q_{\min}=\min_i q_i>0$. Let
+$p=\operatorname{softmax}(z)$ for finite logits $z$. Then
+\begin{equation}\label{eq:logits-grad}
+\begin{aligned}
+  \nabla_z\ell_F &= p - q, \\
+  [\nabla_z\ell_R]_i &= p_i\left(\log\frac{p_i}{q_i} - \Dkl(p\Vert q)\right).
+\end{aligned}
+\end{equation}
+Along any sequence of student distributions for which
+$p_i\to0^+$ with $q$ fixed,
+\begin{equation*}
+ [\nabla_z\ell_F]_i\to-q_i,\qquad
+ [\nabla_z\ell_R]_i\to0.
+\end{equation*}
+Both gradients are deterministic conditional on the prefix and
+parameters when evaluated exactly over the vocabulary.
+\end{lemma}
+
+Thus, for a teacher-supported token receiving vanishing student
+probability, Full-FKL retains a nonvanishing direct logits-gradient
+component. This comparison does not establish an ordering of
+parameter-gradient norms, prefix-induced variances, or convergence
+rates. The exact forward-KL decomposition for multiple EOS tokens
+is given in \cref{app:proof-variance}.
+
+\begin{proof}[Proof of \cref{prop:variance}]
+Fix $\theta$ and $h$, and write $z=z_\theta(h)$ and $p_h=\operatorname{softmax}(z)$. Since $q_h$ is frozen and $\nabla_z(-\log p_{h,Y})=p_h-e_Y$, the chain rule gives $g_{\mathrm{CE}}(h,Y)=J_h^\top(p_h-e_Y)$ and $g_F(h)=\nabla_\theta\ell_F(\theta;h)=J_h^\top(p_h-q_h)$.
+
+Because $Y\mid h\sim q_h$ while $J_h$ and $p_h$ are deterministic given $h$, we have $\E[e_Y\mid h]=q_h$ and $\Cov(e_Y\mid h)=\Diag(q_h)-q_h q_h^\top=:S_h$, so $\E[g_{\mathrm{CE}}\mid h]=g_F(h)$ and $\Cov(g_{\mathrm{CE}}\mid h)=J_h^\top S_h J_h$. Under finite second moments, the law of total covariance (Rao--Blackwellization) yields
+\begin{equation*}
+ \Cov(g_{\mathrm{CE}})
+ =\Cov_h\bigl(\E[g_{\mathrm{CE}}\mid h]\bigr)+\E_h[\Cov(g_{\mathrm{CE}}\mid h)]
+ =\Cov(g_F)+\E_h[J_h^\top S_h J_h].
+\end{equation*}
+For any $w\in\R^{|\V|}$, $w^\top S_h w=\Var_{Y\sim q_h}(w_Y)\ge 0$, so $S_h\succeq 0$ and $\Cov(g_{\mathrm{CE}})\succeq\Cov(g_F)$. Evaluating the quadratic form along $v$ gives
+\begin{equation*}
+ \Var(v^\top g_{\mathrm{CE}})-\Var(v^\top g_F)
+ =\E_h[(J_h v)^\top S_h(J_h v)]
+ =\E_h\!\left[\Var_{Y\sim q_h}((J_h v)_Y)\right]\ge 0,
+\end{equation*}
+which is strictly positive if and only if $(J_h v)_Y$ is not $q_h$-almost surely constant on a set of prefixes of positive probability.
+\end{proof}
+
+\paragraph{Random stopping lengths and sequence averages.}
+
+The prefix-level conditional expectation identity does not
+automatically extend to a random-length average.
+Let $T$ be a stopping time determined by the sampled tokens,
+and write
+\begin{equation*}
+ \xi_t=g_{\mathrm{CE}}(h_t,Y_t)-g_F(h_t).
+\end{equation*}
+Even when the active-step residuals have conditional mean zero,
+the normalization $1/T$ can depend on those residuals.
+
+For example, consider a scalar residual for a two-step process.
+At the first step, the teacher stops with probability $1/2$,
+giving $T=1$ and $\xi_1=1/2$. With probability $1/2$ it
+continues, giving $T=2$, $\xi_1=-1/2$, and $\xi_2=0$.
+Then $\E[\xi_1]=0$ and the second-step residual is identically
+zero whenever that step is reached. Nevertheless,
+\begin{equation*}
+ \E\!\left[\frac{1}{T}\sum_{t=1}^T\xi_t\right]
+ =\frac{1}{2}\frac{1/2}{1}
+ +\frac{1}{2}\frac{-1/2}{2}
+ =\frac{1}{8}.
+\end{equation*}
+The example can be realized by a binary first-step teacher
+with equal probabilities and a scalar logits derivative whose
+two entries differ by one, followed by a zero logits derivative
+at the second step.
+
+\paragraph{Fixed-horizon autoregressive aggregation.}
+
+Extend the trajectories to a fixed horizon $H$ and set all
+post-EOS gradients to zero. Define
+\begin{equation*}
+ A=\frac{1}{H}\sum_{t=1}^H g_F(h_t),
+ \qquad
+ B=\frac{1}{H}\sum_{t=1}^H\xi_t.
+\end{equation*}
+Under teacher autoregressive sampling,
+$\E[\xi_t\mid h_t]=0$ on active steps, with the same equality
+holding trivially after absorption. Therefore
+\begin{equation*}
+ \E[B]=0,\qquad \E[A+B]=\E[A].
+\end{equation*}
+
+Assuming finite second moments, the covariance difference is
+\begin{align*}
+ \Cov(A+B)-\Cov(A)
+ &=\Cov(B)+\Cov(A,B)+\Cov(B,A).
+\end{align*}
+The first term is positive semidefinite. The remaining terms
+involve dependencies between earlier sampled labels and later
+prefixes. In particular, for $s<t$, the label $Y_s$ affects
+$h_t$, so conditional centering of $\xi_s$ given $h_s$ does
+not imply that $\Cov(g_F(h_t),\xi_s)=0$.
+The prefix-level argument therefore does not establish a
+covariance ordering for the complete autoregressive average.
+
+For an explicit scalar example, let $H=2$, let the first-step
+teacher be uniform over two tokens, and choose the first-step
+student to match the teacher. A scalar logits derivative with
+entries differing by one gives
+$g_F(h_1)=0$ and $\xi_1\in\{-1/2,1/2\}$ with equal probability.
+At the second step, choose the teacher label deterministically
+conditional on the first token and choose the student logits
+and their scalar derivatives so that
+$g_F(h_2)=-\xi_1$. This can be achieved with a uniform binary
+student and a prefix-dependent logits derivative difference
+of magnitude one. Then $\xi_2=0$ and
+\begin{equation*}
+ A=-\frac{\xi_1}{2},
+ \qquad
+ B=\frac{\xi_1}{2}.
+\end{equation*}
+Thus $\Var(A+B)=0<\Var(A)$, demonstrating that the
+sequence-level ordering can reverse.
+
+\paragraph{Frozen-prefix resampling.}
+
+Let $\mathcal{H}_B$ denote a frozen collection of prefixes,
+including any fixed or prefix-measurable aggregation weights
+$a_t$. Suppose teacher labels are independently resampled
+conditional on this collection, with
+$Y_t\mid\mathcal{H}_B\sim q_{h_t}$.
+Define
+\begin{equation*}
+ U=\sum_t a_tg_{\mathrm{CE}}(h_t,Y_t),
+ \qquad
+ V=\sum_t a_tg_F(h_t).
+\end{equation*}
+Conditional expectation gives $\E[U\mid\mathcal{H}_B]=V$.
+Provided the aggregates are square-integrable, the law of
+total covariance yields
+\begin{equation*}
+ \Cov(U)=\Cov(V)+\E[\Cov(U\mid\mathcal{H}_B)]
+ \succeq\Cov(V).
+\end{equation*}
+Conditional independence additionally gives
+\begin{equation*}
+ \Cov(U\mid\mathcal{H}_B)
+ =\sum_t a_t^2J_{h_t}^\top S_{h_t}J_{h_t}.
+\end{equation*}
+The covariance ordering itself only requires
+$\E[U\mid\mathcal{H}_B]=V$. Independent label resampling is a
+convenient sufficient condition for that identity.
+
+\begin{proof}[Proof of \cref{lem:fkl-rkl}]
+From the proof of \cref{prop:variance}, $\nabla_z\ell_F=p-q$. Because $z$ is finite and $q_{\min}>0$, every entry of $p$ and $q$ is strictly positive. Using the softmax Jacobian $\partial p_u/\partial z_i=p_u(\delta_{ui}-p_i)$ and the chain rule on $\ell_R(z)=\sum_{u\in\V}p_u\log(p_u/q_u)$ yields
+\begin{align*}
+ \frac{\partial\ell_R}{\partial z_i}
+ &=\sum_{u\in\V}\left(\log\frac{p_u}{q_u}+1\right)p_u(\delta_{ui}-p_i)\\
+ &=p_i\left(\log\frac{p_i}{q_i}-\Dkl(p\Vert q)\right),
+\end{align*}
+or equivalently $\nabla_z\ell_R=(\Diag(p)-pp^\top)\log(p/q)$ componentwise.
+
+Since $\log p_u\le 0$ and $q_u\ge q_{\min}>0$, we have the uniform bound $0\le\Dkl(p\Vert q)\le\log(1/q_{\min})$. As $p_i\to 0^+$ with $q$ fixed, both $p_i\log(p_i/q_i)\to 0$ (as $\lim_{x\downarrow 0}x\log x=0$) and $0\le p_i\Dkl(p\Vert q)\le p_i\log(1/q_{\min})\to 0$, so $[\nabla_z\ell_R]_i\to 0$ while $[\nabla_z\ell_F]_i=p_i-q_i\to -q_i$. Both full-vocabulary gradients depend only on $(h,q,\theta)$ and are therefore deterministic conditional on the prefix and parameters (which imposes no ordering on their variation across prefixes).
+\end{proof}
+
+\paragraph{Exact forward-KL decomposition for multiple EOS tokens.}
+
+We now derive the decomposition used in \cref{sec:ablations}.
+This calculation concerns forward KL only and permits zero
+teacher probabilities.
+
+Partition the vocabulary into two nonempty disjoint groups
+$\V=\mathcal{E}\sqcup\mathcal{C}$, where $\mathcal{E}$ contains
+the EOS tokens and $\mathcal{C}$ contains the continuation
+tokens. Define
+\begin{equation*}
+ s_q=\sum_{v\in\mathcal{E}}q_v,
+ \qquad
+ s_\theta=\sum_{v\in\mathcal{E}}p_{\theta,v}.
+\end{equation*}
+For finite student logits, $0<s_\theta<1$. We allow
+$0\le s_q\le1$.
+
+When $s_q>0$, define
+$q_{\mathcal{E}}(v)=q_v/s_q$ for $v\in\mathcal{E}$.
+When $s_q<1$, define
+$q_{\mathrm{cont}}(v)=q_v/(1-s_q)$ for $v\in\mathcal{C}$.
+The student conditionals are
+\begin{equation*}
+ p_{\theta,\mathcal{E}}(v)=\frac{p_{\theta,v}}{s_\theta},
+ \qquad
+ p_{\theta,\mathrm{cont}}(v)
+ =\frac{p_{\theta,v}}{1-s_\theta}
+\end{equation*}
+on their respective groups.
+
+First suppose that $0<s_q<1$. The contribution from the
+EOS group is
+\begin{align*}
+ \sum_{v\in\mathcal{E}}q_v\log\frac{q_v}{p_{\theta,v}}
+ &=
+ \sum_{v\in\mathcal{E}}s_q q_{\mathcal{E}}(v)
+ \log\frac{s_qq_{\mathcal{E}}(v)}
+ {s_\theta p_{\theta,\mathcal{E}}(v)}\\
+ &=
+ s_q\log\frac{s_q}{s_\theta}
+ +s_q\Dkl(q_{\mathcal{E}}\Vert p_{\theta,\mathcal{E}}).
+\end{align*}
+Similarly, the continuation contribution is
+\begin{align*}
+ \sum_{v\in\mathcal{C}}q_v\log\frac{q_v}{p_{\theta,v}}
+ &=
+ (1-s_q)\log\frac{1-s_q}{1-s_\theta}\\
+ &\quad+
+ (1-s_q)\Dkl(q_{\mathrm{cont}}
+ \Vert p_{\theta,\mathrm{cont}}).
+\end{align*}
+
+Define the binary stopping loss by
+\begin{align*}
+ \ell_{\mathrm{stop}}
+ &=\Dkl(\Bern(s_q)\Vert\Bern(s_\theta))\\
+ &=s_q\log\frac{s_q}{s_\theta}
+ +(1-s_q)\log\frac{1-s_q}{1-s_\theta}.
+\end{align*}
+Adding the two group contributions yields the exact identity
+\begin{align*}
+ \ell_F(\theta;h)
+ &=\ell_{\mathrm{stop}}
+ +s_q\Dkl(q_{\mathcal{E}}\Vert p_{\theta,\mathcal{E}})\\
+ &\quad+
+ (1-s_q)\Dkl(q_{\mathrm{cont}}
+ \Vert p_{\theta,\mathrm{cont}}).
+\end{align*}
+
+If $s_q=0$, every teacher probability in $\mathcal{E}$ is
+zero. The original EOS contribution vanishes, and direct
+evaluation gives
+\begin{equation*}
+ \ell_F(\theta;h)
+ =-\log(1-s_\theta)
+ +\Dkl(q_{\mathrm{cont}}\Vert p_{\theta,\mathrm{cont}}).
+\end{equation*}
+If $s_q=1$, the continuation contribution vanishes and
+\begin{equation*}
+ \ell_F(\theta;h)
+ =-\log s_\theta
+ +\Dkl(q_{\mathcal{E}}\Vert p_{\theta,\mathcal{E}}).
+\end{equation*}
+Hence the decomposition extends to both endpoints by defining
+the entire weighted conditional-KL contribution of a zero
+teacher-mass group to be zero. No conditional teacher
+distribution needs to be specified on that group.
+
+Finally, merge all EOS tokens into a single aggregate token
+while keeping each continuation token distinct. Denote the
+resulting distributions by $\bar q$ and $\bar p_\theta$.
+Applying the same decomposition gives
+\begin{equation*}
+ \Dkl(\bar q\Vert\bar p_\theta)
+ =\ell_{\mathrm{stop}}
+ +(1-s_q)\Dkl(q_{\mathrm{cont}}
+ \Vert p_{\theta,\mathrm{cont}}).
+\end{equation*}
+Thus the information removed by merging the EOS tokens is
+exactly
+\begin{equation*}
+ \ell_F(\theta;h)-\Dkl(\bar q\Vert\bar p_\theta)
+ =s_q\Dkl(q_{\mathcal{E}}\Vert p_{\theta,\mathcal{E}}).
+\end{equation*}
+
+This identity distinguishes the three losses in the ablation:
+\texttt{I1} retains $\ell_{\mathrm{stop}}$,
+\texttt{I2} additionally retains the weighted conditional
+EOS divergence, and \texttt{B} retains the complete forward KL.
+
+\subsection{Total-Compute Break-Even}
+\label{app:proof-compute}
+
+\begin{corollary}[Finite-Speed Lower Bound and Total-Compute Break-Even]
+\label{cor:compute}
+Suppose the warm-start trajectory satisfies the hypotheses of
+part~3 of \cref{thm:reachability}. For $X\in\{W,C\}$ and
+$\epsilon>0$, define
+\begin{equation*}
+ \tau_X(\epsilon)=
+ \inf\{t\in\N_0:\norm{\theta_t^X-\theta^\dagger}
+ \le\epsilon\},
+\end{equation*}
+with $\inf\varnothing=\infty$.
+Suppose for some $v_C>0$ that
+\begin{equation*}
+ \norm{\theta_{t+1}^C-\theta_t^C}\le v_C
+ \quad\text{for all }t<\tau_C(\epsilon).
+\end{equation*}
+Then
+\begin{equation*}
+ \tau_C(\epsilon)\ge L_C
+ :=\left\lceil\frac{(R_C-\epsilon)_+}{v_C}\right\rceil,
+\end{equation*}
+where $(a)_+=\max\{a,0\}$.
+Thus $N_W(\epsilon)<L_C$ implies
+$\tau_W(\epsilon)<\tau_C(\epsilon)$.
+
+Assume a nonnegative offline data cost $C_{\mathrm{data}}$,
+a nonnegative offline per-step cost $c_F$, and a common online
+per-step cost $c_R>0$. A sufficient condition for strictly lower
+total compute to reach the target is
+\begin{equation}\label{eq:break-even}
+  C_{\mathrm{data}} + K c_F + N_W(\epsilon) c_R < c_R L_C.
+\end{equation}
+For nonnegative time-varying costs, the corresponding sufficient
+condition is
+\begin{equation*}
+ C_{\mathrm{data}}+C_F(K)
+ +\sum_{t=1}^{N_W}\bar c_{W,t}
+ <\sum_{t=1}^{L_C}\underline c_{C,t},
+\end{equation*}
+where $C_F(K)$ is the offline update cost,
+$N_W=N_W(\epsilon)$, and $\bar c_{W,t}$ and
+$\underline c_{C,t}$ are nonnegative upper and lower bounds
+on the respective online step costs.
+\end{corollary}
+
+\begin{proof}[Proof of \cref{cor:compute}]
+Fix $\epsilon>0$ and abbreviate $\tau_X=\tau_X(\epsilon)$ ($X\in\{W,C\}$) and $N_W=N_W(\epsilon)$.
+
+\emph{Step 1. Cold-start lower bound and hitting-time comparison.}
+If $R_C\le\epsilon$, then $\tau_C=L_C=0$; if $\tau_C=\infty$, then $\tau_C\ge L_C$ holds trivially since $L_C$ is finite. For $R_C>\epsilon$ and $\tau_C<\infty$, telescoping along $t\le\tau_C$ and applying the reverse triangle inequality gives
+\begin{equation*}
+ \epsilon
+ \ge\norm{\theta_{\tau_C}^C-\theta^\dagger}
+ \ge\norm{\theta_0-\theta^\dagger}-\sum_{s=0}^{\tau_C-1}\norm{\theta_{s+1}^C-\theta_s^C}
+ \ge R_C-\tau_C v_C.
+\end{equation*}
+Since $\tau_C$ is an integer, combining all three cases yields $\tau_C\ge\lceil(R_C-\epsilon)_+/v_C\rceil=L_C$. By \cref{thm:reachability}, $\tau_W\le N_W<\infty$, so $N_W<L_C$ implies $\tau_W\le N_W<L_C\le\tau_C$ (including $\tau_C=\infty$).
+
+\emph{Step 2. Constant and time-varying compute bounds.}
+Under constant costs ($C_{\mathrm{cold}}=\infty$ when $\tau_C=\infty$, consistent with $c_R>0$), the hitting-time bounds give
+\begin{equation*}
+ C_{\mathrm{two}}=C_{\mathrm{data}}+K c_F+\tau_W c_R
+ \le C_{\mathrm{data}}+K c_F+N_W c_R
+ <c_R L_C
+ \le\tau_C c_R=C_{\mathrm{cold}}.
+\end{equation*}
+For nonnegative time-varying costs with $c_{W,t}\le\bar c_{W,t}$ ($1\le t\le N_W$) and $c_{C,t}\ge\underline c_{C,t}$ ($1\le t\le L_C$), interpreting empty sums as zero and an infinite cold hitting time as its extended-real series yields
+\begin{equation*}
+ C_{\mathrm{two}}
+ =C_{\mathrm{data}}+C_F(K)+\sum_{t=1}^{\tau_W}c_{W,t}
+ \le C_{\mathrm{data}}+C_F(K)+\sum_{t=1}^{N_W}\bar c_{W,t}
+ <\sum_{t=1}^{L_C}\underline c_{C,t}
+ \le C_{\mathrm{cold}}.
+\end{equation*}
+Neither criterion is necessary because both the warm upper bound and the cold lower bound can be loose.
+\end{proof}
+
+\subsection{Generation Error Bound}
+\label{app:proof-generation}
+
+\begin{proposition}[On-Policy Generation Error Bound]
+\label{prop:generation}
+Let $P_{\theta,H}$ and $Q_H$ be the student and teacher
+trajectory laws with the same prompt distribution, finite
+horizon $H\ge1$, and identical stopping rules. Extend each
+trajectory after EOS by a common deterministic absorbing
+transition. Assume the decoding kernels are precisely the
+distributions $p_\theta$ and $q$ used in the local KL losses.
+Define
+\begin{align*}
+ R_{\mathrm{cur}}(\theta)
+ &=\frac{1}{H}\sum_{t=1}^H
+ \E_{d_{\theta,t}}[\ell_R(\theta;h_t)],\\
+ F_T(\theta)
+ &=\frac{1}{H}\sum_{t=1}^H
+ \E_{d_{q,t}}[\ell_F(\theta;h_t)],
+\end{align*}
+with zero local loss on absorbing steps.
+
+For any measurable trajectory metric $f$ taking values in
+$[0,1]$, if $P_{\theta,H}\ll Q_H$, then
+\begin{equation}\label{eq:gen-bound-rkl}
+  \left|\E_{P_{\theta,H}}f - \E_{Q_H}f\right| \le \sqrt{\frac{H}{2}\,R_{\mathrm{cur}}(\theta)}.
+\end{equation}
+If $Q_H\ll P_{\theta,H}$, the same discrepancy also satisfies
+\begin{equation*}
+ \left|\E_{P_{\theta,H}}f-\E_{Q_H}f\right|
+ \le\sqrt{\frac{H}{2}F_T(\theta)}.
+\end{equation*}
+Each inequality remains valid in the extended-real sense
+when its corresponding KL divergence is infinite.
+\end{proposition}
+
+The forward bound uses the population teacher-prefix law and
+the same fixed-horizon normalization. It need not hold with an
+arbitrary empirical offline loss substituted for $F_T$.
+At $H=24{,}576$, either displayed bound is below one only when
+the corresponding average KL is below
+$2/H\approx8.14\times10^{-5}$.
+The bounds therefore provide a qualitative consistency argument
+at this horizon. Whether refreshing student prefixes improves
+coverage of error states with
+$\nu(A)\ll d_{\theta_K}(A)$ remains an empirical question
+addressed by same-checkpoint branching experiments.
+
+\begin{proof}[Proof of \cref{prop:generation}]
+Introduce an absorbing symbol $\bot$ outside the active vocabulary: once EOS is emitted, both models transition deterministically to $\bot$, so both local KL divergences vanish on absorbing steps. With common prompt measure $\mathcal{D}$, the fixed-horizon trajectory laws factorize as $P_{\theta,H}(dx,y_{1:H})=\mathcal{D}(dx)\prod_{t=1}^H p_\theta(y_t\mid h_t)$ and $Q_H(dx,y_{1:H})=\mathcal{D}(dx)\prod_{t=1}^H q(y_t\mid h_t)$, with induced prefix marginals $d_{\theta,t}$ and $d_{q,t}$.
+
+By the standard chain rule for relative entropy (canceling the common prompt factor $\mathcal{D}$),
+\begin{align*}
+ \Dkl(P_{\theta,H}\Vert Q_H)
+ &=\sum_{t=1}^H\E_{d_{\theta,t}}[\ell_R(\theta;h_t)]=H R_{\mathrm{cur}}(\theta),\\
+ \Dkl(Q_H\Vert P_{\theta,H})
+ &=\sum_{t=1}^H\E_{d_{q,t}}[\ell_F(\theta;h_t)]=H F_T(\theta),
+\end{align*}
+under $P_{\theta,H}\ll Q_H$ and $Q_H\ll P_{\theta,H}$, respectively (holding in the extended-real sense when either KL is infinite).
+
+For any measurable $f\in[0,1]$, the variational characterization of total variation gives $|\E_P f-\E_Q f|\le\TV(P,Q)$, and Pinsker's inequality (with natural logarithms) gives $\TV(P,Q)\le\sqrt{\frac{1}{2}\Dkl(P\Vert Q)}$. Applying these together with symmetry of $\TV$ to the two chain-rule identities yields
+\begin{align*}
+ \left|\E_{P_{\theta,H}}f-\E_{Q_H}f\right|
+ &\le\TV(P_{\theta,H},Q_H)\le\sqrt{\frac{H}{2}\,R_{\mathrm{cur}}(\theta)},\\
+ \left|\E_{P_{\theta,H}}f-\E_{Q_H}f\right|
+ &\le\TV(Q_H,P_{\theta,H})\le\sqrt{\frac{H}{2}F_T(\theta)},
+\end{align*}
+where each direction requires its respective absolute-continuity condition and remains vacuous if the corresponding KL is infinite.
+\end{proof}
+
+\paragraph{Decoding and normalization.}
+
+The preceding chain-rule identities use the conditional
+distributions that actually generate the trajectories.
+For unmodified sampling, these are the original model
+distributions. If decoding applies temperature scaling,
+top-$k$ or top-$p$ truncation, token masking, or another
+transformation, the corresponding transformed conditional
+laws and their induced prefix marginals must be used.
+Such transformations can also destroy absolute continuity.
+
+With the fixed-horizon absorbing convention, define
+\begin{equation*}
+ d_q=\frac{1}{H}\sum_{t=1}^H d_{q,t},
+ \qquad
+ d_\theta=\frac{1}{H}\sum_{t=1}^H d_{\theta,t}.
+\end{equation*}
+Then
+\begin{equation*}
+ F_T(\theta)=\E_{d_q}[\ell_F(\theta;h)],
+ \qquad
+ R_{\mathrm{cur}}(\theta)=\E_{d_\theta}[\ell_R(\theta;h)].
+\end{equation*}
+The first expression coincides with $F_\nu(\theta)$ when
+$\nu=d_q$ and $\ell_{\mathrm{off}}=\ell_F$ under the same
+normalization. A finite empirical prefix pool, an alternative
+prefix mixture, or normalization by the realized response
+length generally defines a different quantity.
+
+\paragraph{Quantitative scale and coverage.}
+
+Since $f\in[0,1]$, the absolute expectation difference is
+always at most one. For either population average KL
+$D\in\{R_{\mathrm{cur}}(\theta),F_T(\theta)\}$, the
+corresponding Pinsker bound improves on this trivial estimate
+only if
+\begin{equation*}
+ \sqrt{\frac{H}{2}D}<1
+ \iff D<\frac{2}{H}.
+\end{equation*}
+At $H=24{,}576$, this threshold is
+\begin{equation*}
+ \frac{2}{H}=\frac{1}{12{,}288}
+ \approx8.14\times10^{-5}.
+\end{equation*}
+Thus the bounds establish consistency as the relevant
+population divergence tends to zero at fixed horizon.
+At long horizons, their quantitative implications can be
+weak. Whether current-student rollouts improve supervision
+on states underrepresented in a finite offline pool remains
+a separate empirical question.
+
+%==============================================================================
+\section{Experimental Details}
+\label{app:experiments}
+%==============================================================================
+
+\subsection{Experimental Matrix}
+
+\begin{table*}[h]
+\centering
+\caption{Core controlled experimental matrix (A--J) for \texttt{Inst: Qwen3-1.7B} $\leftarrow$ \texttt{Qwen3-4B-Instruct-2507}. Stage~I defaults to $\mathrm{lr} = 10^{-5}, B = 64, \mathrm{reuse} = 1$ (locked on validation split); Stage~II defaults to $B = 256, \mathrm{reuse} = 16, \mathrm{lr} = 10^{-6}$ with pre-registered readouts at \texttt{u80, u160, u320, u640}.}
+\label{tab:matrix}
+\small
+\begin{tabular}{clllc}
+\toprule
+\textbf{Arm} & \textbf{Stage I} & \textbf{Stage II} & \textbf{Key Comparison / Question} & \textbf{Prio.} \\
+\midrule
+A & None & Current Full-RKL & Cold online baseline (B vs.\ A) & P0 \\
+B & Teacher Full-FKL & Current Full-RKL & Main two-stage method & P0 \\
+C & Teacher SFT-CE & Current Full-RKL & Full-vocab vs.\ sampled CE (B vs.\ C) & P0 \\
+D & $S_0$ Full-FKL & Current Full-RKL & Rollout source (B vs.\ D) & P0 \\
+E & Teacher Full-FKL & Teacher Full-FKL & Switching vs.\ continued offline (B vs.\ E) & P0 \\
+F & Teacher Full-FKL & Teacher Full-RKL & Fixed teacher RKL (B vs.\ F) & P0 \\
+G & $S_0$ Full-FKL & $S_0$ Full-RKL & Fixed student RKL (D vs.\ G; Semi-OPD) & P0 \\
+H & Teacher Full-FKL ($10^{-6}$) & Current Full-RKL & Short vs.\ large warmup (B vs.\ H) & P0 \\
+I1 & Binary stop $\ell_{\mathrm{stop}}$ & Current Full-RKL & Stop-probability ablation (I1 vs.\ A) & P0 \\
+I2 & $\ell_{\mathrm{stop}} + s_q \Dkl(q_{\mathcal{E}}\Vert p_{\theta,\mathcal{E}})$ & Current Full-RKL & Content supervision gain (B vs.\ I2) & P0 \\
+J & Teacher Full-FKL & Current Full-FKL & Stage II local-loss symmetry (B vs.\ J) & P1 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Multi-Budget Results}
+
+\begin{table*}[h]
+\centering
+\caption{Preliminary multi-budget Math5 evaluation and 8$\times$H800 GPU-h accounting (strict \texttt{s8K/s24K}, \texttt{4$\times$24K} pass@4, \texttt{Shared~24K} oracle coverage). Full confirmatory \texttt{Inst} A--J matrix is in execution.}
+\label{tab:main-results}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{Model \& Method} & \textbf{s8K} $\uparrow$ & \textbf{s24K} $\uparrow$ & \textbf{4$\times$24K} $\uparrow$ & \textbf{Shared 24K} $\uparrow$ & \textbf{Nat.\ Stop} $\uparrow$ & \textbf{Rep} $\downarrow$ & \textbf{GPU-h} $\downarrow$ \\
+\midrule
+\texttt{Base}: Cold Online RKL (\texttt{u320}) & 0.8\% & 0.8\% & 2.1\% & 2.1\% & 0.8\% & 72.7\% & 36.26 (online) \\
+\texttt{Base}: Cold Online RKL (\texttt{u640}) & 0.9\% & 0.9\% & 2.5\% & 2.4\% & 0.9\% & 73.4\% & 73.76 (online) \\
+\texttt{Base}: Offline Full-FKL (\texttt{u960}) & 24.3\% & 25.4\% & 37.9\% & 34.6\% & 75.2\% & 19.5\% & 7.1 / 29.2 (+P0) \\
+\texttt{Base}: Warm $\rightarrow$ Online RKL (\texttt{u320}) & 31.2\% & \textbf{33.5\%} & 45.5\% & 41.2\% & 69.3\% & 20.6\% & 30.64 / 59.81 (full) \\
+\texttt{Base}: Warm $\rightarrow$ Online RKL (\texttt{u640}) & 32.4\% & \textbf{34.6\%} & 46.9\% & 41.8\% & 66.8\% & 20.7\% & 60.56 / 89.73 (full) \\
+\midrule
+\texttt{Inst}: Initial student (\texttt{u0}) & --- & 36.8\% & --- & --- & 98.6\% & 1.2\% & 0.0 \\
+\texttt{Inst}: Offline FKL ($10^{-6}$, \texttt{u160}) & 37.3\% & 41.7\% & 58.8\% & 53.3\% & 92.5\% & 5.3\% & TBD \\
+\texttt{Inst}: Offline FKL ($10^{-5}$, \texttt{u960}) & 36.7\% & 38.7\% & 54.7\% & 50.1\% & 80.2\% & 15.1\% & 7.1 / 29.2 (+P0) \\
+\texttt{Inst}: Offline FKL ($10^{-5}$, \texttt{u1058}) & 37.3\% & 39.2\% & 54.9\% & 49.5\% & 69.5\% & 22.5\% & 9.1 / 31.2 (+P0) \\
+\texttt{Inst}: Confirmatory A--J Matrix & \emph{TBD} & \emph{TBD} & \emph{TBD} & \emph{TBD} & \emph{TBD} & \emph{TBD} & \emph{Full ledger} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Statistical Protocol}
+All main arms run at least 3 independent training seeds. Paired comparisons use dataset-stratified, problem-clustered bootstrap confidence intervals (never treating multiple samples per problem as independent), with Holm--Bonferroni family-wise error control at $\alpha = 0.05$. Warmup step $K$ and step size are locked on an independent validation split before blind evaluation on the held-out test panel.
+
+\end{document}

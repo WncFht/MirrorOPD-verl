@@ -1,0 +1,1113 @@
+file,fields,matches
+runs/capability-signal-audit-20261208/bank-overlap.csv,2,
+runs/capability-signal-audit-20261208/case-annotations.csv,12,
+runs/capability-signal-audit-20261208/case-counts.csv,7,
+runs/capability-signal-audit-20261208/case-token-means.csv,18,
+runs/capability-signal-audit-20261208/checkpoints.csv,25,
+runs/capability-signal-audit-20261208/contrast.csv,9,
+runs/capability-signal-audit-20261208/decomposition.csv,7,
+runs/capability-signal-audit-20261208/domain-outcomes.csv,5,
+runs/capability-signal-audit-20261208/mode-examples.csv,11,
+runs/capability-signal-audit-20261208/outcomes-canonical.csv,5,
+runs/capability-signal-audit-20261208/outcomes-native.csv,5,
+runs/capability-signal-audit-20261208/paired-rank-differences.csv,6,
+runs/capability-signal-audit-20261208/partition-uncertainty.csv,7,
+runs/capability-signal-audit-20261208/partition.csv,11,
+runs/capability-signal-audit-20261208/plateau-finishes.csv,4,
+runs/capability-signal-audit-20261208/random-annotations.csv,8,
+runs/capability-signal-audit-20261208/replication-correlations.csv,6,
+runs/capability-signal-audit-20261208/replication-decoupled-rprox-bhatt-u320.csv,10,
+runs/capability-signal-audit-20261208/replication-decoupled-rprox-bhatt-u80.csv,10,
+runs/capability-signal-audit-20261208/replication-eopd-u320.csv,10,
+runs/capability-signal-audit-20261208/replication-eopd-u80.csv,10,
+runs/capability-signal-audit-20261208/replication-initial-u0.csv,10,
+runs/capability-signal-audit-20261208/replication-prox-eopd-u320.csv,10,
+runs/capability-signal-audit-20261208/replication-prox-eopd-u80.csv,10,
+runs/capability-signal-audit-20261208/replication-rprox-bhatt-u320.csv,10,
+runs/capability-signal-audit-20261208/replication-rprox-bhatt-u80.csv,10,
+runs/capability-signal-audit-20261208/replication-rprox-fkl-u320.csv,10,
+runs/capability-signal-audit-20261208/replication-rprox-fkl-u80.csv,10,
+runs/capability-signal-audit-20261208/rotated-calibration.csv,4,
+runs/capability-signal-audit-20261208/score-inventory.csv,4,
+runs/capability-signal-audit-20261208/validation-split.csv,4,
+runs/capability-signal-audit-20261208/validation.csv,20,
+runs/diagnosis-20261214/metrics/archive.csv,21,scored
+runs/diagnosis-20261214/metrics/readout.csv,10,
+runs/diagnosis-20261214/metrics/branches/gains.csv,6,
+runs/diagnosis-20261214/metrics/branches/tasks.csv,97,fkl_u/score logp/score logq/score oracle/score ratio/score rkl_u/score shift_C160/score shift_T160/score shift_TC160/score
+runs/diagnosis-20261214/metrics/branches-clean/gains.csv,6,
+runs/diagnosis-20261214/metrics/branches-clean/tasks.csv,97,fkl_u/score logp/score logq/score oracle/score ratio/score rkl_u/score shift_C160/score shift_T160/score shift_TC160/score
+runs/diagnosis-20261214/metrics/ci/behavior.csv,4,
+runs/diagnosis-20261214/metrics/ci/means_by_prompt.csv,88,
+runs/diagnosis-20261214/metrics/ci/panel.csv,7,
+runs/diagnosis-20261214/metrics/ci/token_means.csv,87,
+runs/diagnosis-20261214/metrics/history/by_family.csv,11,
+runs/diagnosis-20261214/metrics/history/fixed.csv,43,held_initial initial train_initial
+runs/diagnosis-20261214/metrics/history/stages.csv,6,
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-2e-6-u160-vs-rkl-1e-6-u160-math5.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-2e-6-u160-vs-rkl-1e-6-u160-ood3-only.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-2e-6-u160-vs-rkl-1e-6-u160-ood3.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-2e-6-u160-vs-rkl-3e-6-u160-math5.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-2e-6-u160-vs-rkl-3e-6-u160-ood3.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-2e-6-u160-vs-u80-math5.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-2e-6-u80-vs-rkl-1e-6-u80-math5.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-2e6-u80-vs-rkl-1e6-u80.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-2e6-u80-vs-rkl-3e6-u80.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-3e-6-u160-vs-rkl-1e-6-u160-math5.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-3e-6-u160-vs-rkl-1e-6-u160-ood3-only.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-3e-6-u160-vs-rkl-1e-6-u160-ood3.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-3e-6-u160-vs-rkl-2e-6-u160-ood3-only.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-3e-6-u160-vs-rkl-2e-6-u160.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-3e-6-u160-vs-u80-math5.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-3e-6-vs-2e-6-u80-math5.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-accuracy/rkl-3e6-u80-vs-rkl-1e6-u80.csv,23,baseline_avg_at_n candidate_avg_at_n candidate_strict_stop_avg_at_n paired_score_ci95 paired_score_delta paired_strict_stop_score_ci95 paired_strict_stop_score_delta
+runs/diagnosis-20261214/metrics/lr-long-geometry/fkl-1e-6/layerwise-weight-dynamics.csv,16,relative_update_l2
+runs/diagnosis-20261214/metrics/lr-long-geometry/fkl-1e-6/weight-update-spectrum-sampled-blocks.csv,13,
+runs/diagnosis-20261214/metrics/lr-long-geometry/rkl-1e-6/layerwise-weight-dynamics.csv,16,relative_update_l2
+runs/diagnosis-20261214/metrics/lr-long-geometry/rkl-1e-6/weight-update-spectrum-sampled-blocks.csv,13,
+runs/diagnosis-20261214/metrics/lr-long-geometry/rkl-2e-6/layerwise-weight-dynamics.csv,16,relative_update_l2
+runs/diagnosis-20261214/metrics/lr-long-geometry/rkl-2e-6/weight-update-spectrum-sampled-blocks.csv,13,
+runs/diagnosis-20261214/metrics/lr-long-geometry/rkl-3e-6/layerwise-weight-dynamics.csv,16,relative_update_l2
+runs/diagnosis-20261214/metrics/lr-long-geometry/rkl-3e-6/weight-update-spectrum-sampled-blocks.csv,13,
+runs/diagnosis-20261214/metrics/lr-mpa-u48/activation-mpa-u48.csv,8,
+runs/diagnosis-20261214/metrics/lr-weight-update-full/weight-update-all.csv,16,
+runs/diagnosis-20261214/metrics/lr-weight-update-full/weight-update-fkl-1e-5.csv,16,
+runs/diagnosis-20261214/metrics/lr-weight-update-full/weight-update-fkl-1e-6.csv,16,
+runs/diagnosis-20261214/metrics/lr-weight-update-full/weight-update-fkl-3e-6.csv,16,
+runs/diagnosis-20261214/metrics/lr-weight-update-full/weight-update-rkl-1e-5.csv,16,
+runs/diagnosis-20261214/metrics/lr-weight-update-full/weight-update-rkl-1e-6.csv,16,
+runs/diagnosis-20261214/metrics/lr-weight-update-full/weight-update-rkl-3e-6.csv,16,
+runs/diagnosis-20261214/metrics/lr-weight-update-one/weight-update-all.csv,16,
+runs/diagnosis-20261214/metrics/lr-weight-update-one/weight-update-rkl-1e-5.csv,16,
+runs/diagnosis-20261214/metrics/lr-weight-update-one-dedup/weight-update-all.csv,16,
+runs/diagnosis-20261214/metrics/lr-weight-update-one-dedup/weight-update-rkl-1e-5.csv,16,
+runs/diagnosis-20261214/metrics/outcomes/long/inputs.csv,6,scored
+runs/diagnosis-20261214/metrics/outcomes/long/means.csv,28,score
+runs/diagnosis-20261214/metrics/outcomes/long/motion.csv,7,
+runs/diagnosis-20261214/metrics/outcomes/long/motion_tasks.csv,4,
+runs/diagnosis-20261214/metrics/outcomes/long/tasks.csv,29,score
+runs/diagnosis-20261214/metrics/outcomes/long/windows.csv,28,score
+runs/diagnosis-20261214/metrics/outcomes/long/windows_delta.csv,6,
+runs/diagnosis-20261214/metrics/outcomes/math/effects.csv,6,
+runs/diagnosis-20261214/metrics/outcomes/math/inputs.csv,6,scored
+runs/diagnosis-20261214/metrics/outcomes/math/means.csv,28,score
+runs/diagnosis-20261214/metrics/outcomes/math/tasks.csv,29,score
+runs/diagnosis-20261214/metrics/outcomes/ood/effects.csv,6,
+runs/diagnosis-20261214/metrics/outcomes/ood/inputs.csv,6,scored
+runs/diagnosis-20261214/metrics/outcomes/ood/means.csv,24,score
+runs/diagnosis-20261214/metrics/outcomes/ood/tasks.csv,25,score
+runs/diagnosis-20261214/metrics/overlap/candidates.csv,12,
+runs/diagnosis-20261214/metrics/quality/gpqa_format.csv,9,alt_score score
+runs/diagnosis-20261214/metrics/quality/rollout_outer.csv,20,
+runs/diagnosis-20261214/metrics/quality/rollout_paired.csv,11,
+runs/diagnosis-20261214/metrics/quality/weights.csv,18,
+runs/diagnosis-20261214/metrics/quality/weights_deltas.csv,6,
+runs/diagnosis-20261214/metrics/replayed/effects.csv,6,
+runs/diagnosis-20261214/metrics/replayed/paired_middle_late.csv,5,
+runs/diagnosis-20261214/metrics/replayed/summary.csv,27,
+runs/diagnosis-20261214/metrics/replayed/token.csv,19,
+runs/diagnosis-20261214/metrics/transfer/transfer.csv,7,
+runs/diagnosis-20261214/metrics/transfer-fp32/transfer.csv,7,
+runs/diagnosis-20261214/metrics/transfer-fp32/vjp.csv,6,
+runs/diagnosis-20261214/metrics/transfer-fp32-128/transfer.csv,7,
+runs/diagnosis-20261214/metrics/visitation/cross.csv,14,scorer
+runs/diagnosis-20261214/metrics/visitation/decomposition.csv,8,
+runs/diagnosis-20261214/search/verified.csv,7,
+runs/eval-infra-hardware-profile-20261128-retry3/metrics.csv,275,
+runs/expected-excess-r512-global-normalized-20261203-retry1/justrl-excess-r512/metrics.jsonl,541,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/expected-excess-r512-global-normalized-20261203-retry1/qwen4bi-excess-r512/metrics.jsonl,541,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/expected-excess-reweight-20261202-retry1/justrl-excess-r512/metrics.jsonl,536,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/expected-excess-reweight-20261202-retry1/qwen4bi-excess-r512/metrics.jsonl,536,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/fixed16-history-swanlab-import-20261127/metrics.jsonl,51,eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/question_mean eval/rkl_256_64/public_initial/all/reduction_percent eval/rkl_256_64/public_initial/all/rows eval/rkl_256_64/public_initial/all/tokens eval/rkl_256_64/public_initial/all/valid_rows eval/rkl_256_64/public_initial/math/absolute_reduction eval/rkl_256_64/public_initial/math/invalid_rows eval/rkl_256_64/public_initial/math/question_mean eval/rkl_256_6
+runs/heldout-accuracy-correlation-20261127/paired-endpoints.csv,15,macro5 official_macro5
+runs/heldout-accuracy-correlation-20261127/longitudinal/paired-checkpoints.csv,13,macro5 public_initial
+runs/heldout-accuracy-correlation-20261127/longitudinal/rkl-trajectory.csv,5,public_initial
+runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/budget128/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/justrl-prefix-longrun-cap16k-160u-20261130/retry2/full/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/justrl-top16-match-r512-20261203/justrl-top16-match-r512/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/layer3-microscope-20261208/anatomy-metrics.csv,10,
+runs/layer3-microscope-20261208/examples-current.csv,24,
+runs/layer3-microscope-20261208/examples-teacher.csv,24,
+runs/layer3-microscope-20261208/examples-u0.csv,24,
+runs/layer3-microscope-20261208/examples.csv,21,
+runs/layer3-microscope-20261208/gradient-snr.csv,13,
+runs/layer3-microscope-20261208/matched-snr.csv,10,
+runs/layer3-microscope-20261208/mixed-neighbors-u320.csv,11,
+runs/layer3-microscope-20261208/mixed-neighbors-u80.csv,11,
+runs/layer3-microscope-20261208/occupancy-by-question.csv,7,
+runs/layer3-microscope-20261208/panel-kl-by-question.csv,5,
+runs/layer3-microscope-20261208/panel-labels.csv,5,
+runs/layer3-microscope-20261208/persistent-kl.csv,10,
+runs/layer3-microscope-20261208/physical-overlap.csv,6,
+runs/layer3-microscope-20261208/physical-trajectories.csv,8,
+runs/layer3-microscope-20261208/replay-check.csv,6,
+runs/layer3-microscope-20261208/snr-aime-annotated-u320.csv,10,
+runs/layer3-microscope-20261208/snr-aime-annotated-u80.csv,10,
+runs/layer3-microscope-20261208/snr-aime-current-u320.csv,10,
+runs/layer3-microscope-20261208/snr-aime-current-u80.csv,10,
+runs/layer3-microscope-20261208/snr-aime-teacher-u320.csv,10,
+runs/layer3-microscope-20261208/snr-aime-teacher-u80.csv,10,
+runs/layer3-microscope-20261208/snr-aime-u0-u320.csv,10,
+runs/layer3-microscope-20261208/snr-aime-u0-u80.csv,10,
+runs/layer3-microscope-20261208/snr-held44-current44-u320.csv,10,
+runs/layer3-microscope-20261208/snr-held44-current44-u80.csv,10,
+runs/layer3-microscope-20261208/snr-held44-initial-u320.csv,10,
+runs/layer3-microscope-20261208/snr-held44-initial-u80.csv,10,
+runs/layer3-microscope-20261208/snr-held44-teacher-u320.csv,10,
+runs/layer3-microscope-20261208/snr-held44-teacher-u80.csv,10,
+runs/layer3-microscope-20261208/snr-held64-initial-u320.csv,10,
+runs/layer3-microscope-20261208/snr-held64-initial-u80.csv,10,
+runs/layer3-microscope-20261208/snr-held64-teacher-u320.csv,10,
+runs/layer3-microscope-20261208/snr-held64-teacher-u80.csv,10,
+runs/layer3-microscope-20261208/source-metrics.csv,10,
+runs/layer3-microscope-20261208/three-source-anatomy.csv,46,
+runs/layer3-microscope-20261208/transfer-by-question-eopd.csv,6,
+runs/layer3-microscope-20261208/transfer-by-question.csv,6,
+runs/layer3-microscope-20261208/transfer-eopd.csv,17,
+runs/layer3-microscope-20261208/transfer-split-eopd.csv,2,
+runs/layer3-microscope-20261208/transfer-split.csv,2,
+runs/layer3-microscope-20261208/transfer.csv,17,
+runs/layer3-microscope-20261208/u0-onsets.csv,5,
+runs/lr-sweep-20261214/decision-20261215/report/accuracy.csv,28,Math5_score Math5_strict_stop_score OOD3_score OOD3_strict_stop_score activation_relative_drift cumulative_relative_update_l2 interval_relative_update_l2
+runs/lr-sweep-20261214/decision-20261215/report/by-task.csv,8,score strict_stop_score
+runs/lr-sweep-20261214/decision-20261215/report/coverage.csv,18,score_delta
+runs/lr-sweep-20261214/decision-20261215/report/paired.csv,12,delta_score delta_strict_stop_score score_ci95_high score_ci95_low
+runs/lr-sweep-20261214/decision-20261215/report/pilot.csv,14,
+runs/lr-sweep-20261214/decision-20261215/report/sources.csv,8,
+runs/lr-sweep-20261214/decision-20261215/tangent-smoke/qwen-fkl-lr1e5-u240-20261214-u80.csv,22,kl_to_base kl_to_linear
+runs/lr-sweep-20261214/feature-review-20261215/geometry/qwen-fkl-lr1e-6-baseline-20261214/activation-feature-learning.csv,14,activation_relative_drift
+runs/lr-sweep-20261214/feature-review-20261215/geometry/qwen-fkl-lr1e-6-baseline-20261214/layerwise-weight-dynamics.csv,16,relative_update_l2
+runs/lr-sweep-20261214/feature-review-20261215/geometry/qwen-fkl-lr1e-6-baseline-20261214/weight-update-spectrum-sampled-blocks.csv,13,
+runs/lr-sweep-20261214/feature-review-20261215/geometry/qwen-rkl-lr1e-6-baseline-20261214/activation-feature-learning.csv,14,activation_relative_drift
+runs/lr-sweep-20261214/feature-review-20261215/geometry/qwen-rkl-lr1e-6-baseline-20261214/layerwise-weight-dynamics.csv,16,relative_update_l2
+runs/lr-sweep-20261214/feature-review-20261215/geometry/qwen-rkl-lr1e-6-baseline-20261214/weight-update-spectrum-sampled-blocks.csv,13,
+runs/lr-sweep-20261214/feature-review-20261215/panels/panel-comparison.csv,26,relative_drift replay_minus_original_relative_drift
+runs/lr-sweep-20261214/feature-review-20261215/panels/wide-activation-summary.csv,19,relative_drift
+runs/lr-sweep-20261214/figure4-batch-20261215/figure12.csv,6,
+runs/lr-sweep-20261214/figure4-batch-20261215/local-inventory.csv,12,
+runs/lr-sweep-20261214/infra-20261215/eval-timing.csv,22,score_after_generation score_done
+runs/lr-sweep-20261214/infra-20261215/gpu-sample.csv,7,
+runs/lr-sweep-20261214/infra-20261215/packing-1e4.csv,26,
+runs/lr-sweep-20261214/infra-20261215/packing-1e5.csv,26,
+runs/lr-sweep-20261214/infra-20261215/geometry-replay/qwen-fkl-lr1e4-u240-20261214/layerwise-weight-dynamics.csv,16,relative_update_l2
+runs/lr-sweep-20261214/infra-20261215/geometry-replay/qwen-fkl-lr1e4-u240-20261214/weight-update-spectrum-sampled-blocks.csv,13,
+runs/momentum-20261216/norms.csv,5,
+runs/momentum-20261216/ongoing.csv,3,
+runs/momentum-20261216/training.csv,11,fkl_initial rkl_initial
+runs/momentum-20261216/scores/A80.csv,14,
+runs/momentum-20261216/scores/A90.csv,14,
+runs/momentum-20261216/scores/M80.csv,14,
+runs/momentum-20261216/scores/M95.csv,14,
+runs/online-from0-160u-20261127-glrm7/online/metrics.jsonl,615,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/online480-bsud-quicksilver-glrm-7-online480/online/metrics.jsonl,482,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/opd-bubbles-8gpu-20261129-retry1/metrics.jsonl,169,rollout/score/max rollout/score/mean rollout/score/min
+runs/opd-feature-propagation-20261208/adam-moments.csv,10,
+runs/opd-feature-propagation-20261208/backpropagation.csv,8,
+runs/opd-feature-propagation-20261208/calibration-fresh-prompts.csv,8,
+runs/opd-feature-propagation-20261208/cross-state.csv,15,cross_over_initial_self initial_randomsplit_median initial_randomsplit_p05 initial_randomsplit_p95 initial_split
+runs/opd-feature-propagation-20261208/decoupled-rprox-bhatt-u320-full-gradient.csv,8,
+runs/opd-feature-propagation-20261208/decoupled-rprox-bhatt-u320-native.csv,10,
+runs/opd-feature-propagation-20261208/decoupled-rprox-bhatt-u320-pairwise.csv,10,
+runs/opd-feature-propagation-20261208/decoupled-rprox-bhatt-u320-propagation.csv,15,cross_over_initial_self initial_randomsplit_median initial_randomsplit_p05 initial_randomsplit_p95 initial_split
+runs/opd-feature-propagation-20261208/decoupled-rprox-bhatt-u320-swaps.csv,7,
+runs/opd-feature-propagation-20261208/decoupled-rprox-bhatt-u80-full-gradient.csv,8,
+runs/opd-feature-propagation-20261208/decoupled-rprox-bhatt-u80-native.csv,10,
+runs/opd-feature-propagation-20261208/decoupled-rprox-bhatt-u80-pairwise.csv,10,
+runs/opd-feature-propagation-20261208/decoupled-rprox-bhatt-u80-propagation.csv,15,cross_over_initial_self initial_randomsplit_median initial_randomsplit_p05 initial_randomsplit_p95 initial_split
+runs/opd-feature-propagation-20261208/decoupled-rprox-bhatt-u80-swaps.csv,7,
+runs/opd-feature-propagation-20261208/decoupled-rprox-bhatt-weights.csv,27,
+runs/opd-feature-propagation-20261208/eopd-u320-full-gradient.csv,8,
+runs/opd-feature-propagation-20261208/eopd-u320-native.csv,10,
+runs/opd-feature-propagation-20261208/eopd-u320-pairwise.csv,10,
+runs/opd-feature-propagation-20261208/eopd-u320-propagation.csv,15,cross_over_initial_self initial_randomsplit_median initial_randomsplit_p05 initial_randomsplit_p95 initial_split
+runs/opd-feature-propagation-20261208/eopd-u320-swaps.csv,7,
+runs/opd-feature-propagation-20261208/eopd-u80-full-gradient.csv,8,
+runs/opd-feature-propagation-20261208/eopd-u80-native.csv,10,
+runs/opd-feature-propagation-20261208/eopd-u80-pairwise.csv,10,
+runs/opd-feature-propagation-20261208/eopd-u80-propagation.csv,15,cross_over_initial_self initial_randomsplit_median initial_randomsplit_p05 initial_randomsplit_p95 initial_split
+runs/opd-feature-propagation-20261208/eopd-u80-swaps.csv,7,
+runs/opd-feature-propagation-20261208/eopd-u80-to-eopd-u320-tangent.csv,11,
+runs/opd-feature-propagation-20261208/eopd-weights.csv,27,
+runs/opd-feature-propagation-20261208/essence-answer-margin-projection.csv,6,
+runs/opd-feature-propagation-20261208/essence-batches.csv,7,
+runs/opd-feature-propagation-20261208/essence-benchmark-questions.csv,5,
+runs/opd-feature-propagation-20261208/essence-benchmarks.csv,10,
+runs/opd-feature-propagation-20261208/essence-canonical-eval.csv,8,macro
+runs/opd-feature-propagation-20261208/essence-finite-decoupled-rprox-bhatt.csv,12,
+runs/opd-feature-propagation-20261208/essence-finite-eopd.csv,12,
+runs/opd-feature-propagation-20261208/essence-finite-prox-eopd.csv,12,
+runs/opd-feature-propagation-20261208/essence-finite-rprox-bhatt.csv,12,
+runs/opd-feature-propagation-20261208/essence-finite-rprox-fkl.csv,12,
+runs/opd-feature-propagation-20261208/essence-floor-decoupled-rprox-bhatt.csv,6,
+runs/opd-feature-propagation-20261208/essence-floor-eopd.csv,6,
+runs/opd-feature-propagation-20261208/essence-floor-prox-eopd.csv,6,
+runs/opd-feature-propagation-20261208/essence-floor-rprox-bhatt.csv,6,
+runs/opd-feature-propagation-20261208/essence-floor-rprox-fkl.csv,6,
+runs/opd-feature-propagation-20261208/essence-gradient-classes-decoupled-rprox-bhatt.csv,5,
+runs/opd-feature-propagation-20261208/essence-gradient-classes-eopd.csv,5,
+runs/opd-feature-propagation-20261208/essence-gradient-classes-prox-eopd.csv,5,
+runs/opd-feature-propagation-20261208/essence-gradient-classes-rprox-bhatt.csv,5,
+runs/opd-feature-propagation-20261208/essence-gradient-classes-rprox-fkl.csv,5,
+runs/opd-feature-propagation-20261208/essence-kl-by-state.csv,14,
+runs/opd-feature-propagation-20261208/essence-kl-by-token.csv,13,
+runs/opd-feature-propagation-20261208/essence-kl-paired-uncertainty.csv,8,
+runs/opd-feature-propagation-20261208/essence-loadings-decoupled-rprox-bhatt.csv,7,
+runs/opd-feature-propagation-20261208/essence-loadings-eopd.csv,7,
+runs/opd-feature-propagation-20261208/essence-loadings-prox-eopd.csv,7,
+runs/opd-feature-propagation-20261208/essence-loadings-rprox-bhatt.csv,7,
+runs/opd-feature-propagation-20261208/essence-loadings-rprox-fkl.csv,7,
+runs/opd-feature-propagation-20261208/essence-motion-decoupled-rprox-bhatt.csv,11,
+runs/opd-feature-propagation-20261208/essence-motion-eopd.csv,11,
+runs/opd-feature-propagation-20261208/essence-motion-prox-eopd.csv,11,
+runs/opd-feature-propagation-20261208/essence-motion-rprox-bhatt.csv,11,
+runs/opd-feature-propagation-20261208/essence-motion-rprox-fkl.csv,11,
+runs/opd-feature-propagation-20261208/essence-scored-replay.csv,13,score
+runs/opd-feature-propagation-20261208/essence-scored-rprox-bhatt-u320-0.csv,13,score
+runs/opd-feature-propagation-20261208/essence-scored-rprox-bhatt-u320-1.csv,13,score
+runs/opd-feature-propagation-20261208/essence-scored-rprox-bhatt-u320-2.csv,13,score
+runs/opd-feature-propagation-20261208/essence-scored-rprox-bhatt-u320-3.csv,13,score
+runs/opd-feature-propagation-20261208/essence-scored-rprox-bhatt-u80-0.csv,13,score
+runs/opd-feature-propagation-20261208/essence-scored-rprox-bhatt-u80-1.csv,13,score
+runs/opd-feature-propagation-20261208/essence-scored-rprox-bhatt-u80-2.csv,13,score
+runs/opd-feature-propagation-20261208/essence-scored-rprox-bhatt-u80-3.csv,13,score
+runs/opd-feature-propagation-20261208/essence-scored-teacher-0.csv,13,score
+runs/opd-feature-propagation-20261208/essence-scored-teacher-1.csv,13,score
+runs/opd-feature-propagation-20261208/essence-scored-teacher-2.csv,13,score
+runs/opd-feature-propagation-20261208/essence-scored-teacher-3.csv,13,score
+runs/opd-feature-propagation-20261208/essence-spectral-drift-decoupled-rprox-bhatt.csv,4,fraction_in_initial_basis
+runs/opd-feature-propagation-20261208/essence-spectral-drift-eopd.csv,4,fraction_in_initial_basis
+runs/opd-feature-propagation-20261208/essence-spectral-drift-prox-eopd.csv,4,fraction_in_initial_basis
+runs/opd-feature-propagation-20261208/essence-spectral-drift-rprox-bhatt.csv,4,fraction_in_initial_basis
+runs/opd-feature-propagation-20261208/essence-spectral-drift-rprox-fkl.csv,4,fraction_in_initial_basis
+runs/opd-feature-propagation-20261208/essence-spectrum-decoupled-rprox-bhatt.csv,10,
+runs/opd-feature-propagation-20261208/essence-spectrum-eopd.csv,10,
+runs/opd-feature-propagation-20261208/essence-spectrum-prox-eopd.csv,10,
+runs/opd-feature-propagation-20261208/essence-spectrum-rprox-bhatt.csv,10,
+runs/opd-feature-propagation-20261208/essence-spectrum-rprox-fkl.csv,10,
+runs/opd-feature-propagation-20261208/essence-subgroups-decoupled-rprox-bhatt.csv,14,
+runs/opd-feature-propagation-20261208/essence-subgroups-eopd.csv,14,
+runs/opd-feature-propagation-20261208/essence-subgroups-prox-eopd.csv,14,
+runs/opd-feature-propagation-20261208/essence-subgroups-rprox-bhatt.csv,14,
+runs/opd-feature-propagation-20261208/essence-subgroups-rprox-fkl.csv,14,
+runs/opd-feature-propagation-20261208/essence-temperature.csv,17,
+runs/opd-feature-propagation-20261208/essence-work-decoupled-rprox-bhatt.csv,7,
+runs/opd-feature-propagation-20261208/essence-work-eopd.csv,7,
+runs/opd-feature-propagation-20261208/essence-work-prox-eopd.csv,7,
+runs/opd-feature-propagation-20261208/essence-work-rprox-bhatt.csv,7,
+runs/opd-feature-propagation-20261208/essence-work-rprox-fkl.csv,7,
+runs/opd-feature-propagation-20261208/gram-summary.csv,8,
+runs/opd-feature-propagation-20261208/mechanism-fold-means.csv,13,drift
+runs/opd-feature-propagation-20261208/mechanism-summary.csv,18,drift
+runs/opd-feature-propagation-20261208/mechanism-u0-fold0.csv,11,drift
+runs/opd-feature-propagation-20261208/mechanism-u0-fold1.csv,11,drift
+runs/opd-feature-propagation-20261208/mechanism-u0-fold2.csv,11,drift
+runs/opd-feature-propagation-20261208/mechanism-u0-fold3.csv,11,drift
+runs/opd-feature-propagation-20261208/mechanism-u80-fold0.csv,11,drift
+runs/opd-feature-propagation-20261208/mechanism-u80-fold1.csv,11,drift
+runs/opd-feature-propagation-20261208/mechanism-u80-fold2.csv,11,drift
+runs/opd-feature-propagation-20261208/mechanism-u80-fold3.csv,11,drift
+runs/opd-feature-propagation-20261208/official-banks.csv,12,damaged_initial fkl_initial rkl_initial
+runs/opd-feature-propagation-20261208/position-pairs.csv,10,
+runs/opd-feature-propagation-20261208/prox-eopd-u320-full-gradient.csv,8,
+runs/opd-feature-propagation-20261208/prox-eopd-u320-native.csv,10,
+runs/opd-feature-propagation-20261208/prox-eopd-u320-pairwise.csv,10,
+runs/opd-feature-propagation-20261208/prox-eopd-u320-propagation.csv,15,cross_over_initial_self initial_randomsplit_median initial_randomsplit_p05 initial_randomsplit_p95 initial_split
+runs/opd-feature-propagation-20261208/prox-eopd-u320-swaps.csv,7,
+runs/opd-feature-propagation-20261208/prox-eopd-u80-full-gradient.csv,8,
+runs/opd-feature-propagation-20261208/prox-eopd-u80-native.csv,10,
+runs/opd-feature-propagation-20261208/prox-eopd-u80-pairwise.csv,10,
+runs/opd-feature-propagation-20261208/prox-eopd-u80-propagation.csv,15,cross_over_initial_self initial_randomsplit_median initial_randomsplit_p05 initial_randomsplit_p95 initial_split
+runs/opd-feature-propagation-20261208/prox-eopd-u80-swaps.csv,7,
+runs/opd-feature-propagation-20261208/prox-eopd-weights.csv,27,
+runs/opd-feature-propagation-20261208/representation.csv,13,
+runs/opd-feature-propagation-20261208/row-normalized-geometry.csv,7,
+runs/opd-feature-propagation-20261208/rprox-bhatt-u320-full-gradient.csv,8,
+runs/opd-feature-propagation-20261208/rprox-bhatt-u320-native.csv,10,
+runs/opd-feature-propagation-20261208/rprox-bhatt-u320-pairwise.csv,10,
+runs/opd-feature-propagation-20261208/rprox-bhatt-u320-propagation.csv,15,cross_over_initial_self initial_randomsplit_median initial_randomsplit_p05 initial_randomsplit_p95 initial_split
+runs/opd-feature-propagation-20261208/rprox-bhatt-u320-swaps.csv,7,
+runs/opd-feature-propagation-20261208/rprox-bhatt-u80-full-gradient.csv,8,
+runs/opd-feature-propagation-20261208/rprox-bhatt-u80-native.csv,10,
+runs/opd-feature-propagation-20261208/rprox-bhatt-u80-pairwise.csv,10,
+runs/opd-feature-propagation-20261208/rprox-bhatt-u80-propagation.csv,15,cross_over_initial_self initial_randomsplit_median initial_randomsplit_p05 initial_randomsplit_p95 initial_split
+runs/opd-feature-propagation-20261208/rprox-bhatt-u80-swaps.csv,7,
+runs/opd-feature-propagation-20261208/rprox-bhatt-u80-to-rprox-bhatt-u320-tangent.csv,11,
+runs/opd-feature-propagation-20261208/rprox-bhatt-weights.csv,27,
+runs/opd-feature-propagation-20261208/rprox-fkl-u320-full-gradient.csv,8,
+runs/opd-feature-propagation-20261208/rprox-fkl-u320-native.csv,10,
+runs/opd-feature-propagation-20261208/rprox-fkl-u320-pairwise.csv,10,
+runs/opd-feature-propagation-20261208/rprox-fkl-u320-propagation.csv,15,cross_over_initial_self initial_randomsplit_median initial_randomsplit_p05 initial_randomsplit_p95 initial_split
+runs/opd-feature-propagation-20261208/rprox-fkl-u320-swaps.csv,7,
+runs/opd-feature-propagation-20261208/rprox-fkl-u80-full-gradient.csv,8,
+runs/opd-feature-propagation-20261208/rprox-fkl-u80-native.csv,10,
+runs/opd-feature-propagation-20261208/rprox-fkl-u80-pairwise.csv,10,
+runs/opd-feature-propagation-20261208/rprox-fkl-u80-propagation.csv,15,cross_over_initial_self initial_randomsplit_median initial_randomsplit_p05 initial_randomsplit_p95 initial_split
+runs/opd-feature-propagation-20261208/rprox-fkl-u80-swaps.csv,7,
+runs/opd-feature-propagation-20261208/rprox-fkl-weights.csv,27,
+runs/opd-feature-propagation-20261208/tangent-summary.csv,12,
+runs/opd-feature-propagation-20261208/teacher-cka-paired.csv,7,
+runs/opd-feature-propagation-20261208/u0-full-gradient.csv,8,
+runs/opd-feature-propagation-20261208/u0-pairwise.csv,10,
+runs/opd-feature-propagation-20261208/u0-propagation.csv,15,cross_over_initial_self initial_randomsplit_median initial_randomsplit_p05 initial_randomsplit_p95 initial_split
+runs/opd-feature-propagation-20261208/u0-swaps.csv,7,
+runs/opd-feature-propagation-20261208/u0-to-eopd-u80-tangent.csv,11,
+runs/opd-feature-propagation-20261208/u0-to-rprox-bhatt-u80-tangent.csv,11,
+runs/opd-feature-propagation-20261208/weight-summary.csv,6,
+runs/opd-prefix-study-20261123/deterministic/outer30-ess80/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer30-geometric_state/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer30-minpro_state/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer30-none/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer30-prefix/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer30-prefix_sn/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer30-vespo_state2/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer30-window128/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer31-ess80/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer31-geometric_state/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer31-minpro_state/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer31-none/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer31-prefix/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer31-prefix_sn/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer31-vespo_state2/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer31-window128/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer32-ess80/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer32-geometric_state/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer32-minpro_state/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer32-none/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer32-prefix/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer32-prefix_sn/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer32-vespo_state2/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/deterministic/outer32-window128/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/main/outer30-ess80/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/main/outer30-geometric_state/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/main/outer30-minpro_state/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/main/outer30-none/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/main/outer30-prefix/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/main/outer30-prefix_sn/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/main/outer30-vespo_state2/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/main/outer30-window128/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/neutral-full/outer30-ess80/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/neutral-full/outer30-geometric_state/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/neutral-full/outer30-minpro_state/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/neutral-full/outer30-none/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/neutral-full/outer30-prefix/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/neutral-full/outer30-prefix_sn/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/neutral-full/outer30-vespo_state2/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/neutral-full/outer30-window128/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/regularizer-confirm/outer30-behavior_kl1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/regularizer-confirm/outer32-behavior_kl1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/sequence/outer31-behavior_kl10/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/sequence/outer31-gspo_sequence/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/sequence/outer31-sequence_sn/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/sequence/outer31-vespo_sequence1/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/sequence/outer31-vespo_sequence2/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/smoke/outer30-ess80/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/smoke/outer30-geometric_state/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/smoke/outer30-minpro_state/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/smoke/outer30-none/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/smoke/outer30-prefix/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/smoke/outer30-prefix_sn/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/smoke/outer30-vespo_state2/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/smoke/outer30-window128/metrics.jsonl,18,
+runs/opd-prefix-study-20261123/supplement/outer31-behavior_kl0p1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/supplement/outer31-behavior_kl1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/supplement/outer31-ctpo_cost/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/supplement/outer31-ess50/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/supplement/outer31-prefix_full/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/supplement/outer31-prefix_full_sn/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/supplement/outer31-vespo_state1/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/supplement/outer31-window32/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/supplement-smoke/outer30-behavior_kl0p1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/supplement-smoke/outer30-behavior_kl1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/supplement-smoke/outer30-ctpo_cost/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/supplement-smoke/outer30-ess50/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/supplement-smoke/outer30-prefix_full/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/supplement-smoke/outer30-prefix_full_sn/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/supplement-smoke/outer30-vespo_state1/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/supplement-smoke/outer30-window32/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/weighted-teacher/smoke/outer30-anchor_kl1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/smoke/outer30-mdpo_k0_eta0p1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/smoke/outer30-mdpo_k0_eta0p5/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/smoke/outer30-mdpo_k0p5_eta0p1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/smoke/outer30-mdpo_k0p5_eta0p5/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/smoke/outer30-mdpo_k1_eta0p1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/smoke/outer30-mdpo_k1_eta0p5/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/smoke/outer30-none/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer30-anchor_kl1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer30-mdpo_k0_eta0p1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer30-mdpo_k0_eta0p5/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer30-mdpo_k0p5_eta0p1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer30-mdpo_k0p5_eta0p5/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer30-mdpo_k1_eta0p1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer30-mdpo_k1_eta0p5/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer30-none/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer31-anchor_kl1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer31-mdpo_k0_eta0p1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer31-mdpo_k0_eta0p5/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer31-mdpo_k0p5_eta0p1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer31-mdpo_k0p5_eta0p5/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer31-mdpo_k1_eta0p1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer31-mdpo_k1_eta0p5/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer31-none/metrics.jsonl,19,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer32-anchor_kl1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer32-mdpo_k0_eta0p1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer32-mdpo_k0_eta0p5/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer32-mdpo_k0p5_eta0p1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer32-mdpo_k0p5_eta0p5/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer32-mdpo_k1_eta0p1/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer32-mdpo_k1_eta0p5/metrics.jsonl,20,
+runs/opd-prefix-study-20261123/weighted-teacher/train/outer32-none/metrics.jsonl,19,
+runs/power25-normalized-reuse16-480u-20261127-bsud-quicksilver-glrm-7/power25_normalized_reuse16/metrics.jsonl,615,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/power25-prefix-distribution-bsud-quicksilver-glrm-7/power25_from0/metrics.jsonl,613,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/power25-prefix-distribution-bsud-quicksilver-glrm-7/power25_from160/metrics.jsonl,480,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/power25-prefix-distribution-rope-fixed-20261128-bsud-quicksilver-glrm-7/power25_from0/metrics.jsonl,613,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/power25-prefix-distribution-rope-fixed-20261128-bsud-quicksilver-glrm-7/power25_from160/metrics.jsonl,480,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/power25-reuse16-480u-20261127-glrm7/observation/outer-curves.csv,6,
+runs/power25-reuse16-480u-20261127-glrm7/observation/outer20-inner-curves.csv,6,
+runs/power25-reuse16-480u-20261127-glrm7/observation/outer23-inner-curves.csv,5,
+runs/power25-reuse16-480u-20261127-glrm7/observation/outer24-inner-curves.csv,5,
+runs/power25-reuse16-480u-20261127-glrm7/observation/outer27-inner-curves.csv,5,
+runs/power25-reuse16-480u-20261127-glrm7/observation/outer28-inner-curves.csv,5,
+runs/power25-reuse16-480u-20261127-glrm7/observation/outer30-inner-curves.csv,5,
+runs/power25-reuse16-480u-20261127-glrm7/observation/timing/outer-timing.csv,22,
+runs/power25-reuse16-480u-20261127-glrm7/power25_reuse16/metrics.jsonl,613,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/power25-token-budget-rerun-20261127-bsud-quicksilver-glrm-7/16384/metrics.jsonl,168,
+runs/power25-token-budget-rerun-20261127-bsud-quicksilver-glrm-7/98304/metrics.jsonl,168,
+runs/prefix-budget-followup-20261201/failed-attempts/job116-qwen4bi-full5-signals-top16/metrics.jsonl,444,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/prefix-budget-followup-20261201/justrl-budget1024/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/prefix-budget-followup-20261201/qwen4bi-budget1024/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/prefix-budget-followup-20261201/qwen4bi-budget256/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/prefix-budget-followup-20261201/qwen4bi-budget512/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/prefix-budget-followup-20261201/qwen4bi-full/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/prefix-budget-followup-20261201/qwen4bi-full5-signals-top16/metrics.jsonl,540,distill/prefix_budget/scored_tokens eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_
+runs/prefix-budget-followup-20261201/qwen4bi-top16-match-r512/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/prefix-budget-longrun-sweep-20261130/justrl-budget256/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/prefix-budget-longrun-sweep-20261130/justrl-budget512/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/prefix-kernels-20261127/kernel-values.csv,7,
+runs/prefix-kernels-20261127/empirical/summary.csv,22,public_initial_endpoint_pct public_initial_mean_inner1to32_pct public_initial_minimum_inner public_initial_minimum_pct public_initial_rebound_pct
+runs/qwen-b256-fixed-prefix-transitions/generation-coverage.csv,6,
+runs/qwen-continuation-20261212/fkl-rstm-wu-cont-u320/metrics.jsonl,672,eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30/mean eval/fkl_256_64/public_initial/all/position/p20_
+runs/qwen-continuation-20261212/topd-eta0p1-cont-u480/metrics.jsonl,640,distill/anchor_kl eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30/mean eval/fkl_256_64/public_initial
+runs/qwen-early-token-audit-20261203/retry1/training-pool-overlap.csv,4,
+runs/qwen-ema-sweep-u240-20261212/rkl-ema-tau0p05-u240/metrics.jsonl,959,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-ema-sweep-u240-20261212/rkl-ema-tau0p15-u240/metrics.jsonl,959,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-ema-sweep-u240-20261212/rkl-s0-7k-u240/metrics.jsonl,959,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-fixed-cap-match-r512-20261203-retry1/qwen4bi-fixed-cap-match-r512/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/qwen-fixed64-unweighted-reuse16-cap1024-480u-20261128-bsud-quicksilver-glrm-7-retry2/reuse8/metrics.jsonl,1382,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/qwen-forward-kl-full-160u-20261203/diagnostic-terminal-gradient-comparison.csv,10,initial_entropy initial_rkl
+runs/qwen-forward-kl-full-160u-20261203/short-prefix-comparison.csv,10,initial
+runs/qwen-forward-kl-full-160u-20261203/forensics/groups.csv,13,initial_rkl
+runs/qwen-forward-kl-full-160u-20261203/forensics/summary.csv,21,
+runs/qwen-forward-kl-full-160u-20261203/qwen4bi-forward-kl-full/metrics.jsonl,563,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/qwen-forward-kl-full-160u-evaluations-20261203/terminal-accuracy-comparison.csv,7,fkl_macro_percent rkl_macro_percent
+runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/metrics.jsonl,994,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/metrics.jsonl,959,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-full-rkl-arm1c-20261210/arm-1c-a-local-bc-u160/metrics.jsonl,959,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-full-rkl-arm1c-20261210/arm-1c-b-warmup-u240/metrics.jsonl,959,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-full-rkl-momentum-u160-20261209/arm-1a-b1-0.0-u160/metrics.jsonl,959,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-full-rkl-momentum-u160-20261209/arm-1b-b1-0.9-reset-outer-u160/metrics.jsonl,959,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-full-rkl-opt-ablation-20261209/full-rkl-eps1e-5/metrics.jsonl,959,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-full-rkl-opt-ablation-20261209/full-rkl-eps1e-6/metrics.jsonl,959,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-full-rkl-opt-ablation-20261209/full-rkl-eps1e-6-b1-0.0/metrics.jsonl,959,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-full-rkl-opt-ablation-20261209/full-rkl-eps1e-6-b1-0.5/metrics.jsonl,959,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-kl-outer-heldout-20261204/qwen4bi-fkl-outer-lr1e6/metrics.jsonl,994,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-kl-outer-heldout-20261204/qwen4bi-fkl-outer-lr3e7/metrics.jsonl,994,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-kl-outer-heldout-20261204/qwen4bi-rkl-outer-lr1e6/metrics.jsonl,959,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-lf-hysteresis-20261209-v2/lf-0.2-to-0/metrics.jsonl,0,
+runs/qwen-lf-hysteresis-20261209-v2/lf-0.5-to-0/metrics.jsonl,0,
+runs/qwen-lf-hysteresis-20261209-v3/lf-0.2-to-0/metrics.jsonl,0,
+runs/qwen-lf-hysteresis-20261209-v3/lf-0.5-to-0/metrics.jsonl,0,
+runs/qwen-lr-probe-20261207/full-fkl-lr1e-5/metrics.jsonl,994,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-lr-probe-20261207/full-fkl-lr3e-6/metrics.jsonl,994,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-lr-probe-20261207/full-rkl-lr1e-5/metrics.jsonl,959,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-lr-probe-20261207/full-rkl-lr3e-6/metrics.jsonl,959,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-remaining-roadmap-u160-20261211/fkl-rstm-wu-u160/metrics.jsonl,994,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-remaining-roadmap-u160-20261211/fkl-to-rkl-switch-u160/metrics.jsonl,637,eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30/mean eval/fkl_256_64/public_initial/all/position/p20_
+runs/qwen-remaining-roadmap-u160-20261211/rkl-lf0p2-u160/metrics.jsonl,880,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-remaining-roadmap-u160-20261211/rkl-s0-4k-u160/metrics.jsonl,959,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-remaining-roadmap-u160-20261211/topd-eta0p1-u160/metrics.jsonl,962,distill/anchor_kl eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/a
+runs/qwen-unweighted-reuse16-cap1024-480u-20261128-bsud-quicksilver-glrm-7-retry2/reuse8/metrics.jsonl,1381,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/qwen-unweighted-reuse16-cap32768-320u-20261129-bsud-quicksilver-glrm-7/seed42/metrics.jsonl,1382,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7/seed42/metrics.jsonl,524,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed42/metrics.jsonl,1483,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/qwen-unweighted-reuse16-cap32768-surprisal-320u-20261129-bsud-quicksilver-glrm-7-retry1/seed43/metrics.jsonl,1483,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/qwen-vanish-vs-tv-u240-20261211/full-tv-u240/metrics.jsonl,958,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/qwen-vanish-vs-tv-u240-20261211/topq-rescue-u240/metrics.jsonl,958,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/r1-justrl-unweighted-reuse16-480u-20261128-bsud-quicksilver-glrm-7/reuse8/metrics.jsonl,1381,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/r1-polaris-unweighted-reuse16-480u-20261127-glrm7/reuse8/metrics.jsonl,527,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/rational3-reuse16-480u-20261127-glrm7/rational3_reuse16/metrics.jsonl,613,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/exact0/metrics.jsonl,569,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/exact160/metrics.jsonl,436,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/exact480/metrics.jsonl,436,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/fork8/metrics.jsonl,395,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/geometric0/metrics.jsonl,609,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/geometric160/metrics.jsonl,476,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/geometric480/metrics.jsonl,476,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/initial_rollout/metrics.jsonl,481,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/inspections-glrm7/delegated10-baselines-curves-latest.csv,6,
+runs/reuse-compare-20261124/inspections-glrm7/delegated10-curves-20261127-0144.csv,6,
+runs/reuse-compare-20261124/inspections-glrm7/final-curves.csv,6,
+runs/reuse-compare-20261124/inspections-glrm7/sweep0_rational1-curves.csv,5,
+runs/reuse-compare-20261124/inspections-glrm7/sweep0_rational1-ess.csv,8,
+runs/reuse-compare-20261124/inspections-glrm7/sweep0_rational3-curves.csv,5,
+runs/reuse-compare-20261124/inspections-glrm7/sweep0_rationalthird-curves.csv,5,
+runs/reuse-compare-20261124/inspections-glrm7/sweep0_rationalthird-ess.csv,8,
+runs/reuse-compare-20261124/inspections-glrm7/sweep160_power75-curves.csv,5,
+runs/reuse-compare-20261124/inspections-glrm7/sweep160_power75-ess.csv,9,
+runs/reuse-compare-20261124/inspections-glrm7/sweep160_rationalthird-curves.csv,5,
+runs/reuse-compare-20261124/inspections-glrm7/sweep160_vespoprefix21-curves.csv,5,
+runs/reuse-compare-20261124/inspections-glrm7/sweep160_vespoprefix21-ess.csv,8,
+runs/reuse-compare-20261124/inspections-glrm7/sweep160_vespoprefix23-curves.csv,5,
+runs/reuse-compare-20261124/inspections-glrm7/sweep160_vespoprefix23-ess.csv,8,
+runs/reuse-compare-20261124/inspections-glrm7/sweep160_vespoprefix32-curves.csv,5,
+runs/reuse-compare-20261124/inspections-glrm7/sweep160_vespoprefix32-ess.csv,8,
+runs/reuse-compare-20261124/long0/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/long160/metrics.jsonl,395,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/long480/metrics.jsonl,395,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/reuse16_lr5x/metrics.jsonl,396,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/reuse2/metrics.jsonl,482,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/reuse2/interrupted-before-exact-20261125/metrics.jsonl,482,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/reuse2/interrupted-before-geometric-20261125/metrics.jsonl,482,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/reuse8/metrics.jsonl,520,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+runs/reuse-compare-20261124/sweep0_power25/metrics.jsonl,609,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep0_power50/metrics.jsonl,609,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep0_power75/metrics.jsonl,609,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep0_rational1/metrics.jsonl,609,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep0_rational3/metrics.jsonl,609,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep0_rationalthird/metrics.jsonl,609,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep0_vespoprefix21/metrics.jsonl,609,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep0_vespoprefix23/metrics.jsonl,609,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep0_vespoprefix32/metrics.jsonl,609,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep160_power25/metrics.jsonl,476,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep160_power50/metrics.jsonl,476,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep160_power75/metrics.jsonl,476,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep160_rational1/metrics.jsonl,476,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep160_rational3/metrics.jsonl,476,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep160_rationalthird/metrics.jsonl,476,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep160_vespoprefix21/metrics.jsonl,476,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep160_vespoprefix23/metrics.jsonl,476,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/sweep160_vespoprefix32/metrics.jsonl,476,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/teacher_rollout/metrics.jsonl,481,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-compare-20261124/teacher_to_current/metrics.jsonl,482,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/reuse-feasible-20261126/reuse16-outers.csv,12,
+runs/reuse-feasible-20261126/reuse8-outers.csv,12,
+runs/reuse-feasible-20261126/long-training/data/power25-initial-outers.csv,12,
+runs/reuse-feasible-20261126/long-training/data/power25-teacher-outers.csv,12,
+runs/reuse-feasible-20261126/long-training/data/rational3-initial-outers.csv,12,
+runs/reuse-feasible-20261126/long-training/data/rational3-teacher-outers.csv,12,
+runs/reuse-feasible-20261126/long-training/data/unweighted-initial-outers.csv,12,
+runs/reuse-feasible-20261126/long-training/data/unweighted-teacher-outers.csv,12,
+runs/rollout-diagnosis-gpu-20261208/archive-summary.csv,13,
+runs/rollout-diagnosis-gpu-20261208/archive.csv,11,
+runs/rollout-diagnosis-gpu-20261208/historical-by-question.csv,6,
+runs/rollout-diagnosis-gpu-20261208/historical-grader-agreement.csv,5,
+runs/rollout-diagnosis-gpu-20261208/historical-grader-disagreements.csv,6,
+runs/rollout-diagnosis-gpu-20261208/onsets.csv,14,
+runs/rollout-diagnosis-gpu-20261208/panel.csv,5,
+runs/rollout-diagnosis-gpu-20261208/parser-audit.csv,4,extended_timeout_score
+runs/rollout-diagnosis-gpu-20261208/shared-handoff-by-question.csv,6,
+runs/rollout-diagnosis-gpu-20261208/shared-handoff-matrix.csv,11,
+runs/rollout-diagnosis-gpu-20261208/shared-prefix-audit.csv,9,prefix_alone_score
+runs/rollout-diagnosis-gpu-20261208/shared-teacher-verification.csv,7,primary_score
+runs/rollout-diagnosis-gpu-20261208/training-zones.csv,14,
+runs/rollout-diagnosis-gpu-20261208/zones-by-case.csv,7,
+runs/rollout-diagnosis-gpu-20261208/zones.csv,11,
+runs/rollout-literature-20261208/base-run-evaluations.csv,10,five_math_macro_pct
+runs/rollout-literature-20261208/reuse-rebound.csv,5,
+runs/rollout-plateau-essence-20261208/answer-conditionals.csv,11,
+runs/rollout-plateau-essence-20261208/bank_lengths.csv,6,
+runs/rollout-plateau-essence-20261208/dense-cross-bank.csv,7,sum_norm_initial
+runs/rollout-plateau-essence-20261208/dense-question-replay.csv,4,
+runs/rollout-plateau-essence-20261208/difficulty-gradient.csv,10,
+runs/rollout-plateau-essence-20261208/early-branches.csv,8,
+runs/rollout-plateau-essence-20261208/events.csv,8,
+runs/rollout-plateau-essence-20261208/lexical-energy.csv,7,
+runs/rollout-plateau-essence-20261208/lexical_controls.csv,6,
+runs/rollout-plateau-essence-20261208/official-events.csv,6,
+runs/rollout-plateau-essence-20261208/outcomes.csv,12,
+runs/rollout-plateau-essence-20261208/pairs.csv,10,initial_len
+runs/rollout-plateau-essence-20261208/raw.csv,9,
+runs/rollout-plateau-essence-20261208/split-baseline.csv,6,
+runs/rollout-plateau-essence-20261208/switch.csv,4,initial
+runs/rollout-plateau-essence-20261208/switch480-rkl-concentration.csv,7,
+runs/rollout-plateau-essence-20261208/switch480-rkl-cross.csv,17,same_initial_split
+runs/rollout-plateau-essence-20261208/switch480-rkl-geometry.csv,21,
+runs/rollout-plateau-essence-20261208/switch480-rkl-positions.csv,20,
+runs/rollout-plateau-essence-20261208/switch480-rkl-spectrum.csv,6,
+runs/rollout-plateau-essence-20261208/switch560-rkl-concentration.csv,7,
+runs/rollout-plateau-essence-20261208/switch560-rkl-cross.csv,17,same_initial_split
+runs/rollout-plateau-essence-20261208/switch560-rkl-geometry.csv,21,
+runs/rollout-plateau-essence-20261208/switch560-rkl-positions.csv,20,
+runs/rollout-plateau-essence-20261208/switch560-rkl-spectrum.csv,6,
+runs/rollout-plateau-essence-20261208/top-tokens.csv,11,
+runs/rollout-plateau-essence-20261208/turnover.csv,8,
+runs/rollout-plateau-essence-20261208/u0-eopd-concentration.csv,7,
+runs/rollout-plateau-essence-20261208/u0-eopd-cross.csv,17,same_initial_split
+runs/rollout-plateau-essence-20261208/u0-eopd-geometry.csv,21,
+runs/rollout-plateau-essence-20261208/u0-eopd-positions.csv,20,
+runs/rollout-plateau-essence-20261208/u0-eopd-spectrum.csv,6,
+runs/rollout-plateau-essence-20261208/u320-eopd-concentration.csv,7,
+runs/rollout-plateau-essence-20261208/u320-eopd-cross.csv,17,same_initial_split
+runs/rollout-plateau-essence-20261208/u320-eopd-geometry.csv,21,
+runs/rollout-plateau-essence-20261208/u320-eopd-positions.csv,20,
+runs/rollout-plateau-essence-20261208/u320-eopd-spectrum.csv,6,
+runs/rollout-plateau-essence-20261208/u80-eopd-concentration.csv,7,
+runs/rollout-plateau-essence-20261208/u80-eopd-cross.csv,17,same_initial_split
+runs/rollout-plateau-essence-20261208/u80-eopd-geometry.csv,21,
+runs/rollout-plateau-essence-20261208/u80-eopd-positions.csv,20,
+runs/rollout-plateau-essence-20261208/u80-eopd-spectrum.csv,6,
+runs/rprox-20outer-20261208/decoupled-rprox-bhatt/metrics.jsonl,636,eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30/mean eval/fkl_256_64/public_initial/all/position/p20_
+runs/rprox-20outer-20261208/eopd/metrics.jsonl,636,eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30/mean eval/fkl_256_64/public_initial/all/position/p20_
+runs/rprox-20outer-20261208/prox-eopd/metrics.jsonl,636,eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30/mean eval/fkl_256_64/public_initial/all/position/p20_
+runs/rprox-20outer-20261208/rprox-bhatt/metrics.jsonl,636,eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30/mean eval/fkl_256_64/public_initial/all/position/p20_
+runs/rprox-20outer-20261208/rprox-fkl/metrics.jsonl,636,eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30/mean eval/fkl_256_64/public_initial/all/position/p20_
+runs/rprox-5outer-pilot-20261206-eopd/eopd/metrics.jsonl,958,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/rprox-5outer-pilot-20261206-eopd/prox-eopd/metrics.jsonl,958,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/rprox-5outer-pilot-20261206-topd/top-d/metrics.jsonl,962,distill/anchor_kl eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/a
+runs/rprox-5outer-pilot-20261206-v2/rprox-bhatt/metrics.jsonl,880,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/rprox-5outer-pilot-20261206-v3/rprox-bhatt/metrics.jsonl,880,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/rprox-5outer-pilot-20261206-v4/decoupled-rprox-bhatt/metrics.jsonl,958,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/rprox-5outer-pilot-20261206-v4/full-tv/metrics.jsonl,958,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/rprox-5outer-pilot-20261206-v4/prox-bhatt/metrics.jsonl,958,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/rprox-5outer-pilot-20261206-v4/prox-rkl/metrics.jsonl,962,distill/anchor_kl eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/a
+runs/rprox-5outer-pilot-20261206-v4/rprox-bhatt/metrics.jsonl,958,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/rprox-5outer-pilot-20261206-v4/rprox-fkl/metrics.jsonl,958,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/rprox-bhatt-diagnosis-20261208/debate-and-ablation.csv,30,anchor_lambda
+runs/rprox-bhatt-diagnosis-20261208/heldout.csv,12,damaged_initial fkl_initial rkl_initial
+runs/rprox-bhatt-diagnosis-20261208/positions.csv,17,
+runs/rprox-bhatt-diagnosis-20261208/question-counts.csv,9,initial
+runs/rprox-bhatt-diagnosis-20261208/rollout-sample.csv,9,
+runs/rprox-bhatt-diagnosis-20261208/training.csv,19,
+runs/rprox-bhatt-diagnosis-20261208/unified-boundaries.csv,8,
+runs/rprox-bhatt-diagnosis-20261208/unified-composition.csv,12,
+runs/rprox-bhatt-diagnosis-20261208/unified-prefixes.csv,12,
+runs/rprox-bhatt-diagnosis-20261208/unified-steps.csv,13,
+runs/rprox-bhatt-diagnosis-20261208/unified-transfer.csv,12,
+runs/sweep160-normalized-32u-20261127-glrm7/sweep160_power25_normalized/metrics.jsonl,482,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/sweep160-normalized-32u-20261127-glrm7/sweep160_rational3_normalized/metrics.jsonl,482,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/teacher-behavior-unweighted-reuse16-320u-20261127-bsud-quicksilver-glrm-7/analysis-live/first-crossing.csv,22,
+runs/teacher-behavior-unweighted-reuse16-320u-20261127-bsud-quicksilver-glrm-7/prefix-visuals-20261127-1807/first-crossing.csv,13,
+runs/teacher-behavior-unweighted-reuse16-320u-20261127-bsud-quicksilver-glrm-7/unweighted_reuse16_teacher_behavior/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/teacher-behavior-unweighted-reuse16-320u-20261127-bsud-quicksilver-glrm-7/watch-30min-20261127-173259/analysis/first-crossing.csv,13,
+runs/teacher-distance-20261212/conditions.csv,25,
+runs/teacher-distance-20261212/raw.csv,16,
+runs/teacher-distance-20261212/score.csv,17,
+runs/teacher-student-sources-reuse16-320u-20261127-bsud-quicksilver-glrm-7/initial_reuse16_teacher_student/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/teacher-student-sources-reuse16-320u-20261127-bsud-quicksilver-glrm-7/teacher_reuse16_teacher_student/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+runs/tim-aligned-full-vocab-50outer-20261122/metrics.jsonl,1146,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/finish_reason/aborted_count eval/accuracy/AIME24/finish_reason/aborted_fraction eval/accuracy/AIME24/finish_reason/completed_count eval/accuracy/AIME24/finish_reason/completed_fraction eval/accuracy/AIME24/finish_reason/length_count eval/accuracy/AIME24/finish_reason/length_fraction eval/accuracy/AIME24/finish_reason/repetition_count eval/accuracy/AIME24/finish_reason/repetition_fraction eval/accuracy/AIME24/finish_reason/response_count eval/acc
+runs/tim-posttrain-20261121/weight-comparison.csv,10,
+runs/tim-production-20261122/trainer-smoke/metrics.jsonl,173,perf/request_latency/compute_score/max_seconds perf/request_latency/compute_score/mean_seconds perf/request_latency/compute_score/min_seconds rollout/score/max rollout/score/mean rollout/score/min
+runs/train-infra-microbench-20261210/fast-actor-rollout/metrics.jsonl,880,eval/fkl_256_64/public_initial/all/absolute_reduction eval/fkl_256_64/public_initial/all/invalid_rows eval/fkl_256_64/public_initial/all/position/p00_10/mean eval/fkl_256_64/public_initial/all/position/p00_10/sum eval/fkl_256_64/public_initial/all/position/p00_10/token_count eval/fkl_256_64/public_initial/all/position/p10_20/mean eval/fkl_256_64/public_initial/all/position/p10_20/sum eval/fkl_256_64/public_initial/all/position/p10_20/token_count eval/fkl_256_64/public_initial/all/position/p20_30
+runs/unweighted-reuse16-480u-20261127-glrm7/unweighted_reuse16/metrics.jsonl,528,eval/panel/initial_questions eval/rkl_256_64/public_initial/all/absolute_reduction eval/rkl_256_64/public_initial/all/invalid_rows eval/rkl_256_64/public_initial/all/position/p00_10/mean eval/rkl_256_64/public_initial/all/position/p00_10/sum eval/rkl_256_64/public_initial/all/position/p00_10/token_count eval/rkl_256_64/public_initial/all/position/p10_20/mean eval/rkl_256_64/public_initial/all/position/p10_20/sum eval/rkl_256_64/public_initial/all/position/p10_20/token_count eval/rkl_256_64/publi
+examples/mirroropd/research-evidence/absorption-geometry/absorption-geometry-20261116-back4/norms-cpu/summary.csv,10,
+examples/mirroropd/research-evidence/absorption-geometry/update-dynamics-cohort-20261111-v2/diagnostics-export.csv,25,"""held_initial"" ""train_initial"""
+examples/mirroropd/research-evidence/absorption-geometry/update-dynamics-cohort-20261111-v2/opd-explorer-export.csv,15,"""initial"""
+examples/mirroropd/research-evidence/absorption-models/absorption-training-20261113/absorption-back4/training/E113/metrics.jsonl,626,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/absorption-models/absorption-training-20261113/absorption-back4/training/E115/metrics.jsonl,626,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/absorption-models/absorption-training-20261113/absorption-e117-only-back4/training/E117/metrics.jsonl,626,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/absorption-models/absorption-training-20261113/absorption-front4/training/E105/metrics.jsonl,626,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/absorption-models/absorption-training-20261113/absorption-front4/training/E107/metrics.jsonl,626,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/absorption-models/absorption-training-20261113/absorption-front4/training/E110/metrics.jsonl,626,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/absorption-models/absorption-training-20261113/absorption-front4/training/E112/metrics.jsonl,626,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/absorption-models/absorption-training-20261113/absorption-front4/training/E114/metrics.jsonl,626,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/engineering-evidence/kappa1-setting-study-20261101/training-b1024/metrics.jsonl,51,distill/anchor_kl
+examples/mirroropd/research-evidence/engineering-evidence/p0-p1-20261104/evaluation-a01/metrics.jsonl,329,distill/future/score_surrogate eval/accuracy/GPQA-Diamond/avg_at_n eval/accuracy/GPQA-Diamond/gap_recovery_defined eval/accuracy/GPQA-Diamond/length_finish_fraction eval/accuracy/GPQA-Diamond/missing_final_fraction eval/accuracy/GPQA-Diamond/questions eval/accuracy/GPQA-Diamond/response_tokens_mean eval/accuracy/GPQA-Diamond/samples eval/accuracy/GPQA-Diamond/teacher_gap eval/accuracy/GPQA-Diamond/teacher_gap_positive eval/accuracy/IFEval/avg_at_n eval/accuracy/IFEval/gap_recovery_defined eval/a
+examples/mirroropd/research-evidence/engineering-evidence/p0-p1-20261104/evaluation-a02/metrics.jsonl,0,
+examples/mirroropd/research-evidence/engineering-evidence/p0-p1-20261104/evaluation-a03/metrics.jsonl,152,distill/future/score_surrogate perf/timing/rkl_score_seconds rollout/score/max rollout/score/mean rollout/score/min
+examples/mirroropd/research-evidence/engineering-evidence/parquet-gpu-acceptance-20261031/native-a02/metrics.jsonl,0,
+examples/mirroropd/research-evidence/engineering-evidence/parquet-gpu-acceptance-20261031/native-a03/metrics.jsonl,57,perf/timing/rkl_score_seconds
+examples/mirroropd/research-evidence/evaluation-inputs/unified-evaluation-20261031/justrl-r1-1p5b-math-50outer-common-v1/figures-nvml.csv,4,
+examples/mirroropd/research-evidence/evaluation-inputs/unified-evaluation-20261031/justrl-r1-1p5b-math-50outer-common-v1/finalize-nvml.csv,4,
+examples/mirroropd/research-evidence/evaluation-inputs/unified-evaluation-20261031/justrl-r1-1p5b-math-50outer-common-v1/initial-nvml.csv,4,
+examples/mirroropd/research-evidence/evaluation-inputs/unified-evaluation-20261031/justrl-r1-1p5b-math-50outer-common-v1/metrics.jsonl,332,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/gap_recovery_defined eval/accuracy/AIME24/gap_recovery_percent eval/accuracy/AIME24/length_finish_fraction eval/accuracy/AIME24/missing_final_fraction eval/accuracy/AIME24/questions eval/accuracy/AIME24/response_tokens_mean eval/accuracy/AIME24/samples eval/accuracy/AIME24/teacher_gap eval/accuracy/AIME24/teacher_gap_positive eval/accuracy/AIME25/avg_at_n eval/accuracy/AIME25/gap_recovery_defined eval/accuracy/AIME25/gap_recovery_percent eval/ac
+examples/mirroropd/research-evidence/evaluation-inputs/unified-evaluation-20261031/justrl-r1-1p5b-math-50outer-common-v1/preflight-nvml.csv,4,
+examples/mirroropd/research-evidence/evaluation-inputs/unified-evaluation-20261031/justrl-r1-1p5b-math-50outer-common-v1/teacher-nvml.csv,4,
+examples/mirroropd/research-evidence/evaluation-inputs/unified-evaluation-20261031/justrl-r1-1p5b-math-50outer-common-v1/train-nvml.csv,4,
+examples/mirroropd/research-evidence/mimo-stage-transfer/e91-mimo-rlzero-sft-20261107/formal/E91/metrics.jsonl,687,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/finish_reason/aborted_count eval/accuracy/AIME24/finish_reason/aborted_fraction eval/accuracy/AIME24/finish_reason/completed_count eval/accuracy/AIME24/finish_reason/completed_fraction eval/accuracy/AIME24/finish_reason/length_count eval/accuracy/AIME24/finish_reason/length_fraction eval/accuracy/AIME24/finish_reason/repetition_count eval/accuracy/AIME24/finish_reason/repetition_fraction eval/accuracy/AIME24/finish_reason/response_count eval/acc
+examples/mirroropd/research-evidence/mimo-stage-transfer/e93-mimo-rl-sft-20261108/formal/E93/metrics.jsonl,687,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/finish_reason/aborted_count eval/accuracy/AIME24/finish_reason/aborted_fraction eval/accuracy/AIME24/finish_reason/completed_count eval/accuracy/AIME24/finish_reason/completed_fraction eval/accuracy/AIME24/finish_reason/length_count eval/accuracy/AIME24/finish_reason/length_fraction eval/accuracy/AIME24/finish_reason/repetition_count eval/accuracy/AIME24/finish_reason/repetition_fraction eval/accuracy/AIME24/finish_reason/response_count eval/acc
+examples/mirroropd/research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/formal/E71/metrics.jsonl,325,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/gap_recovery_defined eval/accuracy/AIME24/gap_recovery_percent eval/accuracy/AIME24/length_finish_fraction eval/accuracy/AIME24/missing_final_fraction eval/accuracy/AIME24/questions eval/accuracy/AIME24/response_tokens_mean eval/accuracy/AIME24/samples eval/accuracy/AIME24/teacher_gap eval/accuracy/AIME24/teacher_gap_positive eval/accuracy/AIME25/avg_at_n eval/accuracy/AIME25/gap_recovery_defined eval/accuracy/AIME25/gap_recovery_percent eval/ac
+examples/mirroropd/research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/formal/E72/metrics.jsonl,325,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/gap_recovery_defined eval/accuracy/AIME24/gap_recovery_percent eval/accuracy/AIME24/length_finish_fraction eval/accuracy/AIME24/missing_final_fraction eval/accuracy/AIME24/questions eval/accuracy/AIME24/response_tokens_mean eval/accuracy/AIME24/samples eval/accuracy/AIME24/teacher_gap eval/accuracy/AIME24/teacher_gap_positive eval/accuracy/AIME25/avg_at_n eval/accuracy/AIME25/gap_recovery_defined eval/accuracy/AIME25/gap_recovery_percent eval/ac
+examples/mirroropd/research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/formal/E73/metrics.jsonl,325,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/gap_recovery_defined eval/accuracy/AIME24/gap_recovery_percent eval/accuracy/AIME24/length_finish_fraction eval/accuracy/AIME24/missing_final_fraction eval/accuracy/AIME24/questions eval/accuracy/AIME24/response_tokens_mean eval/accuracy/AIME24/samples eval/accuracy/AIME24/teacher_gap eval/accuracy/AIME24/teacher_gap_positive eval/accuracy/AIME25/avg_at_n eval/accuracy/AIME25/gap_recovery_defined eval/accuracy/AIME25/gap_recovery_percent eval/ac
+examples/mirroropd/research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/native-a03/run/metrics.jsonl,318,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/gap_recovery_defined eval/accuracy/AIME24/length_finish_fraction eval/accuracy/AIME24/missing_final_fraction eval/accuracy/AIME24/questions eval/accuracy/AIME24/response_tokens_mean eval/accuracy/AIME24/samples eval/accuracy/AIME24/teacher_gap eval/accuracy/AIME24/teacher_gap_positive eval/accuracy/AIME25/avg_at_n eval/accuracy/AIME25/gap_recovery_defined eval/accuracy/AIME25/length_finish_fraction eval/accuracy/AIME25/missing_final_fraction eva
+examples/mirroropd/research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/native-a04/run/metrics.jsonl,391,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/gap_recovery_defined eval/accuracy/AIME24/length_finish_fraction eval/accuracy/AIME24/missing_final_fraction eval/accuracy/AIME24/questions eval/accuracy/AIME24/response_tokens_mean eval/accuracy/AIME24/samples eval/accuracy/AIME24/teacher_gap eval/accuracy/AIME24/teacher_gap_positive eval/accuracy/AIME25/avg_at_n eval/accuracy/AIME25/gap_recovery_defined eval/accuracy/AIME25/length_finish_fraction eval/accuracy/AIME25/missing_final_fraction eva
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/formal/E74/metrics.jsonl,325,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/gap_recovery_defined eval/accuracy/AIME24/gap_recovery_percent eval/accuracy/AIME24/length_finish_fraction eval/accuracy/AIME24/missing_final_fraction eval/accuracy/AIME24/questions eval/accuracy/AIME24/response_tokens_mean eval/accuracy/AIME24/samples eval/accuracy/AIME24/teacher_gap eval/accuracy/AIME24/teacher_gap_positive eval/accuracy/AIME25/avg_at_n eval/accuracy/AIME25/gap_recovery_defined eval/accuracy/AIME25/gap_recovery_percent eval/ac
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-a02/accuracy-per-question.csv,6,accuracy
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-a02/accuracy.csv,7,accuracy
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-a02/E71/baseline-accuracy.csv,3,accuracy
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-a02/E71/fixed-bank-rkl.csv,6,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-a02/E71/outers.csv,19,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-a02/E71/updates.csv,4,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-a02/E72/baseline-accuracy.csv,3,accuracy
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-a02/E72/fixed-bank-rkl.csv,6,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-a02/E72/outers.csv,19,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-a02/E72/updates.csv,4,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-a02/E73/baseline-accuracy.csv,3,accuracy
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-a02/E73/fixed-bank-rkl.csv,6,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-a02/E73/outers.csv,19,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-a02/E73/updates.csv,4,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-final/accuracy-per-question.csv,6,accuracy
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-final/accuracy.csv,7,accuracy
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-final/E71/baseline-accuracy.csv,3,accuracy
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-final/E71/fixed-bank-rkl.csv,6,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-final/E71/outers.csv,19,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-final/E71/updates.csv,4,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-final/E72/baseline-accuracy.csv,3,accuracy
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-final/E72/fixed-bank-rkl.csv,6,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-final/E72/outers.csv,19,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-final/E72/updates.csv,4,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-final/E73/baseline-accuracy.csv,3,accuracy
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-final/E73/fixed-bank-rkl.csv,6,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-final/E73/outers.csv,19,
+examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/mimo-data-final/E73/updates.csv,4,
+examples/mirroropd/research-evidence/olmo-stage-transfer/stage-chain-adaptation-20261101/native-a01/E74/run/metrics.jsonl,390,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/gap_recovery_defined eval/accuracy/AIME24/length_finish_fraction eval/accuracy/AIME24/missing_final_fraction eval/accuracy/AIME24/questions eval/accuracy/AIME24/response_tokens_mean eval/accuracy/AIME24/samples eval/accuracy/AIME24/teacher_gap eval/accuracy/AIME24/teacher_gap_positive eval/accuracy/AIME25/avg_at_n eval/accuracy/AIME25/gap_recovery_defined eval/accuracy/AIME25/length_finish_fraction eval/accuracy/AIME25/missing_final_fraction eva
+examples/mirroropd/research-evidence/olmo-stage-transfer/stage-chain-adaptation-20261101/native-cpu-a03/E76/run/metrics.jsonl,390,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/gap_recovery_defined eval/accuracy/AIME24/length_finish_fraction eval/accuracy/AIME24/missing_final_fraction eval/accuracy/AIME24/questions eval/accuracy/AIME24/response_tokens_mean eval/accuracy/AIME24/samples eval/accuracy/AIME24/teacher_gap eval/accuracy/AIME24/teacher_gap_positive eval/accuracy/AIME25/avg_at_n eval/accuracy/AIME25/gap_recovery_defined eval/accuracy/AIME25/length_finish_fraction eval/accuracy/AIME25/missing_final_fraction eva
+examples/mirroropd/research-evidence/post-training-stages/opd-theory-20261101/llm-local-stages-v2/metrics.jsonl,12,
+examples/mirroropd/research-evidence/post-training-stages/opd-theory-20261101/llm-local-stages-v3/metrics.jsonl,12,
+examples/mirroropd/research-evidence/post-training-stages/opd-theory-20261101/llm-local-stages-v4/metrics.jsonl,12,
+examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/analysis/completed-study-20261031/accuracy.csv,14,macro5 macro_ci_high macro_ci_low
+examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/analysis/completed-study-20261031/health.csv,17,
+examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/analysis/completed-study-20261031/heldout.csv,8,
+examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/analysis/completed-study-20261031/long-risk.csv,5,
+examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/analysis/completed-study-20261031/paired-accuracy.csv,5,
+examples/mirroropd/research-evidence/prefix-expanded/retired-worktrees-20261101/vllm-expanded/outputs/prefix-science-J-LM-expanded-v1-J-LM-a01/metrics.jsonl,61,
+examples/mirroropd/research-evidence/prefix-expanded/retired-worktrees-20261101/vllm-expanded/outputs/prefix-science-J-PM-expanded-v1-J-PM-a02/metrics.jsonl,61,
+examples/mirroropd/research-evidence/prefix-expanded/retired-worktrees-20261101/vllm-expanded/outputs/prefix-science-J-S-expanded-v1-J-S-a02/metrics.jsonl,61,
+examples/mirroropd/research-evidence/prefix-expanded/retired-worktrees-20261101/vllm-expanded/outputs/prefix-science-J-S0-expanded-v1-J-S0-a02/metrics.jsonl,61,
+examples/mirroropd/research-evidence/prefix-expanded/retired-worktrees-20261101/vllm-expanded/outputs/prefix-science-J-T-expanded-v1-J-T-a01/metrics.jsonl,61,
+examples/mirroropd/research-evidence/prefix-expanded/retired-worktrees-20261101/vllm-expanded/outputs/prefix-science-J-TM-expanded-v1-J-TM-a01/metrics.jsonl,61,
+examples/mirroropd/research-evidence/prefix-expanded/retired-worktrees-20261101/vllm-expanded/outputs/prefix-science-P-LM-expanded-v1-P-LM-a01/metrics.jsonl,61,
+examples/mirroropd/research-evidence/prefix-expanded/retired-worktrees-20261101/vllm-expanded/outputs/prefix-science-P-PM-expanded-v1-P-PM-a02/metrics.jsonl,61,
+examples/mirroropd/research-evidence/prefix-expanded/retired-worktrees-20261101/vllm-expanded/outputs/prefix-science-P-S-expanded-v1-P-S-a02/metrics.jsonl,61,
+examples/mirroropd/research-evidence/prefix-expanded/retired-worktrees-20261101/vllm-expanded/outputs/prefix-science-P-S0-expanded-v1-P-S0-a02/metrics.jsonl,61,
+examples/mirroropd/research-evidence/prefix-expanded/retired-worktrees-20261101/vllm-expanded/outputs/prefix-science-P-T-expanded-v1-P-T-a01/metrics.jsonl,61,
+examples/mirroropd/research-evidence/prefix-expanded/retired-worktrees-20261101/vllm-expanded/outputs/prefix-science-P-TM-expanded-v1-P-TM-a01/metrics.jsonl,61,
+examples/mirroropd/research-evidence/prefix-s0/observations/prefix-formal-J-S0-study40x16-v1/metrics.jsonl,47,
+examples/mirroropd/research-evidence/prefix-s0/observations/prefix-formal-P-S0-study40x16-v1/metrics.jsonl,47,
+examples/mirroropd/research-evidence/qwen-four-gpu/formal/training/E63/metrics.jsonl,973,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/finish_reason/aborted_count eval/accuracy/AIME24/finish_reason/aborted_fraction eval/accuracy/AIME24/finish_reason/completed_count eval/accuracy/AIME24/finish_reason/completed_fraction eval/accuracy/AIME24/finish_reason/length_count eval/accuracy/AIME24/finish_reason/length_fraction eval/accuracy/AIME24/finish_reason/repetition_count eval/accuracy/AIME24/finish_reason/repetition_fraction eval/accuracy/AIME24/finish_reason/response_count eval/acc
+examples/mirroropd/research-evidence/qwen-four-gpu/formal/training/E64/metrics.jsonl,973,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/finish_reason/aborted_count eval/accuracy/AIME24/finish_reason/aborted_fraction eval/accuracy/AIME24/finish_reason/completed_count eval/accuracy/AIME24/finish_reason/completed_fraction eval/accuracy/AIME24/finish_reason/length_count eval/accuracy/AIME24/finish_reason/length_fraction eval/accuracy/AIME24/finish_reason/repetition_count eval/accuracy/AIME24/finish_reason/repetition_fraction eval/accuracy/AIME24/finish_reason/response_count eval/acc
+examples/mirroropd/research-evidence/qwen-four-gpu/formal/training/E65/metrics.jsonl,973,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/finish_reason/aborted_count eval/accuracy/AIME24/finish_reason/aborted_fraction eval/accuracy/AIME24/finish_reason/completed_count eval/accuracy/AIME24/finish_reason/completed_fraction eval/accuracy/AIME24/finish_reason/length_count eval/accuracy/AIME24/finish_reason/length_fraction eval/accuracy/AIME24/finish_reason/repetition_count eval/accuracy/AIME24/finish_reason/repetition_fraction eval/accuracy/AIME24/finish_reason/response_count eval/acc
+examples/mirroropd/research-evidence/qwen-four-gpu/gate/training/E63/metrics.jsonl,1052,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/finish_reason/aborted_count eval/accuracy/AIME24/finish_reason/aborted_fraction eval/accuracy/AIME24/finish_reason/completed_count eval/accuracy/AIME24/finish_reason/completed_fraction eval/accuracy/AIME24/finish_reason/length_count eval/accuracy/AIME24/finish_reason/length_fraction eval/accuracy/AIME24/finish_reason/repetition_count eval/accuracy/AIME24/finish_reason/repetition_fraction eval/accuracy/AIME24/finish_reason/response_count eval/acc
+examples/mirroropd/research-evidence/qwen-four-gpu/gate/training/E64/metrics.jsonl,1051,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/finish_reason/aborted_count eval/accuracy/AIME24/finish_reason/aborted_fraction eval/accuracy/AIME24/finish_reason/completed_count eval/accuracy/AIME24/finish_reason/completed_fraction eval/accuracy/AIME24/finish_reason/length_count eval/accuracy/AIME24/finish_reason/length_fraction eval/accuracy/AIME24/finish_reason/repetition_count eval/accuracy/AIME24/finish_reason/repetition_fraction eval/accuracy/AIME24/finish_reason/response_count eval/acc
+examples/mirroropd/research-evidence/qwen-four-gpu/gate/training/E65/metrics.jsonl,1051,eval/accuracy/AIME24/avg_at_n eval/accuracy/AIME24/finish_reason/aborted_count eval/accuracy/AIME24/finish_reason/aborted_fraction eval/accuracy/AIME24/finish_reason/completed_count eval/accuracy/AIME24/finish_reason/completed_fraction eval/accuracy/AIME24/finish_reason/length_count eval/accuracy/AIME24/finish_reason/length_fraction eval/accuracy/AIME24/finish_reason/repetition_count eval/accuracy/AIME24/finish_reason/repetition_fraction eval/accuracy/AIME24/finish_reason/response_count eval/acc
+examples/mirroropd/research-evidence/qwen-prefix-six/analysis-20261101/data/accuracy-per-prompt.csv,4,
+examples/mirroropd/research-evidence/qwen-prefix-six/analysis-20261101/data/fixed-risk.csv,5,
+examples/mirroropd/research-evidence/qwen-prefix-six/analysis-20261101/data/outers.csv,15,
+examples/mirroropd/research-evidence/qwen-prefix-six/analysis-20261101/data/updates.csv,5,
+examples/mirroropd/research-evidence/qwen-prefix-six/recovery-20261101/training/prefix-science-Q-LM-qwenfix-v2/metrics.jsonl,61,
+examples/mirroropd/research-evidence/qwen-prefix-six/recovery-20261101/training/prefix-science-Q-PM-qwenfix-v2/metrics.jsonl,61,
+examples/mirroropd/research-evidence/qwen-prefix-six/recovery-20261101/training/prefix-science-Q-S-qwenfix-v2/metrics.jsonl,61,
+examples/mirroropd/research-evidence/qwen-prefix-six/recovery-20261101/training/prefix-science-Q-S0-qwenfix-v2/metrics.jsonl,61,
+examples/mirroropd/research-evidence/qwen-prefix-six/recovery-20261101/training/prefix-science-Q-T-qwenfix-v2/metrics.jsonl,61,
+examples/mirroropd/research-evidence/qwen-prefix-six/recovery-20261101/training/prefix-science-Q-TM-qwenfix-v2/metrics.jsonl,61,
+examples/mirroropd/research-evidence/reuse-and-optimizers/fixed16-inner-bank-20261116/priority-20261116/recovery-2/within-outer.csv,6,
+examples/mirroropd/research-evidence/reuse-and-optimizers/fixed16-inner-bank-20261116/training/reuse-fixed16-shuffle-innerbank-s42/metrics.jsonl,705,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/reuse-and-optimizers/prefix-is-inner-bank-20261116/recovery2/training/metrics.jsonl,12,eval/rkl/public_initial/code/question_mean eval/rkl/public_initial/development_math/question_mean eval/rkl/public_initial/if/question_mean eval/rkl/public_initial/math/question_mean
+examples/mirroropd/research-evidence/reuse-and-optimizers/prefix-is-inner-bank-20261116/recovery3/training/metrics.jsonl,148,eval/rkl/public_initial/code/question_mean eval/rkl/public_initial/development_math/question_mean eval/rkl/public_initial/if/question_mean eval/rkl/public_initial/math/question_mean prefix_is/same_scorer_anchor/h0/ess_fraction prefix_is/same_scorer_anchor/h0/log_mean_weight prefix_is/same_scorer_anchor/h0/max_normalized_weight prefix_is/same_scorer_anchor/h1024/ess_fraction prefix_is/same_scorer_anchor/h1024/log_mean_weight prefix_is/same_scorer_anchor/h1024/max_normalized_weight prefix_is/same_
+examples/mirroropd/research-evidence/reuse-and-optimizers/prefix-is-inner-bank-20261116/training/metrics.jsonl,12,eval/rkl/public_initial/code/question_mean eval/rkl/public_initial/development_math/question_mean eval/rkl/public_initial/if/question_mean eval/rkl/public_initial/math/question_mean
+examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-20261115/loss-diagnosis/batches.csv,31,
+examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-20261115/loss-diagnosis/heldout.csv,8,code/public_initial if/public_initial math/public_initial
+examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-20261115/loss-diagnosis/matched-position-correlations.csv,11,
+examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-20261115/loss-diagnosis/paired-heldout.csv,10,
+examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-20261115/loss-diagnosis/prompt-regions.csv,7,
+examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-20261115/loss-diagnosis/transitions.csv,7,
+examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-20261115/loss-diagnosis/windows.csv,28,
+examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-20261115/training/reuse-adaptive-s42/metrics.jsonl,702,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-20261115/training/reuse-fixed16-s42/metrics.jsonl,702,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-20261115/training/reuse-fixed4-s42/metrics.jsonl,788,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-20261115/training/reuse-fixed8-s42/metrics.jsonl,703,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-20261115/training/reuse-online-s42/metrics.jsonl,790,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-shuffle-20261116/training/reuse-adaptive-shuffle-s42/metrics.jsonl,702,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-shuffle-20261116/training/reuse-fixed16-shuffle-s42/metrics.jsonl,702,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-shuffle-20261116/training/reuse-fixed4-shuffle-s42/metrics.jsonl,788,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-shuffle-20261116/training/reuse-fixed8-shuffle-s42/metrics.jsonl,703,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/reuse-and-optimizers/sgd-e102-platform-20261114-retry1/e124-sgd-lr-0.01/training-sgd/E124/metrics.jsonl,702,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/reuse-and-optimizers/sgd-e102-platform-20261114-retry1/e125-sgd-lr-0.03/training-sgd/E125/metrics.jsonl,702,eval/rkl/public_initial/all/absolute_reduction eval/rkl/public_initial/all/invalid_rows eval/rkl/public_initial/all/position/p00_10/mean eval/rkl/public_initial/all/position/p00_10/sum eval/rkl/public_initial/all/position/p00_10/token_count eval/rkl/public_initial/all/position/p10_20/mean eval/rkl/public_initial/all/position/p10_20/sum eval/rkl/public_initial/all/position/p10_20/token_count eval/rkl/public_initial/all/position/p20_30/mean eval/rkl/public_initial/all/position/p20_30/sum eval/rkl/
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/rkl-summary.csv,11,initial_rkl
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-candidates-v1/candidate-coverage.csv,3,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-candidates-v1/candidate-reward.csv,2,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-ccs-capabilities-v1/capability-summary.csv,18,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-ccs-capabilities-v1/distance-risk-summary.csv,14,initial_rkl initial_rkl_ci95
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-ccs-capabilities-v1/length-grading-summary.csv,10,canonical_accuracy dapo_accuracy
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-ccs-capabilities-v2/capability-summary.csv,18,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-ccs-capabilities-v2/distance-risk-summary.csv,14,initial_rkl initial_rkl_ci95
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-ccs-capabilities-v2/length-grading-summary.csv,10,canonical_accuracy dapo_accuracy
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-ccs256-v1/initial-feature-questions.csv,9,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-ccs256-v1/initial-feature-tails.csv,21,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-ccs256-v1/initial-features.csv,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-ccs256-v1/method-contrasts.csv,11,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-ccs256-v1/prediction-contrasts.csv,16,dev_initial_centered_logratio_variance dev_initial_chi2 dev_initial_fkl dev_initial_rkl test_initial_rkl
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-ccs256-v1/risk-summary.csv,14,initial_rkl initial_rkl_ci95
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-costs-v1/token-costs.csv,9,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-costs-v1/inputs/opd/CCS-rho0/metrics.jsonl,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-costs-v1/inputs/teachers/CCS-rho0/metrics.jsonl,5,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-costs-v1/inputs/teachers/CCS-rho1/metrics.jsonl,5,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-costs-v1/inputs/teachers/ERT-verifier/metrics.jsonl,8,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-costs-v2/generation-costs.csv,12,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-costs-v2/token-costs.csv,9,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-costs-v2/inputs/opd/CCS-rho0/metrics.jsonl,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-costs-v2/inputs/opd/CCS-rho1/metrics.jsonl,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-costs-v2/inputs/teachers/CCS-rho0/metrics.jsonl,5,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-costs-v2/inputs/teachers/CCS-rho1/metrics.jsonl,5,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-costs-v2/inputs/teachers/ERT-verifier/metrics.jsonl,8,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-development-step4-v1/initial-features.csv,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-development-step4-v1/risk-summary.csv,14,initial_rkl initial_rkl_ci95
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-initial-features-v1/initial-feature-questions.csv,9,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-initial-features-v1/initial-feature-tails.csv,17,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-initial-features-v2/initial-feature-questions.csv,9,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-initial-features-v2/initial-feature-tails.csv,21,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-initial-risk-v1/initial-features.csv,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-initial-risk-v1/risk-summary.csv,14,initial_rkl initial_rkl_ci95
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-initial-risk-v2/initial-features.csv,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-initial-risk-v2/risk-summary.csv,14,initial_rkl initial_rkl_ci95
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-corpus-v1/generation-costs.csv,12,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-corpus-v1/token-costs.csv,9,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-corpus-v1/inputs/opd/CCS-rho0/metrics.jsonl,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-corpus-v1/inputs/opd/CCS-rho1/metrics.jsonl,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-corpus-v1/inputs/teachers/CCS-rho0/metrics.jsonl,5,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-corpus-v1/inputs/teachers/CCS-rho1/metrics.jsonl,5,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-corpus-v1/inputs/teachers/ERT-verifier/metrics.jsonl,8,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-corpus-v1/inputs/teachers/RAW/metrics.jsonl,5,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-development-step4-v1/initial-feature-questions.csv,9,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-development-step4-v1/initial-feature-tails.csv,21,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-development-step4-v1/initial-features.csv,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-development-step4-v1/method-contrasts.csv,11,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-development-step4-v1/risk-summary.csv,14,initial_rkl initial_rkl_ci95
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-initial-v1/initial-feature-questions.csv,9,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-initial-v1/initial-feature-tails.csv,21,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-initial-v1/initial-features.csv,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-initial-v1/method-contrasts.csv,11,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-initial-v1/risk-summary.csv,14,initial_rkl initial_rkl_ci95
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-opd16-v1/initial-feature-questions.csv,9,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-opd16-v1/initial-feature-tails.csv,21,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-opd16-v1/initial-features.csv,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-opd16-v1/method-contrasts.csv,11,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw-opd16-v1/risk-summary.csv,14,initial_rkl initial_rkl_ci95
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw128-v1/initial-feature-questions.csv,9,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw128-v1/initial-feature-tails.csv,21,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw128-v1/initial-features.csv,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw128-v1/method-contrasts.csv,11,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw128-v1/prediction-contrasts.csv,16,dev_initial_centered_logratio_variance dev_initial_chi2 dev_initial_fkl dev_initial_rkl test_initial_rkl
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw128-v1/risk-summary.csv,14,initial_rkl initial_rkl_ci95
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw256-v1/initial-feature-questions.csv,9,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw256-v1/initial-feature-tails.csv,21,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw256-v1/initial-features.csv,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw256-v1/late-risk-decrease.csv,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw256-v1/method-contrasts.csv,11,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw256-v1/prediction-contrasts.csv,16,dev_initial_centered_logratio_variance dev_initial_chi2 dev_initial_fkl dev_initial_rkl test_initial_rkl
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw256-v1/risk-summary.csv,14,initial_rkl initial_rkl_ci95
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw256-v1/inputs/opd/RAW/metrics.jsonl,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw256-v1/inputs/teachers/RAW/metrics.jsonl,5,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw64-v1/initial-feature-questions.csv,9,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw64-v1/initial-feature-tails.csv,21,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw64-v1/initial-features.csv,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw64-v1/method-contrasts.csv,11,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw64-v1/prediction-contrasts.csv,16,dev_initial_centered_logratio_variance dev_initial_chi2 dev_initial_fkl dev_initial_rkl test_initial_rkl
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw64-v1/risk-summary.csv,14,initial_rkl initial_rkl_ci95
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-step128-v1/initial-feature-questions.csv,9,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-step128-v1/initial-feature-tails.csv,21,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-step128-v1/initial-features.csv,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-step128-v1/method-contrasts.csv,11,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-step128-v1/risk-summary.csv,14,initial_rkl initial_rkl_ci95
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-step16-v1/initial-feature-questions.csv,9,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-step16-v1/initial-feature-tails.csv,21,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-step16-v1/initial-features.csv,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-step16-v1/method-contrasts.csv,11,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-step16-v1/risk-summary.csv,14,initial_rkl initial_rkl_ci95
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-step64-v1/initial-feature-questions.csv,9,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-step64-v1/initial-feature-tails.csv,21,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-step64-v1/initial-features.csv,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-step64-v1/method-contrasts.csv,11,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-step64-v1/risk-summary.csv,14,initial_rkl initial_rkl_ci95
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-three-arm-capabilities-v1/capability-summary.csv,18,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-three-arm-capabilities-v1/distance-risk-summary.csv,14,initial_rkl initial_rkl_ci95
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-three-arm-capabilities-v1/length-grading-summary.csv,10,canonical_accuracy dapo_accuracy
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/opd/CCS-rho0/metrics.jsonl,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/opd/CCS-rho1/metrics.jsonl,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/opd/RAW/metrics.jsonl,7,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/prefix-length-v1/risk-summary.csv,14,initial initial_ci95 mean_scored_tokens
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/teachers/CCS-rho0/metrics.jsonl,5,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/teachers/CCS-rho1/metrics.jsonl,5,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/teachers/ERT-verifier/metrics.jsonl,8,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/teachers/RAW/metrics.jsonl,5,
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/toy-v1/results.csv,12,initial_rkl
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/toy-v2/results.csv,12,initial_rkl
+examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/toy-v3/results.csv,12,initial_rkl
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-crossed-20261109/analysis/L-common-S0-320-figure-key.csv,30,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-crossed-20261109/analysis/cross-batch.csv,29,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-crossed-20261109/analysis/factorial-contrasts.csv,6,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-crossed-20261109/update-analysis/adam-step-metadata.csv,8,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-crossed-20261109/update-analysis/calibration-selected-groups.csv,9,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-crossed-20261109/update-analysis/calibration-selected-summary.csv,9,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-crossed-20261109/update-analysis/direction-contrasts.csv,9,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-crossed-20261109/update-analysis/paired-cell-contrasts.csv,6,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-crossed-20261109/update-analysis/test-summary.csv,9,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-crossed-20261109/update-analysis/update-groups.csv,9,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/analysis/delete-one.csv,11,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/analysis/questions.csv,36,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/analysis/sampling-transfer.csv,21,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/analysis/spectrum-stability.csv,8,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/convergence64/analysis/cross.csv,18,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/convergence64/analysis/panels.csv,23,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/convergence64/analysis/sites.csv,30,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/convergence64/analysis/transfer.csv,8,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/large/analysis/paired-contrasts.csv,7,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/large/analysis/panels.csv,43,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/large/analysis/spectra.csv,15,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/large/analysis/spectral-summary.csv,26,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/large/analysis/transfer.csv,19,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/large-replicate/analysis/paired-contrasts.csv,7,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/large-replicate/analysis/panels.csv,43,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/large-replicate/analysis/transfer.csv,19,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/main/analysis/cross.csv,18,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/main/analysis/panels.csv,23,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/main/analysis/sites.csv,30,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/main/analysis/transfer.csv,8,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/pilot/analysis/cross.csv,17,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/pilot/analysis/sites.csv,30,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/pilot-v2/analysis/cross.csv,18,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/pilot-v2/analysis/sites.csv,30,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/pressure/analysis/cross.csv,18,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/pressure/analysis/panels.csv,23,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/pressure/analysis/sites.csv,30,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/pressure/analysis/transfer.csv,8,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/trajectory/analysis/factor-comparison.csv,5,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/trajectory/analysis/paired-contrasts.csv,7,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/trajectory/analysis/panels.csv,20,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/trajectory/analysis/requests.csv,13,P_initial initial_L
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/trajectory/analysis/transfer-components.csv,9,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-logit-20261109/trajectory/analysis/transfer.csv,27,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-qwen-20261109/analysis/pac.csv,28,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-qwen-20261109/cross-analysis/cross-batch.csv,34,L_initial
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-qwen-20261109/cross-analysis/qwen-nonthinking-6768788c-figure-key.csv,35,L_initial
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-qwen-20261109/cross-analysis/qwen-thinking-a97da68a-figure-key.csv,35,L_initial
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-qwen-20261109/cross-analysis/qwen-thinking-ccdb427c-figure-key.csv,35,L_initial
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/complement/analysis/factors.csv,70,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/complement/analysis/paired-ratios.csv,5,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/complement/analysis/probe-convergence.csv,6,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/complement/analysis/question-sensitivity.csv,10,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/complement/analysis/transfer.csv,7,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/main/analysis/factors.csv,70,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/main/analysis/frozen-factors.csv,16,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/main/analysis/paired-ratios.csv,5,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/main/analysis/probe-convergence.csv,6,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/main/analysis/question-sensitivity.csv,10,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/main/analysis/transfer.csv,7,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/updates/analysis/direction-contrasts.csv,9,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/updates/analysis/selected-test.csv,11,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/updates/analysis/test-summary.csv,9,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/updates/analysis/update-groups.csv,9,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/updates/analysis/updates.csv,10,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-stages-20261109/analysis/joint-adam.csv,5,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-stages-20261109/analysis/joint-geometry.csv,8,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-stages-20261109/analysis/joint-risk.csv,9,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-stages-20261109/analysis/pac.csv,28,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-stages-20261109/analysis/prefix-pac.csv,18,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-stages-20261109/analysis/prefix-pooled.csv,16,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-stages-20261109/analysis/prefix-sensitivity.csv,5,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-stages-20261109/analysis/prefix-stratified.csv,9,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-stages-20261109/analysis/r1_pac_factors.csv,12,
+examples/mirroropd/research-evidence/teacher-difference/teacher-difference-stages-20261109/generic-report/pac.csv,26,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-expansion-20261110-v1/analysis/paired-results.csv,18,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-expansion-20261110-v2/analysis/paired-results.csv,18,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-expansion-20261110-v3/analysis/paired-results.csv,18,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/common-ancestor-layers.csv,3,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/common-ancestor-matrices.csv,13,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/common-ancestor-summary.csv,8,own_norm_over_initial update_norm_over_initial
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/curve-feature-table.csv,178,initial_K
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/late-question-paired.csv,12,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/matrix-feature-table.csv,161,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/output-diagnostics.csv,9,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/pairwise-geometry-curve.csv,9,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/teacher-band-matrices.csv,24,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/teacher-band-summary.csv,23,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/teacher-frame-matrices.csv,13,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/teacher-frame-summary.csv,12,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/within-group-associations.csv,5,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/band-analysis-v2/late-question-paired.csv,12,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/band-analysis-v2/output-diagnostics.csv,9,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/band-analysis-v2/teacher-band-matrices.csv,24,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/band-analysis-v2/teacher-band-summary.csv,23,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/band-analysis-v2/teacher-frame-matrices.csv,13,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/band-analysis-v2/teacher-frame-summary.csv,12,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/band-analysis-v3/late-question-paired.csv,12,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/band-analysis-v3/output-diagnostics.csv,9,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/band-analysis-v3/teacher-band-matrices.csv,24,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/band-analysis-v3/teacher-band-summary.csv,23,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/band-analysis-v3/teacher-frame-matrices.csv,13,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/curve-spectrum-v1/band-analysis-v3/teacher-frame-summary.csv,12,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary/associations.csv,6,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary/conditions.csv,37,initial_K
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary/controls.csv,18,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary/modules.csv,9,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary/sketches.csv,10,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary/students.csv,33,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary/teachers.csv,24,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v2/associations.csv,6,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v2/conditions.csv,37,initial_K
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v2/controls.csv,18,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v2/leave-family-out-method.csv,5,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v2/modules.csv,9,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v2/sketches.csv,10,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v2/students.csv,33,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v2/teacher-heldout-predictions.csv,5,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v2/teachers.csv,24,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v3/associations.csv,6,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v3/conditions.csv,37,initial_K
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v3/controls.csv,18,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v3/leave-family-out-method.csv,5,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v3/modules.csv,9,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v3/sketches.csv,10,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v3/students.csv,33,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v3/teacher-heldout-predictions.csv,5,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-preliminary-v3/teachers.csv,24,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v1/dynamics.csv,6,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v2/associations.csv,6,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v2/conditions.csv,37,initial_K
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v2/controls.csv,18,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v2/dynamics.csv,6,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v2/leave-family-out-method.csv,5,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v2/modules.csv,9,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v2/sketches.csv,10,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v2/students.csv,33,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v2/teacher-heldout-predictions.csv,5,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v2/teachers.csv,24,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v3/associations.csv,6,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v3/conditions.csv,37,initial_K
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v3/controls.csv,18,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v3/leave-family-out-method.csv,5,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v3/modules.csv,9,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v3/sketches.csv,10,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v3/students.csv,33,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v3/teacher-heldout-predictions.csv,5,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v3/teachers.csv,24,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v4/associations.csv,6,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v4/conditions.csv,37,initial_K
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v4/controls.csv,18,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v4/dynamics.csv,6,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v4/leave-family-out-method.csv,5,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v4/modules.csv,9,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v4/parent-matched-all-metrics.csv,6,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v4/parent-matched-primary-panel.csv,96,initial_K
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v4/sketches.csv,10,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v4/students.csv,33,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v4/teacher-heldout-predictions.csv,5,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-pairs-analysis-v4/teachers.csv,24,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-published-associations-recompute-v1/parent-matched-all-metrics.csv,6,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-published-associations-recompute-v1/parent-matched-primary-panel.csv,96,initial_K
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-published-recompute-v1/associations.csv,6,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-published-recompute-v1/conditions.csv,37,initial_K
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-published-recompute-v1/controls.csv,18,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-published-recompute-v1/leave-family-out-method.csv,5,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-published-recompute-v1/modules.csv,9,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-published-recompute-v1/sketches.csv,10,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-published-recompute-v1/students.csv,33,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-published-recompute-v1/teacher-heldout-predictions.csv,5,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/direct-published-recompute-v1/teachers.csv,24,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/historical-dynamics-20261110/historical-curves.csv,7,initial_rkl
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/historical-dynamics-20261110/historical-windows.csv,12,initial
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/spectrum-expanded-v2/coverage.csv,23,initial_source
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/spectrum-expanded-v3/coverage.csv,23,initial_source
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/spectrum-expanded-v4/associations.csv,9,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/spectrum-expanded-v4/coverage.csv,23,initial_source
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/spectrum-expanded-v4/heldout-feature-join.csv,36,initial_rkl train_initial
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/spectrum-expanded-v4/teacher-heldout-prediction.csv,7,
+examples/mirroropd/research-evidence/teacher-spectrum/teacher-spectrum-followup-20261110/spectrum-screen-v1/fingerprints.csv,12,

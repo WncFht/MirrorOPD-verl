@@ -1,0 +1,274 @@
+\begin{abstract}
+On-policy distillation (OPD) can reduce divergence from a teacher long after the student's accuracy has flattened. We examine what still changes by varying the time and number of attempts allowed for a correct answer. For one student trained with two teachers, increasing the deadline from 8K to 31K tokens shrinks their pass@4 gap by 6.01 percentage points under student rollouts and widens it by 5.45 under teacher rollouts. In a separate model family, changing the continuation model on identical unfinished prefixes improves accuracy under two training objectives. We bound the best success rate achievable by changing stopping at each prefix while preserving the conditional distribution of nonterminal tokens. On a selected set of 8K prefixes even a controller with access to correct answers falls an estimated 9.16 points short of the stronger model when restricted to mixtures of the two stopping policies, although the evidence weakens if it can defer stopping arbitrarily.
+\end{abstract}
+
+\section{Introduction}
+Consider two students initialized from the same checkpoint. One was taught by a descendant of that checkpoint. The other was taught by a larger model that scores almost ten points higher than the first teacher. At 24K tokens the first student answers more questions correctly on a single attempt. Give each student sixteen attempts and each solves 62 of 70 contest questions, with 61 in common. Limit those attempts to 8K tokens and the counts separate again, to 58 and 50.
+
+The arithmetic of retries can explain part of this observation. A low per-attempt success probability may still yield a hit after many attempts \citep{yue,ge}. A more consequential question for training is whether the difference between the students is stable under a change in \emph{where the teacher gives feedback}. If additional time compensates for a fixed mismatch between teacher and student, changing the source of training histories might preserve which student benefits more from time. We find a reversal with both the initial weights and the teachers held fixed.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/opening.pdf}
+\caption{One R1 student learns from JustRL (J) or Polaris (P) on current-student histories. Left, single-attempt accuracy through training. Center and right, paired deadline views of the final checkpoints. AMC23 and AIME24 receive equal weight. Raw counts in the text weight questions equally. Both deadlines use the same draws.}
+\label{fig:opening}
+\end{figure*}
+
+What could change at a plateau? A model may reach different intermediate states, make different progress from the same state, or become more likely to stop with the right answer already present. These explanations have different implications for training. A decoder might recover the gap simply by deciding when to stop. Measuring the rate of end-of-sequence (EOS) tokens cannot settle this question. An EOS token matters only if the preceding text earns credit.
+
+We quantify how the teacher gap changes jointly with rollout source and inference budget. We separate the number of responses still running from the usefulness of the extra computation, and test whether early divergence identifies a good training source. We then examine what changes \emph{within} successful responses and estimate the value of changing the continuation model on fixed prefixes. Finally, we bound the best accuracy possible by changing only the stopping probability at each prefix within specified limits. This tests an entire class of interventions, including controllers that know the answer.
+
+The results come from retrospective analyses of training and decoding experiments. We use OPD for training on the student and describe changes to the rollout source as controlled departures from OPD. R1 identifies a pattern to explain. The crossover and stopping experiments use Qwen3, where the required counterfactual continuations are available. Testing the same mechanism in R1 remains open.
+
+\section{What is flat?}\label{sec:flat}
+\paragraph{Three budgets.}
+Let $u$ count parameter updates, $H$ limit tokens in a training response and $b$ limit tokens in an evaluation response. One K denotes 1,024 tokens. Training draws a batch of $B$ responses and reuses it for $r$ updates before refreshing it. Current-student rollouts are on-policy at refresh. Held batches become stale as the model changes. Teacher and frozen-student histories provide off-policy controls. The teacher supplying token targets stays fixed within a source comparison. Unless noted otherwise, the loss is token-averaged full-vocabulary reverse KL (RKL) from student to teacher, with sampled histories held fixed during differentiation. Forward KL (FKL) reverses the arguments.
+
+\paragraph{Two task outcomes.}
+An answer earns $Y_b=1$ if it stops naturally by $b$ and passes the grader. A forced truncation or repetition abort earns zero. We replay shorter deadlines on the original completions. The prompt and generation policy do not change. Let $p_x(b)=\Pr(Y_b=1\mid x)$. We study
+\begin{align}
+ A_b&=\E_x p_x(b),&
+ C_{b,k}&=\E_x[1-(1-p_x(b))^k].\label{eq:cap}
+\end{align}
+$A_b$ is the expected fraction correct among $k$ draws (avg@$k$). $C_{b,k}$ is the probability of at least one success in $k$ independent draws (pass@$k$). Given $c$ successes in $n$ draws, their per-question estimators are $c/n$ and $1-\binom{n-c}{k}/\binom nk$ for $k\le n$ \citep{codex}. Pass@$k$ assumes an oracle can identify a correct response. It cannot establish equality of support. When both probabilities exceed $\delta$, their pass@$k$ gap is bounded by $(1-\delta)^k$.
+
+\paragraph{Inference.}
+We weight questions equally within task and tasks equally within panel. We retain all conditions and draws of a question together in 10,000 stratified bootstrap replicates. Intervals are pointwise 95\% unless designated simultaneous. Bands account for inspection of several endpoints within a family. They cannot correct for the choice of family after viewing historical results. Most cells have one training run. Intervals describe question variation conditional on these runs. Appendix~\ref{app:ledger} accounts for 2,543,639 scored draws, including repeated evaluations of the same models. Additional development and intervention data are counted separately.
+
+\paragraph{A plateau is local to a readout.}
+For Qwen3-1.7B distilled from Qwen3-4B-Instruct-2507 \citep{qwen}, compare ten evaluations at updates 176--320 with ten at 816--960. Under RKL, fixed teacher-history reverse KL falls from .290 to .251. Under FKL the same diagnostic falls from .535 to .430. Strict accuracy at 24K on MATH-500, AMC23 and AIME24 changes by $-0.48$ points $[-1.88,0.84]$ and $+0.22$ $[-0.84,1.27]$. Both intervals fit a descriptive two-point tolerance. Neither fits a one-point tolerance. Under FKL the 8K score rises by $1.17$ $[0.26,2.14]$. We use the term plateau for such a window at a specified readout. We do not extrapolate to infinite training.
+
+A flat mean hides changes across questions. With independent slots, the average product of changes in distinct slots estimates $\E_x(\Delta p_x)^2$ without a within-slot variance term. Its estimated square root is 6.90 points for RKL and 5.14 for FKL at 24K. The FKL second moment is less conclusive after multiple comparisons. RKL has 13.60 points fewer incorrect natural stops and 14.07 more aborts or timeouts. A model can change the way it fails while the success rate barely moves (Appendix~\ref{app:train}).
+
+\section{Which student benefits from more time?}\label{sec:source}
+\subsection{A teacher gap can nearly disappear}
+We train DeepSeek-R1-Distill-Qwen-1.5B \citep{r1} with JustRL-DeepSeek-1.5B (J) or Polaris-7B-Preview (P) \citep{justrl,polaris}. J descends from the student's checkpoint. P descends from the 7B branch. Both use current-student histories with $B=64$, $r=16$, $H=7$K. The evaluation in Figure~\ref{fig:opening} uses 16 draws per question at temperature 1 and top-$p$ .95. At update 480 the teachers score 70.99 and 80.76 at 24K. Their students score 68.41 and 59.22.
+
+Across eight paired readouts from update 144 to 480, the 24K single-draw gap averages $9.81$ points $[6.31,13.54]$. The pass@16 gap averages $0.05$ $[-1.72,1.72]$, compared with $12.60$ $[7.29,18.44]$ at 8K. The paired change is $12.55$ $[7.55,17.97]$. At 4K both students frequently time out, so the gap is only 3.96. Neither endpoint alone describes the response to a deadline.
+
+The pattern is contingent. For a MiMo-7B-SFT student \citep{mimo} trained toward two 7B relatives for 320 updates, the 24K pass@16 gap remains $7.71$ $[2.92,12.71]$ across four contests. Separate evaluations of identical initial weights already differ by 2.50 points. Subtracting these baselines leaves $5.21$ $[-0.62,11.04]$. The winning student itself loses 1.46 points of observed coverage relative to its start. Retaining prior successes can explain an advantage over another student (Appendix~\ref{app:panels}).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/source-response.pdf}
+\caption{Changing the training histories changes who benefits from time. Left and middle, the J student minus the P student on Math5 at update 640. Right, the probability of a correct natural stop by 31K among draws still running at 8K. Each marker refers to the model trained using the indicated source. The groups of unfinished answers differ across policies.}
+\label{fig:source}
+\end{figure*}
+
+\subsection{Changing training histories reverses the response}
+We use a separate experiment with six rollout sources for each of J, P and the Qwen pair (Q). All 18 runs share prompt order from DAPO \citep{dapo}, $B=64$, $r=16$, $H=7$K, 640 updates and AdamW at $10^{-6}$. Sources are the current student (S), fresh samples from the frozen initial student (S0), the teacher (T), equal mixtures of probabilities (PM) or logits (LM) per token, and an equal split of whole trajectories (TM). The six settings hold the number of generated answers fixed. Token counts may differ. We evaluate the student alone on Math5 (MATH-500, AMC23, AIME24--26), with four draws per question, temperature .7, top-$p$ .9 and a 31K cap. We compare within this protocol.
+
+For source $s$, write $G_s(b,k)=C_{J,s}(b,k)-C_{P,s}(b,k)$ and define $D_s=G_s(8\mathrm K,4)-G_s(31\mathrm K,4)$. A positive $D_s$ means the P student gains more from extra time. Under S the gap falls from 11.13 to 5.12. Under T it rises from 17.93 to 23.38 (Figure~\ref{fig:source}). The paired interaction $D_{\rm S}-D_{\rm T}$ is $11.47$ points $[3.85,19.22]$. For single-draw accuracy the analogous interaction is $10.19$ $[5.95,14.43]$. Simultaneous intervals over ten readouts are $[0.78,22.16]$ and $[4.26,16.12]$. Dropping one task at a time leaves the pass@4 interaction between 7.67 and 14.33. It is zero on AIME25 and 26.67 on AIME26.
+
+Frozen-student sampling also reduces the pass@4 gap, from 14.29 to 4.54. The benefit therefore survives a substantial departure from current-policy sampling. A second readout uses 4,608 development responses at update 320 on 64 other questions. Its interactions are $10.55$ $[3.13,18.36]$ for accuracy and $12.50$ $[-1.56,26.56]$ for pass@4. The questions and checkpoint differ from the final test. This is evidence within the same runs.
+
+\subsection{How productive is the extra time?}
+Let $W$ be the probability an answer is still running at 8K and $Q$ the probability of success by 31K conditional on that event. We form the ratio \emph{after} averaging numerator and denominator over tasks. Then $L=A_{31\mathrm K}-A_{8\mathrm K}=WQ$. For the change from T to S, the identity
+\begin{equation}
+ \Delta L=\bar Q\Delta W+\bar W\Delta Q
+ \label{eq:survive}
+\end{equation}
+uses arithmetic means over the two conditions. It separates a change in how many draws can use more time from a change in the fraction of these draws that succeed.
+
+\begin{table}[t]
+\caption{Late success in the six-source experiment. All columns are percentages. $W$ and $Q$ concern the 8K boundary. $L$ is the additional accuracy through 31K. S and T denote training sources.}
+\label{tab:late}
+\centering\small
+\begin{tabular}{llrrrrr}
+\toprule
+Pair & Source & $A_{8\mathrm K}$ & $A_{31\mathrm K}$ & $W$ & $Q$ & $L$\\
+\midrule
+J & S & 48.63 & 60.13 & 41.68 & 27.59 & 11.50\\
+J & T & 47.93 & 59.01 & 44.01 & 25.18 & 11.08\\
+P & S & 37.59 & 51.99 & 60.99 & 23.60 & 14.40\\
+P & T & 32.20 & 35.99 & 66.42 & 5.70 & 3.79\\
+Q & S & 41.90 & 47.74 & 45.75 & 12.76 & 5.84\\
+Q & T & 37.12 & 38.87 & 46.45 & 3.77 & 1.75\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For P, fewer S responses remain active at 8K, yet they succeed at over four times the conditional rate (Table~\ref{tab:late}). The late gain is $10.61$ points $[7.46,13.76]$, comprising $-0.80$ from the change in $W$ and $+11.40$ from the change in $Q$. The mean number of tokens generated beyond 8K falls by 5.50K per original draw. S produces 16.00 more correct and 21.03 more incorrect completions per hundred draws over the full horizon. In contrast the late gain for J is $0.42$ $[-2.57,3.45]$. Conditioning on each policy's own survivors changes the distribution of prefixes. To attribute the difference to the ability to finish, we need shared prefixes.
+
+\subsection{Would early teacher fit choose the right source?}
+We compare RKL measured on two fixed banks of 64 math questions using the first 1,024 positions generated by the initial student or the teacher. We divide the sum by 1,024, assigning zero to positions after termination. At update 640, changing S to T for P reduces teacher-bank risk by 17.40 millinats per position and raises initial-bank risk by 32.49. Both changes occur on the same question in 53 of 64 cases. Neither bank improves much for J. Teacher fit can move in opposite directions on two sets of histories for the same prompts.
+
+\begin{table}[t]
+\caption{Retrospective source selection. Cells report the chosen training source and its final Math5 accuracy. Last row selects on the test outcome and is optimistic.}
+\label{tab:select}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrr}
+\toprule
+Rule & J & P & Q\\
+\midrule
+Always current & S 60.13 & S 51.99 & S 47.74\\
+Always initial & S0 59.60 & S0 53.23 & S0 49.26\\
+Teacher KL at 80 & S 60.13 & PM 46.16 & T 38.87\\
+Initial KL at 80 & S0 59.60 & S0 53.23 & S0 49.26\\
+Mean KL at 80 & S 60.13 & S 51.99 & TM 45.54\\
+Dev.\ accuracy at 320 & PM 58.91 & S0 53.23 & S0 49.26\\
+\midrule
+Best final accuracy & TM 60.61 & S0 53.23 & S0 49.26\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+For each pair, choose the lowest teacher-bank risk at update 80 among the six sources. Relative to always using current histories, final accuracy falls by 5.83 points $[-9.04,-2.90]$ for P and 8.87 $[-11.94,-5.98]$ for Q, recomputing the selection on each bootstrap draw. The initial-bank rule looks much better, but chooses S0 in all three cases. It adds no demonstrated value over always using S0 (Table~\ref{tab:select}). Appendix~\ref{app:full} gives all 18 arms. A future selector should outperform the best fixed rule on unseen pairs.
+
+\section{What changes in the response distribution?}
+\subsection{A test of outcome-only reweighting}
+Suppose a student only changes the relative weight of success and failure. For a complete trajectory $\tau$ with long deadline $d$, let $P_m(\tau\mid x)\propto P_0(\tau\mid x)w_{m,x}(Y_d)$. This includes the unconstrained solution to maximizing binary reward with a KL penalty to the reference. It permits an arbitrary success odds multiplier for every question. Yet every successful answer to that question receives the same weight. For $a_m=p_{m,x}(b)$ and $s_m=p_{m,x}(d)$, $b<d$, two such students must satisfy
+\begin{equation}
+ a_1s_2-a_2s_1=0.
+\end{equation}
+Indeed $a_m/s_m$ is the reference fraction of successful trajectories ending by $b$ when defined. Cross multiplication covers zero success as well.
+
+We estimate the products on the same question using distinct sample slots across models. Dividing their mean difference by $\E_x s_1s_2$ measures the early completion gap among independently drawn pairs that eventually both succeed. Its absolute value lower bounds the success-weighted average total variation between the two conditional distributions of successful trajectories (Appendix~\ref{app:timing}).
+
+At update 480, 85.55\% of the J answers and 70.02\% of the P answers in such pairs finish by 8K. The gap of 15.53 points has a simultaneous interval $[9.47,21.59]$ across four deadlines. The distribution \emph{within} correct answers has changed. This rules out a specific binary tilt. Token-level sharpening, style changes, different stopping probabilities and general trajectory reweighting remain possible.
+
+\subsection{Changing the solver while preserving its input}
+We use Qwen3 in non-thinking mode. In one experiment with $B=256$, $r=16$ and 160 RKL updates, C7 trains on current responses capped at 7K and S7 on fresh responses from the initial policy at 7K. A third model uses current responses capped at 16K. At 8K we select 402 slots on 124 Math5 questions where all three models are still generating. Each prefix receives another 8K tokens from each solver. Slots are averaged within a question. Every solver now faces the same distribution of histories.
+
+A second experiment shares the first 80 FKL updates on teacher histories. It then switches to current histories (TC) or continues on teacher histories (TT) until update 160. Here $B=64$, $r=16$ and $H=16$K. We require both models and a current-only control to be live at 4K. The 417 slots on 224 questions again receive 8K additional tokens. The two panels differ in eligibility, training budget and checkpoints. We analyze them separately.
+
+Let $H_{ij}$ denote success when model $i$ writes the prefix and $j$ completes it, with 1 denoting C7 or TC and 0 denoting S7 or TT. The average solver effect over the two writers is
+\begin{equation}
+ S_{\rm solve}=\tfrac12[(H_{11}-H_{10})+(H_{01}-H_{00})].
+\end{equation}
+Averaging writer effects over the two solvers gives $S_{\rm write}$ and $S_{\rm solve}+S_{\rm write}=H_{11}-H_{00}$. This divides the interaction equally. We do not assume additive effects.
+
+\begin{table}[t]
+\caption{Differences in success on matched unfinished prefixes, percentage points with paired 95\% intervals. Both comparisons give every solver another 8K tokens.}
+\label{tab:cross}
+\centering\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrr}
+\toprule
+Contrast & RKL, C7 vs.\ S7 & FKL, TC vs.\ TT\\
+\midrule
+Self vs.\ self & $4.99\ [0.69,9.57]$ & $6.72\ [1.54,11.85]$\\
+Writer & $-1.44\ [-4.88,1.97]$ & $2.96\ [-1.56,7.44]$\\
+Solver & $6.43\ [3.93,9.11]$ & $3.76\ [1.20,6.41]$\\
+Solver $-$ writer & $7.87\ [3.77,12.10]$ & $0.80\ [-4.61,6.08]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Changing the solver improves success in both panels (Table~\ref{tab:cross}). The solver contribution clearly exceeds the writer contribution only in RKL. Excluding prefixes that already earn credit leaves solver effects of 4.76 and 4.41 points, respectively. In RKL, C7 produces 31.16 more natural stops per hundred continuations. Of these, 24.73 are incorrect. Weighting the 6.43-point conditional improvement by the original mass eligible for the experiment gives only about 0.90 points on the full population. Both the gains and the errors motivate asking how far a change to stopping alone could go.
+
+\section{How much can stopping alone recover?}\label{sec:oracle}
+\subsection{A bound for an entire class of controllers}
+At a live prefix $h$, write a decoding policy as a probability $s(h)$ of stopping and a kernel $r(a\mid h)$ over non-EOS tokens conditional on continuing. We fix $r$, the input distribution, repetition rule and horizon. When the model stops, the deterministic grader gives $g(h)\in\{0,1\}$. All allowed EOS tokens terminate with the same visible text. Aborts and reaching the cap without stopping earn zero. At each prefix allow a new stopping probability in an interval $[\ell(h),u(h)]$. The controller may depend on the full prefix and the ground truth. Any implementable controller in this class is bounded by this oracle.
+
+\begin{theorem}[Stopping with a fixed continuation kernel]\label{th:oracle}
+Draw a stream of nonterminal tokens from $r$ until the cap or an abort. Let $h_1,\ldots,h_m$ be the possible stopping prefixes in order, including the input before the first new token. Set $s^*_t=u(h_t)$ if $g(h_t)=1$ and $s^*_t=\ell(h_t)$ otherwise. Over all admissible stopping policies, the maximum probability of success is
+\begin{equation}
+ U_r=\E_{r}\!\left[\sum_{t=1}^m g(h_t)s^*_t
+       \prod_{j<t}(1-s^*_j)\right].\label{eq:oracle}
+\end{equation}
+The same value holds if the controller observes the future stream before choosing its probabilities.
+\end{theorem}
+\begin{proof}
+Fix the entire stream. Set $v_{m+1}=0$. Given the best remaining value $v_{t+1}$, stopping with probability $s$ yields $s g(h_t)+(1-s)v_{t+1}$. Since $v_{t+1}\in[0,1]$, its slope as a function of $s$ is nonnegative at a correct prefix and nonpositive at an incorrect prefix. The specified endpoint is optimal in both cases. It uses no future information and is consistent across streams with a shared prefix. Expanding the recursion and averaging gives Eq.~\eqref{eq:oracle}.
+\end{proof}
+
+The binary payoff is essential. With partial credit, a positive current reward can fall below the continuation value. The theorem also requires that changing the probability of stopping leave $r$ unchanged. Altering an EOS logit \emph{before} top-$p$ truncation can change which nonterminal tokens survive. Such interventions can fall outside the class.
+
+\paragraph{A lower bound on the change to nonterminal tokens.}
+Consider any policy $\pi$ in the same stopping class, with its own nonterminal kernel $r_\pi$ and the same starting distribution. To reach accuracy $a>U_r$ it must satisfy
+\begin{align}
+ &\E_\pi\sum_{h\ {\rm live}}(1-s_\pi(h))\,
+       \kl(r_\pi(\cdot\mid h)\Vert r(\cdot\mid h))
+       \nonumber\\
+ &\hspace{25mm}\geq \mathrm{kl}(a\Vert U_r),\label{eq:need}
+\end{align}
+where $\mathrm{kl}$ is binary relative entropy. Compare $\pi$ with a policy using its very same stopping rule and kernel $r$. The chain rule gives the left side as trajectory KL because all stopping terms cancel. Applying data processing to the success indicator gives $\mathrm{kl}(a\Vert v)$ where $v\le U_r$ is the comparator's success. This decreases with $v$ below $a$, proving the claim. A support violation can make the left side infinite. Thus a positive residual has an interpretation as a necessary change to the distribution of nonterminal tokens. It is silent about which tokens should change.
+
+\paragraph{Why not just swap two EOS policies?}
+A failed swap tests one policy. On an incorrect prefix the better model might stop too often even though it stops at the right time elsewhere. Our main interval is the pointwise minimum and maximum of the two measured probabilities. It includes every prefix-dependent mixture, even if a controller switches which model it follows at every token. For a larger class, divide the lower endpoint's odds by $\lambda$ and multiply the upper endpoint's odds by $\lambda$. A different relaxation allows zero as the lower endpoint everywhere. This tests whether the ability to \emph{decline} a likely stop changes the conclusion.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/stop-limit.pdf}
+\caption{How much success can stopping recover on S7 nonterminal streams? Left, integrated success at fixed 8K prefixes with another 8K tokens. Gray bars are fixed policies. The colored bars allow oracle stopping. Right, C7 lower estimate minus the upper estimate for S7. Bands are simultaneous over three prefix lengths and five controller classes. Eligibility varies with prefix length. The zero line marks the limit of the evidence for a residual gap.}
+\label{fig:limit}
+\end{figure*}
+
+\subsection{An empirical bound with incomplete grades}
+We use a separate decoding intervention on the same C7 and S7 checkpoints. For each question with a shared slot still live at 8K for both models, a hash selects one such slot. We give each of the two prefixes equal weight. The result is 163 questions and 326 inputs. We draw one stream from each model's nonterminal kernel per input, with another 8K tokens allowed. At each position we read both stopping probabilities on \emph{that same stream}. This design differs from the three-model eligibility rule of Table~\ref{tab:cross}.
+
+We remove EOS after temperature scaling and nucleus truncation and renormalize the remaining probabilities. Where no nonterminal token survives, we allow the oracle perfect continuation value for any mass reaching an undefined transition. We evaluate a subset of prefixes with the original mathematical grader. Ungraded positions receive 1 for the oracle and 0 for the reference C7 policy. The recursion is monotone in every payoff. Thus the difference of the resulting values is conservative for the sampled streams. The sample mean estimates a population contrast with uncertainty. It is not a deterministic bound on population accuracy.
+
+Across depths and budgets we regrade 14,836 stopping positions. All 9,068 observed natural-stop scoring checks agree, including repeated views of a stop at different caps. At the 8K prefix the oracle mixture estimates obtained by assigning all missing grades 0 or 1 differ by less than .001 points. Appendix~\ref{app:oracle} details the selection rule, support checks and joint resampling.
+
+\begin{table}[t]
+\caption{Limits of stopping on S7 streams after 8K. $U$ is an upper estimate in percent. The residual is the C7 lower estimate (25.39) minus $U$ in points. Intervals are simultaneous over 15 contrasts.}
+\label{tab:bounds}
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrr}
+\toprule
+Allowed change & $U$ & Residual & 95\% band\\
+\midrule
+Any mixture & 16.23 & 9.16 & $[3.94,14.38]$\\
+$2\times$ odds & 16.28 & 9.11 & $[3.89,14.32]$\\
+$10\times$ odds & 17.06 & 8.32 & $[3.07,13.58]$\\
+$100\times$ odds & 19.94 & 5.44 & $[-0.47,11.36]$\\
+Allow delay & 23.00 & 2.38 & $[-4.57,9.33]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Stopping explains part of the gap.}
+Integrating over stop decisions gives 14.58\% with S7 on its own stream and 16.23\% with C7 stopping on that stream. C7 on its own stream scores 25.39\%. Allowing the oracle to choose any mixture raises the S7 result by less than .01 points beyond the fixed swap. The estimated residual is 9.16 points with a pointwise interval of $[5.25,13.06]$. Gains from changing the stopping rule within this class are too small to account for the observed difference (Figure~\ref{fig:limit}).
+
+\paragraph{Where the conclusion breaks.}
+The simultaneous lower endpoint remains positive even after expanding the odds tenfold (Table~\ref{tab:bounds}). It crosses zero at a hundredfold expansion or when the oracle can suppress stopping completely at an incorrect prefix. From the original prompt with 24K tokens, the mixture residual on 630 questions is only 2.23 points with a pointwise interval $[-4.36,8.85]$. The strongest evidence concerns responses that are already long. The residual can reflect formatting, repetition, search or different reasoning. It does not establish a new algorithm or an unavoidable gap for arbitrary stopping controllers.
+
+\section{Implications for training}
+\subsection{Why an improvement can disappear at a deadline}
+A common explanation of a plateau is that the remaining teacher behavior lies outside the student's model class. In four matched MiMo comparisons the teacher can be represented by copying its weights. Yet after equal training within each comparison the teacher-bank KL reductions range from 27.13\% to 95.68\%. Representability alone does not specify progress within a budget. Nor does fitting specify the usefulness of an action to the student.
+
+Let $V_b^\pi(h)$ denote success by $b$ from a prefix $h$ under a reference policy $\pi$, with $V=0$ upon an abort. On live states define $M^\pi(h)=\E_{a\sim r_\pi} V_b^\pi(ha)$, suppressing $b$. For any new policy $\pi'$ the change in accuracy can be written exactly as
+\begin{align}
+ A_b^{\pi'}-A_b^\pi
+ &=\E_{\pi'}\sum_{h\ {\rm live}}\Big[
+ (s'-s)(g-M^\pi) \nonumber\\
+ &\quad +(1-s')\sum_a(r'-r)(a\mid h)V_b^\pi(ha)\Big].
+ \label{eq:decomp}
+\end{align}
+The sum visits each prefix on a sampled trajectory once. To see this, evaluate one step of $\pi'$ followed by $\pi$, subtract $V_b^\pi(h)=sg+(1-s)M^\pi$, and telescope along $\pi'$ \citep{trpo}. No common top-$p$ support is needed when continuation values are defined on all visited states.
+
+This identity ties the two interventions together. The first term values a change in stopping by the advantage of finishing now. The second values changes in nonterminal tokens by what the reference solver can do next. The same update can increase success for one deadline and decrease it for another because the continuation values change. Even a small divergence does not determine the sign. If two actions have probabilities $(.5,.5)$ and the teacher prefers the first, moving toward it helps whenever only the first branch succeeds and hurts if only the other branch succeeds. All local distributions are identical across those two tasks. The oracle in Theorem~\ref{th:oracle} dispenses with estimating these continuation values for the restricted stopping question.
+
+\paragraph{How a reversal can persist.}
+A minimal construction separates exposure from task value. A student takes a fast or slow route with equal probability. Teacher B is more accurate on the slow branch than teacher A, but visits it with probability $\epsilon$ under its own rollouts. With independent logits and equal student exposure, B's student makes more late gains. Under teacher exposure the order reverses for a period proportional to $1/\epsilon$, even with realizable conditional targets. Appendix~\ref{app:budget} proves the claim and gives an example where the pass@4 gap also reverses. The construction supplies a sufficient mechanism. The training frequencies of such states in R1 are unknown.
+
+\subsection{Which interventions change the ranking?}
+We assess gains against a current-rollout RKL reference at $B=256$, $r=16$, $H=16$K and 160 updates. On Math5 it scores 44.45 at 8K and 48.54 at 24K. C7 changes these by $-1.79$ and $+2.25$ points at equal update and response counts. It generates shorter training responses. In a simultaneous screen of 24 alternatives across four outcomes, only the C7 24K improvement retains a positive lower endpoint $[0.08,4.42]$. It loses at 8K. The same conclusion survives including a later AdamW control. This evidence supports a change in the tradeoff at the tested budgets. It supplies no general claim about a best optimizer or loss.
+
+Three controls show why it matters which comparison is made. First, TC gains 6.58 points over continuing on teacher trajectories, yet trails current-only FKL by 1.80. Second, increasing the RKL learning rate fivefold gains 1.89 at update 32 and loses 1.12 at 160. Third, reducing reuse from 16 to 8 in a different run gains 2.57 at 480 updates while doubling the number of fresh answers. Appendix~\ref{app:train} reports the corresponding batch, divergence, prefix weighting and compute controls.
+
+A second issue is how much of a teacher improvement survives transfer. In a fixed-history comparison of ten teachers at 64 updates, Polaris gains 10.00 points over its 7B parent. Their 1.5B students differ by $-0.41$ $[-3.09,2.35]$. Across five closely related 1.5B teachers, the true teacher--student matching ranks third out of 120 assignments using verified equalities and 81st using final correctness. A student can acquire teacher-specific intermediate behavior with little measurable advantage on the final answer. The assessment is sensitive to formatting. It does not identify which intermediate steps caused success (Appendix~\ref{app:geo}).
+
+\subsection{What a stronger claim would require}
+Equation~\eqref{eq:decomp} concerns changes in the decoded policy. Establishing a training mechanism calls for predicting which updates cause those changes. One test would branch from common model and optimizer states. On training prompts only, identify prefixes frequently visited by the student and rarely by the teacher. At matched depths and local teacher divergence, estimate the value of a teacher action with independent student continuations. Replace a fixed fraction of supervision with such prefixes, comparing high estimated advantage, low advantage and random matched prefixes. Keep the teacher and number of supervised tokens fixed. Evaluate both accuracy and common-prefix continuation on disjoint questions before and after the update. If only the training loss responds, the proposed link between state choice and useful transfer has failed this test.
+
+This design also separates two claims about a student subspace. For a fixed collection of gradients, their span limits the best directional alignment of any linear combination. An optimizer with momentum and preconditioning can step outside this span. Appendix~\ref{app:budget} gives a bound allowing such leakage. The bound only applies to the risk whose gradient was measured. Replacing the success gradient by a KL gradient would assume the alignment we wish to test.
+
+\section{Related work}
+\paragraph{Scaling and teacher choice.}
+Large-$k$ tests have examined the effects of RL on reasoning \citep{yue}. \citet{ge} already study OPD across teachers, checkpoints and up to 1,024 attempts. \citet{yangstats} addresses paired inference for pass@$k$. Teacher proximity \citep{ma}, student--teacher overlap \citep{ts} and training curricula \citep{curriculum} are closely related. In particular, prior work reports different source rankings at short and long budgets. Our comparison asks whether changing the source reverses \emph{which of two teachers' students benefits more} from extra time.
+
+\paragraph{Trajectory and target distributions.}
+Generalized distillation and later work distinguish which histories are visited from how the target is formed \citep{gkd,unify,states}. Offline and reused rollouts can work well \citep{semi,lr,reuse,revo}. Student-relative effects \citep{unmask}, local learning dynamics \citep{dynamics,vanish} and geometric constraints \citep{manifold,geometry} offer complementary accounts of slow progress. Our source selection comparison evaluates whether early fixed-history fit translates to a better final decision.
+
+\paragraph{Stopping and continuation.}
+EOS mismatch and failure to stop are established problems \citep{eos,stop}. \citet{dynamics} consider a decision to answer or continue at fixed histories. Student continuations also inform action weighting and teacher takeovers \citep{adv,flip}. Our intervention bounds what \emph{any} prefix-dependent stopping rule in an explicit class could recover on a fixed nonterminal process. Its failure under a wider class is informative about which interventions should be tested next.
+
+\section{Limitations and conclusion}
+Teacher size, strength, lineage and response style co-vary. The teacher comparison is conditional on two teachers. Historical settings differ in sampler, cap, prompt set and training cost. We do not pool their accuracies. The stopping experiment is conditional on shared survival, uses few streams per question and relies on the mathematical grader. The intervals omit training randomness. Neither the experiments nor the local theory identify a shared ceiling for supervised fine-tuning, OPD and reinforcement learning.
+
+The strongest unresolved question is whether the source interaction and the continuation effect occur in the \emph{same} students. The direct test is to repeat the crossed R1 runs across seeds, evaluate blinded questions, and cross the four solvers on prefixes drawn independently of the outcome. A successful stopping-only intervention there would weaken a continuation-based explanation for R1. More broadly, a plateau describes the net rate of success at a specified budget. The experiments show how to ask which responses are changing underneath that rate and which interventions could plausibly recover the remaining gap.

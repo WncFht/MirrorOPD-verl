@@ -1,0 +1,101 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=1.04in,top=0.95in,bottom=1in,footskip=31pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,tabularx,graphicx,microtype,tikz}
+\usepackage[round,authoryear]{natbib}
+\definecolor{ink}{RGB}{25,64,105}
+\definecolor{sea}{RGB}{0,111,108}
+\definecolor{rust}{RGB}{172,71,26}
+\definecolor{plum}{RGB}{109,70,139}
+\usepackage[colorlinks=true,linkcolor=ink,citecolor=sea,urlcolor=ink,
+  bookmarksnumbered=true,pdfdisplaydoctitle=true,
+  pdftitle={Feedback and Teacher Absorption in On-Policy Distillation}]{hyperref}
+\usepackage[capitalize,noabbrev]{cleveref}
+\font\zh="[../latex/fonts/NotoSerifCJKsc-Regular.otf]" at 9pt
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+\numberwithin{equation}{section}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\V}{\mathcal{V}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\newcommand{\norm}[1]{\left\lVert #1\right\rVert}
+\newcommand{\G}{\mathcal{G}}
+\newcommand{\Dref}{D_{\mathrm{ref}}}
+\DeclareMathOperator{\Bern}{Bern}
+\DeclareMathOperator{\logit}{logit}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Diag}{Diag}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\softmax}{softmax}
+\DeclareMathOperator{\clip}{clip}
+\newcommand{\chaptertype}{Chapter}
+\makeatletter
+\newcommand{\monographsection}{\textcolor{sea}{\chaptertype~\thesection}\quad}
+\renewcommand{\@seccntformat}[1]{\ifcsname monograph#1\endcsname\csname monograph#1\endcsname\else\csname the#1\endcsname\quad\fi}
+\makeatother
+\newcommand{\chapter}[1]{\clearpage\section{#1}}
+\setlength{\bibsep}{7pt}
+\newcommand{\lean}[2]{\par\nobreak\smallskip\noindent{\small\raggedright\color{sea}\textbf{Lean 4}\enspace\texttt{#1.lean}\quad\texttt{\detokenize{#2}}\par}}
+\newcommand{\analytic}[1]{\par\nobreak\smallskip\noindent{\small\color{rust}{\zh 解析推导，待形式化}\enspace #1\par}}
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{1.5pt}
+\setlength{\emergencystretch}{2em}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+\raggedbottom
+\allowdisplaybreaks[1]
+\widowpenalty=5000
+\clubpenalty=5000
+\begin{document}
+\thispagestyle{empty}
+\noindent{\bfseries\color{sea} MIRROROPD\quad / \quad PAPER 1\qquad THEORY}\par
+\vspace{2.2cm}
+\noindent{\fontsize{29}{35}\selectfont\bfseries\color{ink} Feedback and Teacher\\Absorption in On-Policy\\Distillation\par}
+\vspace{1em}
+\noindent{\Large Offline warmup, equilibrium selection, and retention\par}
+\vspace{1cm}
+\noindent\textcolor{sea}{\rule{\linewidth}{1.1pt}}
+\bigskip
+
+\noindent A teacher can provide an exact target at every visited prefix while the student controls which prefix comes next. Can offline warmup change where this process ends? Two small autoregressive models give different answers. A majority gate makes the initial condition decisive. A single binary route sends every warm start in a whole interval back to the same low equilibrium. A teacher mixture can hold that second model near its offline solution, at a measurable deployment cost.
+
+\medskip
+\noindent Chapters 1 and 2 connect the response operator to a learning-rate threshold and a local basin. Chapters 3 and 4 construct and control the two alternatives. Chapters 5 and 6 ask how much of a teacher is accessible and how rapidly it is absorbed. They distinguish changes to the conditional predictor from changes to the law under which it is measured.
+\vfill
+\noindent\textbf{Reading the proofs.} Green lines name declarations in \texttt{lean4/Paper1Theory/}. They cover the stated components under their hypotheses. Amber lines mark analytic steps pending formalization. A numerical illustration has no machine-proof status unless explicitly stated. Appendix A collects the notation. Appendix B separates optimizer dynamics belonging to Paper 2.
+\clearpage
+{\small\setlength{\parskip}{0pt}\tableofcontents}
+\input{setup}
+\input{feedback}
+\input{stability}
+\input{lr_gap}
+\input{basin}
+\input{entry}
+\input{routing}
+\input{length}
+\input{stopping}
+\input{exposure}
+\input{anchor}
+\input{pair}
+\input{variance}
+\input{scaling}
+\clearpage
+\appendix
+\renewcommand{\theHequation}{appendix.\Alph{section}.\arabic{equation}}
+\renewcommand{\chaptertype}{Appendix}
+\input{notation}
+\clearpage
+\input{clock}
+\input{lyapunov}
+\input{clock_figure}
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\bibliographystyle{../latex/icml2026}
+{\small\raggedright\bibliography{references}}
+\end{document}

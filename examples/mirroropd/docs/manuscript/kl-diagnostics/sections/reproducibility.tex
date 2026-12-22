@@ -1,0 +1,26 @@
+\clearpage
+\section{Reproducibility and tests of alternative explanations}
+\label{app:repro}
+\head{Training.} The main DAPO pool has 16,919 filtered prompts, enough for 66 full batches. Each trajectory uses one prompt with a 4,096-token prompt limit and an answer limit of 16,384. Sampling uses temperature 1 and top-$p$ 1. The teacher and student share a vocabulary of 151,936 entries. We use full-parameter updates, BF16 model computation, and AdamW with learning rate $10^{-6}$, coefficients $(0.9,0.999)$, $\epsilon=10^{-8}$, weight decay 0.01, global norm clipping at 1 and no warmup. Each run uses the same configured seed of 42. Distributed sampling can produce different completions from the same prompt despite identical nominal seeds. Comparisons between objectives are comparisons between evolving runs.
+
+\head{Evaluation.} Each task estimate uses the saved sample scores. Math3 uses 4, 16 and 16 answers respectively per question, temperature 1, top-$p$ 0.95, a 24,576-token cap and repetition detection for patterns of 16--128 tokens repeated at least eight times. The full series therefore contains $120\times3{,}120=374{,}400$ scored answers. The fixed panel uses a different trajectory for each of the two collecting policies at each prompt. A trajectory identity, its number of valid tokens, question, bank, dataset and scoring convention stay fixed across model evaluations. The compact initial panel includes 192 prompts without a teacher counterpart. We never impute those scores. The separate out-of-domain panel averages GPQA-Diamond (198 prompts, four samples), IFEval (541, one), and LiveCodeBench v5 (279, ten). IFEval uses an 8K response limit. This evidence does not establish preservation of general capabilities outside these tests.
+
+\head{Numerical and design limitations.} Historical experiments differ in vocabulary support, response normalization, model loading and evaluation frequency. We use comparisons internal to each protocol. The fixed-horizon and token-mean risks have distinct denominators. Some early checkpoints are no longer available for re-generation. We use the archived per-question statistics, with no reconstruction of missing trajectories. The multi-run screening data include more conditions than independent models and many outcomes were examined before these comparisons were selected. The 40-question subset and the 30-question intervention pool are diagnostic samples. A prompt may appear in multiple analyses. Neither a token nor a branch is counted as an independent retraining.
+
+\begin{table}[h]
+\centering\small
+\caption{Numerical material supplied with the manuscript. The first four groups are recomputed from saved rows. Secondary controls retain their original evaluation protocols.}
+\begin{tabular}{p{.25\linewidth}p{.66\linewidth}}
+\toprule
+Evidence & Contents\\
+\midrule
+Long trajectories & \texttt{long.csv}, \texttt{trajectory.csv}, \texttt{joint.csv}, \texttt{accuracy.csv}, \texttt{sensitivity.csv} and per-question matched changes\\
+Rollout change & \texttt{branches.csv}, \texttt{switch.csv} and \texttt{original\_weights.csv} for the original monitoring weights\\
+Six sources & \texttt{sources.csv}, \texttt{source\_tasks.csv} and \texttt{six.csv}, including prompt-level risks and scores\\
+Action intervention & \texttt{actions.csv}, \texttt{swaps.csv} and \texttt{swap\_summary.csv} for the two final students\\
+Additional panels & Rate sweeps, Math5 budget and paired tables, fixed-state condition inventory and replay effects\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{A discriminating follow-up.} A direct test would collect new prompts disjoint from model selection and draw several suffixes from each forced action. Holding the continuation student fixed, estimate the difference in success values on one split and test its sign on another. Compare actions matched for both KL gains, position, available budget and teacher confidence. A positive relationship between value-weighted probability changes and new-question success after matched updates would support prioritizing decisions by their continuation value. A failure to predict beyond KL alone would weaken this account. Repeating the source switch with a sustained-teacher branch and duplicate current branches would separate ordinary path variation from persistent effects of the earlier source. These are prospective tests. No training benefit from value-based selection is established here.

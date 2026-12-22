@@ -1,0 +1,91 @@
+\subsection{What can a pure reweighting model explain?}
+\subsubsection{A falsifiable null}
+Let $P_0(\tau\mid x)$ be the decoded distribution of complete trajectories at the original deadline $B_\star$. Consider an outcome-only tilt with arbitrary question-specific nonnegative weights,
+\[
+ P_m(\tau\mid x)=Z_m(x)^{-1}P_0(\tau\mid x)\,w_{m,x}(Y_{B_\star}(\tau)).
+\]
+This model can improve accuracy by any amount allowed by its weights and support. It includes the unrestricted optimum of maximizing expected binary success minus a forward-to-reference KL penalty. Indeed the objective at a fixed question equals $\lambda\log Z-\lambda\kl(P\Vert P^\ast)$ for $P^\ast\propto P_0\exp(Y_{B_\star}/\lambda)$ and $\lambda>0$. A parametric RL or OPD update need not realize that optimum.
+
+\begin{prop}[Conditional timing]
+If $A$ and $B$ are outcome-only tilts of the same reference, then for every question and nested deadline $b<B_\star$,
+\[
+ p_A(b)p_B(B_\star)-p_B(b)p_A(B_\star)=0 .
+\]
+\end{prop}
+\begin{proof}
+Every successful trajectory is multiplied by the same constant within question and model. Hence the ratio $p_m(b)/p_m(B_\star)$ equals the reference fraction of successful responses delivered by $b$ whenever defined. If either full success probability vanishes, the corresponding early probability vanishes as well. Cross multiplication gives the claim.
+\end{proof}
+
+\subsubsection{Two independent draws from the same question}
+Take one independent answer per model. Write $a_m=p_m(b)$ and $s_m=p_m(B_\star)$, suppressing the question. Insert the event that the other draw succeeds by the end to get the exact accounting
+\begin{align}
+ A_b^A-A_b^B
+ &=\underbrace{\E_x(a_A s_B-a_B s_A)}_{T_b\ \text{both eventually succeed}}
+ +\underbrace{\E_x[a_A(1-s_B)-a_B(1-s_A)]}_{U_b\ \text{one eventually succeeds}}. \label{eq:two}
+\end{align}
+$T_b$ is zero under the null. Dividing by $W=\E_x s_As_B$ gives the difference in early completion among jointly successful draw pairs. Each question is weighted proportionally to its product of success probabilities under the two models. $U_b$ can be large on questions that both models can solve, because a particular draw may fail. Neither term is a count of new or lost skills.
+
+For $n$ slots, estimate each product $a_A s_B$ using $\sum_{i\ne j} Y^A_{b,i}Y^B_{B_\star,j}/[n(n-1)]$. The other products follow by symmetry. Omitting the diagonal avoids relying on independence of evaluations sharing a slot seed. For unequal slot counts, a joint matched subset would be required by this implementation. The linear statistics are unbiased with independent identically distributed slots, and the normalized difference is a ratio estimate. The weights, denominator and bootstrap are recomputed jointly. A zero average can conceal opposing changes across questions.
+
+\must{A distributional lower bound.} Let $P_m^+$ be the conditional trajectory law given success on a question. Because finishing by $b$ is an event, 
+\[
+ \frac{|T_b|}{W}\ \le\ \frac{\E_x\,s_A s_B\operatorname{TV}(P_A^+,P_B^+)}{W}.
+\]
+This follows by bounding the difference of event probabilities by total variation, then applying the triangle inequality. Questions with zero joint weight drop out. A timing difference certifies a minimum change in the distribution of successful outputs without assigning meaning to individual tokens.
+
+\topic{The same shortfall can have different causes}
+\plot{timing}{Paired decomposition of the 8K accuracy gap in Eq.~\eqref{eq:two}. The panels sum to the raw gap. The three training sources are the J versus P comparison at u640. MiMo SFT compares E93 to E91. C7 and R use 7K and 16K training caps. Switch and stay share 80 updates on teacher trajectories. Whiskers are pointwise 95\% intervals.}
+
+\must{Timing among successes.} At R1 u480, $W=53.11\%$. Among draw pairs that both finish correctly by 24K, 85.55\% of J responses and 70.02\% of P responses already finish correctly by 8K. The difference is $15.53$ points, with a simultaneous interval $[9.47,21.59]$ over four deadlines. In the full population $T_8=8.25$ $[5.37,11.23]$ and $U_8=6.78$ $[4.03,10.02]$. More than half the observed short-deadline gap comes from a difference within successful pairs. J versus initialization gives $+8.36$ normalized points $[1.57,15.14]$ simultaneously. The corresponding P contrast is $-4.21$ $[-8.91,0.48]$.
+
+\must{Changing the source.} On Math5 at u640, the J minus P normalized timing difference is $11.44$ points for current rollouts and $14.40$ for the initial generator. For teacher rollouts it falls to $1.72$ $[-3.68,7.12]$ simultaneously. The largest 8K gap now has the smallest contribution from the jointly successful pairs, 0.58 of 15.72 points. The joint-success mass itself falls from 46.66\% to 33.93\% when switching from current to teacher. These conditional percentages refer to different populations.
+
+The paired current-minus-teacher change in $T_8$ is $+4.75$ points $[2.25,7.42]$, while $U_8$ changes by $-9.44$ $[-12.97,-6.02]$. Their opposite signs explain why looking only at the total 8K gap understates how much the source matters.
+
+\must{A calibration and a counterexample.} Two evaluations of the same Qwen reverse-KL checkpoint differ by $-0.22$ normalized points $[-1.01,0.58]$ simultaneously. For MiMo SFT the two trained students differ by $14.75$ $[9.29,20.21]$, yet they also differ in long-budget coverage. Timing shifts and sustained coverage differences can coexist. In the teacher-warmup fork, $T_8=-0.02$ while $U_8=4.43$.
+
+This rejects a specific end-to-end correctness tilt for several comparisons. A token temperature change, length preference, altered decoding support, a prefix-dependent weight or a general trajectory likelihood ratio can all violate the null without any novel reasoning procedure. Even identical weights processed by different samplers could violate it. All primary comparisons hold the evaluation protocol fixed.
+
+\topic{Who can finish from the same state?}
+\subsubsection{A continuation crossover}
+Consider Qwen3-1.7B in non-thinking mode learning from Qwen3-4B-Instruct-2507. R uses current rollouts capped at 16K, C7 current rollouts at 7K, and S7 fresh responses from the frozen initial policy at 7K. All use reverse KL, $B=256$, $r=16$ and 160 updates. At 8K C7 leads S7 by 2.97 points. At 24K the gap is 0.55. Does S7 produce better prefixes or finish better?
+
+An archived intervention selects the same question and sample index where R, C7 and S7 are still generating after 8K. A seeded hash chooses up to four such slots per question, leaving 402 slots on 124 questions. Each of three 8K prefixes and a fresh start receives another 8K tokens from each of four solvers, for 6,432 continuations. Within slot the sampling seed is shared. $H_{ij}$ is the natural-stop success rate when writer $i$ supplies the prefix and reader $j$ continues. We average slots within question and questions within task. The teacher is T.
+\plot{handoff}{Crossing writers with solvers. Every solver in a row receives identical inputs. Restart receives only the remaining 8K, without a prefix. The right panel shows paired differences and the two additive components. On C7 and On S7 hold the writer fixed.}
+
+With $C=$ C7 and $S=$ S7, a symmetric split of the diagonal difference gives
+\[
+ H_{CC}-H_{SS}=
+ \underbrace{\tfrac12(H_{CC}+H_{CS}-H_{SC}-H_{SS})}_{\text{writer}}
+ +\underbrace{\tfrac12(H_{CC}+H_{SC}-H_{CS}-H_{SS})}_{\text{solver}}.
+\]
+The diagonal difference is $4.99$ $[0.61,9.56]$. The writer contribution is $-1.44$ $[-5.00,2.09]$ and the solver contribution $6.43$ $[3.93,9.01]$. The latter retains $[2.76,10.09]$ across 13 contrasts of this outcome. The interaction is $2.58$ $[-1.63,6.90]$. Removing slots with an already credited prefix leaves 120 questions and a solver contribution of $4.76$ $[1.60,8.03]$. These results concern the continuation policy on unfinished states, not an intrinsic ordering of all prefixes.
+
+\topic{Why native late success is a misleading comparison}
+\subsubsection{Holding the remaining budget fixed}
+Among their own answers still live at 8K, C7 and S7 succeed by 24K at rates 17.76 and 19.63. This comparison mixes a different distribution of survivors with a further 16K of inference. The crossover grants only a further 8K. We recompute both policies on the same 8K to 16K interval before drawing a conclusion.
+
+\begin{center}\small
+\captionof{table}{Percent success conditional on being live at 8K. The final four rows use equal question weights within each task on the same 124 questions and finish by 16K. Draw mass conditions the original task-balanced distribution on eligibility. Rounding precedes display only.}\par
+\begin{tabular}{lrrr}
+\toprule
+Responses and weighting & C7 & S7 & C7 minus S7, 95\% CI\\
+\midrule
+Own live draws, through 24K &17.76&19.63& $-1.87\ [-4.24,0.46]$\\
+Own live draws, through 16K &14.55&14.19& $+0.35\ [-1.87,2.63]$\\
+Live in all three, draw mass, through 16K&8.72&5.88& $+2.83\ [0.92,4.98]$\\
+Live in all three, equal questions&18.45&16.14& $+2.31\ [-2.22,6.76]$\\
+Selected slots, recorded continuation&18.20&15.73& $+2.48\ [-2.50,7.36]$\\
+Selected slots, resampled self-continuation&18.79&13.80& $+4.99\ [0.61,9.56]$\\
+Same two prefix sets, both solvers&18.86&12.44& $+6.43\ [3.93,9.01]$\\
+\bottomrule
+\end{tabular}
+\end{center}
+S7 earns an additional 5.44 points among its own live draws after 16K, versus 3.21 for C7. This difference alone removes the apparent S7 advantage when the remaining budget is matched. Conditioning further on joint survival and standardizing the prefix distribution changes the estimand again. Differences between adjacent rows need not be causal effects.
+
+\subsubsection{The solver changes both kinds of completion}
+Switching from S7 to C7 on the same prefix distribution yields 31.16 more natural stops, of which 24.73 are wrong and 6.43 are correct. Average continuation length falls by 1,401 tokens. In a separate probe, 69 questions admit both a short and a long natural stop from all three writers. On the same terminal histories the mean probability assigned to stop tokens is 93.82\% for C7 and 31.55\% for S7, already 89.84\% and 24.08\% at u80. These are probabilities at selected terminal states, not unconditional termination rates.
+
+\must{How much could this change the aggregate?} Multiply each question's solver contrast by its fraction of slots live under all three models, and assign zero elsewhere. This population has 30.66\% eligible mass. Under representative within-question selection the weighted contrast is $+0.90$ points $[0.40,1.44]$ on the original 630 questions. The large conditional contrast and much smaller weighted result are compatible. Joint survival uses three counterfactual trajectories, so this calculation is not a deployable routing policy.
+
+The prefix can have opposite value to different readers. Relative to restarting, R gains $6.91$ points $[1.73,12.16]$ on S7 histories, while T loses $20.07$ $[14.18,26.14]$. Restart has the same remaining budget but no sunk generation cost or inherited errors. The comparison motivates evaluating a prefix by what the intended solver can still do with it.

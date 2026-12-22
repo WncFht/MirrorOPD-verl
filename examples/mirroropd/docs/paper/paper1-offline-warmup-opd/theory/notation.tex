@@ -1,0 +1,30 @@
+\section{Notation}\label{app:notation}
+\renewcommand{\arraystretch}{1.21}
+\begin{tabularx}{\linewidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Symbol & Meaning and scope\\
+\midrule
+$h,\V,L,H_{\max}$ & Prefix including time, vocabulary, active length and horizon.\\
+$q_h,p_{y,h},d_x,\nu$ & Teacher and student conditionals, current prefix law and frozen bank.\\
+$\ell_F,\ell_R$ & Forward KL from teacher to student, reverse KL from student to teacher.\\
+$\ell(w),\sigma$ & Log odds of a scalar probability and its inverse.\\
+$x,y,F(x,y),G(x)$ & Sampler, loss parameter, frozen field and $F(x,x)$.\\
+$B,H,\Gamma$ & Frozen derivative in $y$, its diagonal evaluation and the sampling derivative in $x$.\\
+$\eta,S,T_S,P,M_S$ & Step size, steps per refresh, outer map, frozen step Jacobian and outer Jacobian.\\
+$h,r,a$ (reuse) & Scalar curvature, signed response $-\Gamma/h$ and $1-\eta h$ in \cref{sec:lr}.\\
+$p,d,\nu$ (reuse) & $1-r$, fraction $1-a^S$ of the frozen response, and variance of the random target offset.\\
+$R_w,\theta_w,D(v,w)$ & Two-bank risk, frozen minimizer and excess risk on $v$ after training at $w$.\\
+$W,\psi,T,\G$ & Next branch mass, its log odds, response on weights and its signed derivative at consistency.\\
+$c_w,b_w,A(w),B_w$ & Conflict and routing gradients, their squared inverse-Hessian norms.\\
+$c,b,z,\mathcal{R}$ & Teacher parameter or projection, release drift, surviving zero and certified radius in Chapter 2.\\
+$m,x_c,K^\star$ & Gate probability, repelling threshold and least strict crossing count. In the gate construction $K$ counts suffix tokens.\\
+$\alpha,\kappa,\gamma_\alpha$ & Length exponent, deterministic length ratio and ratio of conditional length moments in Chapter 3.\\
+$\beta,\rho,t(\beta)$ & Teacher gradient share, affine feedback coefficient and fraction of displacement in Chapter 4.\\
+$P_U,C_2,E_C$ & Orthogonal projection, density-ratio second moment and mass beyond a coverage threshold.\\
+$L(t),h,\alpha_{\mathrm{loc}},\kappa$ & Positive loss, fractional rate, log-time slope magnitude with sign convention \eqref{eq:time}, and log-log curvature in Chapter 6.\\
+$K,e,r_i,F$ & Kernel, residual, squared-error decay rates and a constant floor in the spectral model.\\
+$\lambda,N_J$ & Local block multiplier and effective block count near a separatrix.\\
+\bottomrule
+\end{tabularx}
+\par\medskip
+\noindent Norms are Euclidean or induced operator norms. Order on vectors is coordinatewise. Powers of a map denote composition. The gamma function $\Gamma_{\mathrm{E}}$ is distinct from the sampling derivative. Every replacement of a distribution, metric or clock changes the quantity being compared.

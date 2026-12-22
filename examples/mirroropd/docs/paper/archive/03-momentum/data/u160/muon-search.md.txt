@@ -1,0 +1,150 @@
+# Paper Search Report
+
+Generated: 2026-12-16T13:42:49.889875+00:00
+
+Per-source hits: arxiv=32, open_alex=32, crossref=32. 83 unique papers; 13 duplicate records merged.
+
+## All results
+
+| # | Title | Date | Venue | Citations | Score | Sources |
+|---:|---|---|---|---:|---:|---|
+| [1](https://doi.org/10.20944/preprints202506.0157.v1) | PrivacyPreserveNet: A Multilevel Privacy-Preserving Framework for Multimodal LLMs via Gradient Clipping and Attention Noise | N/A | N/A | 12 | 4 | Crossref |
+| [2](https://doi.org/10.52202/085713-0714) | Generalized Gradient Norm Clipping & Non-Euclidean $(L_0,L_1)$-Smoothness | 2025-01-01 | neural information processing systems | 16 | 3 | OpenAlex, Crossref |
+| [3](https://doi.org/10.20944/preprints202610.1123.v1) | Dynamics-Aware Gradient Clipping: Separating Feedback from Threshold Scheduling | N/A | N/A | 0 | 3 | Crossref |
+| [4](https://doi.org/10.18653/v1/2026.findings-acl.339) | AGGC: Adaptive Group Gradient Clipping for Stabilizing Large Language Model Training | 2026 | Findings of the Association for Computational Linguistics: ACL 2026 | 0 | 3 | Crossref |
+| [5](https://doi.org/10.21203/rs.3.rs-4208408/v1) | Regularized Gradient Clipping Provably Trains Wide and Deep Neural Networks | N/A | N/A | 0 | 2 | Crossref |
+| [6](https://doi.org/10.2139/ssrn.4928922) | Smart Diagnostics: “Enhancing Symptom-Based Doctor Recommendations with Modified Weight Mlp Using Gradient Clipping Jacobian Matrix” | N/A | N/A | 0 | 2 | Crossref |
+| [7](https://doi.org/10.1093/comjnl/bxaf015) | Towards effective privacy preservation in federated learning with automatic gradient clipping and gradient transformation perturbation | 2025-08-14 | The Computer Journal | 2 | 2 | Crossref |
+| [8](https://doi.org/10.48550/arxiv.2603.14315) | Enhancing LLM Training via Spectral Clipping | 2026-09-29 | International Conference on Machine Learning | 13 | 8 | OpenAlex, arXiv |
+| [9](https://doi.org/10.48550/arxiv.2502.11034) | AdaGC: Enhancing LLM Pretraining Stability via Adaptive Gradient Clipping | 2026-09-29 | International Conference on Machine Learning | 20 | 7 | OpenAlex, arXiv |
+| [10](https://doi.org/10.5281/zenodo.20042003) | Gradient Clipping Thresholds for Pretraining Approaches of Hybrid Models | 2026-05-06 | Zenodo (CERN European Organization for Nuclear Research) | 0 | 7 | OpenAlex |
+| [11](https://doi.org/10.48550/arxiv.2605.27733) | Can Entry-Wise Clipping Give Spectral Control of Stochastic Gradients? | 2026-05-26 | arXiv | 1 | 6 | OpenAlex, arXiv |
+| [12](http://arxiv.org/abs/2605.26842v2) | MONA: Muon Optimizer with Nesterov Acceleration for Scalable Language Model Training | 2026-05-26 | arXiv | 0 | 6 | arXiv, Crossref |
+| [13](http://arxiv.org/abs/2610.17913v1) | NBCLT: Parameter-Agnostic Norm-Ball Clipped Local Training | 2026-10-13 | arXiv | N/A | 6 | arXiv |
+| [14](https://doi.org/10.48550/arxiv.2610.17429) | Monarch-Muon: Structure-Aware Muon for Fast and Memory-Efficient Pretraining | 2026-10-12 | arXiv | 1 | 5 | OpenAlex, arXiv |
+| [15](https://doi.org/10.48550/arxiv.2507.01598) | Convergence Bound and Critical Batch Size of Muon Optimizer | 2025-07-02 | arXiv | 57 | 5 | OpenAlex, arXiv |
+| [16](https://doi.org/10.48550/arxiv.2610.01395) | AF-Muon: An AdamW-Free Muon Optimizer for Tied-Embedding Models | 2026-10-01 | arXiv | 0 | 5 | OpenAlex, arXiv |
+| [17](http://arxiv.org/abs/2604.01472v1) | The Newton-Muon Optimizer | 2026-04-01 | arXiv | N/A | 5 | arXiv |
+| [18](https://doi.org/10.48550/arxiv.2509.15816) | On the Convergence of Muon and Beyond | 2025-09-19 | arXiv | 47 | 5 | OpenAlex |
+| [19](https://doi.org/10.48550/arxiv.2605.11838) | Gradient Clipping Beyond Vector Norms: A Spectral Approach for Matrix-Valued Parameters | 2026-05-12 | arXiv | 3 | 5 | OpenAlex |
+| [20](https://doi.org/10.48550/arxiv.2610.10965) | Spectrally Targeted Muon | 2026-10-07 | arXiv | 1 | 5 | OpenAlex |
+| [21](https://doi.org/10.48550/arxiv.2609.11655) | Musec: MomentUm SpEctral Clipping for Stable Muon-type Training | 2026-09-10 | arXiv | 3 | 4 | OpenAlex |
+| [22](https://doi.org/10.48550/arxiv.2605.22432) | AMUSE: Anytime Muon with Stable Gradient Evaluation | 2026-05-21 | arXiv | 5 | 4 | OpenAlex |
+| [23](https://doi.org/10.48550/arxiv.2606.27216) | Hierarchical Muon: Tiled Newton-Schulz Updates for Efficient Muon Optimization | 2026-06-25 | arXiv | 5 | 4 | OpenAlex |
+| [24](https://doi.org/10.25781/kaust-t3l59) | Error Feedback for Muon and Friends | 2025-01-01 | International Conference on Learning Representations | 22 | 4 | OpenAlex |
+| [25](https://doi.org/10.48550/arxiv.2510.16981) | MuonBP: Faster Muon via Block-Periodic Orthogonalization | 2026-04-20 | International Conference on Learning Representations | 47 | 4 | OpenAlex |
+| [26](https://doi.org/10.1109/iscas58744.2024.10558001) | ARC: Adaptive Rounding and Clipping Considering Gradient Distribution for Deep Convolutional Neural Network Training | 2024-05-19 | 2024 IEEE International Symposium on Circuits and Systems (ISCAS) | 2 | 3 | Crossref |
+| [27](https://doi.org/10.48550/arxiv.2502.07529) | Training Deep Learning Models with Norm-Constrained LMOs | 2025-10-06 | International Conference on Machine Learning | 268 | 3 | OpenAlex |
+| [28](https://doi.org/10.23919/eusipco63237.2025.11226768) | Gradient Clipping Improves Neural Network Optimization for Perceptual Sound Matching | 2025-09-08 | 2025 33rd European Signal Processing Conference (EUSIPCO) | 0 | 2 | Crossref |
+| [29](https://doi.org/10.1109/icws62655.2024.00039) | Gradient Leakage Defense in Federated Learning Using Gradient Perturbation-based Dynamic Clipping | 2024-07-07 | 2024 IEEE International Conference on Web Services (ICWS) | 4 | 2 | Crossref |
+| [30](https://doi.org/10.1016/j.comnet.2025.111139) | Differential private federated learning with per-sample adaptive clipping and layer-wise gradient perturbation | 2025-04 | Computer Networks | 14 | 2 | Crossref |
+| [31](https://doi.org/10.22323/1.484.0078) | Data-driven method to quantify and correct the corner-clipping effect in segmented muon counters | 2025-03-21 | Proceedings of 7th International Symposium on Ultra High Energy Cosmic Rays — PoS(UHECR2024) | 0 | 2 | Crossref |
+| [32](https://doi.org/10.1109/cyberscitech64112.2024.00026) | A Study on Adaptive Gradient Clipping Algorithms for Differential Privacy: Enhancing Cyber Security and Trust | 2024-11-05 | 2024 IEEE Cyber Science and Technology Congress (CyberSciTech) | 2 | 2 | Crossref |
+| [33](https://doi.org/10.1016/j.knosys.2026.115751) | DC-DPSGD: Double clipping differentially private stochastic gradient descent | 2026-05 | Knowledge-Based Systems | 1 | 2 | Crossref |
+| [34](https://doi.org/10.1109/cisce69494.2026.11504868) | Reference-Oriented Anisotropic Gradient Clipping for Differentially Private Federated Learning | 2026-03-27 | 2026 IEEE 8th International Conference on Communications, Information System and Computer Engineering (CISCE) | 0 | 2 | Crossref |
+| [35](https://doi.org/10.48550/arxiv.2601.19156) | Convergence of Muon with Newton-Schulz | 2026-04-20 | International Conference on Learning Representations | 69 | 2 | OpenAlex |
+| [36](https://doi.org/10.1109/cscwd61410.2024.10580740) | DPAdaMod_AGC: Adaptive Gradient Clipping-Based Differential Privacy | 2024-05-08 | 2024 27th International Conference on Computer Supported Cooperative Work in Design (CSCWD) | 3 | 2 | Crossref |
+| [37](https://doi.org/10.1145/3743093.3771045) | Gradient Shaping Beyond Clipping: A Functional Perspective on Update Magnitude Control | 2025-12-09 | Proceedings of the 7th ACM International Conference on Multimedia in Asia | 3 | 2 | Crossref |
+| [38](https://doi.org/10.1109/isctis65944.2025.11065021) | PrivacyPreserveNet: A Multilevel Privacy-Preserving Framework for Multimodal LLMs via Gradient Clipping and Attention Noise | 2025-05-16 | 2025 5th International Symposium on Computer Technology and Information Science (ISCTIS) | 4 | 2 | Crossref |
+| [39](https://doi.org/10.1145/3795154.3795264) | Adaptive Differential Privacy Mechanism for Federated Document Classification: A Gradient-Clipping Optimization Approach | 2025-12-26 | Proceedings of the 2025 6th International Conference on Computer Science and Management Technology | 0 | 2 | Crossref |
+| [40](https://doi.org/10.48550/arxiv.2610.41104) | MUON-RT Reusing the Teacher's Trajectory for Momentum-Free Muon for LLM Self-Distillation | 2026-10-30 | arXiv | 4 | 6 | OpenAlex, arXiv |
+| [41](https://doi.org/10.48550/arxiv.2610.21337) | Does On-Policy Distillation Need to Complete Every Rollout? | 2026-10-15 | arXiv | 2 | 6 | OpenAlex, arXiv |
+| [42](https://doi.org/10.18653/2026.findings-emnlp.1780) | Variance-Adaptive Muon: Pre-Orthogonalization Variance Modulation for Efficient Language Model Pretraining | 2026-01-01 | Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP) | 3 | 6 | OpenAlex, arXiv |
+| [43](https://doi.org/10.48550/arxiv.2605.19282) | Rethinking Muon Beyond Pretraining: Spectral Failures and High-Pass Remedies for VLA and RLVR | 2026-05-19 | arXiv | 15 | 6 | OpenAlex, arXiv |
+| [44](https://doi.org/10.48550/arxiv.2603.03597) | NuMuon: Nuclear-Norm-Constrained Muon for Compressible LLM Training | 2026-03-04 | arXiv | 6 | 6 | OpenAlex |
+| [45](http://arxiv.org/abs/2607.19058v2) | Where Should Optimizer State Live? Tiered State Allocation for Memory-Efficient Mixture-of-Experts Training | 2026-07-21 | arXiv | N/A | 6 | arXiv |
+| [46](http://arxiv.org/abs/2606.17526v1) | MGUP: A Momentum-Gradient Alignment Update Policy for Stochastic Optimization | 2026-06-16 | arXiv | N/A | 6 | arXiv |
+| [47](https://doi.org/10.48550/arxiv.2611.13306) | Train High, Ship Low: Efficient LoRA Synchronization for Distributed On-Policy Post-Training | 2026-11-09 | arXiv | 0 | 6 | OpenAlex |
+| [48](https://doi.org/10.48550/arxiv.2607.16169) | When Does Muon Help Agentic Reinforcement Learning? | 2026-07-17 | arXiv | 3 | 6 | OpenAlex |
+| [49](http://arxiv.org/abs/2506.16659v3) | Memory-Efficient LLM Pretraining via Minimalist Optimizer Design | 2025-06-20 | arXiv | N/A | 6 | arXiv |
+| [50](http://arxiv.org/abs/2610.24938v1) | T-MUON: Tensorizing Muon via t-SVD for Large Language Model Pre-training | 2026-10-18 | arXiv | N/A | 6 | arXiv |
+| [51](http://arxiv.org/abs/2608.28442v1) | Curvature-Conditioned Multiscale Momentum with Sphere Constraints for LLM Pretraining | 2026-08-28 | arXiv | N/A | 6 | arXiv |
+| [52](http://arxiv.org/abs/2602.17080v2) | Adam Improves Muon: Adaptive Moment Estimation with Orthogonalized Momentum | 2026-02-19 | arXiv | N/A | 6 | arXiv |
+| [53](https://doi.org/10.48550/arxiv.2611.03633) | Pretraining Data Scale Reverses the Muon-AdamW Fine-Tuning Gap | 2026-11-02 | arXiv | 1 | 5 | OpenAlex, arXiv |
+| [54](http://arxiv.org/abs/2605.23871v1) | Move on Muon : A Hamiltonian probability gradient flow perspective of Muon optimizer | 2026-05-22 | arXiv | N/A | 5 | arXiv |
+| [55](http://arxiv.org/abs/2605.06755v2) | Skip What You Can Predict: Predictive Repositioning for Policy Optimization for Efficient LLM Training | 2026-05-07 | arXiv | N/A | 5 | arXiv |
+| [56](http://arxiv.org/abs/2611.16422v1) | BlinkMimic: Training a Humanoid Motion Tracker in Minutes on a Single GPU | 2026-11-12 | arXiv | N/A | 5 | arXiv |
+| [57](https://doi.org/10.48550/arxiv.2609.35701) | MeqMuon: Matrix-Equilibrating Muon for LLM Pretraining | 2026-09-28 | arXiv | 0 | 5 | OpenAlex |
+| [58](http://arxiv.org/abs/2607.20548v1) | SOAP, Muon, and Beyond: Pushing LLM Pretraining Scales | 2026-07-13 | arXiv | N/A | 5 | arXiv |
+| [59](https://doi.org/10.48550/arxiv.2601.22679) | Stabilizing Consistency Training: A Flow Map Analysis and Self-Distillation | 2026-10-01 | Transactions on machine learning research | 4 | 5 | OpenAlex |
+| [60](https://doi.org/10.48550/arxiv.2610.19761) | CAST: History-Adaptive Spectral Clipping for LLM Pretraining | 2026-10-14 | arXiv | 0 | 5 | OpenAlex |
+| [61](http://arxiv.org/abs/2605.26459v1) | MuCon: Clipped Muon Updates for LLM Training | 2026-05-26 | arXiv | N/A | 5 | arXiv |
+| [62](http://arxiv.org/abs/2610.31728v1) | When and How Does Muon Precondition? The Role of Structured Gradient Noise | 2026-10-22 | arXiv | N/A | 5 | arXiv |
+| [63](http://arxiv.org/abs/2612.20176v1) | Shaping Gradient Feedback through Parameter Interventions for Language Model Pretraining | 2026-12-12 | arXiv | N/A | 5 | arXiv |
+| [64](http://arxiv.org/abs/2610.22650v2) | The Ephemeral Cost of Switching Optimizers Across LLM Training Stages | 2026-10-15 | arXiv | N/A | 5 | arXiv |
+| [65](https://doi.org/10.48550/arxiv.2602.21545) | MUON+: Towards More Effective Muon via One Additional Normalization Step for LLM Pre-training | 2026-02-25 | arXiv | 18 | 5 | OpenAlex |
+| [66](https://doi.org/10.48550/arxiv.2611.17876) | Delayed Effects of Temporary Weight Decay in Muon Pretraining | 2026-11-13 | arXiv | 1 | 5 | OpenAlex |
+| [67](http://arxiv.org/abs/2606.30634v1) | One-Step Gradient Delay is Not a Barrier for Large-Scale Asynchronous Pipeline Parallel LLM Pretraining | 2026-06-29 | arXiv | N/A | 5 | arXiv |
+| [68](https://doi.org/10.48550/arxiv.2610.41073) | bf16 Rounding Silently Discards Most RL Policy Updates: A Hidden Training-Inference Mismatch and an Unbiased One-Line Fix | 2026-10-29 | arXiv | 5 | 5 | OpenAlex |
+| [69](http://arxiv.org/abs/2605.26929v2) | When Muon Optimizer Meets Adversarial Training: A Theoretical and Empirical Study | 2026-05-26 | arXiv | N/A | 5 | arXiv |
+| [70](http://arxiv.org/abs/2610.24736v1) | How Does Muon Work in Private Deep Learning? Scalable Differentially Private Training via Orthogonalization | 2026-10-17 | arXiv | N/A | 5 | arXiv |
+| [71](http://arxiv.org/abs/2606.21514v2) | Towards Understanding the Power and Limits of the Muon Optimizer: A River-Valley Perspective | 2026-06-19 | arXiv | N/A | 5 | arXiv |
+| [72](https://doi.org/10.3390/sym18020374) | A Gradient-Norm-Aware Optimizer for Symmetry-Preserving and Stable Deep Learning | 2026-02-18 | Symmetry | 0 | 4 | Crossref |
+| [73](https://doi.org/10.21203/rs.3.rs-8662626/v1) | ZENITH: Automated Gradient Norm Informed Stochastic Optimization | N/A | N/A | 0 | 4 | Crossref |
+| [74](https://doi.org/10.2139/ssrn.6699059) | Stable Training with Adaptive Momentum (STAM): A Variance-Adaptive Optimizer for Non-Stationary Gradient Regimes | N/A | N/A | 0 | 3 | Crossref |
+| [75](https://doi.org/10.1016/j.compeleceng.2025.110477) | Adaptive virtual inertia emulation based on policy gradient clipping for low-inertia microgrids with phase-locked loop dynamics | 2025-07 | Computers and Electrical Engineering | 3 | 3 | Crossref |
+| [76](https://doi.org/10.36227/techrxiv.170594593.30710633/v1) | Training vision transformer with gradient centralization optimizer for Alzhemier's disease small dataset increase the diagnostic accuracy | N/A | N/A | 2 | 3 | Crossref |
+| [77](https://doi.org/10.21203/rs.3.rs-8888901/v1) | Adaptive Gradient-Norm Weighting for Improved Domain Adversarial Training | N/A | N/A | 0 | 3 | Crossref |
+| [78](https://doi.org/10.18653/v1/2026.acl-long.1752) | CE-GPPO: Coordinating Entropy via Gradient-Preserving Clipping Policy Optimization in Reinforcement Learning | 2026 | Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) | 0 | 3 | Crossref |
+| [79](https://doi.org/10.3390/electronics15163552) | Quartz Optimizer: Robust Gradient Shaping and Bounded Adaptive Steps for Stable Deep Learning Training | 2026-08-11 | Electronics | 0 | 3 | Crossref |
+| [80](https://doi.org/10.52202/079017-0893) | A Layer-Wise Natural Gradient Optimizer for Training Deep Neural Networks | 2024 | Advances in Neural Information Processing Systems 37 | 1 | 3 | Crossref |
+| [81](https://doi.org/10.1109/asyu62119.2024.10757098) | K-Means Post-Training Optimizer | 2024-10-16 | 2024 Innovations in Intelligent Systems and Applications Conference (ASYU) | 0 | 3 | Crossref |
+| [82](https://doi.org/10.1007/978-981-97-0859-8_2) | Differential Privacy in Federated Dynamic Gradient Clipping Based on Gradient Norm | 2024 | Lecture Notes in Computer Science Algorithms and Architectures for Parallel Processing | 3 | 3 | Crossref |
+| [83](https://doi.org/10.2139/ssrn.5223094) | Dcr: Differentiable Clipping Range for 4-Bit Post-Training Quantization with Mixed Granularity | N/A | N/A | 0 | 3 | Crossref |
+
+## Summary of all searched results
+
+### 1. Overview
+
+Queries: Muon gradient clipping pretraining; Muon optimizer gradient norm clipping post-training; Muon on-policy distillation gradient clipping. Year range: 2024-2026. The search returned 83 ranked unique papers from 3 sources with hits.
+
+### 2. Trends
+
+Year distribution: 2026: 53, 2025: 14, unknown: 9, 2024: 7. Dominant venues: arXiv: 43, International Conference on Machine Learning: 3, International Conference on Learning Representations: 3, neural information processing systems: 1, Findings of the Association for Computational Linguistics: ACL 2026: 1. Recurring first authors: Yunfei Guo: 2, Thomas Pethick: 2, Jiacheng Li: 2, Da Chang: 2.
+
+### 3. Key themes
+
+- `gradient`: recurring title-level cluster represented by [1], [2], [3].
+- `muon`: recurring title-level cluster represented by [12], [14], [15].
+- `clipping`: recurring title-level cluster represented by [1], [2], [3].
+- `training`: recurring title-level cluster represented by [4], [8], [12].
+- `optimizer`: recurring title-level cluster represented by [12], [15], [16].
+- `pretraining`: recurring title-level cluster represented by [9], [10], [14].
+
+### 4. Keywords frequency
+
+| Keyword | Count |
+|---|---:|
+| gradient | 32 |
+| muon | 29 |
+| clipping | 27 |
+| training | 21 |
+| optimizer | 15 |
+
+### 5. Most cited by accepted paper
+
+| Rank | Title | Year | Citations |
+|---:|---|---:|---:|
+| 1 | Generalized Gradient Norm Clipping & Non-Euclidean $(L_0,L_1)$-Smoothness | 2025 | 16 |
+| 2 | Differential private federated learning with per-sample adaptive clipping and layer-wise gradient perturbation | 2025 | 14 |
+| 3 | PrivacyPreserveNet: A Multilevel Privacy-Preserving Framework for Multimodal LLMs via Gradient Clipping and Attention Noise | N/A | 12 |
+| 4 | Gradient Leakage Defense in Federated Learning Using Gradient Perturbation-based Dynamic Clipping | 2024 | 4 |
+| 5 | PrivacyPreserveNet: A Multilevel Privacy-Preserving Framework for Multimodal LLMs via Gradient Clipping and Attention Noise | 2025 | 4 |
+
+### 6. Most cited by first author
+
+| Rank | Author | Papers in set | Total citations |
+|---:|---|---:|---:|
+| 1 | Thomas Pethick | 2 | 284 |
+| 2 | Gyu Yeol Kim | 1 | 69 |
+| 3 | Naoki Sato | 1 | 57 |
+| 4 | Ahmed Khaled | 1 | 47 |
+| 5 | Da Chang | 1 | 47 |
+
+### 7. Recommendations for reading
+
+- [2] Generalized Gradient Norm Clipping & Non-Euclidean $(L_0,L_1)$-Smoothness: chronological reading candidate; score 3, sources OpenAlex, Crossref.
+- [4] AGGC: Adaptive Group Gradient Clipping for Stabilizing Large Language Model Training: chronological reading candidate; score 3, sources Crossref.
+- [1] PrivacyPreserveNet: A Multilevel Privacy-Preserving Framework for Multimodal LLMs via Gradient Clipping and Attention Noise: chronological reading candidate; score 4, sources Crossref.
+- [3] Dynamics-Aware Gradient Clipping: Separating Feedback from Threshold Scheduling: chronological reading candidate; score 3, sources Crossref.
+- [5] Regularized Gradient Clipping Provably Trains Wide and Deep Neural Networks: chronological reading candidate; score 2, sources Crossref.

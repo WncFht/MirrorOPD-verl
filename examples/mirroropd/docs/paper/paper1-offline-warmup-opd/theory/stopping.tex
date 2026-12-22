@@ -1,0 +1,56 @@
+\subsection{Missing stopping actions and strict completion}\label{sec:stopping}
+
+A policy can rarely reach a prefix at which stopping would be useful. It can also reach that prefix and assign little mass to stopping. The latter failure admits an exact local calculation. \citet{zhang26} analyze sampled-token mismatch and repetitive generation. We differentiate both full-vocabulary losses with respect to an explicit stopping bias.
+
+\begin{proposition}[Asymmetric correction of stopping mass]\label{prop:stop}
+Fix a prefix, a finite vocabulary partitioned into nonempty stopping and continuation sets $E,C$, finite student logits $z$, and a fixed strictly positive teacher $q$. Let $p(a)=\softmax(z+a\mathbf{1}_E)$, with $a\in\R$ a common bias on all stopping logits. Put $s=p(a)(E)$, $t=q(E)$ and denote within-group conditionals by $p_E,p_C,q_E,q_C$. Write
+\begin{equation*}
+ D_E=\KL(p_E\Vert q_E),\qquad D_C=\KL(p_C\Vert q_C).
+\end{equation*}
+The full-vocabulary losses $\ell_F=\KL(q\Vert p(a))$ and $\ell_R=\KL(p(a)\Vert q)$ satisfy
+\begin{align}
+ \partial_a\ell_F &=s-t,\label{eq:eosF}\\
+ \partial_a\ell_R &=s(1-s)\bigl[\logit s-\logit t+D_E-D_C\bigr].\label{eq:eosR}
+\end{align}
+As $s\downarrow0$, the forward derivative tends to $-t<0$ and the reverse derivative tends to zero, even along a sequence of different finite base logits with this same teacher.
+
+For any response distribution with a raw correctness event $Y$ and a natural stop event $N$, suppose strict correctness means $Y\cap N$. With identical evaluation weights for all events, define $R=\Pr(Y)$ and $U=\Pr(Y\cap N^c)$. Then
+\begin{equation}\label{eq:strict}
+ A_{\mathrm{strict}}=R-U.
+\end{equation}
+\end{proposition}
+\begin{proof}
+Let $Z_E=\sum_{i\in E}e^{z_i}$ and define $Z_C$ analogously. The bias cancels in both conditional distributions. It changes their mixing weight according to
+\begin{equation*}
+ s=\frac{e^aZ_E}{e^aZ_E+Z_C},\qquad
+ \partial_a s=s(1-s).
+\end{equation*}
+Write $k(u,v)=\KL(\Bern(u)\Vert\Bern(v))$. For $i\in E$, factor $q_i=tq_E(i)$ and $p_i=sp_E(i)$. The log ratio splits into its group and conditional log ratios. Summing first over $E$, then over $C$ with masses $1-t$ and $1-s$, in each direction gives
+\begin{align}
+ \ell_F&=k(t,s)+t\KL(q_E\Vert p_E)+(1-t)\KL(q_C\Vert p_C),\label{eq:group}\\
+ \ell_R&=k(s,t)+sD_E+(1-s)D_C.\nonumber
+\end{align}
+Thus merging all stopping tokens into one discards exactly $t\KL(q_E\Vert p_E)$ from FKL if continuation tokens remain separate. Differentiating the two Bernoulli divergences yields
+\begin{equation*}
+ \partial_s k(t,s)=\frac{s-t}{s(1-s)},\qquad
+ \partial_s k(s,t)=\logit s-\logit t .
+\end{equation*}
+Only the reverse conditional terms carry $s$-dependent weights. Applying the chain rule proves \cref{eq:eosF,eq:eosR}. For $J=E,C$, convexity of $u\log u$ and $\sum_i p_J(i)\log p_J(i)\le0$ give
+\begin{equation*}
+ 0\le D_J\le\log\frac{1}{\min_{i\in J}q_J(i)}<\infty.
+\end{equation*}
+The bounds are uniform in the student. Since $s\log s\to0$ and $t\in(0,1)$ is fixed, both limits follow. Finally $Y$ is the disjoint union of $Y\cap N$ and $Y\cap N^c$. Additivity under the common evaluation measure gives \eqref{eq:strict}.
+\end{proof}
+\lean{Stopping}{kl_grouping_identity, hasDerivAt_eos_fkl, hasDerivAt_eos_rkl, fkl_stop_deriv_tendsto, rkl_stop_deriv_tendsto}
+\lean{StrictCompletion}{strict_eq_raw_sub_unfinished_prob, delta_strict_eq_delta_raw_sub_delta_unfinished}
+
+\paragraph{Support and parameter sharing.}
+The FKL grouping extends to $t=0$ or $1$ by omitting each zero-weight term, as follows directly by summing over the teacher support. RKL is infinite for a positive student if any teacher token has zero mass. For positive probabilities the individual logit derivatives follow by substituting $\partial_{z_i}p_j=p_j(\mathbf{1}_{i=j}-p_i)$ into each KL sum,
+\begin{equation*}
+ \partial_{z_i}\ell_F=p_i-q_i,\qquad
+ \partial_{z_i}\ell_R=p_i\left(\log\frac{p_i}{q_i}-\ell_R\right).
+\end{equation*}
+Their sums over $E$ give the same bias derivatives. With shared parameters, a gradient step at $h'$ affects logits at $h$ to first order through $J_hJ_{h'}^\top$, where $J_h$ is the logit Jacobian. The direct bias derivative alone cannot determine whether stopping recovers.
+
+
+A low strict score can arise from wrong answers or from correct answers that never terminate. Evaluating the two events on the same responses permits exact subtraction. The identity assigns no causal effect to a change in the stop gradient.

@@ -1,0 +1,252 @@
+\subsection{How reuse changes the first unstable step}\label{sec:lr}
+
+A frozen distribution and a stationary distribution of iterates are different objects. Even a fixed sampling law can yield noisy iterates. Conversely, changing the sampling law can leave a whole interval of stable steps unchanged. We first isolate the signed response, then add batch noise and a finite safety threshold.
+
+\citet{song26} study collapse scaling with $S\eta$ in asynchronous GRPO with action importance sampling. Here every local divergence sums over the vocabulary. Only the prefix law stays frozen during reuse. We develop the scalar model and displacement bounds of the companion Paper~2 (Theorems 3 and 4), identify the full stability set and ask which restriction is reached first. This scalar comparison omits optimizer memory. Appendix~B treats the optimizer separately.
+
+\begin{theorem}[Signed spectrum of a frozen block]\label{thm:lr-spectrum}
+Center a scalar mode at a zero and let $F(x,y)=hy-hrx$, $h>0$. Thus $r=-\Gamma/h$ is the derivative of the frozen minimizer in the deployment model of \citet{perdomo20}. In the scalar setting of \cref{thm:gainblock}, $r=\G$. For $\eta>0$, $S\ge1$ and $a=1-\eta h$, the multiplier and its strict stability test for $r<1$ are
+\begin{equation}\label{eq:lr-test}
+ M_S=r+(1-r)a^S,\qquad
+ |M_S|<1\ \Longleftrightarrow\ \frac{-1-r}{1-r}<a^S<1 .
+\end{equation}
+For $-1<r<1$ the stability interval is $0<\eta<\eta_{\sup}$, where
+\begin{equation}
+ h\eta_{\sup}=
+ \begin{cases}
+  2 & S\text{ even},\\
+  1+\left((1+r)/(1-r)\right)^{1/S} & S\text{ odd}.
+ \end{cases}
+\end{equation}
+Every $0\le r<1$ therefore admits $0<\eta<2/h$ uniformly in $S$. Every $-1\le r<1$ admits $0<\eta<1/h$. At $r=-1$ the exact test is $0<a^S<1$. At $r=1$ the multiplier equals one. For $r>1$ stability is equivalent to $1<a^S<(1+r)/(r-1)$, so no stable interval abuts zero.
+\end{theorem}
+\begin{proof}
+Keep the starting value $x$ fixed in the sampling slot. Each inner step multiplies $y_j-rx$ by $a$. Starting at $y_0=x$ gives $y_S=M_Sx$. Solve $-1<r+(1-r)a^S<1$, reversing the inequalities when $1-r<0$. For $-1<r<1$ the lower bound in \eqref{eq:lr-test} is negative. Even powers then require only $|a|<1$, while odd powers preserve order on the whole real line. Substitution at the two endpoints gives the exceptional cases.
+\end{proof}
+\lean{NonStationaryLR}{frozen_block, signed_test, benign, nonnegative, even_benign, odd_benign, edge_case, neutral, positive_excess, no_small_step}
+
+For $S=1$ and $r<1$ the exact endpoint is $2/[h(1-r)]$. The ratio to compare with \cref{lem:stability} is the frozen endpoint divided by this one, namely $1-r$. The earlier sufficient ratio below two assumed the same curvature bound and $\norm{\Gamma}<\mu$. Strong negative response violates that hypothesis even in one step.
+
+\begin{theorem}[First loss of stability and the size of the gap]\label{thm:first}
+For $r<-1$ define $q=(-1-r)/(1-r)\in(0,1)$. The supremum of the stable interval adjacent to zero is
+\begin{equation}\label{eq:cut}
+ \eta_c=C_S(q),\qquad C_S(q)=\frac{1-q^{1/S}}{h},\qquad M_S(\eta_c)=-1 .
+\end{equation}
+The interval $(0,\eta_c)$ exhausts the stability set for odd $S$. Even $S$ adds exactly $(2/h-\eta_c,2/h)$. For every fixed $q\in(0,1)$,
+\begin{equation}\label{eq:cut-envelope}
+ \frac{\max\{1-q,(-\log q)q^{1/S}\}}{h}
+ \le S C_S(q)\le\frac{-\log q}{h}.
+\end{equation}
+Consequently $\eta_c=\Theta(1/S)$ and, for a desired factor $K>2$ at matched $h$,
+\begin{align}
+ \lim_{S\to\infty} S\eta_c&=\frac{1}{h}\log\frac{1-r}{-1-r},\\
+ \frac{2/h}{\eta_c}\ge K&\quad\Longleftrightarrow\quad
+ (1-2/K)^S\le q .\label{eq:gap-test}
+\end{align}
+\end{theorem}
+\begin{proof}
+Write $z=q^{1/S}$. By \eqref{eq:lr-test}, odd powers require $z<a<1$ and even powers require $z<|a|<1$. At $a=z$ the multiplier is $-1$. Bernoulli's inequality gives $1+S(z-1)\le z^S=q$. Put $x=-\log q/S$. The inequalities $1-x\le e^{-x}=z$ and $1+x\le e^x=1/z$ give $xz\le1-z\le x$. This proves both bounds. As $z\to1$ they squeeze the scaled step to its limit. Finally $K(1-z)\le2$ is equivalent to $1-2/K\le z$. Take the $S$th power of the two nonnegative sides.
+\end{proof}
+\lean{NonStationaryLR}{critical_range, root_range, anti_odd, anti_even, first_boundary, first_flip, cut_bounds, cut_limit, spectral_limit, gap_test}
+
+\begin{remark}[Two different multipliers]
+Equation~\eqref{eq:det} fixes the $+1$ crossing. Here the block overshoots the origin and the multiplier reaches $-1$. For even $S$ a scan from small steps encounters this loss well before the global supremum $2/h$. In the second stable interval the inner error alternates sign, so the endpoint test alone says little about the intermediate states.
+\end{remark}
+
+\begin{proposition}[A two-token reverse-KL realization]\label{prop:binary-lr}
+Let the first binary decision $A\in\{-1,1\}$ have student logit $ky$ for $A=1$ and teacher logit zero. At the second decision the student logit is $y$ and the teacher logit is $-cA$. Use the sum of the two full-vocabulary reverse KL losses. At zero,
+\begin{equation}
+ h=\frac{k^2+1}{4},\qquad \Gamma=\frac{ck}{8},\qquad
+ r=-\frac{ck}{2(k^2+1)}<-1\quad
+ \text{if }k>0,\quad c>\frac{2(k^2+1)}{k}.
+\end{equation}
+With $k=1,c=6$ the actual nonlinear block fixes zero with derivative $M_S$ at $r=-3/2$, $h=1/2$, and $S\eta_c\to2\log 5$.
+\end{proposition}
+\begin{proof}
+Write $D(z,t)=\KL(\Bern(\sigma(z))\Vert\Bern(\sigma(t)))$ and $f=\sigma'$. Differentiating both logarithms gives $\partial_z D=f(z)(z-t)$ since the difference in log odds is $z-t$. The frozen first-token frequency is $\sigma(kx)$. With that frequency held constant,
+\begin{align}
+ R_x(y)&=D(ky,0)+\sigma(kx)D(y,-c)+(1-\sigma(kx))D(y,c),\\
+ F(x,y)&=k^2 f(ky)y+f(y)\big[y+c(2\sigma(kx)-1)\big].
+\end{align}
+Both terms vanish at zero. Use $f(0)=1/4$ in each partial derivative. When $k=1,c=6$, each inner iterate at zero remains zero. Its derivative obeys $C_{j+1}=(1-\eta/2)C_j-3\eta/4$, $C_0=1$. Solving gives \eqref{eq:lr-test}, then $q=1/5$ in \eqref{eq:cut}. All paths have positive probability. No sampled action ratio enters either loss.
+\end{proof}
+\lean{NonStationaryLR}{sigmoid_odds, bern_gradient, frozen_rkl, origin_jacobian, rkl_anti, binary_example, example_block}
+
+At $S=16$, $h\eta_c=1-5^{-1/16}\simeq0.09570$. The frozen endpoint is about $20.90$ times the first online endpoint. A tenfold gap is possible even in a population calculation. This number uses the two-token model's curvature.
+
+\subsection{Reused noise and exit from a finite region}\label{sec:lr-exit}
+
+\begin{theorem}[Stationary variance under reuse]\label{thm:reuse-noise}
+Take $r=0$, $|a|<1$. During each block keep a random target offset $\xi_n$ fixed. The offsets are centered, independent of the incoming iterate and of previous blocks, with variance $\nu>0$. Put $u=a^S$. The limiting variance at block boundaries and its ratio to refreshing every step are
+\begin{equation}\label{eq:noise-ratio}
+ V_S=\nu\frac{1-u}{1+u},\qquad
+ R(S,a)=\frac{V_S}{V_1}
+ =\frac{1+a}{1-a}\frac{1-a^S}{1+a^S}
+ \ \longrightarrow\ S\quad(a\uparrow1,\ S\text{ fixed}).
+\end{equation}
+For $0<a<1$ and $0<t=V_{\max}/\nu<1$,
+\begin{align}
+ V_S\le V_{\max}
+ &\ \Longleftrightarrow\ \eta\le\eta_{\mathrm{noise}}
+ = C_S\left(\frac{1-t}{1+t}\right),\\
+ \frac{2t}{(1+t)h}&\le S\eta_{\mathrm{noise}}\le\frac{2t}{(1-t)h}.
+\end{align}
+\end{theorem}
+\begin{proof}
+One block gives $x_{n+1}=u x_n+(1-u)\xi_n$. Independence removes the covariance, giving $v_{n+1}=u^2v_n+(1-u)^2\nu$. Subtraction of its fixed point multiplies the deviation by $u^2<1$. Divide the two limits, then replace $(1-a^S)/(1-a)$ by $\sum_{j=0}^{S-1}a^j$ to take the small-step limit. The variance budget requires $u\ge(1-t)/(1+t)$. Apply \eqref{eq:cut-envelope} and $\log z\le z-1$ at $z=(1+t)/(1-t)$.
+\end{proof}
+\lean{NonStationaryLR}{stationary, variance_flow, noise_ratio, small_step_ratio, noise_budget, noise_cut, noise_scale}
+\analytic{The stochastic assumptions imply the displayed moment recursion. Lean starts from that recursion.}
+
+For a batch of $B$ independent gradient errors of variance $\sigma_g^2$, the target offset has variance $\nu=\sigma_g^2/(Bh^2)$. Small $t$ thus gives $\eta_{\mathrm{noise}}\sim 2BhV_{\max}/(S\sigma_g^2)$. For $t\ge1$ the budget imposes no further constraint on this branch. With fixed $0<a<1$ and growing $S$, $R(S,a)$ saturates at $(1+a)/(1-a)$. The order of limits matters. Even a fixed population objective can suffer from reusing one noisy batch.
+
+\begin{lemma}[Block overshoot before refresh]\label{lem:overshoot}
+Let $x_0<R$ in a scalar safety coordinate. Suppose $\eta>0$ and impose the following increment bounds only at $j<S$ while $x_j<R$. For $D,d_0>0$ each implication stands on its own.
+\begin{align}
+ x_{j+1}-x_j\le D\eta,\quad
+ \eta<\frac{R-x_0}{DS}
+ &\quad\Longrightarrow\quad x_j<R\quad(0\le j\le S),\\
+ x_{j+1}-x_j\ge d_0\eta,\quad
+ \eta\ge\frac{R-x_0}{d_0 S}
+ &\quad\Longrightarrow\quad \exists j\le S:\ x_j\ge R .
+\end{align}
+\end{lemma}
+\begin{proof}
+Induct up to a first hit. The upper bound gives $x_j\le x_0+jD\eta<R$, excluding such a hit. Under the lower bound, survival throughout the block would give $x_S\ge x_0+Sd_0\eta\ge R$, a contradiction.
+\end{proof}
+\lean{NonStationaryLR}{safe_block, forced_exit}
+
+For a ball take $x_j=\norm{y_j-c}$, $R=r_{\mathrm{basin}}$ and bound the step norm by $D\eta$. To force exit one needs outward progress, for example along a normal to a separating hyperplane. A norm upper bound alone gives only safety. With both bounds uniform over the tested steps and reuse counts, the first exit threshold lies between two positive multiples of $1/S$. Leaving a certified ball can still allow return to its center. The following example makes the subsequent capture explicit.
+
+\begin{theorem}[A change of basin under local contraction]\label{thm:capture}
+Fix $-1<r<0$, $0<a<1$, $b>0$ and $0<R<-rb$, $L>R$. Start at $x_0=-b$. At each refresh choose a target $T(x)=rx$ if $x<R$ and $T(x)=L$ otherwise. Keep it fixed for $S$ steps $y_{j+1}=a y_j+(1-a)T(x)$ starting at $y_0=x$. Then zero is locally attracting throughout this step range, yet
+\begin{equation}\label{eq:exit}
+ \eta_{\mathrm{exit}}=C_S\left(\frac{-r-R/b}{1-r}\right),\qquad
+ \lim_{n\to\infty} x_n=
+ \begin{cases}
+  0 & \eta<\eta_{\mathrm{exit}},\\
+  L & \eta\ge\eta_{\mathrm{exit}} .
+ \end{cases}
+\end{equation}
+The same limit holds if only the first block uses $\eta$ and all later blocks follow the same reference map in both arms. Its lower branch is $x\mapsto m_0 x$ for $x<R$, $0\le m_0<1$, and its upper branch is $x\mapsto L+u_0(x-L)$ for $x\ge R$, $0<u_0<1$. An equal-curvature teacher with target zero and gradient share $\beta\in[0,1]$ prevents the switch if $-(1-\beta)rb\le R$.
+\end{theorem}
+\begin{proof}
+With $u=a^S$ the endpoint equals $T(x)+u(x-T(x))$. Below $R$ this is $M_Sx$ and above or at $R$ it is $L+u(x-L)$. By \cref{thm:lr-spectrum}, $|M_S|<1$. Thus a neighborhood of zero is invariant and contracts. The first endpoint reaches $R$ exactly when
+\begin{equation*}
+ M_S(-b)\ge R\quad\Longleftrightarrow\quad
+ u\le\frac{-r-R/b}{1-r}\in(0,1).
+\end{equation*}
+Taking roots gives \eqref{eq:exit}. After a hit, convex combination with $L$ keeps the state at or above $R$ and the distance to $L$ decays by $u$ per block. If the first endpoint misses, $M_S\ge0$ keeps all later endpoints nonpositive. For $M_S<0$ the first positive peak is the largest. In either case the endpoints are $M_S^n(-b)\to0$. 
+For the common continuation, every $x<R$ satisfies $m_0x<R$ and tends to zero under iteration. Every $x\ge R$ remains there with distance to $L$ multiplied by $u_0$. Thus $(-\infty,R)$ is exactly the reference basin of zero. A single changed block can move a start out of this basin. A deterministic map always preserves its own basin. Anchoring replaces $r$ below the threshold by $(1-\beta)r$. The first endpoint lies strictly below the new target $-(1-\beta)rb$, and the same no-hit argument applies.
+\end{proof}
+\lean{NonStationaryLR}{target_block, gate_range, gate_cut, no_escape, capture, reference_basin, pulse_selection, anchor_barrier}
+
+\subsection{Which restriction comes first?}\label{sec:lr-order}
+
+\begin{theorem}[Ordering the three thresholds]\label{thm:lr-order}
+For $0<a<1$, $p=1-r>0$, put $d=1-a^S$, the fraction of the initial gap to the fixed target closed in one block. With independent centered offsets of variance $\nu>0$ as in \cref{thm:reuse-noise}, the linear model without switching is
+\begin{equation}\label{eq:joint}
+ x_{n+1}=(1-pd)x_n+d\xi_n,\qquad
+ V_\infty=\frac{\nu d}{p(2-pd)}\quad(0<d<2/p).
+\end{equation}
+For $t>0$ and $0<R<b$, the following tests use the same $d$.
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Question & Criterion & Threshold\\
+\midrule
+Strict linear stability & $d<D_{\mathrm{spec}}$ & $D_{\mathrm{spec}}=2/p$\\
+Variance at most $t\nu$ under stability & $d\le D_{\mathrm{noise}}$ & $D_{\mathrm{noise}}=2pt/(1+p^2t)$\\
+Noiseless first endpoint from $-b$ reaches $R$ & $d\ge D_{\mathrm{exit}}$ & $D_{\mathrm{exit}}=(1+R/b)/p$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Both $D_{\mathrm{noise}}$ and $D_{\mathrm{exit}}$ are strictly below $D_{\mathrm{spec}}$, and
+\begin{equation}\label{eq:order}
+ D_{\mathrm{exit}}\le D_{\mathrm{noise}}
+ \quad\Longleftrightarrow\quad t\ge\frac{b+R}{p^2(b-R)} .
+\end{equation}
+A threshold $0<D<1$ is reached precisely at and above $\eta=C_S(1-D)$ in this step range. Thresholds $D\ge1$ are inaccessible here.
+\end{theorem}
+\begin{proof}
+During a block the target is $rx_n+\xi_n$. Its weight at the boundary is $d$, so the coefficient of $x_n$ is $1-d+rd$. Solving $|1-pd|<1$ gives the first row. The variance recursion has multiplier $(1-pd)^2<1$ and additive term $d^2\nu$. Apply \cref{thm:reuse-noise} with coefficient $1-pd$ and offset variance $\nu/p^2$. The fixed point gives \eqref{eq:joint}. Clearing the positive denominator in $V_\infty\le t\nu$ gives $d(1+p^2t)\le2pt$. For the deterministic test solve $b(pd-1)\ge R$. The comparison with $2/p$ uses $p^2t<1+p^2t$ and $R/b<1$. Comparing the two smaller entries reduces to $b+R\le p^2t(b-R)$. Finally $d\ge D$ means $a^S\le1-D$.
+\end{proof}
+\lean{NonStationaryLR}{response_coordinate, joint_stability, joint_variance, joint_flow, joint_noise, joint_exit, which_first, coordinate_cut}
+
+For $p=3/2,b=1,R=1/4$ the crossover is $t=20/27$. Increasing $B$ at fixed $V_{\max}$ and per-sample noise increases $t$. Once the deterministic threshold comes first, more samples cease to improve that threshold. The same $1/S$ scaling can therefore arise from different constraints. A variance budget for an unswitched process and a deterministic first hit do not give a probability of indefinite retention.
+
+\begin{proposition}[A finite-horizon safety certificate]\label{prop:lr-horizon}
+Fix $N\ge1$, $0<\delta<1$ and $\Lambda=\log(2N/\delta)$. On a finite weighted probability space suppose a monitored coordinate $X_n$ at each refresh $1\le n\le N$ satisfies
+\begin{equation}
+ |\mu_n|\le A,\qquad
+ \Pr(|X_n-\mu_n|\ge z)\le 2\exp(-z^2/(2v))
+ \quad(z>0,\ v>0).
+\end{equation}
+If $A+\sqrt{2v\Lambda}\le R$, then $\Pr(\max_{n\le N}|X_n|<R)\ge1-\delta$. In particular, for positive $D,K,B,R$ and bounds $A=DS\eta$, $v=KS\eta/B$, a sufficient allocation for any $0<\tau<1$ is
+\begin{equation}\label{eq:lr-budget}
+ \eta\le\min\left\{\frac{\tau R}{DS},
+ \frac{(1-\tau)^2R^2 B}{2KS\Lambda}\right\}.
+\end{equation}
+\end{proposition}
+\begin{proof}
+At $z=\sqrt{2v\Lambda}$ each tail has mass at most $\delta/N$. A hit of either boundary requires at least one such deviation by the triangle inequality. Sum the indicators and take expectations. The two bounds in \eqref{eq:lr-budget} allot $\tau R$ to drift and $(1-\tau)R$ to fluctuations, respectively.
+\end{proof}
+\lean{NonStationaryLR}{tail_radius, boundary_guard, split_budget}
+
+For example, retaining the same $D,K,R,N$ and $\delta$ while changing $(B,S)$ from $(64,1)$ to $(256,16)$ reduces the drift allowance in \eqref{eq:lr-budget} by a factor of $16$ and the noise allowance by a factor of $4$. A tenfold change in the smaller allowance is possible if the active constraint changes. These comparisons require matched constants.
+
+Temporal independence is unnecessary for this union bound. The marginal tails and their scaling require separate validation over the chosen horizon. Impose any step or curvature restrictions used to obtain them. This controls refresh times only. For within-block safety use \cref{lem:overshoot}. For a single terminal sign with only two moments see \cref{thm:cantelli}.
+
+\newpage
+\noindent{\large\bfseries\color{ink} One changed block, then identical training}\par
+\smallskip
+In \cref{thm:capture} take $h=b=L=1$, $r=-1/2$, $R=1/4$ and $S=16$. The first-block threshold is $1-6^{-1/16}\simeq0.10594$. At steps $0.10$ and $0.11$ the same start reaches $0.2220$ and $0.2675$. Both multipliers have magnitude below $0.27$. Now set the step to $0.05$ in \emph{both} arms. Then $u_0=0.95^{16}$ and $m_0=1.5u_0-0.5\simeq0.1602$.
+\begin{center}
+\begin{tikzpicture}[font=\footnotesize,x=1cm,y=1cm]
+ \node[anchor=west,ink] at (-.3,4.1) {\textbf{A}\quad First block, two step sizes};
+ \node[anchor=west,ink] at (6.9,4.1) {\textbf{B}\quad Shared continuation, $\eta=0.05$};
+ \begin{scope}[yshift=2.6cm,x=.33cm,y=2.6cm]
+  \draw[black!55] (0,.4)--(0,-1)--(16,-1);
+  \foreach \xx in {0,4,8,12,16} \node[below] at (\xx,-1) {\xx};
+  \foreach \yy in {-1,-0.5,0} {
+    \node[left] at (0,\yy) {$\yy$};
+    \draw[black!15] (0,\yy)--(16,\yy);
+  }
+  \draw[plum,dashed] (0,.25) node[left] {$R$} --(16,.25);
+  \foreach \rate/\col in {.90/sea,.89/rust}{
+    \draw[\col,thick] plot[domain=0:16,samples=17,variable=\j,mark=*,mark size=.85pt]
+      (\j,{.5-1.5*(\rate)^\j});
+  }
+  \node[sea] at (12,-.62) {$\eta=0.10$};
+  \node[rust] at (12,-.82) {$\eta=0.11$};
+  \node at (8,-1.30) {Inner update $j$};
+ \end{scope}
+ \begin{scope}[xshift=7.2cm,x=.88cm,y=3.4cm]
+  \draw[black!55] (0,1.05)--(0,0)--(6,0);
+  \foreach \xx in {0,...,6} \node[below] at (\xx,0) {\xx};
+  \foreach \yy in {0,0.5,1}{
+    \node[left] at (0,\yy) {$\yy$};
+    \draw[black!15] (0,\yy)--(6,\yy);
+  }
+  \draw[plum,dashed] (0,.25) node[left] {$R$} --(6,.25);
+  \draw[sea,thick] plot[domain=0:6,samples=7,variable=\j,mark=*,mark size=1.15pt]
+    (\j,{(.5-1.5*.9^16)*(1.5*.95^16-.5)^\j});
+  \draw[rust,thick] plot[domain=0:6,samples=7,variable=\j,mark=*,mark size=1.15pt]
+    (\j,{1-(.5+1.5*.89^16)*(.95^16)^\j});
+  \node[sea] at (4,.12) {Returns to $0$};
+  \node[rust] at (4,.72) {Approaches $1$};
+  \node at (3,-.23) {Blocks after the pulse};
+ \end{scope}
+\end{tikzpicture}
+\end{center}
+\noindent The ordinate is the state in both panels. The first point in B is the last point in A. The larger pulse changes the next frozen target and the eventual limit. Removing the switch gives recovery after the same excursion. A teacher share $\beta\ge1/2$ in the first block prevents capture here. Chapter~4 studies the cost of sustained anchoring.
+
+% Base numbers from the 2026-12-20 historical intervention review, section 1.
+% Inst numbers from ../reports/thm1_math5.json, checkpoints[].macro, Math5.
+\paragraph{What the historical runs distinguish.}
+The Base warmups used teacher FKL with $B=64$ and $S=1$. The weak run used $10^{-6}$ for 160 updates and the strong run used $10^{-5}$ for 960. Online RKL used $B=256$, $S=16$, $\eta=10^{-6}$. At online update 160 the cold, weak and strong starts attained $5.20\%$, $0.51\%$ and $32.52\%$ strict Math5 accuracy at 24K. The tenfold change in configured steps accompanied changes in the source, loss, batch size and starting point. It does not estimate two critical steps at matched curvature.
+
+For the instruction-tuned student, online RKL at $10^{-5}$ showed $94.95\%$ repetition stops at update 32, after only two blocks. At $10^{-6}$ the corresponding fraction was $0.395\%$. At the higher rate it fell to $15.15\%$ by update 80 as strict accuracy recovered from $2.49\%$ to $44.36\%$. A large excursion followed by recovery is consistent with an overshoot. Repetition stops alone cannot identify a spectral crossing or irreversible capture.
+
+\paragraph{A discriminating test.}
+At a common checkpoint, perturb the scorer and sampler separately to estimate $h$ and $\Gamma$ along a candidate mode. Test the signed multiplier over several $S$ at matched $d$. Hold $S$ fixed and change $B$ or redraw the batch at each step under the same frozen law to isolate the variance term. Finally record the largest signed excursion, the next target after refresh and recovery after removing a temporary anchor. These observations separate movement across a threshold from a change of attraction. A stateful optimizer requires the same comparison in its augmented state.

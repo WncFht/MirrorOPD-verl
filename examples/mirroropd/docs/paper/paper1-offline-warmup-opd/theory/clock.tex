@@ -1,0 +1,29 @@
+\section{Optimizer clocks and moving valleys (Paper 2)}\label{app:clock}
+This appendix collects conditional identities for Paper 2. They explain why an update count is an incomplete description of a training budget.
+
+\paragraph{Local clock.}
+Write $x=\log u$, $y=\log\eta$, $S_0=Ae^{-a(x+py)}$, $L=F+S_0+N(x,y)>0$. Here $u$ counts updates and $N$ is a differentiable correction. Dividing the two log derivatives when $aS_0>N_x$ gives
+\begin{equation}\label{eq:clock}
+ p_{\mathrm{eff}}=\frac{\partial_y\log L}{\partial_x\log L}
+ =p-\frac{N_y-pN_x}{aS_0-N_x}.
+\end{equation}
+A constant floor cancels. With $p=1,N=Ce^{ky}$ the clock is $1-kN/(aS_0)$. This local ratio need not equal a coefficient fitted across several rates.
+\lean{UnifiedTheory}{clock_derivatives, clock_ratio}
+\lean{RiverValleyNTK}{clock_identity}
+
+\paragraph{A moving minimum and repeated noise.}
+Let $e_j$ be displacement from a minimum moving by $d$ per update. With restoring factor $|r|<1$, $e_{j+1}=re_j-d$ has $e_\infty=-d/(1-r)$ and $e_j-e_\infty=r^j(e_0-e_\infty)$ by subtraction. For a random frozen target offset $Z$ of mean zero and variance $v$ independent of the incoming centered error, $S$ updates toward $Z$ give $e^+=r^Se+(1-r^S)Z$. Thus with $b=r^S$,
+\begin{equation}
+ V^+=b^2V+(1-b)^2v,\qquad V_\infty=v\frac{1-b}{1+b}.
+\end{equation}
+The variance converges by geometric contraction. For $0<r<1,v>0$ it increases with reuse at equilibrium. Independence is lost if target motion and update errors share innovations.
+\lean{RiverValleyNTK}{tracking_transient, held_block, block_second, equilibrium, variance_limit, reuse_order}
+
+\paragraph{Scalar block feedback.}
+Hold $x$ and a centered noise $\xi$ fixed during $S$ inner steps with gradient $hy+\gamma x+\xi$, $y_0=x$, $h>0$, $h+\gamma\ne0$. Summing the geometric response gives
+\begin{equation}
+ g=(1+\gamma/h)[1-(1-\eta h)^S],\qquad
+ x^+=(1-g)x-g\,\frac{\xi}{h+\gamma}.
+\end{equation}
+Stability requires $0<g<2$. Independent blocks with scaled innovation variance $K$ then have limiting variance $gK/(2-g)$. This follows by solving $V=(1-g)^2 V+g^2K$. Momentum, clipping and learned denominators require a state including their histories.
+\lean{UnifiedTheory}{gain_form, gain_stability, boundary_equilibrium}

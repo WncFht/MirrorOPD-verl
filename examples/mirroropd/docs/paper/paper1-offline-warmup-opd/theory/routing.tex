@@ -1,0 +1,257 @@
+\chapter{Occupancy, bistability and warmup thresholds}
+\subsection{A majority route with a tied student}\label{sec:routing}
+
+The single gate in \cref{thm:collapse} had a linear occupancy response. We now replace it by a majority of three. Consider a student that must use the same probability for routing to a branch and predicting within it. A rarely visited branch then has little influence on the very parameter that controls access to it. The next result gives an exact criterion for two attracting policies to coexist. In one dimension, bistability means two asymptotically stable interior equilibria separated by a repelling equilibrium.
+
+\begin{theorem}[Occupancy-induced bistability and exact warmup threshold]\label{thm:main}
+Fix $K\in\N$, $K\ge1$, $0<b<1$ and $0<c<r<1$. The first three binary decisions have constant conditional success probability $b$ for the teacher. At least two successes select branch $G$, and all other outcomes select branch $B$. At each of the next $K$ positions the teacher assigns probability $r$ to action one in $G$ and $c$ in $B$, irrespective of later history. The student uses one probability $x\in(0,1)$ for action one at every position, counting action one as routing success.
+
+Use population FKL averaged equally across the $K+3$ positions, the Bernoulli Fisher metric $g_x(u,v)=uv/[x(1-x)]$, and continuous-time gradient descent holding the prefix law fixed in each derivative. Online sampling follows the current student. Put
+\begin{equation}\label{eq:cubic}
+ m(x)=3x^2-2x^3,\qquad
+ a=\frac{3b+Kc}{K+3},\qquad d=\frac{K(r-c)}{K+3}.
+\end{equation}
+Then the online flow is
+\begin{equation}\label{eq:flow}
+ \dot{x}=f(x)=a+d\,m(x)-x
+       =\frac{3b+K[c+(r-c)m(x)]}{K+3}-x .
+\end{equation}
+It is bistable if and only if
+\begin{equation}\label{eq:bistable}
+ d>\frac{2}{3},\qquad
+ f(x_-^{\mathrm{ext}})<0<f(x_+^{\mathrm{ext}}),\qquad
+ x_\pm^{\mathrm{ext}}=\frac{1\pm\sqrt{1-2/(3d)}}{2}.
+\end{equation}
+In that case write the three roots as $x_-<x_c<x_+$. Every start in $(0,x_c)$ converges to $x_-$ and every start in $(x_c,1)$ converges to $x_+$.
+
+For any fixed branch mass $\nu_G\in[0,1]$ with the same position weights, offline FKL has a unique stationary point, its global minimizer
+\begin{equation*}
+ x_\nu=a+d\nu_G,\qquad \nu_G=m(b)\quad\text{for teacher rollouts}.
+\end{equation*}
+Under \eqref{eq:bistable}, start at $0<x_0<x_c$ and warm up offline for time $t\ge0$. If $x_\nu>x_c$, subsequent online training converges to $x_+$ exactly when
+\begin{equation}\label{eq:threshold}
+ t>t^\star,\qquad
+ t^\star=\log\frac{x_\nu-x_0}{x_\nu-x_c}.
+\end{equation}
+Equality leaves the system at $x_c$. A shorter warmup, or any finite warmup with $x_\nu\le x_c$, leads to $x_-$.
+\end{theorem}
+\begin{proof}
+The chain rule for probabilities gives independent Bernoulli routing decisions under either policy, since their conditional probabilities are constant. For parameter $x$ the branch probability is $3x^2(1-x)+x^3=m(x)$. The remaining positions never change branches. For a fixed target $y$, let $k_y(x)=\KL(\Bern(y)\Vert\Bern(x))$. Direct differentiation gives
+\begin{equation*}
+ k_y'(x)=-\frac{y}{x}+\frac{1-y}{1-x}=\frac{x-y}{x(1-x)}.
+\end{equation*}
+If the mass assigned to $G$ is frozen at $v$, the loss and its derivative are
+\begin{align}
+ R_v(x)&=\frac{3k_b(x)+K[vk_r(x)+(1-v)k_c(x)]}{K+3},\label{eq:frozen}\\
+ R_v'(x)&=\frac{x-(a+d\,v)}{x(1-x)}.\nonumber
+\end{align}
+Since $0<a\le a+d\,v\le a+d<1$, the derivative changes from negative to positive exactly once. This proves uniqueness and global minimality. Applying the inverse metric gives velocity $-x(1-x)R_v'(x)=a+d\,v-x$. Substituting $v=m(x)$ \emph{after} differentiation yields the stated online flow. Differentiating the composite objective $F_{m(x)}(x)$ would introduce a different term.
+
+The polynomial field is locally Lipschitz, with $f(0)=a>0$ and $f(1)=a+d-1<0$. A first hit at either endpoint from the interior would contradict the inward derivative there. Boundedness on the compact interval thus gives a unique interior solution for all forward times. Its critical points follow from
+\begin{equation*}
+ f'(x)=6dx(1-x)-1,\qquad f''(x)=6d(1-2x).
+\end{equation*}
+For $d\le 2/3$ the derivative is nonpositive and vanishes at most at $1/2$, so $f$ is strictly decreasing. There is only one root, including the possible triple root at the critical slope. For $d>2/3$ the two critical points are exactly those in \eqref{eq:bistable}. The field decreases to the first, increases to the second and decreases thereafter. The endpoint signs give one simple root on each open monotonicity interval precisely under the two strict sign tests. If either extremal value is zero, the corresponding root is double by $f''\ne0$ and attracts from only one side. If either sign test fails strictly there is only one root.
+
+In the three-root case the successive velocity signs are $+,-,+,-$. Uniqueness prevents crossing an equilibrium. Each nonconstant trajectory is therefore monotone and bounded. Its limit must be a zero because near a nonzero limiting velocity the speed would stay bounded away from zero. The signs prove attraction on the two stated intervals, local stability of their limiting roots and repulsion at $x_c$.
+
+Finally, solving $\dot{x}=x_\nu-x$ gives
+\begin{equation}\label{eq:warm}
+ x(t)=x_\nu+(x_0-x_\nu)e^{-t}.
+\end{equation}
+For $x_\nu\le x_c$ the positive weight on $x_0$ keeps $x(t)<x_c$ at every finite time. Otherwise $x(t)$ increases through $x_c$ exactly once. Solving $x(t)=x_c$ gives \eqref{eq:threshold}, and the sign analysis gives the three outcomes.
+\end{proof}
+\lean{Bistability}{offline_stationary_unique, three_roots_of_bistable, bistable_of_three_roots, warmup_threshold_gt, warmup_threshold_eq, warmup_never_crosses}
+\analytic{Autoregressive reduction, global phase-line flow and stability.}
+
+\subsection{Switching from offline FKL to online RKL}\label{sec:switch}
+
+\begin{lemma}[Reverse-KL switching boundary]\label{lem:reverse}
+Let $K\ge1$ be an integer, $0<b<1$ and $0<c<r<1$. Use three binary routes with teacher success probability $b$, branch $G$ for at least two successes, and $K$ further Bernoulli targets $r$ in $G$ or $c$ otherwise. The student shares $x\in(0,1)$ across all positions. Use equal position weights, continuous Bernoulli Fisher flow and frozen sampling weights in each derivative. For online RKL with student rollouts, write $z=\logit x=\log(x/(1-x))$, $x=\sigma(z)$ and
+\begin{align}
+ a_R&=\frac{3\logit b+K\logit c}{K+3},&
+ d_R&=\frac{K(\logit r-\logit c)}{K+3},\label{eq:rcoef}\\
+ \dot{z}&=F_R(z):=a_R+d_Rm(\sigma(z))-z,\qquad
+ &m(x)&=3x^2-2x^3.\label{eq:rflow}
+\end{align}
+Bistability holds if and only if
+\begin{equation}\label{eq:rcondition}
+ \begin{aligned}
+ &d_R>\frac{8}{3},\qquad F_R(z_-^{\mathrm{ext}})<0<F_R(z_+^{\mathrm{ext}}),\\
+ &z_\pm^{\mathrm{ext}}=\logit\left(\frac{1\pm\sqrt{1-4/\sqrt{6d_R}}}{2}\right).
+ \end{aligned}
+\end{equation}
+Under \eqref{eq:rcondition}, let $x_c^R$ be the middle equilibrium probability. For offline teacher FKL with optimum $x_\nu=a+d\,m(b)$ as in \eqref{eq:cubic}, suppose $0<x_0<x_c^R<x_\nu$. Switching at time $t\ge0$ selects the upper attractor exactly for
+\begin{equation}\label{eq:rthreshold}
+  t>t^\star_{F\to R}=\log\frac{x_\nu-x_0}{x_\nu-x_c^R}.
+\end{equation}
+\end{lemma}
+\begin{proof}
+Differentiating the two terms of $\KL(\Bern(x)\Vert\Bern(y))$ in $x$ gives $\logit x-\logit y$. Since $\dot{z}=\dot{x}/[x(1-x)]$, the change of variables cancels the Fisher factor. Averaging target log odds with frozen branch mass $m(x)$ gives \eqref{eq:rflow}. The bounded forcing implies $F_R(z)\to\mp\infty$ as $z\to\pm\infty$. Using $\sigma'(z)=x(1-x)$ gives
+\begin{equation*}
+ F_R'(z)=6d_R x^2(1-x)^2-1 .
+\end{equation*}
+This derivative is bounded, giving global existence and uniqueness. Its maximum $3d_R/8-1$ must be positive, since otherwise the field decreases strictly. When positive, the two critical probabilities solve $x(1-x)=1/\sqrt{6d_R}$. The derivative changes sign from negative to positive to negative, so the tail limits give three roots exactly under \eqref{eq:rcondition}. Equality at either extremum gives a one-sided tangency. The three-root signs $+,-,+,-$ imply monotone convergence to the adjacent root in the direction of motion, as in \cref{thm:main}. The sigmoid preserves order. Solving \eqref{eq:warm} at $x_c^R$ gives \eqref{eq:rthreshold}. Equality stays at the middle root and earlier switching selects the lower one.
+\end{proof}
+\lean{Bistability}{hasDerivAt_F_R, rkl_deriv_nonpos_of_le_eight_thirds}
+\analytic{The full reverse root test, basin conclusion and cross-loss switch.}
+
+\subsection{Numerical verification and scope}\label{sec:verification}
+
+\lean{Bistability}{concrete_K60_three_roots, concrete_warmup_crossing, critical_K_threshold_check}
+The declarations enclose the FKL roots and check scalar inequalities. The decimal roots and reverse-KL values below are numerical.
+
+Take $b=0.9$, $r=0.95$, $c=0.05$, $K=60$ and $x_0=0.1$. The teacher visits $G$ with probability $0.972$, giving $x_\nu=0.923619$ to six decimals. The FKL extremal values are $-0.025848$ and $0.063943$. For RKL they are $-0.739059$ and $0.948318$. Bisection on each monotone interval gives \cref{tab:roots}. For RKL one can bisect in probability using $F_R(\logit x)$ with outer endpoints $10^{-6}$ and $1-10^{-6}$. The switch times are
+\begin{equation*}
+ t^\star\simeq 0.514776,\qquad t^\star_{F\to R}\simeq 0.610299 .
+\end{equation*}
+
+\begin{table}[ht]
+\centering
+\caption{Equilibria of the synthetic model. The slope is $f'(x)$ for FKL and $F_R'(\logit x)$ for RKL. Signs determine local flow stability.}
+\label{tab:roots}
+\small
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Online loss & Equilibrium & $x$ & $m(x)$ & Slope \\
+\midrule
+FKL & Low      & 0.130400 & 0.046578 & $-0.416821$\\
+    & Critical & 0.431396 & 0.397740 & $+0.261509$\\
+    & High     & 0.938204 & 0.989016 & $-0.701831$\\
+\addlinespace
+RKL & Low      & 0.067453 & 0.013036 & $-0.866850$\\
+    & Critical & 0.476239 & 0.464385 & $+1.093682$\\
+    & High     & 0.945905 & 0.991538 & $-0.911894$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=11.9cm,y=1cm,font=\small,>=stealth]
+ \fill[rust!6] (0,-.64) rectangle (.431396,1.82);
+ \fill[sea!7] (.431396,-.64) rectangle (1,1.82);
+ \draw[ink!65,dashed] (.431396,-.05)--(.431396,1.82);
+ \draw[thick,ink,->] (.10,1.19)--(.923619,1.19);
+ \node[above,ink] at (.703,1.24) {Offline FKL};
+ \fill[ink] (.10,1.19) circle (2pt) node[above] {Cold $x_0$};
+ \fill[ink] (.371531,1.19) circle (2pt);
+ \fill[ink] (.553543,1.19) circle (2pt);
+ \node[below left,ink] at (.352,1.15) {$t=0.4$};
+ \node[below right,ink] at (.58,1.15) {$t=0.8$};
+ \node[right,ink] at (.924,1.19) {$x_\nu$};
+ \draw[rust,thick,->] (.371531,1.14) .. controls (.37,.30) and (.22,.40) .. (.135,.065);
+ \draw[sea,thick,->] (.553543,1.14) .. controls (.57,.22) and (.81,.45) .. (.933,.06);
+ \draw[black!55] (0,0)--(1,0);
+ \foreach \l/\r in {.012/.115,.32/.15,.55/.92,.994/.952}
+   \draw[thick,->] (\l,0)--(\r,0);
+ \fill[rust] (.1304,0) circle (2.5pt);
+ \draw[thick,fill=white] (.431396,0) circle (2.5pt);
+ \fill[sea] (.938204,0) circle (2.5pt);
+ \node[below,rust] at (.1304,-.09) {Low $x_-$};
+ \node[below] at (.431396,-.09) {Unstable $x_c$};
+ \node[below,sea] at (.938204,-.09) {High $x_+$};
+\end{tikzpicture}
+\caption{Phase line for online FKL in the analytic model, without a fit to Qwen. Offline motion follows the upper arrow. Switching at $0.4<t^\star$ or $0.8>t^\star$ gives initial probabilities $0.371531$ or $0.553543$. Curved arrows indicate the resulting online limits. Only horizontal position encodes probability.}
+\label{fig:phase}
+\end{figure}
+
+\paragraph{When three roots first appear.}
+For these $b,r,c$, the slope test only requires $K>60/7$. To locate the transition, extend $K$ to positive real weights and write $f_K$ for the resulting field. At $x=1/2$, $f_K(1/2)=1.2/(K+3)>0$, so the local maximum is positive whenever the extrema exist. On $[0,1/2]$ the target $c+(r-c)m(x)$ is at most $1/2<b$. Hence $f_K(x)$ decreases strictly with $K$ there. The local minimum value decreases strictly as well, since its derivative in $K$ equals $\partial_K f_K$ at that critical point. With $s_K=\sqrt{1-2/(3d)}$, expanding the cubic around $1/2$ gives
+\begin{equation*}
+ f_K(x_-^{\mathrm{ext}})=\frac{1.2}{K+3}-\frac{d}{2}s_K^3 .
+\end{equation*}
+In particular $K=9$ gives a positive minimum, about $0.09954$. Substituting $d=0.9K/(K+3)$ and squaring the two positive terms shows the minimum is negative precisely when
+\begin{equation*}
+ (7K-60)^3>139968K .
+\end{equation*}
+Thus the transition can be bracketed by rational substitution. The minimum changes sign between $32.15865$ and $32.15875$, so $K_{\mathrm{crit}}\simeq32.1587$ and the first integer with bistability is $33$.
+
+\begin{remark}[Scope of the construction]
+A shared parameter lets supervision on $B$ reinforce the route to $B$. In the freely gated model of \cref{sec:exposure}, an initially exponentially rare branch can recover in time linear in depth, and independent conditionals with persistent exposure converge to their targets. The contrast isolates the role of sharing in this construction. Other constraints can also impede recovery. The example establishes existence and gives no estimate of a basin boundary in a trained network. Even for a scalar Euler step, linear attraction of a simple FKL root requires $|1+\eta f'(x_*)|<1$ because this is the modulus of the update derivative. Equality requires separate analysis.
+\end{remark}
+
+\subsection{What a longer route can amplify}\label{sec:route-depth}
+
+Let $m$ be nondecreasing and $C^1$ on $[0,1]$ with $m(0)=0$, $m(1)=1$. Take $a,d\ge0$ and $a+d\le1$. For the frozen-law minimizer $T(x)=a+d\,m(x)$, write $f=T-\mathrm{id}$. This is the response used in repeated risk minimization~\citep[Theorem 3.5]{perdomo20}. Optimizing the composite performative risk is a separate problem~\citep{miller21}. The distinction matters when the prefix law changes with the student.
+
+\begin{theorem}[Sharp feedback gain and the all-success route]\label{thm:gain}
+The optimal Lipschitz constant of $T$ is $\rho=d\max_{[0,1]}m'$. In the setting of \citet{perdomo20}, strict contraction holds exactly for $\rho<1$ and gives a unique globally attracting fixed point of the iteration. Moreover,
+\begin{equation*}
+ \rho>1 \quad\Longleftrightarrow\quad
+ \exists\,0\le x<y\le1\ \text{with}\ f(x)<f(y).
+\end{equation*}
+Two fixed points with any nonfixed point between them require $\rho>1$. For the all-success route $m(x)=x^L$, $L\ge2$, the gain is $dL$. There are never three distinct fixed points. There are two exactly when $a+d=1$ and $dL>1$, in which case the right one is $1$ with derivative $T'(1)>1$. Under the strict endpoint conditions of \cref{thm:main} there is exactly one fixed point, in the interior.
+\end{theorem}
+\begin{proof}
+The mean value theorem bounds secants by the peak derivative, and one-sided limits of secants attain this bound in the limit even at an endpoint. Apply Banach's fixed-point theorem on the closed interval. Since $T$ preserves order, a secant of slope greater than one is precisely a rise of $f$. A nonincreasing drift vanishing at two points vanishes between them.
+
+For $d>0$ the power drift is strictly convex. After two zeros its secant slopes are strictly positive, so the second zero must be $1$ and $f'(1)>0$. Conversely these endpoint conditions make $f$ negative just to the left of $1$. Since $f(0)\ge0$, a second root exists. Strict inward signs give an interior root by continuity. The constant response $d=0$ is immediate.
+\end{proof}
+\lean{Thm1Extensions}{sharp_gain, contraction_iff, gain_iff_rise, two_isolated_require_gain, power_no_three, power_two_iff, power_unique}
+
+The general sensitivity bound $\varepsilon\beta/\gamma$ in~\citep{perdomo20,dx23} can be conservative. For an exact comparison use the equivalent response with observation $z=T(x)$ and loss $(y-z)^2/2$. The point-mass law has Wasserstein sensitivity $\rho$ and the loss has $\beta=\gamma=1$. This representation preserves the minimizer. The Bernoulli KL itself has singular derivatives at the endpoints. At $\rho=1$ the strict contraction guarantee ends. The stronger condition $\rho>1$ alone certifies no particular number of equilibria. Worst-case results for finding approximate performatively stable points \citep{anagnostides26} address a separate complexity question. In \eqref{eq:cubic} it recovers precisely the slope test $d>2/3$.
+
+\subsection{Discrete updates on shared features}\label{sec:route-box}
+
+Use the componentwise order on $C=[0,1]^n$. Suppose that each $m_j:[0,1]\to[0,1]$ is nondecreasing, $a_i,D_{ij}\ge0$ and $a_i+\sum_jD_{ij}\le1$. Define
+\begin{equation*}
+ T_i(x)=a_i+\sum_jD_{ij}m_j(x_j),\qquad
+ y_0=x,\qquad y_{s+1}=(1-\eta)y_s+\eta T(x).
+\end{equation*}
+This population relaxation has an affine frozen field in probability coordinates. Compare the general local calculation in \cref{sec:feedback}. We use the order structure of cooperative systems~\citep{hirsch85,smith95}. The link between the shape of a scalar response and multistability is classical in monotone positive feedback~\citep{angeli04}. Here we study discrete updates and how many frozen steps suffice to enter an invariant region.
+
+\begin{theorem}[Trapping boxes and exact entry]\label{thm:box}
+For any $0<\eta\le1$ and integer $S\ge1$, $T_S(x)=y_S$ preserves order and has precisely the fixed points of $T$. Suppose $u,v\in C$, $u\le v$, $u\ne v$, $T(u)\le u$ and $v\le T(v)$. Then $[0,u]$ and $[v,\mathbf{1}]$ are invariant under every such $T_S$ and contain distinct ordered fixed points. For continuous $T$ and fixed $\eta,S$, each box's lower and upper corners converge monotonically to fixed points. If a box contains only one fixed point, every start in it converges there. A sufficient uniqueness test on that box, with coordinate Lipschitz bounds $L_j$, is
+\begin{equation*}
+ \exists\,w_i>0\ (1\le i\le n)\quad\text{such that}\quad
+ \sum_j D_{ij}L_j w_j<w_i\quad(1\le i\le n).
+\end{equation*}
+Start at $x_0\in[0,u]$ and relax offline toward $z\in C$ with $z_i>v_i$ and step $0<\eta_{\mathrm{off}}<1$. The first step in the closed upper box is
+\begin{equation}\label{eq:box-entry}
+ k_{\mathrm{box}}=\max_{i:\,x_{0i}<v_i}
+ \left\lceil\frac{\log((z_i-v_i)/(z_i-x_{0i}))}{\log(1-\eta_{\mathrm{off}})}\right\rceil .
+\end{equation}
+Every later offline step remains there. For $\eta_{\mathrm{off}}=1$ one step suffices.
+\end{theorem}
+\begin{proof}
+Nonnegative weights preserve order. Solving the frozen recurrence gives
+\begin{equation*}
+ T_S=(1-\eta)^S\mathrm{id}+\bigl[1-(1-\eta)^S\bigr]T .
+\end{equation*}
+The positive weight on $T$ gives fixed-point equivalence. Comparing with $u$ and $v$ gives invariance. Apply the fixed-point theorem of \citet{tarski55} on each closed box. The corner orbits are bounded and monotone, and continuity makes their limits fixed. If the limits agree, order squeezes every orbit between them. For two different fixed vectors, evaluating their difference at a coordinate maximizing $|x_i-y_i|/w_i$ contradicts the row bound. Finally $x_k=z+(1-\eta_{\mathrm{off}})^k(x_0-z)$ gives \eqref{eq:box-entry} coordinatewise.
+\end{proof}
+\lean{Thm1Extensions}{reuse_formula, reuse_fixed, reuse_traps, reuse_corners, reuse_attracts, weighted_unique, warmup_iff, swap_cycle, robust_traps}
+
+The barriers alone do not ensure convergence of arbitrary starts. With $\eta=1$ the cooperative swap $T(x_1,x_2)=(x_2,x_1)$ fixes the constant barriers $1/4$ and $3/4$ in both coordinates, yet $(7/8,1)$ cycles inside the upper box. Accordingly \eqref{eq:box-entry} certifies entry, leaving the region between the boxes unclassified.
+
+\paragraph{Tolerance to step errors.}
+Let $x_n\in C$ and $x_{n+1}=(1-\lambda_n)x_n+\lambda_n T(x_n)+e_n$, with $\lambda_n=1-(1-\eta_n)^{S_n}$ for admissible steps and reuse counts. Both trapping guarantees persist if
+\begin{equation*}
+ |e_{n,i}|\le\lambda_n\min\{u_i-T_i(u),T_i(v)-v_i\}\qquad\text{for every }n,i.
+\end{equation*}
+Indeed, comparing the unperturbed step with its value at the relevant barrier leaves at least this much room in each coordinate. This argument controls escape only.
+
+\subsection{A depth threshold that survives coupling}\label{sec:route-lift}
+
+Consider recursive majority of three~\citep{odonnell14}. Put $M(t)=3t^2-2t^3$ and $m_h=M^{\circ h}$, $h\ge1$. The recursion groups $3^h$ independent decisions into disjoint triples and applies the same rule at each level. To isolate depth, impose a common row sum $d$ and center the bias.
+
+\begin{theorem}[Two attracting consensus states]\label{thm:lift}
+Take $m_j=m_h$, $a_i=(1-d)/2$, $\sum_jD_{ij}=d\in(0,1)$ in \cref{thm:box}. For any fixed $\eta,S$ allowed there, the center $\mathbf{1}/2$ is fixed. For $d\le(2/3)^h$ it attracts the whole cube. For $d>(2/3)^h$ the diagonal has exactly three equilibria $p\mathbf{1},\mathbf{1}/2,(1-p)\mathbf{1}$, where $0<p<1/2$. The outer two are locally asymptotically stable in the full cube. For every $p<b'<1/2$, the respective attraction regions contain $[0,b']^n$ and $[1-b',1]^n$.
+
+In the latter regime let $x_0=t_0\mathbf{1}$, $z=t_\nu\mathbf{1}$ with $0\le t_0<1/2<t_\nu\le1$. At offline step size $0<\eta_{\mathrm{off}}<1$, the subsequent online iterates converge to the upper state exactly for
+\begin{equation*}
+ k\ge K^\star:=1+\left\lfloor
+ \frac{\log((t_\nu-1/2)/(t_\nu-t_0))}{\log(1-\eta_{\mathrm{off}})}
+ \right\rfloor .
+\end{equation*}
+\end{theorem}
+\begin{proof}
+The row sum gives scalar drift $g(t)=(1-d)/2+d\,m_h(t)-t$ on the diagonal. It is antisymmetric about $1/2$. The chain rule gives $\max m_h'=m_h'(1/2)=(3/2)^h$. On $(0,1/2)$ each factor in the derivative product is positive and strictly increasing, so $g$ is strictly convex there. If $g'(1/2)\le0$, every secant ending at $1/2$ from the left has negative slope. Otherwise $g$ is negative just left of $1/2$ and $g(0)>0$, giving a unique lower zero $p$ and, by symmetry, the signs $+,-,+,-$.
+
+On each stated interval the drift points toward its single zero. In a fixed vector, the minimum coordinate $s$ must satisfy $g(s)\le0$ by comparison with $s\mathbf{1}$. The maximum $t$ satisfies $g(t)\ge0$. These inequalities force agreement at the zero. Apply \cref{thm:box} and use arbitrarily small invariant boxes around each attracting state for Lyapunov stability. On the diagonal the warm state is $t_\nu-(1-\eta_{\mathrm{off}})^k(t_\nu-t_0)$. An exact tie stays at the center. Strict crossing follows by taking logarithms and dividing by the negative $\log(1-\eta_{\mathrm{off}})$. The least admissible integer is the floor plus one. The same calculation replaces $1/2$ by any scalar repelling threshold $x_c$ with $t_0<x_c<t_\nu$ and an upper attraction interval $(x_c,1]$.
+\end{proof}
+\lean{Thm1Extensions}{majority_peak, majority_unique, majority_split, majority_lift, consensus_switch, equal_weight_threshold}
+\analytic{Lyapunov stability from the nested boxes.}
+
+Depth lowers the threshold in normalized $d$. With $K$ equally weighted suffix positions and branch gap $\Delta$, substituting $d=K\Delta/(K+3^h)$ instead gives $\Delta>(2/3)^h+2^h/K$. The second term records dilution at fixed suffix length. The theorem allows additional equilibria away from the diagonal. Empirical subspace locking~\citep[Section 4]{shen26} motivates studying a small set of shared features. It supplies no sign constraint on their couplings.

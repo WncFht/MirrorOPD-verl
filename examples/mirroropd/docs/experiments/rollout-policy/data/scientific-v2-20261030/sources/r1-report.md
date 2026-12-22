@@ -18,15 +18,15 @@ $$
 
 ### 1.1 R1-Distill-Qwen-1.5B student：全部七位 teacher
 
-[首轮 1.5B 学生的 64-step 终点图](../figures/boundary-endpoints-20261029/r1-endpoints.png)
+[首轮 1.5B 学生的 64-step 终点图](../../../../teacher-transfer/transfer-mechanism/figures/boundary-endpoints-20261029/r1-endpoints.png)
 
-[矢量 PDF](../figures/boundary-endpoints-20261029/r1-endpoints.pdf)。JustRL 与 Nemotron v1 的训练/留出同时改善；R1-7B 的留出 JS 几乎不变。MiniMath 虽能取得较多分布拟合，但原始数学能力低于学生，因此不将其降幅解释成正向能力回收。
+[矢量 PDF](../../../../teacher-transfer/transfer-mechanism/figures/boundary-endpoints-20261029/r1-endpoints.pdf)。JustRL 与 Nemotron v1 的训练/留出同时改善；R1-7B 的留出 JS 几乎不变。MiniMath 虽能取得较多分布拟合，但原始数学能力低于学生，因此不将其降幅解释成正向能力回收。
 
 ### 1.2 R1-Distill-Qwen-7B student：全部两位 teacher
 
-[首轮 7B 学生的 64-step 终点图](../figures/boundary-endpoints-20261029/r7-endpoints.png)
+[首轮 7B 学生的 64-step 终点图](../../../../teacher-transfer/transfer-mechanism/figures/boundary-endpoints-20261029/r7-endpoints.png)
 
-[矢量 PDF](../figures/boundary-endpoints-20261029/r7-endpoints.pdf)。Polaris 在该学生上的留出迁移明显强于 Light。Polaris 训练银行的降幅小于留出降幅，涉及已报告的部分旧批风险回升，不应只看留出条形判断所有 state 均已对齐。
+[矢量 PDF](../../../../teacher-transfer/transfer-mechanism/figures/boundary-endpoints-20261029/r7-endpoints.pdf)。Polaris 在该学生上的留出迁移明显强于 Light。Polaris 训练银行的降幅小于留出降幅，涉及已报告的部分旧批风险回升，不应只看留出条形判断所有 state 均已对齐。
 
 两图共 36 根条，覆盖 9 个 pair×2 个距离×2 个面板。[绘图数据](../figures/boundary-endpoints-20261029/plotted-data.csv)、[图审计](../figures/boundary-endpoints-20261029/audit.json)和[CPU 绘图源码](../../../../../research/studies/boundary/plot_endpoints.py)保留复算路径。旧动态曲线没有删除。
 
@@ -215,11 +215,11 @@ JustRL、Nemotron v1、MiniMath 在新增 E–H 后都继续降低留出 RKL/JS�
 
 当前三域留出图、完整模型标签与整体排序统一维护在[总览](../2026-10-29-教师谱系实验总览与RKL进展.md)。下面保留本轮历史图链接，避免把后来新增的小教大分支混入本轮实验范围。
 
-[历史图：1.5B student 最新教师终点](../figures/boundary-round2/r1-latest-endpoints.png)
+[历史图：1.5B student 最新教师终点](../../../../teacher-transfer/transfer-mechanism/figures/boundary-round2/r1-latest-endpoints.png)
 
-[历史图：7B student 最新教师终点](../figures/boundary-round2/r7-latest-endpoints.png)
+[历史图：7B student 最新教师终点](../../../../teacher-transfer/transfer-mechanism/figures/boundary-round2/r7-latest-endpoints.png)
 
-[1.5B 矢量 PDF](../figures/boundary-round2/r1-latest-endpoints.pdf)、[7B 矢量 PDF](../figures/boundary-round2/r7-latest-endpoints.pdf)、[绘图数据](../figures/boundary-round2/plotted-data.csv)、[审计结果](../figures/boundary-round2/audit.json)和[可编辑源码](../../../../../research/studies/boundary/round2_plot.py)。两张图覆盖 1.5B student 的十位 teacher 和 7B student 的两位 teacher，共 48 根条；每个 teacher 只画最新终点，不画中间动态。J/N/M 为 128 次更新，其余为 64 次，预算已写在行名里，不能把此图当等预算排名。固定 A–D 用于比较共同旧训练银行，E–H 的结果另在 CSV 中保留。
+[1.5B 矢量 PDF](../../../../teacher-transfer/transfer-mechanism/figures/boundary-round2/r1-latest-endpoints.pdf)、[7B 矢量 PDF](../../../../teacher-transfer/transfer-mechanism/figures/boundary-round2/r7-latest-endpoints.pdf)、[绘图数据](../figures/boundary-round2/plotted-data.csv)、[审计结果](../figures/boundary-round2/audit.json)和[可编辑源码](../../../../../research/studies/boundary/round2_plot.py)。两张图覆盖 1.5B student 的十位 teacher 和 7B student 的两位 teacher，共 48 根条；每个 teacher 只画最新终点，不画中间动态。J/N/M 为 128 次更新，其余为 64 次，预算已写在行名里，不能把此图当等预算排名。固定 A–D 用于比较共同旧训练银行，E–H 的结果另在 CSV 中保留。
 
 ### 7.3 已用于六组训练的优化
 

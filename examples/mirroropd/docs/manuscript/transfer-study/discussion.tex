@@ -1,0 +1,93 @@
+\subsection{What transfers besides final correctness?}
+\subsubsection{Holding training histories fixed across ten teachers}
+We revisit R1-1.5B with 64 updates on frozen initial-student prefixes ($B=16$, $r=16$, horizon 1,024). The five direct or closely related 1.5B RL successors are JustRL, BroRL, Nemotron, DeepScaleR and DeepCoder. The four 7B models are R1-7B, Polaris, Light-R1 and Skywork. A weak MiniMath teacher provides a separate control. Teachers receive equal weight within each group.
+
+On Math5 at 31K the five smaller teachers trail the four larger ones by 11.02 points. Their students lead by 8.70 $[6.90,10.52]$. The student pass@4 gap falls from 11.97 at 8K to 6.11 at 31K. Excluding Skywork, which has a low student stop rate, leaves a 5.64 point accuracy advantage and a pass@4 gap decreasing from 7.54 to 4.04. These contrasts condition on the teachers we have, conflate size with training history and contain no resampling over teachers.
+
+Comparing a teacher with its parent removes one source of ambiguity. Polaris gains $10.00$ points $[6.76,13.55]$ over R1-7B. The two 1.5B students differ by $-0.41$ $[-3.09,2.35]$. The difference between the student increment and teacher increment is $-10.41$ $[-14.66,-6.31]$. Student improvement over initialization and preservation of a particular teacher improvement are different estimands.
+
+\subsubsection{Matching a student to its actual teacher}
+A separate archived analysis compares within-question features in the first 1,024 tokens. For teacher pair $A,B$ define the difference of their mean feature vectors $t_x$ and the corresponding student difference $s_x$. The score averages $\langle s_x,t_x\rangle/2$ and subtracts the average cross-question value within the same task. Shared sample indices are excluded. Features include normalized sets of verified integer equalities, distinctive numerical strings and one-hot final outcomes.
+
+Among $5!=120$ assignments of the five same-size teachers to students, the true assignment ranks first by the first three distinct new numbers, third by verified equalities including verbal forms, and 81st by final correctness. The adjusted equality score is .00558 $[.00268,.00848]$, versus $-.00116$ $[-.00574,.00341]$ for correctness. In the two online J/P panels, restricting all four responses to correct ones retains an equality matching advantage of 0.90 and 1.26 similarity points. With lengths also matched within a factor of 1.25 inside each teacher and student pair, the differences are 0.87 $[0.26,1.48]$ and 0.94 $[-0.37,2.25]$.
+
+This is evidence that teacher-specific structure appears in the computation as written. Expression parsing, answer format and trajectory length can all drive these statistics. It does not show that reproducing a particular equation causes success. An algorithmic claim would require controlled changes to the problem or an intervention on intermediate state.
+
+\topic{Which geometric signals predict useful learning?}
+\subsubsection{Fit varies even when an exact solution exists}
+The historical inventory contains 42 distinct weight pairs under 50 input conditions. A cleaned 47-condition comparison contains 41 u320 endpoints and six u64 endpoints. Under fixed initial histories the rank correlation between relative training-pool and held-out reverse KL reductions is .961 (.967 for the 41 longer runs). Initial KL correlates .889 with final KL and $-.430$ with the relative drop. These are fitting statistics. Most of the 47 conditions lack matched high-sample outcome measurements.
+
+For MiMo the teacher-bank reduction is 95.68\% in E72 and 90.02\% in E93, versus 27.13\% in E73 and 31.34\% in E91. The stronger-fitting student also has higher contest accuracy in both matched comparisons. All four teachers are realizable by copying their weights in the shared architecture. Across architectures a 7B student learning from JustRL-1.5B reduces held-out KL by only 29.57\%. A larger student is no guarantee of easy optimization. Separately, a realizable synthetic grid with 81 endpoints and exact copying witnesses shows that an independent same-size teacher's median held-out residual falls from .232 in the baseline to .022 under longer optimization. It cautions against interpreting finite residuals as irreducible.
+
+\subsubsection{Direction, scale and coherent gradients}
+\begin{center}\small
+\captionof{table}{Median across nine projection matrices within pair. The last column correlates ranks after removing their means within teacher training stage. Endpoint-dependent summaries cannot serve as early predictors.}\par
+\begin{tabular}{lrrr}
+\toprule
+Training geometry vs teacher-context KL reduction & Pairs & Rank $\rho$ & Within stage\\
+\midrule
+Leading 64 directions, u16 vs final overlap &22&.530&$-.073$\\
+Final energy captured by u16 space relative to optimal &22&.621&.084\\
+Leading 64 directions, u480 vs final overlap &22&.749&.524\\
+Final stable rank &22&$-.724$&$-.520$\\
+Fraction of rank explaining 90\% of energy &22&$-.273$&$-.338$\\
+Energy in leading 64 directions &22&.405&.345\\
+Teacher displacement from initial weights &17&$-.902$&$-.705$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Restoring initial singular values while retaining learned singular vectors gives a median KL ratio to endpoint of .999 on 16 short-prefix probes. Restoring initial vectors instead yields 14.41. Directions matter to the learned function, although this intervention did not test downstream success. A separate 150-question probe shows that raising FKL's rate from $10^{-6}$ to $10^{-4}$ reduces mean linear CKA with initialization from .9926 to .9782 as strict Math5 falls from 48.14 to 35.78. More representation change need not help.
+
+For backbone gradients define $D=\sum_{i\ne j}\langle g_i,g_j\rangle/[(n-1)\sum_i\|g_i\|^2]$. RKL's $D$ drops from .0131 at u160 to .00238 at u960, FKL's from .0838 to .00974. The numerator estimates shared gradient energy after normalization by the number of off-diagonal pairs. $D$ says nothing about the sign of alignment with downstream reward. The same caution applies to a large spectrum or small CKA drift.
+
+\topic{A finite-budget account of the plateau}
+\subsubsection{A teacher action is valued by what follows it}
+For a finite decoding tree with absorbing terminal states, write $d^t_\pi$ for the prefix distribution at time $t$ and $Q^\pi_b(h,a)$ for success by deadline $b$ after choosing $a$ and following $\pi$. The finite-horizon performance difference identity \citep{trpo} reads
+\[
+ J_b(\pi')-J_b(\pi)=
+ \sum_{t<b}\E_{h\sim d^t_{\pi'}}\sum_a
+ [\pi'(a\mid h)-\pi(a\mid h)]Q^\pi_b(h,a).
+\]
+It follows by telescoping the value of $\pi$ along a trajectory sampled from $\pi'$. The teacher can improve over its parent using actions of high value under its own future policy. Transferring the same probability changes to another learner changes both occupancy and the continuation values. A large teacher gain therefore imposes no positive lower bound on its student increment.
+
+In a separate local intervention at u960, 399 disagreement sites from 30 questions per objective are evaluated twice. The teacher or student top token is forced and the same student then decodes greedily, with 8,192 tokens including the forced token. Under RKL, teacher substitution rescues 5.89 points and harms 7.73, net $-1.84$ $[-5.03,0.88]$. Under FKL the corresponding numbers are 5.33, 5.37 and $-0.04$ $[-3.30,3.34]$. These are question-weighted conditional interventions at selected sites. An extended continuation swap and a one-token edit test different counterfactuals.
+
+\subsubsection{A local projection bound}
+For a smooth fixed-support policy at $\theta$, define the trajectory score $s_\theta=\nabla_\theta\log P_\theta(\tau\mid x)$, Fisher matrix $F=\E ss^\top$ and $g_b=\E[(Y_b-p_x(b))s]$. For a small parameter displacement $v$, $J_b(\theta+v)-J_b(\theta)=g_b^\top v+O(\|v\|^2)$. With $v^\top Fv\leq 2\epsilon$,
+\[
+ \max g_b^\top v=\sqrt{2\epsilon}\,\|F^{\dagger/2}g_b\|,\qquad
+ g_b^\top v=\|F^{\dagger/2}g_b\|\,\|F^{1/2}v\|\cos\phi_b .
+\]
+Here the dagger denotes the Moore--Penrose inverse and $\phi_b$ the angle between the two transformed vectors whenever defined. Since $g_b$ is in the score span, Cauchy--Schwarz proves the bound with equality along $F^\dagger g_b$ when the gradient is nonzero. A valid local approximation also requires controlling parameter movement, especially in null directions.
+
+Small progress may reflect a small reachable first-order gain, short steps, poor alignment or canceling steps. Different $b$ have different gradients. For repeated attempts the gradient is $\E_x[k(1-p_x)^{k-1}\nabla p_x]$, downweighting already reliable questions. One update can therefore help accuracy while leaving coverage flat. This calculation assumes differentiable sampling. Top-$p$ boundary changes and adaptive optimizer state complicate direct application to the measured policies.
+
+\topic{How SFT, OPD and RL relate}
+\subsubsection{Where the training signal is evaluated}
+Let $\mu$ be a distribution over histories, $p$ the student, $q$ the teacher and $z$ student logits. With $\mu$ fixed during a minibatch, common token objectives have derivatives
+\[
+ \nabla_z\ell_{\rm CE}=p-e_y,\quad
+ \nabla_z\ell_{\rm FKL}=p-q,\quad
+ \nabla_z\ell_{\rm RKL}=p\odot\big(\log(p/q)-\kl(p\Vert q)\big).
+\]
+A teacher trajectory sampled from $q$ supplies an unbiased one-hot target for FKL at the visited history under its conditional law. This recovers a teacher-history form of distillation in expectation with matched token weighting. Filtering, rejection sampling, curated labels and sequence normalization can change that law. OPD changes occupancy by sampling from the learner and often uses full distributions. Reusing a batch freezes its empirical history distribution while $p$ changes. RL uses returns or advantages to select directions and can change which states become reachable later.
+
+An archived five-seed two-step XOR control separates the effects. At step 300 the joint score (probability of taking a useful branch times subsequent decision accuracy) is .852 with hard CE and .810 with FKL on teacher histories. On frozen initial histories the results are .497 and .470. Current histories give .810 and .810. The example shows that access to a downstream state can dominate the hard-versus-soft target distinction. It also gives the opposite preference to the teacher-rollout failure on Polaris. Which source helps depends on the value of states the student sees and can exploit.
+
+\subsubsection{What would a shared ceiling require?}
+If two algorithms optimize the same success metric over exactly the same admissible distributions inside a fixed KL ball, they share its supremum by construction. This says nothing about whether either algorithm can reach it. Real training changes features, occupancies, optimizer state and support. The conditional timing test rejects pure binary reweighting of decoded trajectories in several runs. It cannot rule out every reweighting model, since any absolutely continuous target law admits a likelihood ratio.
+
+For 32 archived batch gradients assembled as columns of $U$, the maximum cosine with a held-out gradient $g$ over nonzero linear combinations equals $\|\Pi_Ug\|/\|g\|$. After 128 warmup updates, uniform and best-span cosines are .879 and .881 for JustRL, .503 and .512 for Polaris. Reweighting those fixed batches has little room to improve alignment with that particular held-out KL direction. Neither the reachable subspace at another step nor the success direction is known. A small FP32 probe of 16 paired training questions at Qwen u80 gives alignment with a separate branch-success proxy of .0060 $[-.0250,.0370]$ and .0074 $[-.0266,.0413]$ for current and initial histories. It cannot validate a projection-based teacher selector.
+
+\must{Working hypothesis.} A student plateaus on a specified budget when new updates provide little net improvement in success on states it can both reach and finish from. Teachers differ in how often their recommended actions remain valuable under student continuation. This is testable by predicting the signed effect of an update on held-out outcomes before taking it. It remains a hypothesis about the training dynamics.
+
+\topic{Related work and the boundary of the claim}
+\must{Test-time scaling.} \citet{yue} ask whether RL with verifiable rewards expands reasoning beyond the base model. Their large-$k$ comparisons motivate our opening and their Figure 7 includes a teacher-chain SFT comparison. \citet{ge} already study OPD with pass@$k$ curves, teacher choice and student checkpoints, including R1 variants and up to 1,024 samples. \citet{yangstats} discusses paired inference, simultaneous bands and the effects of truncation. Our smaller sample counts do not resolve asymptotic support. Our focus is the interaction with training source, the decomposition in Eq.~\eqref{eq:two}, and the continuation experiment.
+
+\must{Teacher choice.} \citet{ma} tests proximity versus strength. \citet{rethinking} study teacher choice and training recipes. TS-OPD \citep{ts} stratifies transfer using student and teacher performance. Improvement relative to initialization can be positive even if replacing a teacher with its stronger descendant adds nothing. \citet{synergy} find increasing student peak performance as a particular teacher improves through RLVR. This positive result varies the teacher's training clock. Our fixed-history parent contrast varies the teacher at a specific student budget. The two outcomes can coexist.
+
+\must{What is learned.} \citet{tang} separate new facts from new compositions in controlled tasks. \citet{features} use sparse crosscoders, while \citet{shape} isolate entropy changes while retaining student rankings. Error correction, self-improvement and the transfer of style or source signatures are studied in \citep{error,self,style,attr,source}. Numerical and arithmetic feature matching supplies a behavioral measurement subject to parsing and length effects. The paired timing test instead asks whether the conditional law of successful outputs could have stayed fixed.
+
+\must{From local decisions to trajectories.} Stopping failures and EOS mismatch are already documented \citep{stop,eos}. Advantage-weighted supervision \citep{adv}, single versus sustained takeovers \citep{flip}, repair interventions \citep{repair}, trajectory supervision \citep{roll} and prefix dropout \citep{drop} investigate related mechanisms. We connect the solver contrast on identical prefixes to its eligible probability mass and to the extra wrong completions it induces. The greedy token edits are weaker evidence about stochastic continuation.
+
+\must{Optimization and generalization.} Generalized KD \citep{gkd} and subsequent unifications \citep{unify} distinguish target and trajectory distributions. Prior work studies gradient decay, geometry and slow learning of rare targets \citep{vanish,geometry,grad}. EOPD and TOP-D supply distinct loss interventions \citep{eopd,topd}. Recovery of a high fraction of in-domain teacher improvement can coexist with weaker cross-domain or compositional transfer \citep{recovery,general}. We study accuracy with several failure modes and costs held explicit.

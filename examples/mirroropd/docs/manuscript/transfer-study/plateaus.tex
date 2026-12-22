@@ -1,0 +1,57 @@
+\documentclass{article}
+\usepackage{microtype,graphicx,booktabs,hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+\usepackage{icml2027}
+\usepackage{amsmath,amssymb,amsthm,tabularx,array}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ind}{\mathbf{1}}
+\newcommand{\kl}{D_{\rm KL}}
+\newcommand{\pp}{\mathrm{pp}}
+\newcommand{\must}[1]{\textbf{#1}}
+\newcommand{\file}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\topic}[1]{\clearpage\subsection{#1}}
+\newcommand{\plot}[2]{\par\medskip\begin{minipage}{\linewidth}\centering\includegraphics[width=\linewidth]{figures/#1.pdf}\captionof{figure}{#2}\label{fig:#1}\end{minipage}\par\medskip}
+\newtheorem{prop}{Proposition}
+\newtheorem{theorem}{Theorem}
+\icmltitlerunning{What Plateaus in On-Policy Distillation?}
+\begin{document}
+\twocolumn[
+\icmltitle{What Plateaus in On-Policy Distillation? \texorpdfstring{\\}{}Teacher Choice, Rollout Source, and the Limits of Stopping}
+\begin{icmlauthorlist}
+\icmlauthor{Anonymous Authors}{anon}
+\end{icmlauthorlist}
+\icmlaffiliation{anon}{Anonymous Institution}
+\icmlcorrespondingauthor{Anonymous Author}{anonymous@example.org}
+\icmlkeywords{on-policy distillation, knowledge distillation, test-time computation, optimal stopping}
+\vskip 0.3in
+]
+\printAffiliationsAndNotice{}
+\input{main}
+\clearpage
+\section*{Impact Statement}
+This work examines how to evaluate a student model trained from a stronger model. Cheaper inference may improve access to language models. Faster termination can also increase the number of confidently delivered errors. We recommend reporting incorrect completions, timeouts and realized cost alongside accuracy. Oracle selection and grading require privileged information. Deploying such estimates as promises of answer reliability could mislead users. Mathematical benchmarks provide limited evidence about performance on high-stakes decisions.
+\section*{AI Disclosure Statement}
+A generative coding assistant (Codex) helped locate and organize literature, formulate hypotheses, derive and write proofs, design comparisons, implement statistical reanalysis, prepare figures and draft the text. The archived models generated the responses. A rule-based mathematical verifier supplied the new stop grades. No generative assistant graded the answers. Computational checks include exhaustive enumeration on small stopping problems, replay of recorded interventions and comparison of grades to archived scores. These checks cannot validate all assumptions, citations or interpretations. Author review of the complete manuscript and supporting material is pending.
+\bibliography{references}
+\bibliographystyle{icml2027}
+\clearpage
+\appendix
+\captionsetup{hypcap=false}
+\onecolumn
+\input{supplement}
+\clearpage
+\section{Evaluation and teacher comparisons}\label{app:panels}
+\input{evidence}
+\clearpage
+\section{Success timing and controlled continuation}\label{app:timing}
+\input{mechanism}
+\clearpage
+\section{Training trajectories, budgets and interventions}\label{app:train}
+\input{training}
+\clearpage
+\section{Transfer, optimization and related evidence}\label{app:geo}
+\input{discussion}
+\clearpage
+\section{Evaluation ledger and additional controls}\label{app:ledger}
+\input{appendix}
+\end{document}

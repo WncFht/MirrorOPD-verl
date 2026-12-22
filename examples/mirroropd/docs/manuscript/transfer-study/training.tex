@@ -1,0 +1,137 @@
+\subsection{A flat mean hides two forms of movement}
+\plot{clocks}{Qwen3-1.7B learning from Qwen3-4B-Instruct-2507. Each point averages ten consecutive evaluations every 16 updates. Both objectives are measured with the same reverse KL on teacher histories in A. Panels B and C share an evaluation protocol, with separate vertical scales.}
+
+\subsubsection{Longitudinal evidence}
+We align 60 evaluations per objective ($B=256$, $r=16$, $H=16$K, learning rate $10^{-6}$) with reverse KL on a fixed teacher bank. Between u176--320 and u816--960, average reverse KL decreases from .290 to .251 for the RKL run and from .535 to .430 for the forward-KL (FKL) run. The latter measures a common diagnostic rather than FKL's training objective. Strict Math3 accuracy at 24K changes by $-0.48$ $[-1.88,0.84]$ and $+0.22$ $[-0.84,1.27]$. Both intervals fit within a descriptive $\pm2$ point tolerance. Neither fits entirely within $\pm1$. At 8K, FKL improves by $1.17$ $[0.26,2.14]$.
+
+\must{Changing failure modes.} In RKL the share of naturally stopped wrong answers falls by 13.60 points, while repetition aborts and deadline failures combined rise by 14.07. The change in correct stops is their negative sum. A metric that treats unfinished answers as missing would reward a large change in the denominator. For FKL the same shifts are $-1.20$ and $+0.98$.
+
+\must{Changing questions.} For a question let $d_i$ be the late minus early window average of the binary response in sampling slot $i$. Compute
+\[
+ \widehat{M}_2=\E_x\frac{(\sum_i d_i)^2-\sum_i d_i^2}{n(n-1)}.
+\]
+With independent slots this estimates $\E_x(\Delta p_x)^2$ even when the same slot is coupled across checkpoints. Squaring the empirical mean directly would count sampling noise as movement. At 24K, $\widehat M_2$ is 47.60 $[25.72,78.28]$ and 26.43 $[7.62,52.72]$ squared percentage points, giving root mean square changes of 6.90 and 5.14 points. The first moment is small relative to both. At 8K the second moments are 29.43 and 27.57. The FKL simultaneous interval across six drift statistics includes zero at 24K. These results are exploratory. On R1 the analogous three-readout windows have intervals spanning zero for both teachers.
+
+\topic{Training length changes the value of inference time}
+\plot{deadline}{Math5 single-draw accuracy. R, C7 and S7 share the number of updates and generated training responses. The 4K reuse-one point uses a different batch, step count and sample budget. The 7K marker is included because it is a training cap.}
+
+\subsubsection{A ranking reversal at equal update count}
+R scores 44.45 at 8K and 48.54 at 24K. With shorter training responses C7 scores 42.66 and 50.79. C7 minus R changes from $-1.79$ $[-2.89,-0.73]$ to $+2.25$ $[1.05,3.55]$. At 12K C7 still trails by 1.34 points. At 16K it leads by 0.78. The 8K deficit includes $-1.64$ points from timing among jointly successful pairs. In Contest4 pass@32 the gap changes from $-7.29$ $[-12.50,-2.50]$ to $+0.21$ $[-4.17,4.38]$. Training on shorter trajectories can yield a policy that needs more test time to show a gain. Training token counts and generated histories are endogenous here.
+
+\subsubsection{Which late successes already had a creditable prefix?}
+For a live response at 8K let $G$ denote whether the historical prefix grader would accept the text so far. Strict success obeys
+\[
+ A_{24}=A_8+\Pr(L>8{\rm K},G,Y_{24})+\Pr(L>8{\rm K},\neg G,Y_{24}).
+\]
+\begin{center}\small
+\captionof{table}{All entries are percentages of the original task-balanced answer population. The two late columns count only final strict successes.}\par
+\begin{tabular}{lrrrrrr}
+\toprule
+Recipe & $A_8$ & Live at 8K & Late, $G$ & Late, $\neg G$ & $A_{24}$ & Hit 24K cap\\
+\midrule
+R, current 16K &44.45&38.62&0.45&3.65&48.54&0.39\\
+FKL, current 16K &41.77&48.67&0.79&5.59&48.14&0.49\\
+C7, current 7K &42.66&45.80&0.78&7.35&50.79&7.24\\
+S7, initial 7K &39.70&53.75&2.12&8.43&50.25&30.92\\
+Initial 4K, reuse 1, u60 &39.67&55.60&2.22&10.72&52.61&32.06\\
+\bottomrule
+\end{tabular}
+\end{center}
+Of C7's 4.04 extra points after 8K relative to R, about 3.70 come from responses with no accepted answer at the cut. Extra time can change what the grader sees. A rejected prefix need not lack a latent solution, and a credited prefix can still lead to a failed response.
+
+\topic{Which interventions move the plateau?}
+A change in the level of an endpoint, a recovery within a weak run and a sustained advantage over a strong comparator answer different questions. We compare checkpoints on the same downstream protocol and keep the training clock visible.
+\plot{training}{Three intervention families. A, teacher histories for 80 updates followed by current histories or continued teacher histories, alongside the B64 current-only control. B, B256 objective trajectories. C, u160 learning-rate comparisons. Segments join recorded evaluations only.}
+
+\subsubsection{Training on teacher responses first}
+The FKL branches share a teacher-rollout checkpoint at u80 (42.04). Switching to current student trajectories yields 48.17 at u160, versus 41.59 if teacher histories continue. This $+6.58$ point recovery $[4.95,8.33]$ accompanies a $+4.95$ point gain on the three other domains. However, training on current responses from the beginning reaches 49.97 at the same $B=64$. The switch trails by $1.80$ $[0.63,3.02]$. Continuing the switched branch to u480 yields 48.76, a further $+0.58$ $[-0.59,1.74]$. Its non-math average drops 1.89 points.
+
+This is soft full-vocabulary FKL on teacher histories followed by FKL on learner histories. Resolved configurations specify batch and mini-batch 64, reuse 16, a 16K training cap and learning rate $10^{-6}$. A historical summary labeled this continuation B256. Treating the later u240 and u320 current-only B256 controls as a matched extension would bias the interpretation. Fingerprints also separate the B64 current-only FKL checkpoint at u160 from the B256 FKL chain.
+
+\subsubsection{Loss and optimizer interventions}
+Full TV reaches 47.34 at u160 and 47.91 at u240. The local entropy-aware variant of OPD \citep{eopd} adds forward KL at high teacher entropy. At u320 it scores 48.73, beating contemporaneous RKL by $2.02$ $[0.90,3.19]$. Compared with its own 48.97 at u80, the change is $-0.23$ $[-1.40,0.89]$. The local full-vocabulary variant of TOP-D \citep{topd} with $\kappa=1,\eta=.1$ improves from 41.80 at u160 to 46.99 at u320, then to 47.71 at u480. The last increment is $0.72$ $[-0.33,1.78]$, while its non-math score improves by $2.46$ $[0.87,4.09]$. Slow catch-up in math can coexist with continuing transfer elsewhere.
+
+\topic{Learning rate, batch size and reuse}
+\subsubsection{A higher learning rate can win early}
+For B256 with 16 updates per rollout batch, increasing the RKL learning rate from $10^{-6}$ to $5\times10^{-6}$ gains $1.89$ points $[0.11,3.64]$ at u32 and loses 1.12 at u160. At $2\times10^{-5}$ and u32 the grader accepts 45.27\%, while natural-stop success is 0.01\% and repetition aborts are 87.42\%. Even grading the 8K cuts yields 42.63\%. By u160 strict success recovers to 42.30\%. An early high raw score in this regime is poor evidence of stable transfer.
+
+\begin{center}\small
+\captionof{table}{Strict Math5 accuracy at 24K. The last column records different extreme rates. The sweep does not test higher rates under every reuse schedule.}\par
+\begin{tabular}{lrrrrrr}
+\toprule
+Learning rate in $10^{-6}$ & 1 & 2 & 3 & 5 & 10 & 20 or 100\\
+\midrule
+RKL, u160 &48.54&47.47&47.58&47.42&44.67&42.30 (20)\\
+FKL, u160 &48.14&---&48.04&45.97&46.70&35.78 (100)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The two completed Muon evaluations at momentum .80 and .95 score 46.50 and 45.47. Their configured learning rate is $3\times10^{-6}$ versus $10^{-6}$ for the reference, so the comparison changes both optimizer and rate. Relative to the 48.54 AdamW reference these lose 2.04 and 3.07 points, and 2.62 and 3.70 points outside math. AdamW .80 completed after the main screen was frozen and is analyzed in Appendix~\ref{sec:extra}. Changing optimizer, momentum, warmup or epsilon can alter local fit and output stability. These data do not optimize each method's schedule.
+
+\subsubsection{The exposure budget}
+On Math3 at u160 and $r=16$, increasing $B$ from 64 to 256 changes 24K accuracy by $-0.36$ $[-2.43,1.75]$ for RKL and $-3.00$ $[-4.54,-1.61]$ for FKL. At B64, FKL minus RKL changes from $-2.87$ at 8K to $+2.47$ at 24K. At B256 the corresponding Math3 differences are approximately $-2.80$ and $-0.17$. These are historical runs with four times as many new samples at B256. A single preferred KL direction does not follow.
+
+On an earlier Qwen B64, 7K panel at u480, reuse 8 exceeds reuse 16 by $2.57$ $[0.16,5.00]$ at 24K and $1.15$ $[-0.96,3.29]$ at 8K, while generating twice as many new answers. In a common u480 continuation, switching from reuse 8 to 1 reduces initial-bank and teacher-bank reverse KL at u640 by 1.78\% and 2.34\% relative to the reuse-8 fork. The historical current-rollout and reuse-8 evaluation endpoints at u640 differ by $-0.29$ $[-2.42,1.85]$ points. These endpoints alone cannot isolate sample freshness.
+
+At u80, the 4K frozen-initial B128, reuse-one recipe exceeds its B256, reuse-16 counterpart by 1.88 and 1.65 points at 8K and 24K, respectively. Its u60 score of 52.61 is the largest observed 24K Math5 strict score in our snapshot. It uses 7,680 fresh responses versus 2,560 for R at u160, loses 4.78 points at 8K and gains 4.07 at 24K. Selection over unequal costs precludes interpreting this as an optimal recipe.
+
+\topic{Prefix budgets and controls for supervision length}
+For a teacher distribution $q_i$ and pre-update student distribution $p_i$ at prefix $i$, define $v_i(t)=[-\log q_i(t)-H(q_i)]_+$ and
+\[
+ R_j=\sum_{i\leq j}\big[\E_{p_i} v_i-\E_{q_i} v_i\big]_+ .
+\]
+The hard R512 variant limits this cumulative excess cost to a budget of 512 nats. It is distinct from a 512-token cap. We distinguish hard truncation, its global-normalization variant, exponential soft weights, a Top16-set-overlap rule calibrated to the R512 token budget, and a matched fixed-length mask. The latter two help separate the amount of supervision from where it falls.
+
+\begin{center}\small
+\captionof{table}{Strict Math3 differences at u160, $B=64$, $r=16$, $H=16$K. Comparisons stay within the relevant student and teacher pair.}\par
+\begin{tabular}{lrrrr}
+\toprule
+ &\multicolumn{2}{c}{R1 learning JustRL}&\multicolumn{2}{c}{Qwen learning 4B}\\
+Method minus full & 8K &24K&8K&24K\\
+\midrule
+Hard 256 &+2.14&+1.22&$-3.49$&+1.80\\
+Hard 512 &+1.30&+1.52&$-2.96$&+2.12\\
+Hard 1024 &+0.62&+0.85&$-4.44$&+2.01\\
+Soft 512 &+1.23&+0.97&$-3.75$&+0.42\\
+Global 512 &+1.96&+1.05&$-1.52$&+2.74\\
+Matched Top16 &+1.99&+1.69&$-4.51$&+1.73\\
+Matched fixed cap &---&---&$-4.54$&+0.21\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\must{The reference changes the answer.} Global R512 beats the matched fixed cap in Qwen by 3.02 points $[1.10,5.13]$ at 8K and 2.54 $[-0.09,5.47]$ at 24K. Compared to full supervision it loses 1.52 at 8K and gains 2.74 $[0.30,5.28]$ at 24K. On the denser Math5 reevaluation, the same global versus fixed contrast gives $+2.36$ $[1.12,3.67]$ and $+1.65$ $[0.14,3.25]$. These panels share model weights and questions. They are not independent replications.
+
+\must{Fitting and answering can rank masks differently.} JustRL soft weights lower the initial-bank reverse KL to .00588 versus .00810 for hard R512, while the 24K accuracy difference relative to full is smaller. For Qwen the matched Top16 arm retains 1,138,156 tokens versus 1,138,157 for the counterfactual R512 mask on those rollouts. Its mask has Jaccard .945 with matched fixed length and .830 with R512. Equal amounts of loss can induce different prefix distributions.
+
+Other Qwen u480 comparisons reinforce the dependence on the target. The rational weighting arm gains 3.15 points $[0.70,5.67]$ versus unweighted at 24K and loses 0.82 at 8K. The power and normalized-power arms gain 0.74 and 0.68 at 24K. A 1K training cap costs 2.39 at 8K and 0.34 at 24K. Reusing a fixed 64-question pool instead of a fresh pool under that cap changes the latter by $+0.66$ $[-1.44,2.73]$.
+
+\topic{What constitutes a breakthrough?}
+\subsubsection{A joint screen across resources and domains}
+We compare 24 alternative u160 checkpoints with R using four metrics supported by all selected arms. They are Math5 single-draw success at 8K and 24K, Contest4 pass@32 at 24K, and the mean of GPQA-Diamond, LiveCodeBench v5 and IFEval at their original deadlines (24K, 24K and 8K). We call the latter OOD3 for convenience. It does not assert that these tasks were absent from pretraining.
+
+\begin{center}\small
+\captionof{table}{Absolute scores. The first four rows belong to the screen. The bottom three illustrate changes in exposure. Each domain retains its own grader and sample count.}\par
+\begin{tabular}{lrrrrrrr}
+\toprule
+Recipe & Math 8 & Math 24 & pass@32 & GPQA & LCB & IF & OOD3\\
+\midrule
+R &44.45&48.54&73.54&21.59&22.08&65.80&36.49\\
+C7 &42.66&50.79&73.75&15.78&19.86&68.76&34.80\\
+S7 &39.70&50.25&70.62&22.10&24.62&66.36&37.69\\
+FKL &41.77&48.14&70.42&26.77&23.26&65.99&38.67\\
+\midrule
+Initial 4K, reuse 1, u60 &39.67&52.61&75.00&20.45&17.74&68.95&35.71\\
+Teacher to current, B64 &41.49&48.17&72.92&26.39&22.22&64.14&37.58\\
+Current FKL, B64 &41.96&49.97&68.75&26.64&24.37&65.62&38.88\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+In the 24 alternatives all 8K point estimates fall below R. The largest 24K improvement is C7 at $+2.25$. Across 96 contrasts a studentized maximum-deviation bootstrap gives $[0.08,4.42]$ for this improvement. It is the only positive lower endpoint. For C7 the simultaneous intervals for 8K accuracy, 24K pass@32 and OOD3 are $[-3.65,0.08]$, $[-7.53,7.95]$ and $[-4.51,1.13]$. The selected family is retrospective and has no seed replication. Near-zero lower bounds can depend on the family and resampling scheme.
+
+S7 beats C7 on OOD3 by $2.89$ $[1.34,4.48]$ pointwise, despite a short-budget math deficit. Its gains in science and code outweigh a loss on instruction following. FKL also gains 2.18 over R on OOD3 pointwise. Across all 102 Qwen math evaluations, only EOPD u80 sits strictly above R on both math means, by 0.01 and 0.42 points. Its OOD3 is lower. This is a descriptive search across unequal budgets.
+
+\subsubsection{A claim hierarchy}
+We find a reliable recovery after switching away from a weak source, several isolated improvements at fixed protocols, and no uniform improvement across this particular screen. A sustained expansion would require an advantage persisting over a later matched window at controlled train and test cost, with prespecified acceptable losses on other outcomes. The relevant tolerances depend on use. The absence of such a demonstrated expansion is compatible with a better recipe outside the tested family.

@@ -93,7 +93,7 @@ python3 -m examples.mirroropd.launchers.hq resume \
 
 查询多检查点产物可用 `python3 -m examples.mirroropd.launchers.hq status --eval-targets targets.json`。文件是包含 `name`、`step`、`suite` 和可选 `tmp` 的 JSON 对象列表。状态读取轻量进度记录，区分生成、评分和完成。已完成 token 数不含仍在解码的长回答。
 
-当一次需要评测多个 checkpoint 或多套 benchmark 时，使用 eval_pool.py（`../../launchers/eval_pool.py`）将全部目标合并提交为 **1 个原子 8-GPU HQ 任务**。8 张卡通过 Guided Self-Scheduling 动态领题（消除单卡长尾），某个 ckpt 领空后先闲下来的卡立即启动子进程切入下一个 ckpt（无栅栏浪费、无显存残留）：
+当一次需要评测多个 checkpoint 或多套 benchmark 时，使用 eval_pool.py（`../../launchers/eval_pool.py`）将全部目标合并提交为 **1 个原子 8-GPU HQ 任务**。各卡动态领取尚未生成的请求，处理完本卡已经领取的全部请求后即可切换至下一个检查点。其他卡仍在解码时无需等待它们。已经进入单卡队列的请求不能跨卡搬移，最后一轮仍可能出现长尾。
 
 ```bash
 python3 -m examples.mirroropd.launchers.hq eval-pool \
@@ -101,6 +101,20 @@ python3 -m examples.mirroropd.launchers.hq eval-pool \
   --target exp1:160:/path/to/u160/hf:all \
   --target exp2:80:/path/to/exp2/u80/hf:all --dry-run
 ```
+
+[评测池](../../launchers/eval_pool.py)对含 24,576 token 及以上回答上限的套件，默认单次最多领 32 条，每卡最多 128 条活跃序列、160 条排队及活跃请求合计。之前的 512 条窗口容易在最后几张卡的队列里积压长答。新上限限制预领量，不改变采样种子、回答上限、判题协议和 KV 精度。进度数字只在回答结束后增加，排查停滞还应核对引擎的实时生成速率、活跃请求及启动日志。
+
+恢复时先核对模型、题单和协议指纹，再核对已保存回答的题号、采样号和 ID。只有评分、完成计数、指标和摘要一致时才跳过评分。未写完的末行可备份修复，文件内部的损坏或相同槽位的冲突记录必须报错。研究用的[单词分支](../../research/studies/coherence_plateau/decision_forks.py)与[交叉续写](../../research/studies/coherence_plateau/prefix_handoff.py)另用[单写者分片恢复](../../research/studies/coherence_plateau/shard_resume.py)，按原卡、原分片最多自动重试一次，不重做已经返回的请求。
+
+**12 月 16 日八卡运行记录。** 作业 587 使用原配置，588 使用上述新配置。六份评测各 10,283 答，逐条核对样本、种子、协议及评分，合计 61,698 答。吞吐按每个检查点首次领题到发布的时间计算，单位为输出 token/s。不同检查点可并行，不能将各自用时相加估算总墙钟时间。
+
+| 步数 | 587 输出 token | 588 输出 token | 587 吞吐 | 588 吞吐 |   变化 |
+| ---- | -------------: | -------------: | -------: | -------: | -----: |
+| u80  |     85,508,764 |     84,980,222 |   20,544 |   24,629 | +19.9% |
+| u160 |     78,341,628 |     85,239,946 |   18,392 |   23,603 | +28.3% |
+| u32  |     97,679,440 |    133,069,631 |   18,501 |   20,173 |  +9.0% |
+
+587 与 588 分别评测 RKL 1e−5 和 2e−5，权重与回答长度均不同，表中的变化不能归因于调度。u32 的单次评测从约 5,280 秒增至 6,596 秒，长回答仍会延迟最后一批完成。
 
 ## 4. 晚绑定运行入口与按 Step 独立 DAG
 

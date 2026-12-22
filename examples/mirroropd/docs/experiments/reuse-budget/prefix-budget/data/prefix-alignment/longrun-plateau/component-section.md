@@ -15,7 +15,7 @@
 
 本节复用前述 CPU 全跨度小样本，不增加模型前向或正式评分。每个目标独立按自身 KL 和自身 logit 梯度L1 分组：aligned 为 KL<.01；其余按梯度 <.01、.01–.1、≥.1 分为 weak／medium／strong。这些是便于复算的绝对描述阈值，不是收敛定理或跨目标等价尺度。完整 4×4 网格和多阈值敏感性表一并保留。
 
-![逐阶段 loss 与梯度组成](figures/prefix-alignment/qwen-b256-loss-gradient-components.png)
+![逐阶段 loss 与梯度组成](../../../figures/prefix-alignment/qwen-b256-loss-gradient-components.png)
 
 | 目标／bank／当前组 | loss份额：u0→u160→u960 | u960位置权重／梯度L1份额 |
 | --- | --- | --- |

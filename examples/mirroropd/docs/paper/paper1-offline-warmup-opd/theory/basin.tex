@@ -1,0 +1,107 @@
+\chapter{Existence and loss of a teacher basin}\label{sec:basin}
+A frozen optimum is stationary on its own bank. We first ask when it is a common zero for every bank. A basin here means initial states whose subsequent evolution approaches the specified point. A radius is a certified lower bound. Work on identifiable coordinates throughout.
+
+\subsection{A matched teacher}
+\begin{theorem}[One radius for all finite block sizes]\label{thm:basin}
+Suppose $p_{c,h}=q_h$ at every relevant prefix. Take either KL direction, $A=H(c)$ with $\mu I\preceq A\preceq MI$, $0<\mu\le M$. On the closed ball of radius $R>0$ about $c$ suppose
+\begin{align}
+ \norm{H(x)-A}&\le L_H\norm{x-c},&
+ \norm{\Gamma(x)}&\le L_\Gamma\norm{x-c}.\label{eq:basinreg}
+\end{align}
+For the block claim assume instead $\norm{B(x,y)-A}\le L_B\max(\norm{x-c},\norm{y-c})$ for every pair in that ball. All Lipschitz constants are nonnegative. Define
+\begin{align}
+ \mathcal{R}(R,b,K)&=\frac{Rb}{b+2KR},&
+ q_\eta&=\max(|1-\eta\mu|,|1-\eta M|),&
+ b_\eta&=\frac{1-q_\eta}{\eta}.
+\end{align}
+Then $F(x,c)=0$, $\Gamma(c)=0$. For discrete updates take $0<\eta<2/M$. With $K_0=L_H+L_\Gamma$ the following bounds multiply the initial distance, with $r$ taken from the same row.
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Dynamics & Radius $r$ & Distance multiplier\\
+\midrule
+$\dot{x}=-G(x)$ & $\mathcal{R}(R,\mu,K_0)$ & $e^{-\mu t/2}$\\
+$n$ fresh steps & $\mathcal{R}(R,b_\eta,K_0)$ & $(q_\eta+\eta K_0r)^n$\\
+$n$ blocks of $S\ge1$ & $\mathcal{R}(R,b_\eta,L_B)$ & $(q_\eta+\eta L_Br)^{Sn}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The flow starts in the open ball and the discrete claims include its boundary.
+\end{theorem}
+\begin{proof}
+Each conditional KL is nonnegative and vanishes at $c$, so every $g(c,h)=0$. Both cancellations follow by averaging and by \eqref{eq:feedback}. Positive curvature needs a separate assumption, since a parameter symmetry can preserve all logits.
+
+Write $\operatorname{Near}(f,A,\delta)$ on a convex ball for the secant bound
+\begin{equation}\label{eq:near}
+ \norm{f(u)-f(v)-A(u-v)}\le\delta\norm{u-v}.
+\end{equation}
+Integrating $Df-A$ shows that the derivative bound implies this condition. In each row $r\le R$ and $Kr\le b/2$ by multiplication, including $K=0$. The first two rows give \eqref{eq:near} for $G$ with $\delta=K_0r$. Along the flow,
+\begin{equation}
+ \frac{d}{dt}\norm{x-c}^2\le-2(\mu-\delta)\norm{x-c}^2 .
+\end{equation}
+Every intermediate sphere enclosing the start has inward drift. Local uniqueness and continuation on that compact inner ball give a unique forward solution for all time. Integrating the inequality proves the first row.
+
+The spectral bound on $I-\eta A$ and \eqref{eq:near} give a step factor $q_\eta+\eta\delta\le(1+q_\eta)/2<1$. Compare with $c$ to obtain invariance and iterate. For a block use $f=F(x,\cdot)$ at fixed $x$ with $\delta=L_Br$. Each inner step fixes the same $c$, so the inner iterate stays inside and the factors multiply. Joint continuity of $B$ at $(c,c)$ alone still yields some radius by imposing $\norm{B-A}\le b_\eta/2$. A diagonal derivative bound alone gives no numerical value for $L_B$.
+\end{proof}
+\lean{TeacherBasin}{matched_gradient, matched_jacobian, radius_spec, teacher_flow, teacher_step, teacher_blocks, reuse_by_continuity}
+
+\begin{proposition}[An endpoint that fails]\label{prop:endpoint}
+For a matched Bernoulli FKL target $1/2$ in probability coordinates, no off-center start can stay valid and converge at the endpoint $\eta=2/M$ with $M=4$ at the center.
+\end{proposition}
+\begin{proof}
+The derivative $(x-1/2)/[x(1-x)]$ has slope $4$ at the center. At $\eta=1/2$ the error multiplier $1-1/[2x(1-x)]$ has modulus at least one at every valid step.
+\end{proof}
+\lean{TeacherBasin}{boundary_step, boundary_no_return}
+
+\subsection{Residuals and displacement}
+Let $c$ now minimize the offline risk for teacher weights $\nu_h$ under the same loss as the online phase. Put $v_h=g(c,h)$. Stationarity gives $\sum_h\nu_h v_h=0$ and hence
+\begin{equation}
+ b=G(c)=\sum_h(d_c(h)-\nu_h)v_h,\qquad
+ \Gamma(c)=\sum_h v_h Dd_c(h).
+\end{equation}
+If $\norm{v_h}\le\epsilon$, the two norms are bounded by $\epsilon\sum_h|d_c(h)-\nu_h|$ and $\epsilon\sum_h\norm{Dd_c(h)}$, respectively. Likewise changing from $\nabla^2R_\nu(c)$ to $H(c)$ costs at most $\sum_h|d_c(h)-\nu_h|\norm{Dg(c,h)}$. These follow by the triangle inequality. Two fixed equiprobable targets $1/4,3/4$ for one tied Bernoulli student have opposite FKL gradients at $1/2$. Both $b$ and $\Gamma$ vanish although simultaneous matching is impossible.
+\lean{TeacherBasin}{offline_stationary, residual_bounds, curvature_change, cancellation_minimum}
+
+\begin{theorem}[Survival, exclusion and block reuse]\label{thm:survive}
+On $\overline{B}(c,r)$ let $A=H(c)$ have the preceding spectral bounds and assume $\operatorname{Near}(G,A,\delta)$, $\delta\ge0$. If
+\begin{equation}\label{eq:survive}
+ \delta<\mu,\qquad \norm{b}<(\mu-\delta)r,\qquad 0<\eta\le\frac{2}{M+\mu},
+\end{equation}
+there is a unique zero $z$ there, with $\norm{z-c}\le\norm{b}/(\mu-\delta)<r$. Fresh steps converge from the closed ball. If also $\operatorname{Near}(F(x,\cdot),A,a)$ uniformly there and $\delta+2a<\mu$, every finite block size attracts on $\overline{B}(z,r-\norm{z-c})$. Conversely $\norm{b}>(\norm{A}+\delta)r$ excludes any zero on the original ball.
+\end{theorem}
+\begin{proof}
+For instance $\norm{\Gamma(x)}\le\gamma+L_\Gamma\norm{x-c}$ in \eqref{eq:basinreg} gives $\delta=\gamma+K_0r$. Under \eqref{eq:survive}, $q_\eta=1-\eta\mu$. The fresh map $U$ is Lipschitz with constant $k=1-\eta(\mu-\delta)<1$, and
+$\norm{U(x)-c}\le k\norm{x-c}+\eta\norm{b}<r$.
+Banach's theorem gives $z$. Substitute $z$ and divide by $1-k$ for the displacement. The preceding flow argument on the recentered open ball gives rate $\mu-\delta$.
+
+For reuse subtract the secant errors of $G$ and $F(x,\cdot)$ between $x,z$. Since $G(z)=0$, $\norm{F(x,z)}\le(\delta+a)\norm{x-z}$. Thus $e_j=y_j-z$ satisfies
+\begin{equation}
+ \norm{e_{j+1}}\le(1-\eta\mu+\eta a)\norm{e_j}+\eta(\delta+a)\norm{e_0}.
+\end{equation}
+Induction bounds each positive step by $[1-\eta(\mu-\delta-2a)]\norm{e_0}$. This keeps the next secant inside the original ball. Finally any zero there would give $\norm{b}=\norm{G(c)-G(z)}\le(\norm{A}+\delta)r$.
+\end{proof}
+\lean{TeacherBasin}{online_near, residual_survival, flow_basin, residual_blocks, no_nearby_zero}
+
+\subsection{A full-support obstruction}
+\begin{theorem}[Sixteen binary tokens]\label{thm:collapse}
+The teacher's first success probability is $t=15/16$. At each remaining position it is $a=193/240$ after first success and $b_0=1/240$ otherwise. A student reports a single probability at every prefix. For full-vocabulary, token-mean FKL the unique teacher-bank optimum $c=49/64$ descends strictly to $u=1/4$ after release under probability gradient descent with $\eta=1/32$ and any finite $S\ge1$. Every start in $I=[1/16,15/16]$ has this limit.
+\end{theorem}
+\begin{proof}
+Every binary path has positive probability. Write $k(s,y)=\KL(\Bern(s)\Vert\Bern(y))$. For frozen first-success mass $w$,
+\begin{align}
+ R_w(y)&=\frac{k(t,y)+15[w k(a,y)+(1-w)k(b_0,y)]}{16},\\
+ R'_w(y)&=\frac{y-m(w)}{y(1-y)},\qquad m(w)=\frac{1}{16}+\frac{3w}{4}.
+\end{align}
+The derivative changes sign once. Offline $c=m(t)$, while $F(x,y)=R'_x(y)$ gives $G(x)=(x-u)/[4x(1-x)]$. In particular $R_t(u)>R_t(c)$ and $c-u=33/64$.
+
+Each inner update averages $y$ and $m(x)$ with weight $a_y=1/[32y(1-y)]\in[1/8,8/15]$ on the latter. This preserves $I$. Since $m(x)-u=3(x-u)/4$, whenever $|y-u|\le|x-u|$ the new distance is at most $(1-a_y/4)|x-u|\le31|x-u|/32$. Induct from $y=x$ and refresh. For $x>u$, $u<m(x)<x$, so every positive inner iterate lies strictly between $u$ and $x$.
+\end{proof}
+\lean{TeacherBasin}{risk_derivative, offline_unique, projection_facts, only_root, collapse, projection_descent}
+
+\begin{proposition}[Scalar test for a single attractor]\label{prop:mono}
+For a continuous nondecreasing self-map $T$ of $[l,u]$, an interior fixed point $z$ attracts every interior start exactly when $x<T(x)$ on $(l,z)$ and $T(x)<x$ on $(z,u)$.
+\end{proposition}
+\begin{proof}
+A wrong weak sign produces a monotone orbit staying on the wrong side. With the strict signs order prevents overshoot, bounded monotone iterates have limits, and continuity makes each limit a fixed point between the start and $z$. Only $z$ qualifies. In particular strict inward basins at two distinct interior points require another fixed point between them by continuity of $T(x)-x$.
+\end{proof}
+\lean{TeacherBasin}{attracts_iff, intervening_root}

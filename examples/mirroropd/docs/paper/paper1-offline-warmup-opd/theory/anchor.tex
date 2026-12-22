@@ -1,0 +1,107 @@
+\chapter{Teacher trajectories after warmup}\label{sec:anchor}
+A warm start selects a point. Changing the supervision law changes the map applied to that point. Following the mixture idea in \citet{gkd24}, take a fixed teacher bank with field $F_T=\nabla R_\nu$ and a current student bank. A constant teacher share $\beta\in[0,1]$ defines
+\begin{equation}
+ F_\beta(x,y)=(1-\beta)F(x,y)+\beta F_T(y),\qquad
+ G_\beta(x)=F_\beta(x,x),\quad U_\beta=I-\eta G_\beta.
+\end{equation}
+Here $\beta$ is a gradient weight. Concatenation with $n$ student and $m$ teacher tokens gives $m/(n+m)$ under token averaging. Equal numbers of sequences need not produce equal weights. Separate bank means with prescribed coefficients implement a fixed share.
+
+\subsection{Which disturbances shrink?}
+\begin{theorem}[Double attenuation and a survival threshold]\label{thm:anchor}
+Let $F_T(c)=0$, $G(c)=b$, $A=H(c)$, $B=DF_T(c)$. For constant $\beta$,
+\begin{equation}
+ G_\beta(c)=(1-\beta)b,\qquad
+ DG_\beta(c)=(1-\beta)A+\beta B+(1-\beta)\Gamma(c).
+\end{equation}
+On $\overline{B}(c,r)$ assume \eqref{eq:near} for $(G,A,e)$ and $(F_T,B,d)$ with nonnegative errors. Suppose the symmetric matrices have spectra in $[\mu,M]$ and $[\nu,N]$ respectively. Write $\mu_\beta=(1-\beta)\mu+\beta\nu$, $M_\beta=(1-\beta)M+\beta N$, $\delta_\beta=(1-\beta)e+\beta d$, $m_\beta=\mu_\beta-\delta_\beta$. For $P_T=(\nu-d)r>0$ put
+\begin{equation}\label{eq:critical}
+ D_0=\norm{b}-(\mu-e)r,\qquad
+ \beta_{\mathrm{crit}}(r)=\frac{[D_0]_+}{[D_0]_++P_T},\qquad [a]_+=\max(0,a).
+\end{equation}
+If $D_0<0$ or $\beta>\beta_{\mathrm{crit}}(r)$, and $0<\eta$ with $\eta(\mu_\beta+M_\beta)\le2$, then $m_\beta>0$. A unique zero $z_\beta$ in the ball attracts fresh steps with factor $1-\eta m_\beta$ and satisfies
+\begin{equation}
+ \norm{z_\beta-c}\le\frac{(1-\beta)\norm{b}}{m_\beta}<r.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Evaluate and differentiate the mixture, using the constant sampling law of the teacher. The secant errors combine by the triangle inequality, and Rayleigh bounds add with the same weights without simultaneous diagonalization. Rearranging gives
+\begin{equation}
+ (1-\beta)\norm{b}<m_\beta r
+ \quad\Longleftrightarrow\quad (1-\beta)D_0<\beta P_T .
+\end{equation}
+For $D_0<0$ every share works. At zero any positive share works. For $D_0>0$ divide by $D_0+P_T$. The left inequality implies positive margin, so \cref{thm:survive} applied with the mixed matrix proves the result. The threshold is exact for this sufficient test. The Hessian and the location of the root both change, so the gain need not be multiplied by $1-\beta$.
+\end{proof}
+\lean{TeacherAnchor}{token_mean, bias_norm, feedback_scale, anchored_jacobian, mixed_near, margin_iff, anchor_survival}
+
+For uniform frozen secant error $a_f$ relative to $A$, set $a_\beta=(1-\beta)a_f+\beta d$. The block argument of \cref{thm:survive} applies on the ball centered at $z_\beta$ of radius $r-\norm{z_\beta-c}$ provided $\delta_\beta+2a_\beta<\mu_\beta$. Its factor is $1-\eta(\mu_\beta-\delta_\beta-2a_\beta)$. If $\nu>3d$, set $D_f=e+2a_f-\mu$. The extra test becomes $D_f<0$ or $\beta>\beta_f=[D_f]_+/([D_f]_++\nu-3d)$, by collecting the two coefficients.
+\lean{TeacherAnchor}{anchor_reuse, reuse_threshold}
+
+\begin{proposition}[A one-step guard]\label{prop:guard}
+For any current point inside the ball let $s=\norm{U_0(x)-c}$ and $t=\norm{U_1(x)-c}<r$. The least share certifying safety by convex combination of the distances is
+\begin{equation}
+ \beta_{\mathrm{guard}}(x)=\frac{[s-r]_+}{[s-r]_++r-t}.
+\end{equation}
+Every history-dependent choice at least this large preserves the ball if the teacher condition holds at every step.
+\end{proposition}
+\begin{proof}
+The two candidate steps use the same step size. Convexity bounds the distance by $(1-\beta)s+\beta t$. If $s\le r$ it suffices to take zero. Otherwise solve $\beta(s-t)\ge s-r$. Induct, recomputing the bound at each new point. Cancellation may make the actual minimum smaller.
+\end{proof}
+\lean{TeacherAnchor}{mixed_step_dist, guard_iff, guarded_path, moving_weight}
+A differentiable state-dependent weight contributes $(F_T-G)D\beta$ to the Jacobian. A hard trigger can even be discontinuous. The guard guarantees containment alone and depends on affine mixing of the two steps.
+
+\subsection{A maintained equilibrium and a forced orbit}
+\begin{theorem}[Mixing, alternating and releasing]\label{thm:release}
+In \cref{thm:collapse} keep $\eta=1/32$ and restrict to $[u,c]=[1/4,49/64]$. Constant mixing has the unique attracting equilibrium
+\begin{equation}\label{eq:zbeta}
+ z(\beta)=\frac{4+45\beta}{16(1+3\beta)},\qquad
+ c-z(\beta)=\frac{33}{64}\frac{1-\beta}{1+3\beta}.
+\end{equation}
+For any positive integers $J,K$, alternate $J$ fresh online steps with $K$ teacher steps. There is a unique attracting periodic response with high phase $p$ and low phase $q$ satisfying $u<q=U_0^J(p)<p=U_1^K(q)<c$. Removing the anchor and continuing online training from any point above $u$ in the interval yields strict descent to $u$.
+\end{theorem}
+\begin{proof}
+Mix the two numerators over their common denominator $x(1-x)$. This gives
+\begin{equation}
+ G_\beta(x)=\frac{(1-\beta)(x-u)/4+\beta(x-c)}{x(1-x)}
+ =\frac{1+3\beta}{4}f_{z(\beta)}(x),\qquad f_z(x)=\frac{x-z}{x(1-x)}.
+\end{equation}
+Solving and subtracting from $c$ gives \eqref{eq:zbeta}. The distance is below $r>0$ precisely when $\beta>(33-64r)/(33+192r)$. For $x,y,z\in[u,c]$ expand $f_z$ into partial fractions to find
+\begin{equation}
+ f_z(x)-f_z(y)=(x-y)\left(\frac{z}{xy}+\frac{1-z}{(1-x)(1-y)}\right).
+\end{equation}
+Each probability and complement is at least $1/5$. Thus the bracket is between $1$ and $25$, and the update secant factor lies in $(0,127/128]$. Comparison with the fixed point gives strict movement toward it without overshoot.
+
+The period map $U_1^K\circ U_0^J$ contracts by at most $(127/128)^{J+K}$. Its unique fixed point cannot be either endpoint, since one phase moves inward and the return cannot attain the endpoint. Each phase converges by continuity of the finite compositions. The two monotone legs yield the strict inequalities. At $\beta=1/2$ the constant solution is $53/80$. Substituting this rational into $U_1(U_0(x))$ gives a different value. Equal duty cycles therefore need separate calculations. Taking $\beta=0$ for every remaining step proves release. If training stops, no such drift is implied.
+\end{proof}
+\lean{TeacherAnchor}{model_formula, gap_id, exact_tolerance, only_equilibrium, model_attracts, periodic_attractor, sawtooth, phase_convergence, equal_duty_not_equal, release}
+
+\subsection{The cost of retaining the teacher}
+\begin{theorem}[An exact deployment window]\label{thm:window}
+Consider a two-source affine field $\nabla R_w(y)=A(y-u)-(w-w_0)C$ with $A$ positive definite, $W(x)=w_0+L(x-u)$ for a linear functional $L$, and teacher mass $w_T=w_0+\Delta$. Keep all weights in $[0,1]$. Put $d=A^{-1}C$, $v=\Delta d$, $c=u+v$ and $\rho=Ld<1$. Then
+\begin{equation}
+ z_\beta=u+t(\beta)v,\quad t(\beta)=\frac{\beta}{1-(1-\beta)\rho},\qquad
+ \beta(t)=\frac{(1-\rho)t}{1-\rho t}.
+\end{equation}
+For affine deployment output $x_0+t v_o$ with target $h$, put $D=\norm{v}>0$, $k=\norm{v_o}^2>0$, $a=\langle h-x_0,v_o\rangle$. Given $r>0$, $\tau\ge0$, the interior shares satisfying $\norm{z_\beta-c}<r$ and squared deployment risk increase below $\tau$ are exactly
+\begin{align}
+ t_-&=\max(0,1-r/D),&
+ t_+&=\min\left(1,\frac{a+\sqrt{a^2+k\tau}}{k}\right),\\
+ \beta_{\min}&=\beta(t_-)<\beta<\beta(t_+)=\beta_{\max}.\label{eq:window}
+\end{align}
+The window exists precisely when $t_-<t_+$.
+\end{theorem}
+\begin{proof}
+The mixed zero equation gives $z-u=[(1-\beta)L(z-u)+\beta\Delta]d$. Apply $L$ and substitute back. The two rational functions are strictly increasing inverses on $[0,1]$, since both denominators are positive and their derivatives have positive numerators $1-\rho$. Positive feedback amplifies the share when $0<\rho<1$. Equation~\eqref{eq:zbeta} follows the same equilibrium path with $\rho=3/4$.
+
+The two observables are $(1-t)D$ and $kt^2-2at$. The lower quadratic root at level $\tau$ is nonpositive. Solving for $0<t<1$ gives \eqref{eq:window}. At half share $t=1/(2-\rho)$, so the risk rises exactly if $k>2a(2-\rho)$. If $a\le0$ and $\tau=0$ the window is empty. If $k=0$ the risk is constant. If $D=0$ distance is identically zero. On any feasible closed subinterval of shares expressed in $t$, the optimum with added penalty $p(1-t)^2$, $p\ge0$, is the projection of $(a+p)/(k+p)$ by completing the square.
+\end{proof}
+\lean{TeacherAnchor}{equilibrium_iff, fraction_increasing, dose_fraction, line_risk, half_harmful, safe_iff, window_nonempty, optimal_anchor, combined_window}
+
+In the nonlinear example the deployment bank with first mass $u$ has its unique minimum at $u$. Every positive anchor raises that particular risk. When both local certificates and the affine response model apply, intersect \eqref{eq:window} with $\beta>\max(\beta_{\mathrm{crit}},\beta_f)$ and check the step size separately. A failed certificate can leave the true feasible set open. A practical test holds out a deployment bank, measures release at the same checkpoint and compares permanently mixed and alternating trajectories at equal token budgets.
+\lean{TeacherAnchor}{fixed_deployment_cost, bernoulli_fraction}
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.96\linewidth]{figures/fig_02_teacher_basin_and_anchor.pdf}
+ \caption{Unrealizable teacher-basin destruction and continuous $\beta$-anchoring tradeoff. \textbf{(A)} Exact 16-token autoregressive Bernoulli FKL model (\cref{thm:collapse,thm:release}): releasing from the offline teacher optimum $c=49/64$ into unanchored online OPD ($\beta=0$) slides monotonically to $u=1/4$, while continuous anchoring shifts the unique equilibrium smoothly along $z(\beta)=(4+45\beta)/(16(1+3\beta))$ (with $\beta=0.50$ recovering $80\%$ of the gap). \textbf{(B)} Shared-capacity deployment tax vs.\ teacher-drift gap (\cref{thm:window}), illustrating the Lean-verified safe sweet-spot window $(\beta_{\min},\beta_{\max})=(1/5,1/3)$ with optimum $\beta^\star=5/21$ and showing why historical $50/50$ trajectory mixing ($\beta=0.50$) overshoots into deployment-risk degradation (\texttt{Polaris} $-6.07$\,pp, \texttt{Inst} $-2.21$\,pp).}
+ \label{fig:teacher-anchor}
+\end{figure}

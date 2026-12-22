@@ -93,13 +93,13 @@ $$
 
 ### 跨 pair 总览
 
-![overview-geometry-rkl](figures/overview-geometry-rkl.png)
+![overview-geometry-rkl](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/overview-geometry-rkl.png)
 
-![overview-rkl-endpoints](figures/overview-rkl-endpoints.png)
+![overview-rkl-endpoints](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/overview-rkl-endpoints.png)
 
-![overview-rkl-trajectories](figures/overview-rkl-trajectories.png)
+![overview-rkl-trajectories](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/overview-rkl-trajectories.png)
 
-![overview-shared-student-E94](figures/overview-shared-student-E94.png)
+![overview-shared-student-E94](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/overview-shared-student-E94.png)
 
 完整分类图集见[图集](图集.md)。下列四组图优先展示更新维度、方向和后续学习。
 
@@ -107,85 +107,85 @@ $$
 
 196/196 个纳入矩阵，28 个完整层；全模型覆盖。
 
-![E94：update-dimension](figures/E94-update-dimension.png)
+![E94：update-dimension](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E94-update-dimension.png)
 
-![E94：frame-rank-time](figures/E94-frame-rank-time.png)
+![E94：frame-rank-time](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E94-frame-rank-time.png)
 
-![E94：frame-increments](figures/E94-frame-increments.png)
+![E94：frame-increments](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E94-frame-increments.png)
 
-![E94：singular-energy-rank](figures/E94-singular-energy-rank.png)
+![E94：singular-energy-rank](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E94-singular-energy-rank.png)
 
 ### E95: DeepSeek-R1-Distill-Qwen-1.5B → JustRL-DeepSeek-1.5B
 
 196/196 个纳入矩阵，28 个完整层；全模型覆盖。
 
-![E95：update-dimension](figures/E95-update-dimension.png)
+![E95：update-dimension](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E95-update-dimension.png)
 
-![E95：frame-rank-time](figures/E95-frame-rank-time.png)
+![E95：frame-rank-time](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E95-frame-rank-time.png)
 
-![E95：frame-increments](figures/E95-frame-increments.png)
+![E95：frame-increments](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E95-frame-increments.png)
 
-![E95：singular-energy-rank](figures/E95-singular-energy-rank.png)
+![E95：singular-energy-rank](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E95-singular-energy-rank.png)
 
 ### E96: DeepSeek-R1-Distill-Qwen-1.5B → minimath
 
 196/196 个纳入矩阵，28 个完整层；全模型覆盖。
 
-![E96：update-dimension](figures/E96-update-dimension.png)
+![E96：update-dimension](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E96-update-dimension.png)
 
-![E96：frame-rank-time](figures/E96-frame-rank-time.png)
+![E96：frame-rank-time](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E96-frame-rank-time.png)
 
-![E96：frame-increments](figures/E96-frame-increments.png)
+![E96：frame-increments](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E96-frame-increments.png)
 
-![E96：singular-energy-rank](figures/E96-singular-energy-rank.png)
+![E96：singular-energy-rank](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E96-singular-energy-rank.png)
 
 ### E97: DeepSeek-R1-Distill-Qwen-1.5B → nemotron
 
 196/196 个纳入矩阵，28 个完整层；全模型覆盖。
 
-![E97：update-dimension](figures/E97-update-dimension.png)
+![E97：update-dimension](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E97-update-dimension.png)
 
-![E97：frame-rank-time](figures/E97-frame-rank-time.png)
+![E97：frame-rank-time](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E97-frame-rank-time.png)
 
-![E97：frame-increments](figures/E97-frame-increments.png)
+![E97：frame-increments](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E97-frame-increments.png)
 
-![E97：singular-energy-rank](figures/E97-singular-energy-rank.png)
+![E97：singular-energy-rank](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E97-singular-energy-rank.png)
 
 ### E98: DeepSeek-R1-Distill-Qwen-1.5B → brorl
 
 196/196 个纳入矩阵，28 个完整层；全模型覆盖。
 
-![E98：update-dimension](figures/E98-update-dimension.png)
+![E98：update-dimension](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E98-update-dimension.png)
 
-![E98：frame-rank-time](figures/E98-frame-rank-time.png)
+![E98：frame-rank-time](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E98-frame-rank-time.png)
 
-![E98：frame-increments](figures/E98-frame-increments.png)
+![E98：frame-increments](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E98-frame-increments.png)
 
-![E98：singular-energy-rank](figures/E98-singular-energy-rank.png)
+![E98：singular-energy-rank](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E98-singular-energy-rank.png)
 
 ### E99: Qwen3-1.7B → Qwen3-1.7B-GRPO-KL-math-reasoning
 
 49/196 个纳入矩阵，7 个完整层；部分层预览。
 
-![E99：update-dimension](figures/E99-update-dimension.png)
+![E99：update-dimension](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E99-update-dimension.png)
 
-![E99：frame-rank-time](figures/E99-frame-rank-time.png)
+![E99：frame-rank-time](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E99-frame-rank-time.png)
 
-![E99：frame-increments](figures/E99-frame-increments.png)
+![E99：frame-increments](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E99-frame-increments.png)
 
-![E99：singular-energy-rank](figures/E99-singular-energy-rank.png)
+![E99：singular-energy-rank](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E99-singular-energy-rank.png)
 
 ### E103: Llama-3.2-3B-Instruct → Co-rewarding-I-Llama-3.2-3B-Instruct-MATH
 
 84/196 个纳入矩阵，12 个完整层；部分层预览。
 
-![E103：update-dimension](figures/E103-update-dimension.png)
+![E103：update-dimension](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E103-update-dimension.png)
 
-![E103：frame-rank-time](figures/E103-frame-rank-time.png)
+![E103：frame-rank-time](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E103-frame-rank-time.png)
 
-![E103：frame-increments](figures/E103-frame-increments.png)
+![E103：frame-increments](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E103-frame-increments.png)
 
-![E103：singular-energy-rank](figures/E103-singular-energy-rank.png)
+![E103：singular-energy-rank](../../../experiments/teacher-transfer/checkpoint-dynamics/figures/E103-singular-energy-rank.png)
 
 <!-- results:end -->
 

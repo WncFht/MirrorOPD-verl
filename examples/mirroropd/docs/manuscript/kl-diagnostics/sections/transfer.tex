@@ -1,0 +1,141 @@
+\clearpage
+\section{Teacher transfer and the limits of a capacity explanation}
+\label{app:transfer}
+\head{Fixed-prefix study.} The historical inventory covers 42 distinct weight pairs and 50 input conditions across R1, Qwen3, and Llama students. The original comparable subset contains 47 conditions after excluding three Polaris conditions with separate support or protocol records. The dedicated rollout comparison retains Polaris within its own matched protocol. Different input modes can reuse the same weights, so the 47 conditions are not 47 independent model pairs.
+
+The fixed-prefix study collects initial-student trajectories before optimization. Its training pool contains 320 math questions in batches of 16, with 16 updates per batch, and its standard held-out panel has 64 math, 32 code and 32 instruction-following questions. Conditional reverse KL is summed up to 1,024 tokens and divided by 1,024 even for shorter answers. We report absorption as $100(1-K_u/K_0)$, aggregating the risks before taking the ratio. Forty-one conditions reach update 320. Six have earlier endpoints. The archive distinguishes performance on a scored training pool from performance on a particular recently fitted batch.
+
+\begin{table}[h]
+\centering\small
+\caption{Teacher fit under fixed-prefix training. The strata use terminal held-out absorption itself and are descriptive. The rightmost column is the median of within-condition differences. It need not equal the difference of column medians.}
+\begin{tabular}{lrrrr}
+\toprule
+Subset & Conditions & Median training reduction & Median held-out reduction & Gap (pp)\\
+\midrule
+At most 40\% held-out reduction &19&59.00\%&17.09\%&41.24\\
+At least 90\% held-out reduction &6&95.52\%&96.84\%&$-2.06$\\
+All conditions at 320 updates &41&78.82\%&54.15\%&25.29\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Initial KL has Spearman correlation $-0.430$ with percentage reduction but $+0.889$ with absolute terminal KL in the 47 conditions. The choice between residual and relative improvement changes the prediction problem. Holding student size fixed does not remove heterogeneity. The 7B R1 student absorbs 29.57\% from JustRL-1.5B and 20.16\% from R1-1.5B. In the opposite direction, R1-1.5B absorbs 97.83\% from DeepScaleR and 84.92\% from JustRL in this fixed-prefix protocol. A larger student need not contain the smaller network as an exactly embedded submodel. We use identical architectures to test representability directly.
+
+\head{Changing the student initialization.} MiMo-7B checkpoints \citep{mimo} give a particularly informative comparison. A teacher with the same parameterization, tokenizer and scoring convention is representable by copying its weights. Under math distillation with batch 128, the base student learning the direct-RL teacher reduces the four-domain teacher-prefix mean by 95.68\% to .002795 in 320 updates. Changing only the student lineage to the SFT checkpoint in the same nominal budget gives a reduction of 31.34\% to .261616. Starting from SFT and teaching with its RL continuation restores a 90.02\% reduction to .004198. The base-to-SFT comparison gives 27.13\% to .337572. A longer base-to-SFT-plus-RL run gives 29.04\% to .288201 in 800 updates. Initial risks, rollouts, and in one case budgets differ. Existence of a zero-loss parameter vector does not imply that a particular training path reaches it.
+
+\head{Cross-domain and cross-batch effects.} A separate JustRL run uses 6,400 distinct math prompts and 32 updates per batch of 128. At 1,600 updates, source held-out risk has fallen 99.18\%, compared with 84.45\% on the four-domain initial-student bank. In a fixed Polaris experiment, raising the rate from $10^{-6}$ to $3\times10^{-6}$ leaves a 64-prompt pool comparison nearly unchanged (.18551 vs.\ .18539 held-out KL). With 512 training prompts the same comparison improves .18191 to .17665, yet fresh sequence risk is 190.79 vs.\ 192.02 and the paired difference interval includes zero. A rebound on the next batch changes the prompts and usually the histories. Forgetting would require rescoring the old batch.
+
+\head{Role of the parameter update.} For fixed held-out loss $L_V$, an actual update $\Delta$ satisfies
+\[
+ L_V(\theta+\Delta)-L_V(\theta)
+ =\nabla L_V(\theta)^\top\Delta+
+ \int_0^1(1-t)\Delta^\top\nabla^2 L_V(\theta+t\Delta)\Delta\,dt
+\]
+under twice continuous differentiability. For $\Delta=-\eta P\nabla L_U$ with fixed positive definite $P$, the sign of the first-order gain is that of $\nabla L_V^\top P\nabla L_U$. A nonzero residual or large training gradient supplies no sign guarantee. Historical momentum and clipping change $\Delta$. Small parameter displacement and similar activations alone cannot establish a constant tangent kernel. These qualifications matter for the learning-rate and reuse controls in \appref{app:lr}.
+\clearpage
+\section{Holding trajectories fixed and changing the scorer}
+\label{app:replay}
+We cross-score 660 historical answers from 30 questions, ten each from MATH-500, AMC23 and AIME24. There is one answer from each of 22 sources per prompt, comprising the initial student, teacher, and ten checkpoints per training objective. The pool has 3,486,193 positions. Twenty-one student scorers evaluate the conditional distributions on the same prefixes. This selection gives a denser view of individual trajectories than the 64-prompt paired comparison.
+
+Symmetrizing the two orders of substitution for $K(i,j)$ gives a model component $F$ and an answer component $V$,
+\begin{align*}
+ F&=\tfrac12\big[K(b,a)-K(a,a)+K(b,b)-K(a,b)\big],\\
+ V&=\tfrac12\big[K(a,b)-K(a,a)+K(b,b)-K(b,a)\big],\\
+ F+V&=K(b,b)-K(a,a).
+\end{align*}
+The terms $K(b,a)$ and $K(a,b)$ cancel exactly. We average the nine combinations of $a\in\{128,240,400\}$ and $b\in\{720,880,960\}$ within each question. We report the divergence used for training each model. Here negative changes indicate improvement. In the matched-length evaluation both answers are read up to the shorter length, retaining their distinct histories. The third evaluation sums over positions, preserving the change in length.
+
+\begin{table}[h]
+\centering\small
+\caption{Scorer and answer effects on historical student generations. Units are nats per token for means and nats per answer for sums. Intervals resample the 30 questions.}
+\begin{tabular}{llrrr}
+\toprule
+Objective & Normalization & Scorer $F$ & Answer $V$ [95\% interval] & Total [95\% interval]\\
+\midrule
+Reverse KL & Mean &$-.03270$&$-.00183\;[-.01423,.01034]$&$-.03452\;[-.04855,-.02122]$\\
+& Matched length &$-.03045$&$+.01081\;[.00043,.02170]$&$-.01964\;[-.03208,-.00697]$\\
+& Sum &$-163.77$&$+207.39\;[27.33,402.86]$&$+43.62\;[-114.95,212.74]$\\
+\midrule
+Forward KL & Mean &$-.02560$&$-.00875\;[-.01595,-.00174]$&$-.03435\;[-.04195,-.02678]$\\
+& Matched length &$-.02471$&$-.01183\;[-.01950,-.00465]$&$-.03654\;[-.04500,-.02858]$\\
+& Sum &$-152.21$&$-130.05\;[-270.74,-3.64]$&$-282.26\;[-441.03,-141.60]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The reverse-KL answers lengthen by an estimated 1,220 tokens $[296,2246]$. At matched lengths the answer component offsets roughly 35\% of the fixed-answer improvement. Its sign changes for the isolated 240-to-960 comparison. Under forward KL both components favor the later model in all three summaries. The improvement therefore survives measurement on a sample of the student's own evolving histories. The answer component includes sampling variation as well as a policy change. The decoder uses truncated sampling, and the forward score uses student histories. Consequently the sums are not directly interpretable as KL divergences between the two native sequence distributions.
+
+\head{Position-level cancellation.} For token-level total variation distances $v_j$, let $a_j=v_j(u)-v_j(u')$. Define cancellation as $1-|\sum_j a_j|/\sum_j |a_j|$ when the denominator is nonzero. Between updates 880 and 960 it is 96.42\% for reverse-KL training and 94.75\% for forward-KL training under pooled position weights. This statistic measures opposing changes across positions in one interval. It neither counts gradient conflicts nor estimates the fraction of training compute wasted. Improvement on all trajectory means can coexist with harm to individual tokens within each trajectory.
+
+\head{Weighting changes the unit of supervision.} With $n_x$ valid tokens and row gradients $g_{xt}$, the global token mean can be written as $\sum_x(n_x/\sum_j n_j)\bar g_x$ where $\bar g_x=n_x^{-1}\sum_tg_{xt}$. A prefix weight can change both the total weight on a question and the normalized distribution of positions within it. In an earlier 160-update comparison, exponential cost weighting with scale 512 gives .00588/.00500 on the two JustRL banks against .00800/.00701 unweighted. The Qwen comparison gives .27775/.31347 against .28336/.32858. A hard cost cutoff at 512 gives .27580/.31098 on Qwen but .00810/.00705 on JustRL. The exponential variant retains total weight equal to 23.11\% of Qwen tokens versus 65.13\% for JustRL. A shared cost parameter does not equate the amount of supervision.
+\clearpage
+\section{Continuation values and the single-decision intervention}
+\label{app:proof}
+\head{A finite-horizon identity.} Include stopping as an action and pad a stopped trajectory with absorbing states whose transitions have zero derivative. At horizon $H$, let the terminal reward $Y$ be bounded, with no direct dependence on the policy. Let $V^\pi(h,a)$ be expected terminal reward after $a$ and subsequent actions from $\pi$, and $d_t^\pi(h)$ the probability of reaching $h$ at time $t$. For a differentiable policy path $\pi_\epsilon$ with $\pi_0=\pi$ and derivative $\dot\pi$, differentiating the finite sum over trajectories gives
+\[
+ \left.\frac{d}{d\epsilon}\E_{\pi_\epsilon}Y\right|_0
+ = \sum_{y_{1:H}} Y(y_{1:H}) \sum_{t=1}^H
+       \dot\pi(y_t\mid h_t)\prod_{s\ne t}\pi(y_s\mid h_s)
+ = \sum_{t,h}d_t^\pi(h)\sum_a \dot\pi(a\mid h)V^\pi(h,a).
+\]
+The second equality groups paths first by prefix and then by the chosen action, summing over suffixes. Because $\sum_a\dot\pi(a\mid h)=0$, subtracting any action-independent baseline at $h$ leaves the result unchanged. Only differences in continuation values matter. If two policies differ at only one history, no earlier probability changes and the suffix laws conditional on each action are identical. The corresponding finite difference is exact. At a forced prefix the reach probability is one by design. This proves the scope of the local interpretation in \secref{sec:swap}.
+
+\head{Selection and grading.} A diagnostic sample of 5,279 positions from the 30-question pool was evaluated with each update-960 student. Of 10,558 candidate student--position combinations, 9,311 have the same preferred token, 285 are empty or terminal cases, four exceed the context limit and 160 duplicate an existing model, prefix and token pair. The remaining 798 are not weighted by visitation frequency. The full-vocabulary probabilities used for the swap come from FP32 replay. Each forced token is followed by the corresponding frozen student's greedy decoder, with at most 8,192 new tokens including the forced one. All 798 pairs satisfy the strict ordering assumptions of Proposition~\ref{prop:swap}. A strict hit requires a natural stop and the recorded math verifier's approval. A grading retry changed one raw label on a length-stopped answer, and two other retries timed out. All three answers failed the strict stopping condition. We retain the original records for reproducibility.
+
+\begin{table}[h]
+\centering\small
+\caption{Sensitivity to requiring larger decreases in \emph{both} conditional KLs. The threshold is in nats at a single position. Counts refer to forced-token outcomes. Swap effects are weighted by $p_i-p_j$ within each question, then averaged across questions. Intervals resample questions.}
+\begin{tabular}{llrrrrr}
+\toprule
+Student & Subset & Positions & Questions & Rescued & Spoiled & Swap effect (pp) [95\% interval]\\
+\midrule
+Reverse KL & All &399&30&28&32&$-0.93\;[-2.53,0.51]$\\
+& Minimum gain $>.1$ &323&30&24&28&$-1.29\;[-3.25,0.58]$\\
+& Minimum gain $>.5$ &180&29&16&18&$+0.65\;[-3.24,4.54]$\\
+& Both stop normally &276&29&17&24&$-3.37\;[-6.59,-0.59]$\\
+\midrule
+Forward KL & All &399&30&25&28&$-0.98\;[-2.28,0.29]$\\
+& Minimum gain $>.1$ &286&29&18&22&$-1.10\;[-2.84,0.58]$\\
+& Minimum gain $>.5$ &108&26&6&9&$-0.74\;[-4.13,2.65]$\\
+& Both stop normally &260&29&16&15&$-0.23\;[-1.58,1.19]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The natural-stop subset conditions on outcomes of both continuations, so it cannot specify a selection rule at inference time. The losses at an individual prefix admit arbitrarily small strictly improving changes. For $p_\lambda=(1-\lambda)p+\lambda p'$ with $0<\lambda\le1$, convexity of each KL in the student distribution implies $d(p_\lambda,q)\le (1-\lambda)d(p,q)+\lambda d(p',q)<d(p,q)$ with arguments ordered as appropriate. The success change scales exactly as $\lambda(p_i-p_j)(V_j-V_i)$. Thus a smaller distribution step cannot reverse a negative local sign when the continuation rule is held fixed. A parameter update can change other histories and suffix behavior, so this is a restricted statement.
+
+\clearpage
+\section{Where gradients can and cannot transfer}
+\label{app:signals}
+\head{Reweighting a finite set of training directions.} Let $G=[g_1,\ldots,g_B]$ collect gradients of $B$ training batches at fixed weights. For a nonzero held-out gradient $v$ the largest possible cosine with a nonzero vector in the span of these gradients is
+\[
+ \max_{a:\,Ga\ne0}\frac{\langle v,Ga\rangle}{\|v\|\,\|Ga\|}
+ =\frac{\|\Pi_G v\|}{\|v\|},
+ \qquad \Pi_G=G(G^\top G)^\dagger G^\top.
+\]
+Assume $G$ has nonzero rank. The orthogonal component of $v$ contributes zero to every numerator. Cauchy--Schwarz bounds the remaining inner product, with equality at $Ga=\Pi_G v$ if this projection is nonzero. Otherwise every admissible vector gives zero cosine. Nonnegative batch weights cannot exceed this upper bound.
+
+In an R1 diagnostic with 32 training minibatches and a held-out 64-question target, the projected energy fraction $\|\Pi_Gv\|^2/\|v\|^2$ drops from .972 to .777 for JustRL and from .918 to .262 for Polaris between initialization and a 128-update warm start. At the warm start the cosine of the uniform direction is .879 for JustRL and .503 for Polaris. The respective span upper bounds are .881 and .512. The weak pair has little room to improve alignment with this particular target by scalar weighting of these particular batches, even with oracle access to the held-out gradient. Using other positions within a batch, changing KL direction, applying an optimizer preconditioner or moving the parameters changes the span. This calculation cannot rule out benefits from those operations.
+
+\head{Changing position weights without changing direction.} For a fixed prefix let $z$ denote the student logits. We compute $a_h=\|\nabla_z d(h)\|_2$ and report the effective fraction $(\sum_h a_h)^2/(n\sum_h a_h^2)$ on 960 diagnostic positions from 120 trajectories and 30 questions at the reverse-KL update-960 checkpoint. Each row uses the same positions and FP64 logit derivatives on 151,936 tokens. Let $B(p,q)=-4\log\sum_i\sqrt{p_i q_i}$. The square-root transformation has derivative $\nabla_z B/\sqrt{2B+.01}$. It leaves every nonzero logit-gradient direction unchanged. It can still change the aggregate parameter update because different positions receive different multipliers.
+
+\begin{table}[h]
+\centering\small
+\caption{Concentration of logit-gradient norms. The last column uses the half of positions with smallest reverse KL, held fixed across objectives. These shares precede multiplication by the parameter Jacobian.}
+\begin{tabular}{lrrrr}
+\toprule
+Loss & Effective fraction & Top 1\% share & Top 5\% share & Low-error half\\
+\midrule
+Reverse KL &.132&17.44\%&50.21\%&0.32\%\\
+Forward KL &.195&10.11\%&40.13\%&0.28\%\\
+Total variation &.200&7.87\%&35.24\%&3.74\%\\
+TOP-D, step .5 &.187&10.53\%&39.96\%&0.41\%\\
+$B(p,q)$ &.142&16.24\%&49.10\%&0.26\%\\
+$\sqrt{2B(p,q)+.01}-.1$ &.269&6.58\%&28.15\%&2.26\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{What transfers between positions.} With row weight $w_h$ and logit Jacobian $J_h$, the aggregate update before optimizer transformations is $\sum_h w_h J_h^\top\nabla_z d(h)$. The norm shares above omit both the Jacobians and their cross terms. A targeted pilot on four high-residual positions in a warm Qwen student reduces mean reverse KL from 11.41 to 2.40 in 32 steps at $10^{-5}$, compared with 10.17 at $10^{-6}$. At the larger rate the eight untrained controls move from 2.16 to 4.18. The sample was selected for diagnosis. This result establishes local editability in those examples and gives no estimate of the frequency of collateral harm in the full population.
+
+\head{Comparing source gradients.} At one update-80 checkpoint, full-precision reverse-KL gradients from 128 pairs of training prompts under current and initial sampling have cosine .183 $[.157,.209]$ across selected projection blocks with 4,096-token prefixes. The BF16 counterpart is .173 $[.150,.196]$. The sources supply different directions even on matched questions. Neither estimate uses a terminal-success gradient, so the observed disagreement alone cannot favor a source.

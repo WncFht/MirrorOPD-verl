@@ -1,0 +1,75 @@
+\subsection{Conditional variance and autoregressive labels}\label{sec:variance}
+
+\begin{lemma}[Rao--Blackwellization at one prefix]\label{lem:variance}
+Fix the parameter of a differentiable finite-vocabulary logit model. At a random prefix $h$, write $p_h=\softmax(z_\theta(h))$ and $J_h=\partial z_\theta(h)/\partial\theta$. Assume these are measurable, $\E\norm{J_h}^2<\infty$ and the sampled label has conditional law $Y\mid h\sim q_h$ for a fixed teacher, possibly with zero probabilities. Let $g_{\mathrm{CE}}$ be the gradient of $-\log p_h(Y)$ and $g_F$ the gradient of $\KL(q_h\Vert p_h)$, holding $h$ fixed. Then
+\begin{align}
+ \E[g_{\mathrm{CE}}\mid h]&=g_F,\label{eq:rb}\\
+ \Cov(g_{\mathrm{CE}})&=\Cov(g_F)+\E[J_h^\top S_h J_h],
+ \qquad S_h=\Diag(q_h)-q_hq_h^\top\succeq0.\nonumber
+\end{align}
+The variance decrease along a fixed direction $v$ is strict exactly when $(J_hv)_Y$ is nonconstant under $q_h$ on a set of prefixes of positive probability.
+\end{lemma}
+\begin{proof}
+The negative log probability equals $\log\sum_i e^{z_i}-z_Y$, whose logit derivative is $p_h-e_Y$ for coordinate vector $e_Y$. Summation against $q_h$ gives
+\begin{equation*}
+ g_{\mathrm{CE}}=J_h^\top(p_h-e_Y),\qquad g_F=J_h^\top(p_h-q_h).
+\end{equation*}
+Since $\E[e_Y\mid h]=q_h$ and $\E[e_Ye_Y^\top\mid h]=\Diag(q_h)$, the residual $g_{\mathrm{CE}}-g_F$ is conditionally centered with conditional covariance $J_h^\top S_hJ_h$. The moment bound ensures integrability of every quadratic term. Expanding the covariance of the sum, the two cross terms vanish by conditioning on $h$. This proves \eqref{eq:rb}. For any $w$, $w^\top S_hw=\Var_{q_h}(w_Y)\ge0$. Thus the variance difference along $v$ equals the expectation of the nonnegative conditional variance of $(J_hv)_Y$. It is positive exactly under the stated condition.
+\end{proof}
+\analytic{Conditional covariance at one prefix.}
+
+\subsubsection{Two failures under autoregressive aggregation}
+
+The following examples use a binary student with logits $(0,\theta j_h)$ at $\theta=0$. Write $q_h(1)$ for the teacher probability of one and $\xi_i=g_{\mathrm{CE}}(h_i,Y_i)-g_F(h_i)$. The preceding proof gives
+\begin{equation*}
+ g_F(h_i)=j_{h_i}(1/2-q_{h_i}(1)),\qquad
+ \xi_i=j_{h_i}(q_{h_i}(1)-Y_i).
+\end{equation*}
+
+\paragraph{A random stopping length changes the mean.}
+At the first step sample a fair teacher label, set $j_{h_1}=1$ and stop on zero. Otherwise take exactly one further step with $j_{h_2}=0$. Each active residual is conditionally centered. Stopping gives $(T,\xi_1)=(1,1/2)$, while continuing gives $(2,-1/2)$ with $\xi_2=0$. Consequently
+\begin{equation*}
+ \E\left[\frac{1}{T}\sum_{i=1}^{T}\xi_i\right]
+ =\frac{1}{2}\cdot\frac{1}{2}
+  +\frac{1}{2}\cdot\left(-\frac{1}{4}\right)=\frac{1}{8}.
+\end{equation*}
+The denominator depends on the label that generates the residual.
+
+\paragraph{At fixed length even the variance order can reverse.}
+With a deterministic horizon $H$ and zero gradients after absorption, define
+\begin{equation*}
+ A=\frac{1}{H}\sum_{i=1}^H g_F(h_i),\qquad
+ B=\frac{1}{H}\sum_{i=1}^H\xi_i.
+\end{equation*}
+Conditional centering gives $\E B=0$. Under finite second moments, expansion gives
+\begin{equation*}
+ \Cov(A+B)-\Cov(A)=\Cov(B)+\Cov(A,B)+\Cov(B,A).
+\end{equation*}
+Earlier labels determine later prefixes. For an explicit reversal take exactly two active steps, a fair first teacher label and $j_{h_1}=1$. Thus $g_F(h_1)=0$ and $\xi_1=1/2-Y_1$. At step two the teacher always emits one. Set $j_{h_2}=2\xi_1$, a function of the first token. Then $g_F(h_2)=-\xi_1$ and $\xi_2=0$. Hence
+\begin{equation*}
+ A=-\frac{\xi_1}{2},\qquad B=\frac{\xi_1}{2},\qquad
+ \Var(A+B)=0<\frac{1}{16}=\Var(A).
+\end{equation*}
+Replacing each label by its teacher distribution along the original trajectory can remove a negative covariance with future gradients.
+
+\subsubsection{Resampling labels after freezing prefixes}
+
+\begin{lemma}[Frozen-prefix resampling]\label{lem:resample}
+Fix a differentiable softmax student at a fixed parameter and a finite vocabulary teacher. Let a sigma-field $\mathcal{H}_B$ determine a finite list of prefixes $h_i$ and real weights $a_i$. Suppose each new label has law $Y_i\mid\mathcal{H}_B\sim q_{h_i}$, with $q_{h_i}$ fixed given the prefixes. Assume $\E(\sum_i |a_i|\norm{J_{h_i}})^2<\infty$, where $J_{h_i}$ is the logit Jacobian. For the weighted cross-entropy and forward-KL gradients
+\begin{equation*}
+ U=\sum_i a_i g_{\mathrm{CE}}(h_i,Y_i),\qquad V=\sum_i a_i g_F(h_i),
+\end{equation*}
+one has $\E[U\mid\mathcal{H}_B]=V$ and
+\begin{equation*}
+ \Cov(U)=\Cov(V)+\E[\Cov(U\mid\mathcal{H}_B)]\succeq\Cov(V).
+\end{equation*}
+If the labels are additionally conditionally independent, then
+\begin{equation*}
+ \Cov(U\mid\mathcal{H}_B)=\sum_i a_i^2J_{h_i}^\top
+       \bigl(\Diag(q_{h_i})-q_{h_i}q_{h_i}^\top\bigr)J_{h_i}.
+\end{equation*}
+\end{lemma}
+\begin{proof}
+The gradient formulas bound both norms by twice the indicated weighted sum, so the aggregates are square-integrable. Conditioning on the entire list fixes the probabilities, Jacobians and weights. Replacing each $e_{Y_i}$ by its conditional mean $q_{h_i}$ gives $V$. In the expansion of $\Cov(V+(U-V))$ the cross terms vanish because $V$ is measurable and the residual conditionally centered. The residual covariance is the expected conditional covariance, which is positive semidefinite. Conditional independence deletes all off-diagonal covariance terms between summands, leaving the stated sum. The ordering itself only uses conditional centering.
+\end{proof}
+\analytic{Frozen-bank resampling with general weights.}

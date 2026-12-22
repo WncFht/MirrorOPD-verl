@@ -1,0 +1,62 @@
+\documentclass{article}
+\usepackage{graphicx,booktabs,amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+\usepackage{icml2026}
+\usepackage{iftex}
+\ifXeTeX
+\usepackage{fontspec}
+\setmainfont{texgyretermes}[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]
+\setmonofont{lmmono10-regular.otf}
+\fi
+\makeatletter
+\renewcommand{\Notice@String}{Research draft, December 16, 2026. Anonymous working version.}
+\makeatother
+\newtheorem{proposition}{Proposition}
+\newcommand{\KL}{\mathrm{KL}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathrm{R}}
+\newcommand{\F}{\mathrm{F}}
+\newcommand{\I}{\mathrm{I}}
+\newcommand{\T}{\mathrm{T}}
+\newcommand{\A}{\mathcal{A}}
+\newcommand{\B}{\mathcal{B}}
+\newcommand{\C}{\mathcal{C}}
+\newcommand{\D}{\mathcal{D}}
+\newcommand{\fig}[2]{\includegraphics[width=#1]{figures/#2.pdf}}
+\newcommand{\tabref}[1]{Table~\ref{#1}}
+\newcommand{\secref}[1]{Section~\ref{#1}}
+\newcommand{\appref}[1]{Appendix~\ref{#1}}
+\newcommand{\figref}[1]{Figure~\ref{#1}}
+\newcommand{\head}[1]{\par\smallskip\noindent\textbf{#1}\enspace}
+\icmltitlerunning{On-Policy Distillation after Accuracy Plateaus}
+\begin{document}
+\twocolumn[
+\icmltitle{When Both KLs Fall but Accuracy Stalls in On-Policy Distillation}
+\begin{icmlauthorlist}
+\icmlauthor{Anonymous Authors}{anon}
+\end{icmlauthorlist}
+\icmlaffiliation{anon}{Anonymous institution}
+\icmlcorrespondingauthor{Anonymous Author}{anonymous@example.org}
+\icmlkeywords{on-policy distillation, language models, generalization, reasoning}
+\vskip 0.3in
+]
+\printAffiliationsAndNotice{}
+\begin{abstract}
+When a distilled language model stops solving more problems, has it also stopped learning from its teacher? We follow two full-vocabulary distillation runs for 960 updates, evaluating both KL directions on fixed initial-student and teacher trajectories for the same questions. During forward-KL training, all four losses fall on every one of 64 questions between two successive training windows. Even the smallest of the 256 reductions is positive. Yet strict accuracy changes by $-0.46$ percentage points on 570 math problems, with a question-bootstrap interval of $[-1.25,0.26]$. Among the 40 questions measured both ways, seven improve in strict accuracy and eighteen decline. A separate rollout intervention reveals a different failure mode. Switching to teacher rollouts improves teacher-prefix fit at the expense of student-prefix fit on 48 of 64 questions, and switching back largely reverses the mean effect. An entropy-preserving probability swap strictly improves both KLs and cannot increase any $f$-divergence. At 798 token disagreements, choosing the teacher token rescues 53 answers and spoils 60 under greedy student continuation. Together these results distinguish redistribution across prefixes from broad improvements in conditional fit that yield little additional task success.
+\end{abstract}
+\input{sections/introduction}
+\input{sections/design}
+\input{sections/results}
+\input{sections/theory}
+\input{sections/related}
+\bibliography{references}
+\bibliographystyle{icml2026}
+\clearpage
+\appendix
+\onecolumn
+\input{sections/diagnostics}
+\input{sections/ablations}
+\input{sections/transfer}
+\input{sections/reproducibility}
+\end{document}

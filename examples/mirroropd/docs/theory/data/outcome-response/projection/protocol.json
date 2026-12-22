@@ -1,0 +1,135 @@
+{
+  "context": 36864,
+  "cap": 32768,
+  "short_context": 32768,
+  "short_cap": 28672,
+  "ifeval": 8192,
+  "protocol": {
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": -1,
+    "seed": 42,
+    "repetition_penalty": 1.0,
+    "repetition_detection": {
+      "min_pattern_size": 16,
+      "max_pattern_size": 128,
+      "min_count": 8
+    },
+    "answer_channel": "after_thinking",
+    "model_family": "auto",
+    "template_json": "{}",
+    "prompt_limit": 4096
+  },
+  "tasks": [
+    {
+      "dataset": "MATH-500",
+      "questions": 500,
+      "draws": 4,
+      "answers": 2000,
+      "grader": "math",
+      "cap": 32768,
+      "fallback_cap": 28672
+    },
+    {
+      "dataset": "AMC23",
+      "questions": 40,
+      "draws": 32,
+      "answers": 1280,
+      "grader": "math",
+      "cap": 32768,
+      "fallback_cap": 28672
+    },
+    {
+      "dataset": "AIME24",
+      "questions": 30,
+      "draws": 32,
+      "answers": 960,
+      "grader": "math",
+      "cap": 32768,
+      "fallback_cap": 28672
+    },
+    {
+      "dataset": "AIME25",
+      "questions": 30,
+      "draws": 32,
+      "answers": 960,
+      "grader": "math",
+      "cap": 32768,
+      "fallback_cap": 28672
+    },
+    {
+      "dataset": "AIME26",
+      "questions": 30,
+      "draws": 32,
+      "answers": 960,
+      "grader": "math",
+      "cap": 32768,
+      "fallback_cap": 28672
+    },
+    {
+      "dataset": "LCBv5",
+      "questions": 279,
+      "draws": 10,
+      "answers": 2790,
+      "grader": "lcb",
+      "cap": 32768,
+      "fallback_cap": 28672
+    },
+    {
+      "dataset": "GPQA-Diamond",
+      "questions": 198,
+      "draws": 4,
+      "answers": 792,
+      "grader": "gpqa",
+      "cap": 32768,
+      "fallback_cap": 28672
+    },
+    {
+      "dataset": "IFEval",
+      "questions": 541,
+      "draws": 1,
+      "answers": 541,
+      "grader": "ifeval",
+      "cap": 8192,
+      "fallback_cap": 8192
+    }
+  ],
+  "profiles": {
+    "r1": [
+      "R1",
+      "r1",
+      null
+    ],
+    "r7": [
+      "R1",
+      "r7",
+      null
+    ],
+    "q3-1.7": [
+      "Qwen3",
+      "q3-1.7",
+      true
+    ],
+    "q3-1.7-nonthinking": [
+      "Qwen3",
+      "q3-1.7",
+      false
+    ],
+    "q3-1.7-native-thinking2507": [
+      "Qwen3",
+      "q3-4-thinking2507",
+      null
+    ],
+    "q3-1.7-native-instruct2507": [
+      "Qwen3",
+      "q3-4-instruct2507",
+      null
+    ],
+    "llama3-3b-off": [
+      "Llama",
+      "student",
+      null
+    ]
+  },
+  "answers": 10283
+}

@@ -1,0 +1,74 @@
+\subsection{Entry into a certified attraction ball}\label{sec:entry}
+
+The previous results certify a region for the online phase. To turn that region into a budget we need an independent offline error envelope. For $0<\rho<1$, $a\ge0$ and $b>0$, define the clipped logarithm and step count
+\begin{equation}\label{eq:count}
+ x_b(a)=
+ \begin{cases}
+ 0 & 0\le a\le b,\\
+ \log(a/b)& a>b,
+ \end{cases}
+ \qquad
+ n_\rho(a,b)=
+ \begin{cases}
+ 0 & 0\le a\le b,\\
+ \left\lceil\frac{\log(a/b)}{-\log\rho}\right\rceil & a>b .
+ \end{cases}
+\end{equation}
+The first branch handles zero initial error and starts already inside the target.
+
+\begin{lemma}[Local entry, contraction and a reference risk]\label{lem:entry}
+Let $\theta_0,\theta_F^\star,\theta^\dagger\in\R^n$ and let $(\theta_K^F)_{K\ge0}$ be a deterministic offline sequence starting at $\theta_0$. Assume for every integer $K\ge0$ that
+\begin{equation*}
+ \norm{\theta_K^F-\theta_F^\star}\le \rho_F^K R_F+b_F,\qquad
+ R_F=\norm{\theta_0-\theta_F^\star},\qquad 0<\rho_F<1,\quad b_F\ge0 .
+\end{equation*}
+Let $\delta=\norm{\theta_F^\star-\theta^\dagger}$ and $r>\delta+b_F$. On the closed ball $\mathcal{B}_r$ of radius $r$ about $\theta^\dagger$, let a deterministic online map $T$ satisfy $T(\theta^\dagger)=\theta^\dagger$ and
+\begin{equation*}
+ \norm{T(u)-\theta^\dagger}\le \rho_R\norm{u-\theta^\dagger}
+ \quad(u\in\mathcal{B}_r),\qquad 0<\rho_R<1.
+\end{equation*}
+Then $\mathcal{B}_r$ is invariant. For every $K$ satisfying
+\begin{equation}\label{eq:entry}
+ K\ge n_{\rho_F}(R_F,r-\delta-b_F),\qquad
+ R_W=\rho_F^KR_F+b_F+\delta,
+\end{equation}
+the warm start is in $\mathcal{B}_r$, and $\theta_t^W=T^t(\theta_K^F)$ obeys
+\begin{equation*}
+ \norm{\theta_t^W-\theta^\dagger}\le\rho_R^t R_W\qquad(t\ge0).
+\end{equation*}
+For $\epsilon>0$ a sufficient online step count is $N_W=n_{\rho_R}(R_W,\epsilon)$. If also $R_C=\norm{\theta_0-\theta^\dagger}\le r$, the cold count $N_C=n_{\rho_R}(R_C,\epsilon)$ is sufficient and
+\begin{equation}\label{eq:savings}
+ \left|N_C-N_W-\frac{x_\epsilon(R_C)-x_\epsilon(R_W)}{-\log\rho_R}\right|<1 .
+\end{equation}
+
+Assume further that a fixed reference risk $\Dref$ satisfies
+\begin{equation*}
+ \Dref(\theta^\dagger)\le d_\dagger,\qquad
+ |\Dref(u)-\Dref(v)|\le L_D\norm{u-v}\quad(u,v\in\mathcal{B}_r),
+ \qquad 0\le L_D<\infty .
+\end{equation*}
+For $\epsilon_D>d_\dagger$ the warm reference risk and a sufficient count to reach $\Dref\le\epsilon_D$ are
+\begin{equation}\label{eq:ref}
+ \Dref(\theta_t^W)\le d_\dagger+L_D\rho_R^t R_W,\qquad
+ N_W^{\mathrm{ref}}=n_{\rho_R}(L_DR_W,\epsilon_D-d_\dagger).
+\end{equation}
+\end{lemma}
+\begin{proof}
+For $a\le b$, the first nonnegative integer $t$ with $\rho^ta\le b$ is zero. Otherwise taking logarithms gives $t\ge\log(a/b)/(-\log\rho)$ since $\log\rho<0$. This proves \eqref{eq:count} is the least such integer in either case. The triangle inequality and the offline hypothesis give
+\begin{equation*}
+ \norm{\theta_K^F-\theta^\dagger}
+ \le\norm{\theta_K^F-\theta_F^\star}+\delta
+ \le R_W\le r,
+\end{equation*}
+where the last inequality uses \eqref{eq:entry}. For $u\in\mathcal{B}_r$, the radial bound implies invariance and the Lyapunov inequality
+\begin{equation*}
+ V(T(u))-V(u)\le-(1-\rho_R^2)V(u),\qquad V(u)=\norm{u-\theta^\dagger}^2.
+\end{equation*}
+Induction gives the warm distance bound and, when $R_C\le r$, the same bound with $R_C$ from $\theta_0$. Applying \eqref{eq:count} yields both sufficient counts. Each count exceeds or equals its unrounded clipped expression by an amount in $[0,1)$. The difference of the two rounding errors has modulus less than one, proving \eqref{eq:savings}. Finally apply the Lipschitz inequality to $\theta_t^W,\theta^\dagger$ and use the count formula with positive slack $\epsilon_D-d_\dagger$. This also covers $L_DR_W=0$.
+\end{proof}
+\lean{BasinEntry}{offline_entry_and_contraction, nRho_sufficient, unified_step_savings_bound}
+\analytic{The Lipschitz transfer to the chosen reference risk.}
+
+For example, $\Dref=\E_{\nu_{\mathrm{ref}}}\ell_F$ satisfies the Lipschitz condition if it is $C^1$ near the ball with gradient norm bounded there by $L_D$, by integrating along segments. Small reference KL alone implies neither proximity to one parameter vector nor a high strict completion score.
+
+The ball is a certified subset of the basin. Entry relies on the stated envelope for every claimed endpoint. If the cold start lies outside the ball the lemma gives no cold bound. Even inside it, a smaller sufficient bound does not order actual hitting times or total costs. For instance, with $R_C=1$, $R_W=10^{-6}$, $\epsilon=0.1$ and $\rho_R=0.9$, the counts are $22$ and $0$. Omitting clipping gives a spurious difference of about $131$ steps.

@@ -2,6 +2,8 @@
 
 更新日期：2026-12-13。本报告系统整合了 2026-12-08 至 2026-12-12 在 `Qwen3-1.7B ← Qwen3-4B-Instruct-2507`、`Qwen3-1.7B-Base ← Qwen3-30B-A3B-Instruct-2507`、`DeepSeek-R1-Distill-Qwen-1.5B ← JustRL-DeepSeek-1.5B` 与 `DeepSeek-R1-Distill-Qwen-1.5B ← Polaris-7B` 四组配对上完成的全部梯度几何诊断、3 轴正交平台 Token 解剖、Lazy/NTK 曲率审计、采样分布三机理对照、优化器物理闭环、7 域大规模评测及文献核查。所有正式训练与消融统一上报 SwanLab online，所有诊断探针、微基准与烟测仅输出本地 JSON 与控制台日志。
 
+[学习率组的最新准确率、分任务表与图](../experiments/learning-signal/loss-gradient/lr-and-solutions.md) · [Current 基线 G×D 时序](archive/01-token-transfer/README.md) · [逐任务预算与 pass@k](archive/02-budget/%E8%AE%AD%E7%BB%83%E9%95%BF%E5%BA%A6%E8%B0%83%E5%BA%A6%E4%B8%8E%E5%89%8D%E7%BC%80%E9%87%8D%E5%88%A4.md)
+
 ## 核心发现与理论总览
 
 | 研究支柱                                  | 核心机制与实证结论                                                                                                                                                                                                                                                                                                 | 关键量化证据                                                                                                                                                   |
@@ -157,6 +159,14 @@ Full-vocab RKL 相对 Sampled OPD 的真实信号能量几乎一致，但借全�
 ---
 
 ### 2.5 3 轴正交平台 Token 解剖与 `u0 → u960` 全动态
+
+[Current 基线的 G×D 逐步对照](archive/01-token-transfer/README.md)沿用同一批 95,874 个位置。以下数字取自原七点记录。按 RKL 划分高损，FKL 训练时 G2×D3 在 u32 占 7.72%，u960 仍占 3.14%。RKL 训练的两个读数为 .36% 和 .33%。
+
+![只看 G0 至 G4 的位置占比和相对起点变化](archive/01-token-transfer/data/current/groups.png)
+
+原七点记录中，u960 的两臂 G1 相差 0.06 个百分点，G2 相差 9.94 点。上图按每 16 步重新回放，终点两项差距分别约为 0.03 和 9.98 点。[各组的绝对 KL 贡献](archive/01-token-transfer/data/current/group-loss.png)显示，FKL 训练比 RKL 训练多出的 RKL 主要落在 G2，反过来多出的 FKL 主要落在 G3。
+
+![RKL 与 FKL 训练的 G×D 位置分布](archive/01-token-transfer/data/current/current-rkl-mass.png)
 
 ![3 轴正交平台动态与多 Loss 残余拆解](figures/coherence-20261209/fig7_plateau_3axis_dynamics.png)
 

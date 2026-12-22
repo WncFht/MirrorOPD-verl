@@ -304,7 +304,7 @@ $$\nabla_\theta \widehat{H}^2_a(y) = 2\left(\frac{p_y}{a_y} - \sqrt{\frac{p_y}{a
 配套三联精确解析机理对比图已通过 `figure-viz` 渲染并通过零报错零警告审计：
 
 - 渲染脚本：[plot_fig1_mechanism.py](figures/plot_fig1_mechanism.py)
-- 预览与矢量产物：[fig1-mechanism-comparison.png](figures/fig1-mechanism-comparison.png)、fig1-mechanism-comparison.pdf（本地文件 `figures/fig1-mechanism-comparison.pdf`）、fig1-mechanism-comparison.svg（本地文件 `figures/fig1-mechanism-comparison.svg`）
+- 预览与矢量产物：[fig1-mechanism-comparison.png](../../figures/fig1-mechanism-comparison.png)、fig1-mechanism-comparison.pdf（本地文件 `figures/fig1-mechanism-comparison.pdf`）、fig1-mechanism-comparison.svg（本地文件 `figures/fig1-mechanism-comparison.svg`）
 
 ---
 

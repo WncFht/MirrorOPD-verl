@@ -1,0 +1,11 @@
+# Keep the manuscripts and their vector figures.
+!/*/*.pdf
+!/*/figures/*.pdf
+*.log
+*.out
+*.aux
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz

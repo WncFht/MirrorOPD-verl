@@ -1,0 +1,244 @@
+{
+  "pool": "37f3ba2d9deec2703d03c6934090bb13c9421259e022439adbb8b76f519412b2",
+  "scorers": {
+    "initial": {
+      "receipt_sha256": "fdfbf018882ee61812c1957c6a6248c860bb6320bad56c13d4599716a60de2ca",
+      "shards": 660,
+      "geometry": [
+        2087167,
+        112005,
+        446138,
+        777772,
+        63111
+      ]
+    },
+    "rkl-u016": {
+      "receipt_sha256": "88fde3544953b701cc5f9a30365f7aedf3f13a7fbe62f2f9d725e8d9cf6ffe9e",
+      "shards": 660,
+      "geometry": [
+        2148755,
+        104992,
+        392364,
+        794072,
+        46010
+      ]
+    },
+    "rkl-u032": {
+      "receipt_sha256": "14d8cf1a214a89a9bb5e75e5bda8228b4d515478ff7e8f815e5a083c3fbfcf4e",
+      "shards": 660,
+      "geometry": [
+        2209422,
+        96358,
+        336929,
+        820365,
+        23119
+      ]
+    },
+    "rkl-u064": {
+      "receipt_sha256": "91211ad7f1bd58aa3a413cc3477317358966a2700a0bb87c5b78d1dda99d7a1a",
+      "shards": 660,
+      "geometry": [
+        2273166,
+        83965,
+        301384,
+        802091,
+        25587
+      ]
+    },
+    "rkl-u128": {
+      "receipt_sha256": "e6a80d78a1a03db3cf21e13d7cb5f7d609f0bfdb78e0574d6af0fb53eb82d487",
+      "shards": 660,
+      "geometry": [
+        2317416,
+        74127,
+        277756,
+        792826,
+        24068
+      ]
+    },
+    "rkl-u240": {
+      "receipt_sha256": "9ed274cd843798669323e3e190227087d10f2e0926ca65af26b1d2f88a33d972",
+      "shards": 660,
+      "geometry": [
+        2347828,
+        67535,
+        263434,
+        783689,
+        23707
+      ]
+    },
+    "rkl-u400": {
+      "receipt_sha256": "a8ab9bd831196aaa52fa088707d80ea91f02ac3c53782011508820698f75f5b2",
+      "shards": 660,
+      "geometry": [
+        2368260,
+        63822,
+        254379,
+        775986,
+        23746
+      ]
+    },
+    "rkl-u560": {
+      "receipt_sha256": "5e4f6413e748f08f804f7fdf69607e3de5d5bd269a82dc2199c321be4b78e684",
+      "shards": 660,
+      "geometry": [
+        2381011,
+        61359,
+        248535,
+        771969,
+        23319
+      ]
+    },
+    "rkl-u720": {
+      "receipt_sha256": "f5975533b1ec26c92a307c76981b12e50cff8bccf086ddcf94e0063d78ee5995",
+      "shards": 660,
+      "geometry": [
+        2391811,
+        59145,
+        244055,
+        767762,
+        23420
+      ]
+    },
+    "rkl-u880": {
+      "receipt_sha256": "2b1970683d1f6673f2834b93bc9a337db9c3dff14cfd1713c0ff2e5340d57a20",
+      "shards": 660,
+      "geometry": [
+        2398841,
+        57934,
+        241190,
+        764767,
+        23461
+      ]
+    },
+    "rkl-u960": {
+      "receipt_sha256": "6bb9eba7053b1bc6e759754ef6ec05fc1110f7cbe54fe6b563200349c024001e",
+      "shards": 660,
+      "geometry": [
+        2402269,
+        57644,
+        239287,
+        763758,
+        23235
+      ]
+    },
+    "fkl-u016": {
+      "receipt_sha256": "86c74d870c1f58402e0b5c7878a47ab69077a7d67f0c25e8627307c0de681222",
+      "shards": 660,
+      "geometry": [
+        1949020,
+        107827,
+        584433,
+        744888,
+        100025
+      ]
+    },
+    "fkl-u032": {
+      "receipt_sha256": "4d788a01d26129936ceaf04fd8e452c5698dcac87759e925d84f2260ddb23988",
+      "shards": 660,
+      "geometry": [
+        1640063,
+        104067,
+        881818,
+        680842,
+        179403
+      ]
+    },
+    "fkl-u064": {
+      "receipt_sha256": "fc7b2fa8f9c26c1ad292860f8f597b6c9854601efb3f8ecc6107ef43b4a43134",
+      "shards": 660,
+      "geometry": [
+        1809508,
+        89254,
+        745751,
+        690460,
+        151220
+      ]
+    },
+    "fkl-u128": {
+      "receipt_sha256": "dba74c38257e3babb2049882337448ec014ee824c0de29164c2cefac4ebcd419",
+      "shards": 660,
+      "geometry": [
+        1905696,
+        75077,
+        678098,
+        689274,
+        138048
+      ]
+    },
+    "fkl-u240": {
+      "receipt_sha256": "2326cc1c103309427270ef9dc3044b15d672ee7a18042a974bf30d421202e695",
+      "shards": 660,
+      "geometry": [
+        1968875,
+        67444,
+        633614,
+        686141,
+        130119
+      ]
+    },
+    "fkl-u400": {
+      "receipt_sha256": "083ae6a8c2e95856b6fa0793c6b205bf404ba7eb7794388a27aadd13b2e87188",
+      "shards": 660,
+      "geometry": [
+        2015330,
+        63189,
+        600500,
+        684219,
+        122955
+      ]
+    },
+    "fkl-u560": {
+      "receipt_sha256": "498b19a7b78e0c277e59fb06f44546e0770192a1fd2632dada28c3d346b37779",
+      "shards": 660,
+      "geometry": [
+        2037668,
+        60665,
+        586816,
+        681495,
+        119549
+      ]
+    },
+    "fkl-u720": {
+      "receipt_sha256": "9fe2fd7fdd0e5b87ee6ea736c531d874264bff8552e6119763ffe8f39ca12da6",
+      "shards": 660,
+      "geometry": [
+        2058979,
+        59093,
+        571367,
+        680157,
+        116597
+      ]
+    },
+    "fkl-u880": {
+      "receipt_sha256": "702d49fd6d35ccd50884cec79c83d60308fb8528c4a7efd9dc4a67f032b66f06",
+      "shards": 660,
+      "geometry": [
+        2071889,
+        57729,
+        563946,
+        678434,
+        114195
+      ]
+    },
+    "fkl-u960": {
+      "receipt_sha256": "9d228421cb0fc0374ea141222446c06cfb41649316efae4dd880b64634c38322",
+      "shards": 660,
+      "geometry": [
+        2078603,
+        57329,
+        558909,
+        677652,
+        113700
+      ]
+    }
+  },
+  "tokens": 3486193,
+  "questions": 30,
+  "families": [
+    "fkl",
+    "initial",
+    "rkl",
+    "teacher"
+  ]
+}

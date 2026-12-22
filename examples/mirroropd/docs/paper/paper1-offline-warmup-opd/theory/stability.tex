@@ -1,0 +1,69 @@
+\subsection{Conditional stability for a single refresh}\label{sec:stability}
+
+The following certificate concerns one population step with a fresh sampling law. For more than one step per refresh the relevant derivative is \cref{eq:outer}.
+
+\begin{lemma}[One-step contraction]\label{lem:stability}
+Let $G$ be $C^1$ on an open convex set $\mathcal{U}\subset\R^n$ with $J_G=H+\Gamma$. Assume continuous matrix fields, symmetric $H$, and uniform bounds
+\begin{equation*}
+ 0<\mu\le L<\infty,\qquad
+ \mu I\preceq H\preceq LI,\qquad
+ \norm{\Gamma}\le\gamma<\mu .
+\end{equation*}
+For $0<\eta<2/(L+\gamma)$ the map $T=I-\eta G$ has a Lipschitz bound on $\mathcal{U}$ of
+\begin{equation}\label{eq:contraction}
+ q_\eta=\max\{|1-\eta\mu|,|1-\eta L|\}+\eta\gamma<1 .
+\end{equation}
+If $G(\theta^\dagger)=0$ in $\mathcal{U}$, every closed ball centered there and contained in $\mathcal{U}$ is invariant, and all its iterates converge to $\theta^\dagger$.
+
+Separately, let $R_\nu$ be $C^2$ on an open convex set $\mathcal{U}_{\mathrm{off}}$ with $\theta_F^\star\in\mathcal{U}_{\mathrm{off}}$ and
+\begin{equation*}
+ \nabla R_\nu(\theta_F^\star)=0,\qquad
+ 0<\mu_{\mathrm{off}}\le L_{\mathrm{off}}<\infty,\qquad
+ \mu_{\mathrm{off}}I\preceq\nabla^2 R_\nu\preceq L_{\mathrm{off}}I .
+\end{equation*}
+For $0<\eta_{\mathrm{off}}<2/L_{\mathrm{off}}$, gradient descent on $R_\nu$ has the analogous ball guarantee with factor
+\begin{equation*}
+ q_{\mathrm{off}}=\max\{|1-\eta_{\mathrm{off}}\mu_{\mathrm{off}}|,
+                         |1-\eta_{\mathrm{off}}L_{\mathrm{off}}|\}<1 .
+\end{equation*}
+\end{lemma}
+\begin{proof}
+Take $u,v\in\mathcal{U}$, put $w=u-v$, and average each matrix along the segment,
+\begin{equation*}
+ \bar{H}=\int_0^1 H(v+sw)\,ds,\qquad
+ \bar{\Gamma}=\int_0^1\Gamma(v+sw)\,ds.
+\end{equation*}
+Convexity keeps the segment in the set. Integration of the Jacobian gives
+\begin{equation*}
+ T(u)-T(v)=(I-\eta\bar{H}-\eta\bar{\Gamma})w .
+\end{equation*}
+The quadratic form bounds pass to $\bar{H}$ and the triangle inequality gives $\norm{\bar{\Gamma}}\le\gamma$. The spectral theorem bounds $\norm{I-\eta\bar{H}}$ by the maximum of $|1-\eta\lambda|$ at the endpoints of $[\mu,L]$. Adding $\eta\gamma$ proves the Lipschitz bound. Equivalently,
+\begin{equation*}
+ q_\eta=\max\{1-\eta(\mu-\gamma),\ \eta(L+\gamma)-1\}.
+\end{equation*}
+Both terms are strictly below one. Setting $v=\theta^\dagger$ proves invariance and, by induction, a distance bound of $q_\eta^t\norm{u-\theta^\dagger}$ after $t$ steps. Apply the same argument to $G=\nabla R_\nu$ with $\Gamma=0$ and the offline constants to obtain the second claim.
+\end{proof}
+\lean{Stability}{tightened_stability_bound, step_size_ratio_lt_two}
+\analytic{Segment averaging for a nonlinear vector field.}
+
+The certificate recovers $2/L$ at zero feedback. For the same upper curvature $L$, the ratio of the offline to online certified endpoints is $1+\gamma/L<2$. These sufficient bounds alone cannot explain a tenfold difference in usable learning rates.
+
+
+For $H=hI$ and $\Gamma=\pm\gamma I$, $0<\gamma<h$, the exact endpoints are $2/(h\pm\gamma)$. The same feedback norm can widen or narrow the interval. The Lean example takes $h=1$ and $\Gamma=-9/10$, giving stability for $0<\eta<20$.
+\lean{Stability}{counterexample_negative_feedback_widens_step}
+
+\paragraph{Progress on a common evaluation bank.}
+A contraction in parameter distance and a decrease in a particular risk are different statements. For any realized step $\Delta$ and twice continuously differentiable reference risk $R$ on a neighborhood of the segment, integrating the directional derivative twice gives
+\begin{align}
+ R(x+\Delta)-R(x)&=\nabla R(x)^\top\Delta+C,\\
+ C&=\int_0^1(1-s)\Delta^\top\nabla^2 R(x+s\Delta)\Delta\,ds .
+\end{align}
+For a step $\Delta=-\eta P_t g_t$ the linear decrease is $\eta\norm{\nabla R(x)}\norm{P_tg_t}\cos\psi$ when both factors are nonzero and $\psi$ is their angle. Sum this identity along the actual trajectory. Small motion, poor alignment and curvature cost can each account for a plateau. The vanishing signals studied by \citet{zhao26} motivate measuring these terms before inferring a second basin. This diagnostic survives stateful optimization since it uses realized steps.
+\analytic{Integral remainder for a fixed evaluation risk.}
+
+\paragraph{An intervention that separates the two factors.}
+At a fixed checkpoint let $u_G>0>u_B$ be branch means of a signed update toward a held-out target. Hold the within-branch laws constant and compare weights $0<w_1<m<1$. The mean changes from negative to positive precisely when
+\begin{equation}
+ \frac{w_1}{1-w_1}<\frac{-u_B}{u_G}<\frac{m}{1-m}.
+\end{equation}
+Indeed each sign is that of the branch odds minus the conflict ratio after division by a positive factor. A true change from token to sequence averaging can also reweight examples \emph{within} a branch. Measuring that arm separately tests the fixed-law approximation behind \eqref{eq:gain}.

@@ -1,0 +1,202 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=23mm,top=22mm,bottom=23mm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,graphicx,xcolor,caption,fancyhdr,titlesec,hyperref}
+\definecolor{ink}{HTML}{153C52}
+\definecolor{accent}{HTML}{006E78}
+\hypersetup{colorlinks=true,urlcolor=accent,linkcolor=accent,pdftitle={What Can Still Improve at an Accuracy Plateau?}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\footnotesize\color{ink}ON-POLICY DISTILLATION \quad / \quad THEORY AND EVIDENCE}
+\fancyhead[R]{\sffamily\footnotesize\color{ink}RESEARCH NOTE}
+\fancyfoot[L]{\sffamily\footnotesize\color{ink}MirrorOPD \quad / \quad December 2026}
+\fancyfoot[R]{\thepage}\renewcommand{\headrulewidth}{.25pt}
+\titleformat{\section}{\large\bfseries\color{ink}}{\thesection}{.65em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{ink}}{\thesubsection}{.65em}{}
+\titlespacing*{\section}{0pt}{6pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt}{2pt}
+\captionsetup{labelfont={bf,color=ink},font=small,skip=4pt}
+\setlength{\parskip}{4.4pt}\setlength{\parindent}{0pt}\setlength{\tabcolsep}{5pt}
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}
+\renewcommand{\arraystretch}{1.12}
+\raggedbottom\emergencystretch=2em
+\newcommand{\E}{\mathbb E}
+\newcommand{\KL}{D_{\rm KL}}
+\newcommand{\lead}[1]{\textbf{\color{accent}#1}}
+\newcommand{\logit}{\operatorname{logit}}
+\newcommand{\secp}[1]{\clearpage\section{#1}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{prop}{Proposition}
+\IfFileExists{results/source-effect.pdf}{\def\plotfile{results/source-effect.pdf}}{\def\plotfile{source-effect.pdf}}
+\begin{document}
+\thispagestyle{empty}
+{\small\sffamily\color{accent}MIRROROPD \quad / \quad THEORY AND EVIDENCE \hfill 17 December 2026}\par\medskip
+{\LARGE\bfseries\color{ink}What Can Still Improve at an Accuracy Plateau?\par}
+{\large Exposure during distillation and the time to a correct answer\par}
+\lead{Question.} Two identical students learn from different teachers. Why can extra inference close the resulting performance gap under one rollout source and enlarge it under another? We separate a training model that can generate this pattern from a distributional diagnostic that can be estimated without a training model.
+
+\section{The effect that requires an explanation}
+In a 640-update experiment, a 1.5B R1 student was trained with JustRL (J) or Polaris (P) on current student or teacher histories. Batch 64, reuse 16, a 7K training cap, the question order and full reverse KL are shared. The learner answers alone. For a question let $a$ and $s$ denote probabilities of correct natural completion by $b$ and $B>b$. Write $v=s-a$ for the probability of a late success. Then the gain in oracle pass@$k$ from extra time is
+\[
+ D_k(a,v)=(1-a)^k-(1-a-v)^k.
+\]
+For fixed $k$, $D_k$ increases with $v$ and is nonincreasing in $a$ on $0\le a\le a+v\le1$ by direct differentiation. Thus when A leads early on a question but B has at least as much late success, the signed A-minus-B gap weakly decreases for every $k$. This is a question-level implication. Applying the nonlinear formula to task means would be invalid.
+\begin{center}
+\includegraphics[width=.98\linewidth]{\plotfile}
+\captionof{figure}{A and B use the 630-question Math5 panel at four draws per question. C is a separate construction in Section~\ref{sec:two}. Its horizontal axis is training time. Colors identify training sources throughout.}
+\end{center}
+
+\begin{center}\small
+\begin{tabular}{lrrrr}
+\toprule
+Training source & J late gain & P late gain & Gap at 8K, pass@4 & Gap at 31K, pass@4\\
+\midrule
+Current student & 11.500 & 14.395 & 11.13 & 5.12\\
+Teacher & 11.082 & 3.787 & 17.93 & 23.38\\
+\bottomrule
+\end{tabular}
+\captionof{table}{Late gain is a percentage-point increase in single-draw accuracy between 8K and 31K. One K is 1,024 generated tokens. A repetition abort receives no credit.}
+\end{center}
+
+The paired change in P's late gain across sources is $10.61$ points $[7.50,13.94]$. For J it is $0.42$ $[-2.64,3.48]$. The interaction is $10.19$ $[5.91,14.49]$ for accuracy and $11.47$ $[3.67,19.41]$ for pass@4. Intervals resample questions within tasks and condition on the trained models. These are retrospective contrasts. The experiment does not measure the training frequency of states that enable late success.
+
+\secp{A training law for coverage, step size and reuse}\label{sec:law}
+Consider a decision state $h$ that may occur at most once per fresh trajectory. Its teacher success-action probability $q_h$ and student probability $p_h=\sigma(z_h)$ are in $(0,1)$. Each state has its own logit. Write $z_h^\star=\logit(q_h)$. Each fresh trajectory independently visits $h$ with probability $\mu_h$, fixed for this calculation. The training loss averages per-trajectory sums. Let $m$ be batch size, $r$ updates per batch and $u$ total updates, with $r$ dividing $u$. One update runs conditional gradient flow for time $\eta$ on the frozen batch.
+
+\begin{theorem}[Two budgets give opposing rankings]\label{thm:budget}
+Precondition the reverse-KL gradient of each logit by $1/[p_h(1-p_h)]$, leaving its empirical visitation weight intact. For nonzero initial error the mean relative absolute logit residual is
+\[
+ R_h=\frac{\E|z_h(u)-z_h^\star|}{|z_h(0)-z_h^\star|}
+ = (1-\mu_h+\mu_h e^{-\eta r/m})^{N},\qquad N=mu/r .
+\]
+For $0<\mu_h<1$, $\eta>0$, raising $r/m$ decreases $R_h$ at fixed $N$ and increases $R_h$ at fixed $u$. At fixed $N$, even infinite optimization time leaves a floor $(1-\mu_h)^N$.
+\end{theorem}
+\begin{proof}
+The derivative of $\KL(\mathrm{Bern}(p_h)\Vert\mathrm{Bern}(q_h))$ with respect to $z_h$ is $p_h(1-p_h)(z_h-z_h^\star)$. With $c$ hits in a batch, the preconditioned error evolves as $\dot e_h=-(c/m)e_h$, giving a factor $\exp(-\eta r c/m)$. Over all refreshes the number of hits is $Z\sim\mathrm{Binomial}(N,\mu_h)$. Taking the expectation of $\exp(-\eta r Z/m)$ proves the formula. The floor is exactly the probability of no encounter. At fixed $N$ the base decreases with $r/m$. At fixed $u$, put $x=r/m$ and $f(x)=\log(1-\mu_h+\mu_h e^{-\eta x})$. Then $\log R_h=u f(x)/x$. Strict convexity and $f(0)=0$ imply that the secant slope $f(x)/x$ increases in $x$.
+\end{proof}
+
+\lead{What makes a plateau long?} Let $t=\eta u$ and consider population flow, with the empirical frequency replaced by $\mu_h$. The logit error decays as $e^{-\mu_h t}$. A factor-two reduction takes $\log(2)/\mu_h$. When all decision states are visited rarely, simply increasing steps can be inefficient. At finite sample size, $\log R_h=-u\eta\mu_h+u\eta^2\mu_h(1-\mu_h)r/(2m)+O(u\eta^3(r/m)^2)$ as $\eta r/m\to0$. Small effects of reuse and large effects of changing the source are compatible.
+
+\lead{Same batch change, opposite conclusions.} With $r=16$, $\mu=.002$ and $\eta=8$ in model units, increasing $m$ from 64 to 256 changes the mean residual from .330 to .133 at $u=160$, but from .012 to .133 at $N=2,560$. In a separate historical Qwen3-1.7B-Base experiment with a 30B teacher, the larger batch trailed by 3.44 math points at equal fresh answers and led by 1.27 at equal updates. The latter comparison used four times the answers. Hardware, stopping and numerical settings also changed. This is motivation for controlling the two budgets, not a fit of the model to these runs.
+
+\lead{Why this is a model.} The preconditioner uses conditional Bernoulli curvature. Inverting the full occupancy-weighted Fisher would cancel $\mu_h$ in population flow. AdamW, shared weights, variable-length token averages and policy-dependent state frequencies require separate analysis. The theorem orders fitting errors. A teacher's action can reduce success for a particular student. No accuracy ordering follows without more assumptions.
+
+\secp{How the source can reverse a deadline effect}\label{sec:two}
+A student chooses a fast history $F$ or a slow history $L$ with equal probability. Its router is fixed. Each history has a trainable Bernoulli decision with initial probability .10 of success. Only successful $F$ answers finish by $b$. Both histories can finish by $B$. Thus $a=p_F/2$, $v=p_L/2$. Teachers have different routers but label either history when queried. Teacher-forced training samples their histories. Current-student training uses the common learner router.
+
+\begin{center}\small
+\begin{tabular}{lrrrr}
+\toprule
+Teacher & $\Pr(F)$ & $q_F$ & $q_L$ & Own final accuracy\\
+\midrule
+A & .400 & .98 & .40 & .6320\\
+B & .995 & .78 & .61 & .77915\\
+\bottomrule
+\end{tabular}
+\end{center}
+B is stronger overall and on $L$. Its score under the common router is also higher (.695 versus .690). Both conditional teachers are exactly realizable. In population flow, $z_{ih}(t)=z_0+(z^\star_{ih}-z_0)(1-e^{-\mu_{ih}t})$ by Theorem~\ref{thm:budget}. Substitution at $t=4$ yields the following A-minus-B student gaps.
+\begin{center}\small
+\begin{tabular}{lrrrr}
+\toprule
+Source & Early accuracy & Final accuracy & Early pass@4 & Final pass@4\\
+\midrule
+Current & +13.31 & +4.37 & +11.01 & +0.90\\
+Teacher & +8.30 & +21.15 & +6.32 & +8.53\\
+\bottomrule
+\end{tabular}
+\captionof{table}{An existence example in percentage points. Parameters were chosen to illustrate a mechanism. No values were fit to the R1 runs.}
+\end{center}
+
+\begin{prop}[Duration of the reversal]
+Let $d_i=z^\star_{iL}-z_0$ with $0<d_A<d_B$. With equal positive exposure, $v_B>v_A$ at all $t>0$. If A's exposure on $L$ is $c$ and B's is $\epsilon<c d_A/d_B$, the sign reverses until a unique $t_\times>0$, with
+\[
+ \epsilon t_\times\longrightarrow -\log(1-d_A/d_B)\quad\text{as }\epsilon\downarrow0.
+\]
+\end{prop}
+\begin{proof}
+Monotonicity of the sigmoid gives $v_A>v_B$ precisely when $(1-e^{-\epsilon t})/(1-e^{-ct})<d_A/d_B$. This ratio increases from $\epsilon/c$ to 1, since its log derivative is $\epsilon/(e^{\epsilon t}-1)-c/(e^{ct}-1)>0$. For any fixed positive time the ratio tends to zero as $\epsilon$ vanishes. Hence $t_\times\to\infty$, and substitution into the equality gives the limit.
+\end{proof}
+For B, $|\dot J_B|\le[(1-\epsilon)d_{BF}e^{-(1-\epsilon)t}+\epsilon d_B]/8$ with $d_{BF}=z^\star_{BF}-z_0$. At $t\ge2\log(1/\epsilon)$ the slope is $O(\epsilon)$ for small $\epsilon$, while for $t\le1/(2\epsilon)$ the slow logit retains at least $e^{-1/2}$ of its initial error. A long apparent plateau can precede eventual conditional convergence. A late-gain reversal need not widen a pass@$k$ gap at every $k$. The pass@4 claim here follows by explicit evaluation.
+
+\lead{Robustness of the time scale.} For any separable population flow $\dot z_h=\mu_h f_h(z_h)$, the solution equals the unit-exposure trajectory evaluated at time $\mu_h t$ by the chain rule and uniqueness. This includes unpreconditioned binary reverse KL, whose vector field contains an additional $p_h(1-p_h)$. The exact residual formula of Theorem~\ref{thm:budget} uses the specified preconditioner. The exposure time scale alone needs only separability and a fixed visitation rate.
+
+\lead{Interpretation.} A strong teacher can rarely visit the particular histories from which a student needs to recover. The model makes the distinction between using a teacher to label a student history and sampling the history from that teacher. It says nothing about whether the teacher writes long responses on other histories.
+
+\secp{How much can improve while every final success rate stays fixed?}
+Consider any decoded trajectory law $P(\tau\mid x)$ with finite support at a fixed horizon and a fixed question distribution. Write $Y=1$ for success by $b$, $Z=1$ for success by $B$ and assume $Y\le Z$. Let $a_x=\E[Y|x]$, $s_x=\E[Z|x]$ and $r_x=a_x/s_x$, set to zero when $s_x=0$. For pass@$k$ at $b$, define $w_x=k(1-a_x)^{k-1}$. The KL budget is on one response, averaged over questions. It is independent of the attempt count.
+
+\begin{theorem}[Two orthogonal ways to improve]\label{thm:split}
+Under $\E_x\KL(P'\Vert P)\le\delta$ the unrestricted best first-order increase in short-deadline pass@$k$ is $\sqrt{2\delta V}+o(\sqrt{\delta})$, with
+\[
+ V=\E_x w_x^2 a_x(1-a_x),\qquad W=\E_x w_x^2 s_x r_x(1-r_x).
+\]
+If $P'/P$ depends only on $(x,Z)$, replace $V$ by $V-W$. If $P'(Z=1|x)=s_x$ for every question, replace $V$ by $W$. Thus the share of the squared optimal slope available at fixed final success is $W/V$ when $V>0$.
+\end{theorem}
+\begin{proof}
+For a direction $g$ satisfying $\E[g|x]=0$, write $P_t=P(1+tg)$. The KL cost is $t^2\E g^2/2+o(t^2)$, and the derivative of short pass@$k$ is $\langle g,w_x(Y-a_x)\rangle$. Orthogonally decompose its score as
+\[
+ w_x(Y-a_x)=\underbrace{w_x r_x(Z-s_x)}_{M}
+             +\underbrace{w_x(Y-r_x Z)}_{D}.
+\]
+The first component is measurable given $(x,Z)$ and the second has conditional mean zero given $(x,Z)$. The latter follows from $\E[Y|x,Z]=r_xZ$. Thus $\|D\|^2=W$, $\|M\|^2=V-W$. Outcome-only tilting permits only directions in the first subspace. Preserving each $s_x$ permits precisely the second subspace. Cauchy--Schwarz gives the three optima and choosing $g$ proportional to the corresponding projection attains them. The linear path respects each constraint exactly for sufficiently small $t$. With finitely many questions and trajectories the local KL expansion on the support is uniform. If a projection vanishes the first-order coefficient is zero.
+\end{proof}
+\lead{An average plateau is weaker.} To preserve only $\E Z$ impose $\langle g,Z-s_x\rangle=0$. Put $U=\E_x s_x(1-s_x)$ and $C=\E_x w_x a_x(1-s_x)$. Projecting off this single direction leaves squared norm $V-C^2/U$ for $U>0$. It exceeds or equals $W$ by Cauchy--Schwarz. The difference $V-W-C^2/U$ measures the additional freedom to move final success across questions while keeping its average fixed. If $U=0$, the constraint is vacuous on the support.
+
+\lead{When can the distinction matter?} If correct responses either all finish early or all finish late within every question, then $W=0$. If the long deadline makes success certain on every question but some responses are slower, $V=W>0$. In the latter case final correctness supplies no information for improving the earlier deadline. Both examples allow the same short-deadline accuracy.
+
+\lead{What the theorem excludes.} The subspaces describe a free trajectory distribution. A neural student's tangent space need not contain either projection. Real RL with entropy, intermediate rewards or function approximation can also change the conditional timing of successful trajectories. This is not an upper bound on RL relative to OPD.
+
+\secp{A finite-sample diagnostic without per-question divisions}
+The ratio $a_x/s_x$ is difficult to estimate with four answers. The following bounds isolate the uncertainty due to singleton successes. The reported intervals between estimated moment bounds are distinct from bootstrap uncertainty.
+
+\begin{lemma}[Singleton correction]
+For $k=1$, draw $n\ge2$ independent responses for a question. Let $E$ count early successes, $M$ all final successes and $L=M-E$. With $T=EL/[n(M-1)]$ for $M\ge2$ and $T=0$ otherwise, we have
+\[
+ \E T\ \le\ sr(1-r)\ \le\ \E\!\left[T+\frac{\mathbf{1}\{M=1\}}{4n}\right].
+\]
+The sample quantity $E(n-E)/[n(n-1)]$ is unbiased for $a(1-a)$.
+\end{lemma}
+\begin{proof}
+Conditional on $M=m$, $E$ is binomial with parameters $(m,r)$. Counting ordered early/late pairs gives $\E[EL|M=m]=m(m-1)r(1-r)$. Averaging $T$ therefore recovers $sr(1-r)$ except for $\Pr(M=1)r(1-r)/n$, between zero and $\Pr(M=1)/(4n)$. Counting ordered early/non-early pairs proves the denominator statement.
+\end{proof}
+
+For $k>1$ reserve $2k-2$ draws and require all to miss the early deadline. This supplies the factor $(1-a)^{2k-2}$ in $w^2/k^2$. Apply the lemma to the remaining $n-2k+2$ independent draws and average over all choices of the reserved set. This requires $n\ge2k$. The supplied code evaluates the hypergeometric sum, then averages questions within task and tasks uniformly. At large $k$ these estimates can be very noisy. In particular $n=16$ supports estimating pass@16, but not this diagnostic at $k=16$.
+
+\begin{center}\small
+\begin{tabular}{llrrrr}
+\toprule
+Student comparison & Training source & $n$ & $V$ & Estimated $W/V$ bounds & Max tilt ratio\\
+\midrule
+R1, JustRL u480 & Current &16&.0962&.740--.743&.510\\
+R1, Polaris u480 & Current &16&.0745&.858--.871&.377\\
+\midrule
+R1, JustRL u640 & Current &4&.0675&.620--.713&.616\\
+R1, JustRL u640 & Teacher &4&.0797&.518--.588&.694\\
+R1, Polaris u640 & Current &4&.0606&.771--.902&.479\\
+R1, Polaris u640 & Teacher &4&.0658&.267--.353&.856\\
+\midrule
+Qwen R u160 & Current 16K &32&.0820&.294--.301&.840\\
+Qwen C7 u160 & Current 7K &32&.0835&.451--.456&.741\\
+Qwen S7 u160 & Initial 7K &32&.0702&.546--.551&.674\\
+\bottomrule
+\end{tabular}
+\captionof{table}{All rows target $k=1$ at 8K. R1 u480 uses Contest2 at 24K, u640 Math5 at 31K, Qwen Contest4 at 24K. The last column substitutes the estimated lower endpoint into $\sqrt{1-W/V}$, the best local slope ratio for outcome-only tilts. It is an estimate, not a confidence limit.}
+\end{center}
+The Polaris u640 current-minus-teacher contrast in the lower bound for the difference, $\widehat L_{\rm current}-\widehat H_{\rm teacher}$, is .418. The question-bootstrap interval for that endpoint is $[.265,.566]$. A bootstrap band standardized by marginal standard errors over four short deadlines gives $[.230,.606]$. This is evidence about the structure of the observed policies. It does not prove that a training intervention can attain the free-distribution bound.
+
+\secp{What would turn this into a training explanation?}
+\subsection{Test the implication with a matched intervention}
+The exposure law concerns training histories. The timing diagnostic describes completed students. The two are logically independent. A shift in $W/V$ cannot identify a training frequency. The central empirical question is whether the states underrepresented during training are exactly those where better continuation would increase the student's success.
+
+\lead{1. Define states before measuring their effects.} On separate development questions, group prefixes by verifiable intermediate subgoals and the remaining budget. Estimate the frequencies of these groups under current-student, initial-student and teacher rollouts. Literal prefix equality would confound coverage with surface form. Lock the grouping, uncertainty rule and outcome before using the test split. The slow history in the construction represents an intermediate state of the learner. It is not the event that a teacher writes a long answer.
+
+\lead{2. Check continuation value.} On R1, supply identical held-out prefixes to the student, teacher and parent teacher. Compare an isolated action followed by the student with a block of teacher actions followed by the student. Report both success and wrong termination. Weight conditional effects by their eligible mass. If a teacher helps only when it also supplies the rest of the solution, its one-step information alone may have little value under student continuation. Existing Qwen handoffs do not identify this effect for R1.
+
+\lead{3. Change exposure at matched cost.} Start from the same stalled checkpoint and optimizer state. Compare extra supervision on underrepresented valuable prefixes with uniform current histories, equal-length random prefixes and further reuse. Match generated tokens, teacher-scored tokens and optimizer updates in separate controlled comparisons when they cannot all be matched at once. Compare late success, early success and pass@$k$ on new questions and replicate across training seeds. A mechanism claim requires improved held-out outcomes on the predicted states. If only token KL improves, the mapping from state fit to task value has failed.
+
+\subsection{Three distinctions for the paper}
+\lead{Reweighting.} If two policies differ only by weighting final outcomes on each question, the fraction of successful trajectories finishing early is invariant. With $a_i,s_i$ as above the observable restriction is $\E_x(a_A s_B-a_B s_A)=0$. Use different draw indices to estimate the products. In the archived u480 R1 panel the estimated contrast is .0825, or .1553 after dividing by $\E_x s_A s_B$. This challenges pure binary tilting. Theorem~\ref{thm:split} instead quantifies the extent to which the two possible directions of improvement differ at one policy.
+
+\lead{Realizability.} Even an exactly representable conditional teacher can be slow to learn. If an independently unknown binary action is revealed only on the first visit, the minimax probability of error is $(1-\mu)^N/2$ for that action. Under a fair prior on its label the data are identical in both worlds before a visit, so conditional error is at least one half. Guess fairly until a visit and then copy the label to attain the bound in both worlds. Parameter sharing and informative neighboring states can invalidate this information restriction.
+
+\lead{Attribution.} The strongest existing evidence is a source-by-teacher interaction in the response to additional time. The construction proves sufficiency in an explicit model. No unique cause of real OPD plateaus, universal OPD/RL frontier or priority claim follows. Relevant baselines include \href{https://arxiv.org/abs/2608.11829v4}{Ge et al.\ on test-time scaling}, \href{https://arxiv.org/abs/2610.11247v1}{Zhao et al.\ on vanishing signals}, \href{https://arxiv.org/abs/2610.31563v1}{Sabbaghi et al.\ on action value} and \href{https://arxiv.org/abs/2609.22547v3}{Yang on paired pass@$k$ inference}.
+\end{document}

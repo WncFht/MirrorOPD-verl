@@ -1,0 +1,81 @@
+\subsection{A signed feedback gain}\label{sec:gain}
+Partition prefixes into $G,B$ with fixed within-branch laws. Let $\mathcal{L}_G,\mathcal{L}_B$ be the corresponding risks. In this subsection subscripts on $R$ denote the mass of $G$. Assume a continuous branch of unique interior minimizers on a weight interval in $(0,1)$,
+\begin{align}
+ R_w&=w\mathcal{L}_G+(1-w)\mathcal{L}_B,&
+ \theta_w&=\arg\min R_w,\\
+ H_w&=\nabla^2R_w(\theta_w)\succ0,&
+ c_w&=\nabla(\mathcal{L}_B-\mathcal{L}_G)(\theta_w).
+\end{align}
+Let $W(x)=\sigma(\psi(x))$ be the $C^1$ training mass after refresh, where $\sigma$ is logistic. Write $\ell(w)=\logit w$, $b_w=\nabla\psi(\theta_w)$ and $T(w)=W(\theta_w)$. Self-consistency means $T(w)=w$. The scalar response is the repeated minimization map in weight coordinates.
+
+\begin{theorem}[Unit multiplier for every finite reuse count]\label{thm:gainblock}
+At a self-consistent point let $\rho(P)<1$ for $P=I-\eta H_w$. Then
+\begin{align}
+ \theta'_w&=H_w^{-1}c_w,&
+ \G(w)&=T'(w)=w(1-w)b_w^\top H_w^{-1}c_w,\label{eq:gain}\\
+ \frac{\det(I-M_S)}{\det(I-P^S)}
+ &=\frac{\det(H_w+\Gamma)}{\det H_w}=1-\G(w)
+ &&(S\ge1).\label{eq:det}
+\end{align}
+Thus the $+1$ multiplier occurs at the same gain for all finite $S$.
+\end{theorem}
+\begin{proof}
+Implicit differentiation of $\nabla R_w(\theta_w)=0$ gives $H_w\theta'_w-c_w=0$. Differentiating the logistic response yields \eqref{eq:gain}. At fixed loss parameter the gradient changes with mass at rate $-c_w$, giving $\Gamma=-w(1-w)c_w b_w^\top$. By \eqref{eq:outer},
+$I-M_S=(I-P^S)H_w^{-1}(H_w+\Gamma)$. The front factor is invertible. Taking determinants and using $\det(I+uv^\top)=1+v^\top u$ proves the claim. The last identity follows by eliminating either diagonal block of the matrix with rows $(I,u)$ and $(-v^\top,1)$.
+\end{proof}
+\lean{UnifiedBridge}{rank_one, block_factor, reuse_ratio, unit_crossing}
+\analytic{Differentiating the minimizer and verifying the matrix hypotheses. Lean assumes invertible $H_w$ and, for the ratio, $\det(I-P^S)\ne0$.}
+
+A simple fold additionally needs a transverse control parameter, nonzero second derivative in the critical direction and a simple critical mode. Other modes can lose stability before this crossing. For scalar observables $a(x)$ the response is $\nabla a^\top H_w^{-1}c_w$. Multiplying both branch losses by a positive constant leaves it and the gain unchanged. Whitening gives two vectors $H_w^{-1/2}b_w,H_w^{-1/2}c_w$. Orthogonality kills the gain even at large conflict.
+
+\begin{remark}[Which derivative is being measured?]
+\citet{hong26} (arXiv:2611.08016, Eq.~4) separate request power, accessibility and coherence in the conversion of teacher requests into parameter motion. Their broadcast analysis (Eq.~9 and Appendix C.8) includes how an ancestor decision changes the probability of reaching a descendant and its continuation value. For logits with Jacobian $J_h$, the instantaneous contribution from $h'$ to a gradient step at $h$ uses $J_hJ_{h'}^\top$ under Euclidean descent. Here we solve the frozen optimality equation and then differentiate the next training mass. This inserts inverse curvature and closes the response at a self-consistent weight. Equation~\eqref{eq:det} tests a multiplier of a repeatedly refreshed system. A large instantaneous broadcast alone gives neither its sign nor the number of equilibria. Their Section 3.4 already tests offline preparation through subsequent learning, and Appendix C.2 treats the finite-step remainder. The additional question here is whether different initial states approach different attracting policies under one fixed post-switch rule.
+\end{remark}
+
+\subsection{What two frozen banks can rule out}
+\begin{theorem}[Switching cost and equilibrium separation]\label{thm:bridge}
+Write $A(w)=c_w^\top H_w^{-1}c_w$, $B_w=b_w^\top H_w^{-1}b_w$. For any two weights on the branch,
+\begin{equation}
+ D(v,w)=R_v(\theta_w)-R_v(\theta_v)=\int_v^w(u-v)A(u)\,du .
+\end{equation}
+If $v<w$ are both self-consistent and $\bar{B}=(w-v)^{-1}\int_v^w B_u\,du$, then
+\begin{equation}\label{eq:bridge}
+ [\ell(w)-\ell(v)]^2\le\bar{B}[D(v,w)+D(w,v)].
+\end{equation}
+\end{theorem}
+\begin{proof}
+At $\theta_u$, subtract $\nabla R_u=0$ to find $\nabla R_v=(u-v)c_u$. Pair this with $\theta'_u$ and integrate. Reversing the integration limits for the other direction gives the sum $(w-v)\int_v^w A(u)\,du$. At the endpoints $\psi(\theta_i)=\ell(i)$ for $i=v,w$. Their difference is $\int_v^w b_u^\top H_u^{-1}c_u\,du$. For a tagged partition, index cells and coordinates jointly by $i$. At a tag $u_i$ take $x_i,y_i$ from $H_{u_i}^{-1/2}c_{u_i},H_{u_i}^{-1/2}b_{u_i}$, respectively, each multiplied by the square root of the cell width. With $f=\sum_i(u_i-v)x_i^2$ and $g=\sum_i(w-u_i)x_i^2$, finite Cauchy--Schwarz gives
+\begin{equation*}
+ \left(\sum_i x_i y_i\right)^2\le \sum_i x_i^2\sum_i y_i^2
+ = (f+g)\frac{\sum_i y_i^2}{w-v}.
+\end{equation*}
+As the mesh tends to zero, continuity gives the limits $\ell(w)-\ell(v)$ for the inner product, $D(v,w),D(w,v)$ for $f,g$ and $\bar{B}$ for the last quotient. Order is closed under these limits.
+\end{proof}
+\lean{UnifiedBridge}{switch_bridge, bridge_limit, equilibrium_bridge}
+\analytic{Identifying the four quadrature limits by differentiation and integration. The finite inequality and its passage to given limits are formalized.}
+
+In particular $D(v,w)=A(v)(w-v)^2/2+o((w-v)^2)$. A measured separation above \eqref{eq:bridge} rules out this smooth two-branch explanation if the same loss, groups and optimizer branch were used throughout. Substituting two unrelated banks changes $A$.
+
+\begin{proposition}[Drift within branches]\label{prop:drift}
+At the same base point write $\Gamma=-w(1-w)c_w b_w^\top+E$. If $\varepsilon=\norm{H_w^{-1/2}EH_w^{-1/2}}<1$, define $\G_E=w(1-w)b_w^\top(H_w+E)^{-1}c_w$. Then
+\begin{equation}
+ |\G_E-\G|\le w(1-w)\sqrt{A(w)B_w}\,\frac{\varepsilon}{1-\varepsilon}.
+\end{equation}
+The normalized determinant in \eqref{eq:det} becomes $\det(I+H_w^{-1}E)(1-\G_E)$.
+\end{proposition}
+\begin{proof}
+Set $Q=H_w^{-1/2}EH_w^{-1/2}$, $x=H_w^{-1/2}c_w$, $y=H_w^{-1/2}b_w$. Since $\norm{Q}<1$, solve $z+Qz=x$. Then
+\begin{equation*}
+ \norm{z-x}\le\varepsilon\norm{z}\le\varepsilon(\norm{x}+\norm{z-x}).
+\end{equation*}
+Rearrange and apply Cauchy--Schwarz to $w(1-w)y^\top(z-x)=\G_E-\G$. Factor $H_w+E$ before applying the rank-one identity. This needs no symmetry of $E$. Along a continuous branch the prefactor stays positive, since $I+tQ$ is nonsingular for $0\le t\le1$. Opposite margins exceeding the error at two endpoints therefore force a crossing if the norm bound persists between them.
+\end{proof}
+\lean{UnifiedBridge}{drift_bound, drift_factor}
+\analytic{Construction of the whitened solution and the continuity argument for crossing.}
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.96\linewidth]{figures/fig_01_feedback_phases.pdf}
+ \caption{Occupancy feedback and warmup. \textbf{(A)} A contractive response and a three-root response with gain above one at the middle root. \textbf{(B)} Math5 strict accuracy at 24K for Qwen3-1.7B-Base with a Qwen3-4B-Instruct-2507 teacher. Under the same online RKL rule, cold and strong starts reach $0.93\%$ and $34.61\%$ at update 640. The weak start falls from $16.38\%$ to $0.51\%$ by update 160. These finite trajectories do not identify the number of equilibria.}
+ \label{fig:feedback-phases}
+\end{figure}

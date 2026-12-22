@@ -1,0 +1,34 @@
+\section{Why joint KL descent need not improve success}
+\label{sec:theory}
+\input{sections/swaps}
+\subsection{The same failure under gradient descent}
+The swap is a local diagnostic. A stronger question is whether a KL gradient itself can reduce success when the teacher succeeds more often. The answer is already positive in a model with three logits.
+
+\begin{proposition}
+\label{prop:three}
+There is a one-step categorical prediction problem in which the teacher succeeds more often than the student and every nonzero nonnegative combination of the two negative KL gradients in student logits strictly decreases both KLs and strictly decreases student success for a sufficiently small positive step. Three actions suffice. Two actions cannot exhibit this behavior for a single correct action.
+\end{proposition}
+\begin{proof}
+Let $p=\operatorname{softmax}(z)$ and let $q$ have full support. Write $f=-\nabla_z d_\F$ and $r=-\nabla_z d_\R$. Differentiating through $\partial p_i/\partial z_j=p_i(\mathbf{1}_{i=j}-p_j)$ gives
+\begin{align}
+ f&=q-p,\nonumber\\
+ r_i&=p_i\left(\log(q_i/p_i)-\sum_j p_j\log(q_j/p_j)\right).
+\end{align}
+If only action 1 succeeds, the directional derivative of success in direction $v$ is $p_1(v_1-p^\top v)$. Take
+\begin{align*}
+ p&=(0.15,0.70,0.15), & q&=(0.16,0.81,0.03).
+\end{align*}
+Here $f=(0.01,0.11,-0.12)$ and $r$ is approximately $(0.02912,0.19286,-0.22198)$. Direct substitution gives $f^\top r>0.048$, $p_1(f_1-p^\top f)<-0.0075$ and $p_1(r_1-p^\top r)<-0.0115$. For $v=af+br$ with $a,b\ge0$ and $a+b>0$, both $-f^\top v$ and $-r^\top v$ are negative. The success derivative is negative by linearity. Smoothness preserves all three strict inequalities for sufficiently small steps. With two actions and $q_1>p_1$, $f_1>0$ and $r_1=p_1p_2\log(q_1p_2/(p_1q_2))>0$. Each direction sums to zero, so $p_1p_2(v_1-v_2)>0$.
+\end{proof}
+
+The teacher assigns slightly more probability to the correct action and much more to one incorrect action. Both updates raise the correct logit. The larger rise in the dominant wrong logit reduces the normalized probability of being correct. The example concerns sampled success under the native distribution. It makes no claim about which mechanism dominates in a trained transformer.
+
+\head{The missing information.} More generally let $P,Q$ be distributions on complete answers and $Y$ a deterministic binary success event. Write $s=P(Y=1)$ and $t=Q(Y=1)$. Factoring each trajectory probability into the mass of its outcome class and its conditional probability within that class yields
+\begin{align}
+ \KL(P\Vert Q)={}&\mathrm{kl}(s\Vert t)\nonumber\\
+ &+\sum_{y=0}^1 P(Y=y)\KL(P_y\Vert Q_y),
+ \label{eq:chain}
+\end{align}
+where $P_y=P(\cdot\mid Y=y)$ and $\mathrm{kl}$ is Bernoulli KL. Swapping $P,Q$ gives the forward identity. Better matching of answer paths within an outcome class can pay for a worse success probability in both directions. For $s<t$, decreasing $\mathrm{kl}(s\Vert t)$ locally requires increasing $s$, since its derivative is $\log[s(1-t)/(t(1-s))]<0$. Decreasing total KL does not impose this requirement. Our trajectory averages have a different sampling law and normalization from Eq.~\eqref{eq:chain}. We do not estimate the conditional terms by subtracting accuracy from a token loss.
+
+For a finite-horizon policy, an infinitesimal change $\dot p(a\mid h)$ affects success through the probability of reaching $h$ and the chance of eventual success after $a$. This yields a direct experimental prediction. A token correction can change the student's answers only to the extent that it reallocates probability between continuations of different value. \appref{app:proof} derives the expression and describes a matched continuation experiment that would distinguish this account from a lack of prefix coverage.

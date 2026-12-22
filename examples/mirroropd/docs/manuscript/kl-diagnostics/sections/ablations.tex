@@ -1,0 +1,110 @@
+\clearpage
+\section{Response length, rollout policy, and evaluation cost}
+\label{app:length}
+We compare five-task evaluations at temperature 1 and top-$p$ 0.95 with a 24,576-token cap. The 630 prompts comprise 500 MATH-500 questions with four samples each and 40 AMC23 plus 90 AIME24--26 questions with 32 samples each. The new protocol gives 6,160 responses per evaluation. Differences from the five-task scores in \tabref{tab:six} also reflect the sampling settings and grading pipeline.
+
+\begin{table}[h]
+\centering\small
+\caption{Training source and horizon under the five-task protocol. All models use 160 updates except where indicated. The length column reports the percentage stopped at the cap. Shared is the probability of at least one timely strict success over up to four attempts under a single 24K budget.}
+\label{tab:budget}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Behavior & Training cap & Raw & Strict 8K & Strict 24K & Shared & Length & Repeat & Mean tokens\\
+\midrule
+Current &16K &48.82&44.45&48.54&59.46&0.39&5.57&5,979\\
+Current &7K &50.79&42.66&50.79&59.02&7.24&0.47&9,145\\
+Initial &7K &51.44&39.70&50.25&55.06&30.92&1.25&12,277\\
+Initial &4K &51.89&39.39&50.66&55.00&33.22&0.75&12,616\\
+Initial, batch 128, reuse 1 &4K, update 60 &53.97&39.67&52.61&56.64&32.06&0.71&12,634\\
+Current, R512 &16K &50.27&42.82&50.18&57.45&16.43&0.58&10,277\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{Paired contrasts.} Current 7K minus current 16K is $-1.79$ pp $[-2.91,-0.73]$ at strict 8K and $+2.25$ pp $[1.03,3.51]$ at strict 24K. Initial 7K minus current 7K is $+0.65$ pp $[-0.92,2.27]$ raw, $-2.96$ pp $[-4.48,-1.47]$ at strict 8K, $-0.55$ pp $[-2.09,1.04]$ at strict 24K and $-3.96$ pp $[-5.37,-2.65]$ shared. At update 80 the raw gap is larger, $+3.32$ pp $[1.34,5.32]$, while strict 8K already favors current by 3.56 pp. Equal training caps do not equalize realized training lengths. The missing matched initial 16K arm prevents estimation of a full source-by-cap interaction. In particular the 4K, update-60 result also changes batch size, reuse and the number of fresh trajectories.
+
+\head{Shared compute.} For each question, order four distinct sampled answers uniformly without replacement. Charge each answer its realized length and stop when the budget is exhausted. Count a hit if at least one naturally finished correct answer lies within the cumulative budget. Let $G$ be the indices of strict successes and $F$ those of other answers among $n$ samples. The probability of a first success after $j$ failed attempts, averaged over permutations, gives
+\[
+ \operatorname{Shared}(B)=
+ \sum_{j=0}^{\min(3,|F|)}
+ \frac{\displaystyle\sum_{A\subseteq F,\ |A|=j}\sum_{i\in G}
+ \mathbf{1}\{L_i+\sum_{a\in A}L_a\le B\}}
+ {\binom{n}{j}(n-j)} .
+\]
+The first $j$ indices form a uniformly sampled subset and the next index is uniform among those remaining. The expression measures coverage with an oracle correctness check. It does not account for prompt prefill, parallel scheduling, or selecting one answer without a verifier.
+
+\head{Other ways of changing exposure.} R512 denotes the globally normalized prefix-weighting variant with a cumulative teacher-surprisal cost budget of 512. The budget is measured in cost units, not token positions. Its raw advantage over current 16K is $+1.46$ pp, while shared coverage drops by 2.02 pp. An exponential moving average behavior policy with coefficient 0.05 at 7K gives 52.10\% raw and 50.12\% strict at update 80, then 50.47\% and 50.43\% at 240. A separate batch-64 comparison at update 480 changes the training cap from 7,168 to 1,024. Initial and teacher risks rise from .25583/.28759 to .26304/.29655, while the measured loop time falls by 38.5\%. That historical comparison spans a rotary-cache fix and includes frequent bank scoring in its timing.
+
+\head{Teacher-first training.} In a separate batch-64 forward-KL experiment, 80 teacher updates followed by 80 current updates reach 48.63\% Math5, compared with 41.90\% for continued teacher sampling and 50.20\% for the historical current-only comparison. The switch helps relative to staying with the teacher. We see no evidence of a benefit over the same number of current-only updates. The 50.20\% figure belongs to a different run from the batch-256 forward-KL result below.
+\clearpage
+\section{Learning rate, loss, and optimizer state}
+\label{app:lr}
+\begin{table}[h]
+\centering\small
+\caption{Learning-rate sweep at update 160. Rates are in units of $10^{-6}$. All entries after the rate are percentages or differences in pp. Intervals compare original grading against the rate-one reference within the same objective. OOD is the average of GPQA-Diamond, IFEval and LiveCodeBench v5.}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Loss & Rate & Raw & Strict 24K & Repeat & Length & OOD & Raw difference [95\% interval]\\
+\midrule
+Reverse KL &1&48.82&48.54&5.57&0.39&37.64&reference\\
+&2&47.51&47.47&1.29&3.51&38.87&$-1.31\;[-2.59,-0.07]$\\
+&3&47.61&47.58&0.76&2.62&39.83&$-1.21\;[-2.64,0.24]$\\
+&5&47.69&47.42&6.03&3.54&36.80&$-1.13\;[-2.85,0.46]$\\
+&10&45.42&44.67&17.84&4.56&36.57&$-3.40\;[-5.35,-1.55]$\\
+&20&43.11&42.30&15.54&8.42&35.08&$-5.71\;[-7.75,-3.69]$\\
+\midrule
+Forward KL &1&49.16&48.14&20.00&0.49&40.82&reference\\
+&3&48.96&48.04&22.71&0.66&37.19&$-0.20\;[-1.33,0.93]$\\
+&5&47.24&45.97&24.55&1.39&37.32&$-1.92\;[-3.37,-0.52]$\\
+&10&48.00&46.70&22.52&2.43&34.71&$-1.16\;[-2.84,0.50]$\\
+&100&37.59&35.78&29.04&6.65&20.88&$-11.57\;[-14.18,-9.14]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{Early speed and accumulated step size.} At update 32, $5\times10^{-6}$ improves raw reverse-KL Math5 by 1.89 pp $[0.09,3.67]$. The difference changes sign by update 160. In an earlier 48-update probe, reverse-KL training at $10^{-5}$ reaches .27696/.32830 on the original two weighted banks. At the same update count the $10^{-6}$ reference reaches .31420/.35630. At the same product of learning rate and updates, the reference at 480 reaches .24353/.26867. It has seen 30 fresh batches compared with three. Equalizing the product leaves both the number of distinct draws and optimizer history unmatched.
+
+\head{Does the larger step move the representation?} Raising the forward-KL rate from $10^{-6}$ to $10^{-4}$ reduces mean activation CKA with initialization from .9926 to .9782 and increases the rank-64 mean principal angle from $7.46^\circ$ to $22.21^\circ$ on the fixed prompt probe. Both math and OOD scores deteriorate. The probe uses a small set of fixed activations. It measures displacement without identifying whether the changed directions are useful. In a distinct warm-start Polaris experiment, raising the rate from $10^{-6}$ to $3\times10^{-6}$ increases current-batch reduction from 44.99\% to 73.88\%, while held-out math reduction changes from 0.11\% to 0.31\% in the BF16 readout.
+
+\head{Optimizer memory.} For a batch-256 reverse-KL comparison at $\epsilon=10^{-6}$, dropping Adam's first-moment coefficient from 0.9 to zero increases the first-three-step batch improvement from .00307 to .01024 over updates 80--160. The average per-outer reductions on initial and teacher prefixes fall from .00583/.00757 to .00310/.00367. Strict Math5 pass@4 falls from 63.47\% to 61.16\% ($-2.30$ pp, $[-3.75,-0.96]$). The states at 80 differ. This comparison simultaneously removes within-batch smoothing and cross-batch memory. In two separate branches that clear the first moment at each boundary, retaining the second moment, local and global first-moment bias correction give strict 24K scores of 47.99\% and 48.31\%. Changing the correction clock also changes early step magnitudes.
+
+\head{Other objectives.} Full total variation reaches 47.93\% raw and 47.91\% strict at 240. An entropy-aware target reaches 49.54\% and 48.68\% there, with 19.27\% repeated stops, compared with 0.45\% for total variation. TOP-D with target step 0.1 rises from 35.01\% at 80 to 41.80\%, 46.99\% and 47.71\% at 160, 320 and 480. Switching from forward to reverse KL after 80 updates yields 47.98\% raw, 47.94\% strict and 2.77\% repetition at 160. These checkpoints differ in exposure and convergence rate. We report the trade-offs at the observed budgets.
+\clearpage
+\section{Sampled gradients, repeated updates, and targets}
+\label{app:reuse}
+\begin{table}[h]
+\centering\small
+\caption{R1-1.5B students learning from JustRL-1.5B. Evaluation is mean accuracy in percent over 16 answers per prompt. IS denotes action importance sampling. Source indicates which student supplies the log probability in the sampled log ratio.}
+\begin{tabular}{llllrrrr}
+\toprule
+ID & Objective & Source & Reuse & Updates & MATH & AMC23 & AIME25\\
+\midrule
+E2 & Sampled IS & Behavior &4&128&84.91&82.66&32.08\\
+E3 & Sampled PPO & Current &4&128&85.71&82.97&32.08\\
+E4 & Sampled IS & Current &4&128&85.40&82.81&32.71\\
+E5 & Sampled, no IS & Current &4&128&85.34&82.81&31.67\\
+E8 & Sampled IS & Behavior &16&3,200&89.26&88.44&36.46\\
+E9 & Sampled PPO & Current &16&3,200&88.19&88.59&34.17\\
+E10 & Sampled IS & Current &16&3,200&88.25&88.75&38.54\\
+E11 & Sampled, no IS & Current &16&3,200&88.20&90.16&35.42\\
+\midrule
+E13 & Full reverse KL & Current &1&200&86.63&86.25&34.17\\
+E14 & Full, half rate & Current &1&200&84.80&82.19&29.38\\
+E15 & Sampled, vanilla & Current &1&200&86.91&87.81&31.88\\
+E16 & Full reverse KL & Current &4&800&87.59&89.38&35.83\\
+E17 & Full reverse KL & Current &16&3,200&88.26&89.69&33.54\\
+\midrule
+E18 & Full reverse KL & Current &64&2,560&88.39&87.19&35.21\\
+E19 & Full reverse KL & Current &32&2,560&87.95&88.13&34.79\\
+E20 & Full reverse KL & Current &16&2,560&87.96&89.22&35.63\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The historical runs use batch size 64, one response per prompt, 7,168 training tokens maximum, and learning rate $10^{-6}$ except E14. E13--E17 fix the number of collections at 200. E18--E20 fix updates and consume 2,560, 5,120 and 10,240 newly generated responses. E18 uses 74.77\% fewer generated tokens than E20 at this point. E20 ends in a partial archive at 3,024 updates, so we compare the last shared evaluation. The unobserved behavior-source PPO and no-IS cells cannot be reconstructed. Different historical hardware, kernels and code revisions limit causal interpretation. Raising the training cap to 15,360 in E35 improves AIME25 by 1.25 pp against E20 at 160 collections, with greater generation cost.
+
+\head{How many times can the same batch help?} A separate Qwen stress test repeats a single fresh batch of 64 prompts for 128 updates from three points on the reuse-eight path. The observed minimum of initial-bank risk occurs at inner steps 96, 13 and 8 when starting at updates 0, 160 and 480. At 480 the risk begins at .25009, reaches .24816 and ends at .26121. Teacher-bank risk moves from .28531 through .27503 to .29508. These are retrospective minima of three selected batches, not validated stopping times.
+
+\head{Anchoring and prefix weighting.} In 63 historical continuations of 16 updates across three adjacent starting points, the unweighted mean change in initial/teacher risk is $-.00062/-.00251$. Adding a unit conditional KL penalty to the collection-time student gives $-.00174/-.00345$. An arithmetic target with $\kappa=1,\eta=.5$ gives $-.00226/+.00249$. The experiment separates changes in conditional targets from prefix importance correction. It predates a rotary-cache fix and has no independent task replication. A low effective sample size for prefix ratios does not establish that weighting will improve held-out behavior.
+
+\head{Batch and target controls with a different student.} With Qwen3-1.7B-Base learning from Qwen3-30B-A3B-Instruct-2507, changing $\kappa$ from 0 to 1 at batch 64 and 1,600 updates raises historical five-task accuracy by 2.56 pp and lowers cap hits by 30.83 pp. With 6,400 fresh answers and 102,400 answer presentations, batch 256 gives 26.49\% at 400 updates versus 29.93\% for batch 64 at 1,600. Increasing fresh answers fourfold at batch 256 reaches 31.20\%. Including a mean future-cost term reaches 32.05\%, with gains concentrated on AIME25. These experiments used a base-model prompt and different scoring budgets from the main Qwen pair. They are an incomplete replication of the training conditions in \citet{topd}.

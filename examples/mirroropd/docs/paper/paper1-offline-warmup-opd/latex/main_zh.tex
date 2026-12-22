@@ -1,0 +1,1191 @@
+%%%%%%%% ICML 2026 LATEX MANUSCRIPT (CHINESE VERSION) %%%%%%%%%%%%%%%%%
+% 编译方式：xelatex 或 tectonic（需 XeTeX 引擎支持 xeCJK）
+
+\documentclass{article}
+
+% 中文支持（XeLaTeX / Tectonic）
+\usepackage{xeCJK}
+\setCJKmainfont[Path=fonts/, AutoFakeBold=2.5, AutoFakeSlant=0.15]{NotoSerifCJKsc-Regular.otf}
+\setCJKsansfont[Path=fonts/, AutoFakeBold=2.5]{NotoSerifCJKsc-Regular.otf}
+\setCJKmonofont[Path=fonts/]{NotoSerifCJKsc-Regular.otf}
+
+% 常用排版包
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{tabularx}
+
+% 柔和蓝色引用配色（writing.md C.5）
+\definecolor{citeblue}{RGB}{31, 91, 166}
+\usepackage[colorlinks=true, linkcolor=citeblue, citecolor=citeblue, urlcolor=citeblue]{hyperref}
+
+% 兼容 hyperref 与 algorithmic
+\newcommand{\theHalgorithm}{\arabic{algorithm}}
+
+% ICML 2026 模板（默认匿名投稿模式；预印本可切换 [preprint]）
+\usepackage{icml2026}
+% \usepackage[preprint]{icml2026}
+
+% 数学环境
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+\usepackage[capitalize,noabbrev]{cleveref}
+
+% 中文标题与环境汉化
+\renewcommand{\abstractname}{摘要}
+\renewcommand{\refname}{参考文献}
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+\renewcommand{\proofname}{证明}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% 定理环境
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newtheoremstyle{zhplain}{6pt}{6pt}{\normalfont}{0pt}{\bfseries}{。}{0.5em}{}
+\theoremstyle{zhplain}
+\newtheorem{theorem}{定理}
+\newtheorem{proposition}{命题}
+\newtheorem{lemma}{引理}
+\newtheorem{corollary}{推论}
+\newtheorem{definition}{定义}
+\newtheorem{assumption}{假设}
+\newtheorem{remark}{注}
+
+% 常用数学记号
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\V}{\mathcal{V}}
+\newcommand{\Dkl}{D_{\mathrm{KL}}}
+\newcommand{\TV}{\operatorname{TV}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Diag}{\operatorname{Diag}}
+\newcommand{\sym}{\operatorname{sym}}
+\newcommand{\Bern}{\operatorname{Bern}}
+\newcommand{\norm}[1]{\left\Vert #1 \right\Vert}
+
+\icmltitlerunning{离线预热何时改善在线策略蒸馏？}
+
+\begin{document}
+
+\twocolumn[
+\icmltitle{离线预热何时改善在线策略蒸馏？\\
+{\normalsize When Does Offline Warmup Help On-Policy Distillation?}}
+
+\icmlsetsymbol{equal}{*}
+
+\begin{icmlauthorlist}
+\icmlauthor{匿名作者}{anon}
+\end{icmlauthorlist}
+
+\icmlaffiliation{anon}{匿名研究机构}
+\icmlcorrespondingauthor{匿名作者}{anonymous@example.com}
+
+\icmlkeywords{在线策略蒸馏, 知识蒸馏, 非平稳优化, 表现性预测, 大语言模型}
+
+\vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+在线策略蒸馏（On-Policy Distillation, OPD）在训练初期能够快速提升语言模型表现，但面对不可实现的外源大教师时，往往在距离教师仍有显著差距处陷入平台。我们首先通过受控诊断发现，单纯更换局部蒸馏损失或微调在线采样配置只能小幅平移平台，而强行拉高在线学习率则会破坏生成稳定性，这表明纯在线 OPD 在有限预算内被困在初始点附近的局部邻域。从动力学上看，标准 OPD 对学生诱导的前缀分布施加停止梯度，构成缺少全局标量势函数的非平稳半梯度系统；其内生分布反馈收紧了稳定步长窗口，使其难以独自完成大幅度参数位移。本文据此提出两阶段解耦框架（Offline Warmup $\rightarrow$ Short Online OPD）：第一阶段在固定离线轨迹上以单遍遍历执行全词表蒸馏，消除分布反馈并借助较大步长跨越平台进入教师对齐邻域；第二阶段切回当前学生采样前缀上的短程在线蒸馏，在邻域内校准自由生成与停机行为。理论上，我们分解在线更新雅可比中的分布反馈项，建立条件稳定性与中心闭球不变性，并导出离线初始化进入在线吸引域、收紧可达性上界及控制迁移偏差的充分条件。初步实验与受控验证协议表明，在基座压力测试与指令微调设定下，平稳大步长预热能够有效打破冷启动在线 OPD 的平台与停机崩塌，而后续短程在线校准进一步提升自由生成质量。
+\end{abstract}
+
+%==============================================================================
+\section{引言}
+\label{sec:intro}
+%==============================================================================
+
+在线策略蒸馏（On-Policy Distillation, OPD）广泛用于将大型教师语言模型的推理与指令遵循能力迁移至轻量级学生模型 \citep{gkd24,minillm24,distillm24}。序列蒸馏通常建模为在指定前缀访问分布上最小化师生条件散度 $\E_{h \sim d_\theta}[D(q(\cdot \mid h),\, p_\theta(\cdot \mid h))]$，其中在线方法使前缀分布 $d_\theta$ 随当前学生参数 $\theta$ 动态演化 \citep{gkd24}。在该模型中，$q(\cdot \mid h)$ 与 $p_\theta(\cdot \mid h)$ 分别表示冻结教师与当前学生在前缀 $h$ 处的下一词条件分布，$D$ 度量局部散度，$d_\theta$ 决定参数更新覆盖的状态支撑。实际训练采用带预条件器的一阶随机迭代，沿采得前缀上的局部监督梯度更新学生参数，并对前缀采样分布本身停止梯度，从而构成一个非平稳半梯度系统 \citep{perdomo20,drusvyatskiy23}。
+
+围绕上述框架，现有研究主要沿四条脉络展开：第一类改进局部蒸馏损失，比较前向与逆向 Kullback--Leibler（KL）散度、总变差与 Hellinger 等 $f$-散度、全词表匹配以及熵或信任域整形目标在支撑覆盖和方差上的差异 \citep{minillm24,decouple26,eopd26,topd26}。第二类调节前缀访问分布，在离线教师轨迹、冻结初始学生轨迹与当前学生动态轨迹之间权衡状态覆盖与分布偏移 \citep{gkd24,semi26,states26}。第三类分析一阶优化动力学，研究批大小、学习率与多步轨迹复用对稳定性和稳态噪声的影响 \citep{cui26,bansal26,stable26}。第四类在在线蒸馏前引入离线预热，以改善学生输出格式与教师接口的兼容性 \citep{simpleopd26,zhu26}。上述分支的共同特征在于，均试图在有限计算预算内平衡监督信号质量、状态覆盖与优化稳定性。
+
+然而，在面对不可实现的外源教师与有限训练预算时，纯冷启动在线 OPD 往往过早陷入次优平台，距离教师能力仍有显著差距 \citep{reach26,whyopd26}。我们在受控诊断中发现，只要维持非平稳在线更新，单纯更换局部蒸馏损失或微调采样配置只能小幅平移平台，而拉高学习率则会迅速诱发长度膨胀与复读崩塌 \citep{stable26,eos26}。从动力学上看，非平稳半梯度场缺少全局标量势函数，其更新雅可比同时耦合局部曲率与内生分布反馈 \citep{perdomo20,drusvyatskiy23}，因此仅在局部吸引域与较窄步长窗口内保证收缩，难以独自完成长程参数位移。反过来，仅依靠固定离线轨迹进行全程平稳蒸馏虽可安全承载较大步长并跨越大位移，却会因训练前缀与自由生成轨迹失配而累积暴露偏差 \citep{ross11,semi26}。
+
+我们的核心洞察是，平稳离线训练与非平稳在线训练在优化上具有互补分工：前者消除分布反馈，适合以较大步长跨过平台进入教师对齐邻域；后者适合在邻域内校准自由生成行为。据此，本文提出一种两阶段解耦蒸馏框架（Offline Warmup $\rightarrow$ Short Online OPD），将平稳大位移对齐与非平稳在策略校准显式分离。
+
+在第一阶段，我们在固定离线轨迹上以较大步长执行单遍全词表蒸馏，消除分布反馈导数项并保留教师完整的词表级监督。在第二阶段，我们从预热终点切回当前学生采样前缀上的短程在线蒸馏，使更新权重重新对准自由生成中暴露的高风险停机与复读状态。理论上，我们分解在线更新雅可比中的分布反馈项，建立条件稳定性证书，并导出进入在线吸引域、收紧可达性上界及控制离线到在线迁移偏差的充分条件（补充的方差缩减与生成误差界见附录~\ref{app:supp-theory}）。
+
+本文的主要贡献概括如下：
+\begin{enumerate}
+  \item \textbf{邻域平台诊断与两阶段动力学理论}：揭示冷启动在线 OPD 跨不同局部损失均陷入次优平台的非平稳半梯度瓶颈，建立涵盖分布反馈分解、条件稳定性、两阶段可达性与迁移偏差界的理论框架；
+  \item \textbf{两阶段解耦方法与受控实证边界}：提出“平稳离线全词表预热 $\rightarrow$ 短程在线 OPD”两阶段策略，在基座防崩塌压力测试与指令模型受控评估体系下验证其破除平台、稳定停机与算力效率优势，并系统刻画其消融机理与失败边界。
+\end{enumerate}
+
+本文其余部分安排如下：第~\ref{sec:diagnosis}~节形式化问题并诊断在线 OPD 的邻域平台；第~\ref{sec:theory}~节给出分布反馈、方差缩减与到达时间理论；第~\ref{sec:framework}~节阐述两阶段框架、实证结果与总算力核算；第~\ref{sec:probes}~节报告消融分析、机理探针与失败案例；第~\ref{sec:related}~节评述相关工作；第~\ref{sec:conclusion}~节总结全文并讨论局限性与未来方向。
+
+\begin{figure*}[t]
+\centering
+\fbox{\parbox{0.96\textwidth}{\centering\vspace{1.1cm}
+\textbf{[图 1 占位：在线 OPD 邻域平台与两阶段解耦框架总览]}\\
+\small 左侧：二维参数空间概念示意图（不代表真实损失地形），展示冷启动在线 OPD 滞留于局部邻域平台，而平稳离线大步长预热跨入教师对齐邻域后由短程在线 OPD 精调至 $\theta^\dagger$。\\
+Panel~A：不同局部损失、轨迹来源与在线学习率下的诊断平台曲线。\\
+Panel~B：累计总算力（FLOPs / GPU-h）与严格自然停机准确率（\texttt{s24K}）对比。\\
+Panel~C：从同一预热终点分叉继续离线训练与切回 Current 在线蒸馏的对比曲线。
+\vspace{1.1cm}}}
+\caption{平稳离线预热接短程在线策略蒸馏的概念示意与实证诊断总览。}
+\label{fig:overview}
+\end{figure*}
+
+%==============================================================================
+\section{实证诊断}
+\label{sec:diagnosis}
+%==============================================================================
+
+\subsection{问题设定与符号}
+\label{sec:notation}
+
+考虑输入分布 $x \sim \mathcal{D}$ 与最大生成长度 $H$。令 $h = (x, y_{<t})$ 表示第 $t$ 步的生成前缀，冻结教师模型与参数化学生模型在前缀 $h$ 处的下一词条件概率分布分别为 $q(\cdot \mid h)$ 与 $p_\theta(\cdot \mid h)$，对应的学生输出 logits 为 $z_\theta(h) \in \R^{|\V|}$。记任意固定前缀分布为 $\nu$（主要取离线教师轨迹分布 $d_q$ 或冻结初始学生轨迹分布 $d_{\theta_0}$），记当前参数 $\theta$ 诱导的时间平均在策略前缀访问分布为
+\begin{equation}
+  d_\theta(h) := \frac{1}{H}\sum_{t=1}^H d_{\theta, t}(h),
+\end{equation}
+其中 $d_{\theta, t}$ 为第 $t$ 步前缀边际分布（部分文献记作 $\mu_\theta$）。在固定长度轨迹比较中，EOS 之后以共同确定性吸收转移补齐至长度 $H$，并在吸收步令局部损失与梯度恒为零；教师前缀分布同理定义为 $d_q = H^{-1}\sum_{t=1}^H d_{q,t}$。除非另有说明，同一轨迹比较中的前缀分布与局部损失均采用相同的解码核与归一化口径。
+
+在任意给定前缀 $h$ 上，定义全词表前向 KL（Full-FKL）与全词表逆向 KL（Full-RKL）局部损失：
+\begin{align}
+  \ell_F(\theta; h) &:= \Dkl\!\left(q(\cdot \mid h) \,\Vert\, p_\theta(\cdot \mid h)\right), \\
+  \ell_R(\theta; h) &:= \Dkl\!\left(p_\theta(\cdot \mid h) \,\Vert\, q(\cdot \mid h)\right).
+\end{align}
+一般地，令 $\ell_{\mathrm{off}}, \ell_{\mathrm{on}} \in \{\ell_F, \ell_R\}$ 分别表示离线与在线阶段选用的全词表局部散度（需区分具体散度性质时仍显式标注下标 $F$ 与 $R$）。在固定前缀分布 $\nu$ 上，离线蒸馏优化静态标量目标函数
+\begin{equation}
+  F_\nu(\theta) := \E_{h \sim \nu}\!\left[\ell_{\mathrm{off}}(\theta; h)\right].
+\end{equation}
+而在当前学生前缀分布 $d_\theta$ 上，在线策略蒸馏沿半梯度向量场更新：
+\begin{equation}
+  G(\theta) := \E_{h \sim d_\theta}\!\left[\nabla_\theta \ell_{\mathrm{on}}(\theta; h)\right].
+\end{equation}
+标准 OPD 在对局部损失求导时将采样分布视作固定。当积分号下求导合法且前缀分布具共同正密度时，完整在策略目标的全导数满足
+\begin{align*}
+  \nabla_\theta \E_{d_\theta}[\ell_{\mathrm{on}}(\theta; h)]
+  &= G(\theta) \\
+  &\quad + \E_{d_\theta}\!\left[\ell_{\mathrm{on}}(\theta; h)\nabla_\theta \log d_\theta(h)\right].
+\end{align*}
+第二项一般非零，故在线半梯度场通常不等于对应在策略标量目标的梯度。
+
+\subsection{局部邻域平台}
+\label{sec:plateau-diagnosis}
+
+在提出解决方案之前，受控诊断刻画了冷启动在线 OPD 面对不可实现外源教师时的三个核心现象：
+\begin{enumerate}
+  \item \textbf{保守步长下的邻域平台}：在标准保守在线步长（如 $\mathrm{lr} = 10^{-6}$）下，冷启动在线 OPD 在训练初期迅速压低学生当前轨迹上的局部散度，但随后在固定留出教师散度与熵比上迅速进入平台，难以继续向外部教师分布大步靠拢。
+  \item \textbf{仅更换局部蒸馏损失或微调采样配置收益有限}：在保持非平稳在线更新的前提下，替换局部蒸馏损失（包括前向/逆向 KL、TV/Hellinger 等 $f$-散度，以及 EOPD \citep{eopd26}、TOP-D \citep{topd26} 等整形目标）或微调采样策略，虽会小幅改变梯度方差与平台高度，但无法消除平台本身。
+  \item \textbf{拉高在线学习率触发崩塌，而平稳离线分布允许大步长持续推进}：增大在线步长（如升至 $10^{-5}$）会放大动态前缀采样带来的分布反馈，诱发长度膨胀、停机失灵与复读崩塌；相反，在固定离线前缀分布 $\nu$ 上使用同样的大步长时，训练保持优化稳定，能够持续压低留出教师散度并打破熵比平台，实现显著更大的参数与函数空间位移。
+\end{enumerate}
+
+%==============================================================================
+\section{理论分析}
+\label{sec:theory}
+
+本节建立四条核心理论结果，阐明前缀平稳性如何支配局部稳定性（命题~\ref{prop:feedback}、推论~\ref{cor:stability}），以及离线初始化在何种条件下进入在线吸引域并收紧可达性上界（定理~\ref{thm:reachability}、命题~\ref{prop:transfer}）。由于学生前缀分布 $d_\theta$ 随参数 $\theta$ 演化而梯度在采样处停止，在线 OPD 构成了表现性预测与决策依赖半梯度优化的一个实例 \citep{perdomo20,drusvyatskiy23}，单遍更新与 $S$-步轨迹复用则分别对应贪婪部署与延迟部署 \citep{mendler20}。完整证明见附录~\ref{app:proofs}；关于全词表方差缩减、总算力盈亏平衡与轨迹级生成误差界的补充结果见附录~\ref{app:supp-theory}。
+
+除非另有说明，本节中对数均取自然对数，向量范数为欧氏范数，矩阵范数为诱导谱范数。记 $\N_0=\{0,1,2,\ldots\}$，记 $\sym(A)=(A+A^\top)/2$。
+
+\subsection{分布反馈}
+\label{sec:feedback}
+
+对局部损失 $\ell(\theta;h)$，定义 $g(\theta,h)=\nabla_\theta\ell(\theta;h)$ 与 $G(\theta)=\E_{d_\theta}[g(\theta,h)]$。在线阶段取 $\ell=\ell_{\mathrm{on}}$。
+
+\begin{proposition}[分布反馈分解]
+\label{prop:feedback}
+设 $H$ 与 $|\V|$ 有限。在开参数域上，假设 $\ell(\cdot;h)$ 二阶连续可微（$C^2$），且前缀分布关于某固定测度在共同支撑上具有严格正的 $C^1$ 密度 $d_\theta(h)$。假设以下期望有限，且积分号下求导由附录~\ref{app:proof-feedback}~所述的局部可积支配条件保证。则
+\begin{equation}\label{eq:feedback}
+\begin{aligned}
+  J_G(\theta) &= H(\theta) + \Gamma(\theta), \\
+  H(\theta) &= \E_{d_\theta}[\nabla_\theta^2\ell(\theta;h)], \\
+  \Gamma(\theta) &= \E_{d_\theta}[g(\theta,h)\nabla_\theta\log d_\theta(h)^\top].
+\end{aligned}
+\end{equation}
+对固定前缀分布 $\nu$，对应的分布反馈项满足 $\Gamma_\nu(\theta)=0$。
+\end{proposition}
+
+条件 Hessian $H(\theta)$ 对称，而反馈矩阵 $\Gamma(\theta)$ 可能非对称。其对称部可能增强或削弱局部单调性，其反对称部则可能引入旋转动力学。
+
+在 $S$-步复用（对应延迟部署 \citep{mendler20}）下，采样分布在每个外循环迭代内冻结。对应的总体场在迭代内部不产生关于求值参数的分布导数，刷新采样参数所引起的场变化由附录~\ref{app:proof-feedback}~中的双参数反馈矩阵刻画。
+
+沿用 \citet{perdomo20} 与 \citet{drusvyatskiy23} 的表现性稳定性框架，控制分布反馈 $\Gamma(\theta)$ 可得到强单调且 Lipschitz 连续的半梯度算子及局部压缩步长窗口，我们将其与固定离线分布 $\nu$ 上的标准对称凸梯度下降证书 $0<\eta_{\mathrm{off}}<2/L_{\mathrm{off}}$ 进行对比。
+
+\begin{corollary}[条件稳定性证书]
+\label{cor:stability}
+在命题~\ref{prop:feedback}~条件下，设在在线不动点 $\theta^\dagger$（$G(\theta^\dagger)=0$）的凸邻域 $\mathcal{U}$ 上成立
+\begin{equation*}
+  H(\theta) \succeq \mu I, \qquad
+  \norm{H(\theta)}_2 \le L, \qquad
+  \norm{\Gamma(\theta)}_2 \le \gamma < \mu.
+\end{equation*}
+则确定性在线更新 $T(\theta) = \theta - \eta G(\theta)$ 在 $\mathcal{U}$ 上压缩，只要
+\begin{equation}\label{eq:stab-online}
+  0 < \eta < \frac{2(\mu - \gamma)}{(L + \gamma)^2}.
+\end{equation}
+相比之下，在固定离线分布 $\nu$ 上，若在 $\theta_F^\star$ 的凸邻域 $\mathcal{U}_F$ 上满足 $\mu_{\mathrm{off}} I \preceq \nabla^2 F_\nu(\theta) \preceq L_{\mathrm{off}} I$，则梯度下降在如下步长窗口内压缩：
+\begin{equation}\label{eq:stab-offline}
+  0 < \eta_{\mathrm{off}} < \frac{2}{L_{\mathrm{off}}}.
+\end{equation}
+在两种情形下，包含于对应认证域内且以对应不动点为球心的任意闭球在更新下均保持不变（完整正则条件与不变性证明见附录~\ref{app:proof-feedback}）。
+\end{corollary}
+
+\paragraph{直觉与适用范围。}
+公式~\eqref{eq:stab-online} 与 \eqref{eq:stab-offline} 直接对比了两种机制：在线分布反馈 $\gamma$ 同时缩小分子（$\mu - \gamma$）并放大分母（$L + \gamma$），从而收紧稳定步长窗口；固定分布 $\nu$ 则消除 $\Gamma$ 并恢复对称梯度场。由于两类证书利用了不同的矩阵结构（即便 $\Gamma = 0$ 亦为 $2\mu/L^2$ 对 $2/L_{\mathrm{off}}$），且未计入 AdamW 预条件、动量与复用滞后，它们为离线大步长提供机理动机，而非无条件保证特定步长倍率。
+
+\subsection{可达性与迁移}
+\label{sec:reachability}
+
+为刻画平稳离线预热何时帮助在线 OPD 到达在线不动点 $\theta^\dagger$（$G(\theta^\dagger) = 0$），记其局部吸引域为 $\mathcal{B}_r(\theta^\dagger) = \{\theta : \norm{\theta - \theta^\dagger} \le r\}$，记 $\theta_F^\star$ 为 $F_\nu$ 的局部极小点，并定义初始距离与离线–在线解偏差：
+\begin{equation*}
+  R_F = \norm{\theta_0 - \theta_F^\star}, \qquad
+  R_C = \norm{\theta_0 - \theta^\dagger}, \qquad
+  \delta = \norm{\theta_F^\star - \theta^\dagger}.
+\end{equation*}
+$\rho_F, \rho_R$ 与 $c_F, c_R$ 的下标仅区分离线与在线两阶段，不限定任一阶段的局部散度类型。
+
+\begin{theorem}[离线初始化与在线可达性]
+\label{thm:reachability}
+记 $\theta_K$ 为 $K$ 步离线预热的终点，假设：
+\begin{itemize}
+  \item[(A1)] \emph{离线推进：}
+  \begin{equation*}
+    \norm{\theta_K - \theta_F^\star} \le \rho_F^K R_F + b_F, \qquad 0 < \rho_F < 1,\; b_F \ge 0.
+  \end{equation*}
+  \item[(A2)] \emph{迁移余量：} $\delta + b_F < r$。
+  \item[(A3)] \emph{在线局部压缩：} 在 $\mathcal{B}_r(\theta^\dagger)$ 上，更新映射 $T(\theta) = \theta - \eta_{\mathrm{on}} G(\theta)$ 满足
+  \begin{equation*}
+    \norm{T(\theta) - \theta^\dagger} \le \rho_R \norm{\theta - \theta^\dagger}, \qquad 0 < \rho_R < 1.
+  \end{equation*}
+\end{itemize}
+定义暖启动距离包络 $R_W(K) = \rho_F^K R_F + b_F + \delta$。则：
+\begin{enumerate}
+  \item \textbf{进入吸引域。} 只要 $K \ge K_{\min}$，其中
+  \begin{equation*}
+    K_{\min} = \left\lceil \frac{\log\bigl(R_F / (r - \delta - b_F)\bigr)}{-\log \rho_F} \right\rceil_+
+  \end{equation*}
+  （当 $R_F \le r - \delta - b_F$ 时取 $K_{\min} = 0$），预热终点必进入在线吸引域：$\theta_K \in \mathcal{B}_r(\theta^\dagger)$。
+  \item \textbf{在线步数缩减。} 在 $\theta_K \in \mathcal{B}_r(\theta^\dagger)$ 下，进入 $\mathcal{B}_\epsilon(\theta^\dagger)$（$\epsilon > 0$）至多需要
+  \begin{equation}\label{eq:reach-steps}
+    N_W(\epsilon) = \left\lceil \frac{\log(R_W(K) / \epsilon)}{-\log \rho_R} \right\rceil_+
+  \end{equation}
+  步在线更新。若冷启动同样以速率 $\rho_R$ 收缩且 $R_W(K) < R_C$，则预热使在线充分步数上界缩减约
+  \begin{equation*}
+    N_C(\epsilon) - N_W(\epsilon) \approx \frac{\log(R_C / R_W(K))}{-\log \rho_R}
+  \end{equation*}
+  （取整误差小于 $1$；完整边界情形 $R_F = 0, R_W(K) \le \epsilon$ 与向可观测留出集 KL $D_{\mathrm{ref}}$ 的 Lipschitz 桥梁见附录~\ref{app:proof-reachability}）。
+\end{enumerate}
+\end{theorem}
+
+\paragraph{核心含义与总算力盈亏平衡。}
+定理~\ref{thm:reachability}~表明，当在线局部收缩较慢（$\rho_R \to 1^-$）时，离线预热将初始距离从 $R_C$ 缩短至 $R_W(K)$ 会被 $1 / (-\log \rho_R)$ 放大为显著的在线步数节省。若冷启动单步位移受限（$\norm{\theta_{t+1}^C - \theta_t^C} \le v_C$），其至少需 $L_C = \lceil (R_C - \epsilon)_+ / v_C \rceil$ 步，故 $N_W(\epsilon) < L_C$ 保证严格更快的首次到达时间（$\tau_W(\epsilon) < \tau_C(\epsilon)$），且
+\begin{equation*}
+  C_{\mathrm{data}} + K c_F + N_W(\epsilon) c_R < c_R L_C
+\end{equation*}
+是严格节省总算力的充分条件（见附录~\ref{app:supp-theory}~推论~\ref{cor:compute}）。
+
+最后，为刻画迁移余量 (A2) 何时成立，我们沿用 \citet{drusvyatskiy23} 的强单调控距框架，记 $g_{\mathrm{off}} = \nabla_\theta \ell_{\mathrm{off}}$、$g_{\mathrm{on}} = \nabla_\theta \ell_{\mathrm{on}}$ 及 $\TV(P, Q) = \sup_A |P(A) - Q(A)|$。
+
+\begin{proposition}[离线到在线迁移偏差分解]
+\label{prop:transfer}
+设 $G$ 在包含 $\theta^\dagger$ 的凸域 $\mathcal{U}$ 上满足 $m$-强单调性（$m > 0$），且 $\norm{g_{\mathrm{on}}(\theta, h)} \le M < \infty$ 在 $d_\theta$ 与 $\nu$ 下几乎处处成立。则对任意离线驻点 $\theta_F^\star \in \mathcal{U}$，
+\begin{equation*}
+  \delta \le \frac{2M\,\TV(d_{\theta_F^\star}, \nu) + \E_\nu \norm{g_{\mathrm{on}}(\theta_F^\star, h) - g_{\mathrm{off}}(\theta_F^\star, h)}}{m},
+\end{equation*}
+且对任意有限步预热终点 $\theta_K \in \mathcal{U}$，
+\begin{equation}\label{eq:transfer-gap}
+\begin{aligned}
+  m\norm{\theta_K - \theta^\dagger}
+  &\le \norm{\nabla F_\nu(\theta_K)} + 2M\,\TV(d_{\theta_K}, \nu) \\
+  &\quad + \E_\nu \norm{g_{\mathrm{on}}(\theta_K, h) - g_{\mathrm{off}}(\theta_K, h)}.
+\end{aligned}
+\end{equation}
+\end{proposition}
+
+当两阶段共享相同的局部散度时，梯度失配项消失。有限步上界仍依赖于离线优化残差与前缀分布失配。因此，比较教师轨迹与初始学生轨迹需要同时评估教师支撑覆盖与相对当前学生分布的接近程度。
+
+%==============================================================================
+\section{两阶段框架与验证}
+\label{sec:framework}
+%==============================================================================
+
+\subsection{算法与评测}
+\label{sec:protocol}
+
+结合第~\ref{sec:diagnosis}--\ref{sec:theory}~节，我们构造分段解耦更新框架（算法~\ref{alg:twostage}）：
+\begin{equation}
+  \theta_{k+1} =
+  \begin{cases}
+    \theta_k - \eta_{\mathrm{off}} \widehat{\nabla F_\nu}(\theta_k), & k < K, \\
+    \theta_k - \eta_{\mathrm{on}} \widehat{G}(\theta_k), & k \ge K.
+  \end{cases}
+\end{equation}
+评测同时报告冻结参考前缀库上的条件分布散度 $D_{\mathrm{ref}}(\theta)$ 与自由生成严格自然停机指标（\texttt{s8K}, \texttt{s24K}, \texttt{4$\times$24K}, \texttt{Shared~24K}，触顶或复读计 $0.0\%$）。
+
+\begin{algorithm}[tb]
+\caption{两阶段解耦蒸馏框架}
+\label{alg:twostage}
+\begin{algorithmic}
+  \STATE {\bfseries 输入：}初始权重 $\theta_0$、冻结教师 $q$、题库 $\mathcal{D}$、离线步数 $K$、在线外循环 $J$、复用次数 $S$、步长 $(\eta_{\mathrm{off}}, \eta_{\mathrm{on}})$、固定前缀源 $\nu \in \{d_q, d_{\theta_0}\}$、全词表损失 $(\ell_{\mathrm{off}}, \ell_{\mathrm{on}})$。
+  \STATE \emph{\# 第一阶段：平稳离线全词表预热}
+  \STATE 从固定源 $\nu$ 采样离线轨迹（$T = 1.0, \mathrm{top\_p} = 1.0$）。
+  \STATE 单次打乱并按批大小 $B_{\mathrm{off}}$ 划分（$\mathrm{reuse} = 1$）。
+  \FOR{$k = 0$ {\bfseries 到} $K - 1$}
+    \STATE 在当前批次前缀 $h \sim \nu$ 上计算全词表损失 $\ell_{\mathrm{off}}$。
+    \STATE $\theta_{k+1} \leftarrow \mathrm{AdamWStep}(\theta_k, \nabla \ell_{\mathrm{off}}, \eta_{\mathrm{off}})$。
+  \ENDFOR
+  \STATE 保存 $\theta_K$ 并重置优化器状态（消融：保留状态）。
+  \STATE \emph{\# 第二阶段：短程在线 OPD 校准}
+  \STATE 置 $\theta \leftarrow \theta_K$。
+  \FOR{$j = 0$ {\bfseries 到} $J - 1$}
+    \STATE 在批大小 $B_{\mathrm{on}}$ 上用当前学生 $d_\theta$ 采样前缀（停止梯度）。
+    \FOR{$s = 0$ {\bfseries 到} $S - 1$}
+      \STATE 计算全词表更新 $g_{\mathrm{on}}$。
+      \STATE $\theta \leftarrow \mathrm{AdamWStep}(\theta, g_{\mathrm{on}}, \eta_{\mathrm{on}})$。
+    \ENDFOR
+  \ENDFOR
+  \STATE {\bfseries 返回} $\theta$。
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{初步实证}
+\label{sec:results}
+
+完整多预算读数与 8$\times$H800 算力分项见附录~\ref{app:experiments}（表~\ref{tab:main-results}）：
+\begin{enumerate}
+  \item \textbf{基座防崩塌压力测试（已完成，同在线步数对照）}：在 \texttt{Qwen3-1.7B-Base} $\leftarrow$ \texttt{Qwen3-4B-Instruct-2507} 上，冷启动在线 RKL 陷入 $>99\%$ 非自然停机崩塌，严格 \texttt{s24K} 准确率锁死在 $1\%$ 以下；平稳大步长离线预热在同在线步数下将 \texttt{s24K} 推升逾 $30\text{ pp}$（不停机率骤降近 $70\text{ pp}$），第二阶段在线校准在预热终点上进一步带来 $8$--$9\text{ pp}$ 增益。因基座混杂格式对齐因素，本设定严格定位为压力测试。
+  \item \textbf{指令微调起点探索与确认性主判决（\texttt{Inst}）}：在 \texttt{Qwen3-1.7B}（\texttt{Inst}）上，探索实验已观测到 $10^{-5}$ 大步长离线预热虽显著压低教师 KL 并打破熵比平台，单独自由生成分却因复读升高而低于低步长短预热检查点。确认性主实验（\textbf{图~2}）将在独立验证集锁定 $K$ 与步长，在盲测面板及第二组非 Qwen 师生对上检验 \emph{Cold}、\emph{Short Warm} 与 \emph{Large Warm} 三起点是否成立排名反转：
+  \begin{equation}
+  \begin{aligned}
+    J_{\mathrm{offline}}(\theta_H) &< J_{\mathrm{offline}}(\theta_L), \\
+    \text{但} \quad J_{\mathrm{online}, t}(\theta_H) &> J_{\mathrm{online}, t}(\theta_L),
+  \end{aligned}
+  \end{equation}
+  并在等总算力下超越强冷启动基线。
+\end{enumerate}
+
+\subsection{总算力核算}
+\label{sec:compute}
+
+本文采用端到端总算力核算方程
+\begin{equation}
+  C_{\mathrm{two}} = C_{\mathrm{roll}}^{\mathrm{off}} + C_{\mathrm{teacher}}^{\mathrm{off}} + C_{\mathrm{student}}^{\mathrm{off}} + C_{\mathrm{online}},
+\end{equation}
+主实验按单次完整计费（不默认离线轨迹池免费），沿等在线步数、等总 FLOPs 与等 GPU-h 三个坐标轴对齐比较，并报告命中加速比 $\mathrm{Speedup}(a) := C_{\mathrm{hit}}^{\mathrm{Cold}}(a) / C_{\mathrm{hit}}^{\mathrm{Warm}}(a)$（未达标者按右删失处理）。
+
+%==============================================================================
+\section{探针与失败边界}
+\label{sec:probes}
+%==============================================================================
+
+\subsection{受控消融}
+\label{sec:ablations}
+
+主实验矩阵（附录表~\ref{tab:matrix}）围绕四项关键对比展开：（i）\textbf{局部蒸馏损失消融}（Full-FKL/Full-RKL、TV/Hellinger、EOPD/TOP-D 跨两阶段对比）；（ii）\textbf{全词表匹配 vs.\ 采样 SFT-CE}（B vs.\ C，回应 \citet{simpleopd26}）；（iii）\textbf{轨迹来源与切回 Current 的独立价值}（B vs.\ D、D vs.\ G、B vs.\ E/F，回应 \citet{semi26}）；（iv）\textbf{超越停机格式修复的三层 Stop-only 对照}（基于附录~\ref{app:proof-variance}~多 EOS 精确三项分解构造 \texttt{I1/I2/B}）。
+
+\subsection{机理探针}
+\label{sec:mechanism-probes}
+
+为直接检验第~\ref{sec:theory}~节机制，我们在 \texttt{Inst} 上设置三组短程探针：（1）\textbf{12 格全因子正交稳定矩阵}（$\{\text{Fixed } S_0, \text{Current}\} \times \{\text{Full-FKL}, \text{Full-RKL}\} \times \{10^{-6}, 3\times 10^{-6}, 10^{-5}\}$，$\mathrm{reuse} = 1$ 起步）；（2）\textbf{中心差分分布反馈方向估计} $\widehat{\Gamma v}$；（3）\textbf{大位移、表征演化与同权重方差探针}，同步追踪参数相对位移 $D_{\mathrm{par}}$、函数位移 $D_{\mathrm{func}}$、教师进展 $P_T$ 及辅助隐状态 CKA/线性探针偏移（检验大步长平稳预热是否诱导更深表征演化，而不将小步长直接等同于严格 NTK 极限）。现有同权重方差探针已表明 Full-RKL 与 Full-FKL 的方差比高度依赖权重与前缀（起点 $2.4\times$，后期同权重 $1.7\times$）。
+
+\subsection{失败边界}
+\label{sec:failures}
+
+我们集中报告四项已验证边界：（1）\texttt{Inst} 纯离线大步长与续训导致训练 KL 下降但自由生成复读升高与严格分回落；（2）\texttt{Base} 呈现冷启动无限停机崩塌与暖启动在线停机缓降的双向边界；（3）短前缀 response NLL 锐度（SAM/Fisher Trace）在崩塌的 \texttt{Base Cold RKL} 与健康的 \texttt{Inst Cold RKL} 间高度接近，不能作为崩塌充分判据；（4）静态 $S_0$ 轨迹在单次 \texttt{s24K} 与紧预算 \texttt{s8K}/\texttt{Shared~24K} 下存在排序反转。
+
+%==============================================================================
+\section{相关工作}
+\label{sec:related}
+%==============================================================================
+
+\paragraph{离线预热与在线策略蒸馏。}
+早期序列蒸馏通过混合学生轨迹缓解暴露偏差 \citep{ross11}，GKD \citep{gkd24}、MiniLLM \citep{minillm24} 与 DistiLLM \citep{distillm24} 考察了前向/逆向 KL 及混合目标。面向推理模型的研究在预热必要性上存在分歧：\citet{simpleopd26}、 \citet{cui26} 与 \citet{zhu26} 指出前置离线 SFT 可抑制崩塌，而 \citet{whyopd26} 与 \citet{geomopd26} 报告强外源教师下仍易陷入早停平台；Semi-OPD \citep{semi26} 与 R-OPD \citep{ropd26b} 探讨了固定 $S_0$ 轨迹与多预算交叉。本文从非平稳与平稳优化分工视角重塑平稳离线预热的定位，并通过同起点分叉与等总算力协议分离预热与切换贡献。
+
+\paragraph{分布反馈与非平稳优化动力学。}
+当 $d_\theta$ 随参数演化时，在线 OPD 对应表现性预测 \citep{perdomo20} 与决策依赖随机优化 \citep{drusvyatskiy23}，多步复用近似分段固定分布下的迟滞更新 \citep{mendler20}。近期语言模型蒸馏研究从轨迹与损失解耦 \citep{decouple26}、状态分布视角 \citep{states26}、流形可达性 \citep{reach26} 与临界批大小 \citep{mccandlish18,bansal26} 剖析收敛障碍。本文将分布反馈分解、全词表方差缩减与迁移偏差界整合入两阶段到达时间框架。
+
+\paragraph{监督目标、停止行为与多预算评测。}
+EOPD \citep{eopd26} 与 TOP-D \citep{topd26} 抑制逆向 KL 尾部方差与模式坍缩； \citet{eos26} 与 Stable-OPD \citep{stable26} 分析了 EOS 失配与长度失控；CRATER \citep{crater26} 与 \citet{cross26} 揭示宽松打分与严格多预算完成率间可能排序反转。本文吸收严格多预算审计准则 \citep{crater26} 并构造三层多 EOS 消融（\texttt{I1/I2/B}）。
+
+%==============================================================================
+\section{结论与讨论}
+\label{sec:conclusion}
+%==============================================================================
+
+\paragraph{科学含义。}
+本文重新定位了平稳离线蒸馏在序列后训练中的角色：平稳离线全词表蒸馏与非平稳在线 OPD 构成互补的优化分工。非平稳半梯度受限于内生分布反馈 $\Gamma$ 与窄稳定步长窗口，擅长教师邻域内的自由生成校准，但在本文测试的有限预算设定下往往滞留于次优平台；平稳离线更新消除 $\Gamma$ 并支持大步长跨入教师对齐邻域，再由短程在线 OPD 完成自由生成校准。
+
+\paragraph{局限性与开放问题。}
+本研究存在四项明确边界：（1）第~\ref{sec:theory}~节收缩与单调分析面向确定性总体半梯度系统，未覆盖有限批 AdamW、动量与多步复用，且 $\Gamma = 0$ 不能单独推出具体步长倍率；（2）定理~\ref{thm:reachability}~与命题~\ref{prop:transfer}~属局部充分条件，非凸景观下大步长离线推进何时不可逆损伤生成能力尚待表征探针刻画；（3）\texttt{Inst} 确认性排名反转、等总算力、跨模型家族及消融矩阵仍在执行队列中，最终主张强度将严格以盲测结果为准；（4）多预算下回答长度与完成率的权衡仍需更精细的序列长度控制。
+
+%==============================================================================
+% 参考文献
+%==============================================================================
+\bibliography{references}
+\bibliographystyle{icml2026}
+
+%==============================================================================
+% 附录
+%==============================================================================
+\newpage
+\appendix
+\onecolumn
+
+\section{主要结果完整证明}
+\label{app:proofs}
+
+本附录证明第~\ref{sec:theory}~节中的四条主要结果（命题~\ref{prop:feedback}、推论~\ref{cor:stability}、定理~\ref{thm:reachability}、命题~\ref{prop:transfer}）。所有对数均取自然对数。我们使用欧氏向量范数与诱导谱矩阵范数。梯度统一为列向量，雅可比元素记为 $[J_G(\theta)]_{ij}=\partial G_i(\theta)/\partial\theta_j$，对称部记为 $\sym(A)=(A+A^\top)/2$。我们约定对任意 $a>0$ 有 $0\log(0/a)=0$。只要 KL 散度的第一参数对第二参数的零概率事件赋予正概率，该 KL 散度即取 $+\infty$。表~\ref{tab:notation}~汇总了全文使用的核心记号。
+
+\begin{table}[h]
+\centering
+\caption{第~\ref{sec:diagnosis}--\ref{sec:theory}~节与附录~\ref{app:proofs}--\ref{app:supp-theory}~核心符号汇总。}
+\label{tab:notation}
+\small
+\begin{tabularx}{\textwidth}{lXl}
+\toprule
+\textbf{符号} & \textbf{含义} & \textbf{定义位置} \\
+\midrule
+$q(\cdot\mid h),\, p_\theta(\cdot\mid h)$ & 冻结教师与参数化学生在前缀 $h=(x,y_{<t})$ 处的下一词条件分布 & 第~\ref{sec:notation}~节 \\
+$d_\theta,\, d_q$ & 固定长度时间平均的学生与教师前缀访问分布（$H^{-1}\sum_{t=1}^H d_{\cdot,t}$） & 第~\ref{sec:notation}~节 \\
+$\nu,\, \nu_{\mathrm{ref}}$ & 固定离线前缀分布（如 $d_q$ 或 $d_{\theta_0}$）与固定参考混合分布 $w_T\nu_T+w_0\nu_{S_0}+w_C\nu_C$ & 第~\ref{sec:notation}、\ref{sec:reachability}~节 \\
+$\ell_F,\, \ell_R$ & 全词表前向 KL $\Dkl(q\Vert p_\theta)$ 与逆向 KL $\Dkl(p_\theta\Vert q)$ 局部损失（泛指 $\ell_{\mathrm{off}},\ell_{\mathrm{on}}$） & 第~\ref{sec:notation}~节 \\
+$F_\nu(\theta),\, G(\theta)$ & 平稳离线目标 $\E_\nu[\ell_{\mathrm{off}}(\theta;h)]$ 与在线半梯度场 $\E_{d_\theta}[\nabla_\theta\ell_{\mathrm{on}}(\theta;h)]$ & 第~\ref{sec:notation}~节 \\
+$H(\theta),\, \Gamma(\theta)$ & 条件 Hessian $\E_{d_\theta}[\nabla_\theta^2\ell]$ 与分布反馈矩阵 $\E_{d_\theta}[g\nabla_\theta\log d_\theta^\top]$（满足 $J_G=H+\Gamma$） & 命题~\ref{prop:feedback} \\
+$\theta_F^\star,\, \theta^\dagger,\, \delta$ & $F_\nu$ 的离线驻点/局部极小点、在线不动点（$G(\theta^\dagger)=0$）及两者间距 $\delta=\norm{\theta_F^\star-\theta^\dagger}$ & 定理~\ref{thm:reachability} \\
+$R_F,\, R_C,\, R_W(K)$ & 初始距离 $\norm{\theta_0-\theta_F^\star}$、$\norm{\theta_0-\theta^\dagger}$ 以及暖启动距离包络 $\rho_F^K R_F+b_F+\delta$ & 定理~\ref{thm:reachability} \\
+$n_\rho(a,b)$ & 满足 $\rho^t a\le b$ 的最小整数 $t\in\N_0$（$a\le b$ 时为 $0$，$a>b$ 时为 $\lceil\log(a/b)/(-\log\rho)\rceil$） & 第~\ref{sec:reachability}~节 \\
+$\tau_X(\epsilon),\, N_X(\epsilon),\, L_C$ & 首次到达 $\mathcal{B}_\epsilon(\theta^\dagger)$ 的时间、几何充分步数界（$X\in\{W,C\}$）及冷启动下界 $\lceil(R_C-\epsilon)_+/v_C\rceil$ & 定理~\ref{thm:reachability}、推论~\ref{cor:compute} \\
+$D_{\mathrm{ref}}(\theta),\, \mathcal{N}_{\epsilon_D}$ & 参考前向 KL $\E_{\nu_{\mathrm{ref}}}[\ell_F(\theta;h)]$ 与可观测函数邻域 $\{\theta:D_{\mathrm{ref}}(\theta)\le\epsilon_D\}$ & 第~\ref{sec:reachability}~节 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{分布反馈与稳定性}
+\label{app:proof-feedback}
+
+\paragraph{正则条件与积分号下求导。}
+
+设 $\Theta_0\subseteq\R^p$ 为开参数域，$\mathcal{H}$ 为可达前缀的可测空间。假设前缀分布关于某固定测度 $\lambda$ 存在密度 $d_\theta$，且这些密度在某个共同支撑上几乎处处为正（至多差一个 $\lambda$-零测集）。下文所有涉及 $d_\theta$ 的积分均在该支撑上取值。
+
+对 $\lambda$-几乎处处每个 $h$，假设 $\ell(\cdot;h)$ 在 $\Theta_0$ 上 $C^2$ 且 $d_{\cdot}(h)$ 在 $\Theta_0$ 上 $C^1$。定义
+\begin{equation*}
+ g(\theta,h)=\nabla_\theta\ell(\theta;h),
+ \qquad
+ G(\theta)=\int g(\theta,h)d_\theta(h)\,d\lambda(h).
+\end{equation*}
+
+对一般 prompt 分布，假设每个 $\theta_0\in\Theta_0$ 均存在邻域 $U$，使得以下三个量在 $\theta\in U$ 上一致具有同一个 $\lambda$-可积包络函数：
+\begin{align*}
+ &d_\theta(h)\norm{g(\theta,h)},\\
+ &d_\theta(h)\norm{\nabla_\theta^2\ell(\theta;h)}_2,\\
+ &\norm{g(\theta,h)}\norm{\nabla_\theta d_\theta(h)}.
+\end{align*}
+这些条件通过控制收敛定理保证了逐分量积分号下求导及所得雅可比矩阵的连续性。
+
+当 prompt 分布具有有限支撑、生成长度与词表有限、且共同支撑仅包含有限多个前缀时，上述积分退化为有限和。此时限制到 $\Theta_0$ 内的紧邻域上，局部支配条件由连续性自动成立。
+
+对下文考察的固定分布场与双参数场，我们对相应的被积函数及其所指明的导数作类似的局部支配假设。
+
+\begin{proof}[命题~\ref{prop:feedback}~的证明]
+
+对每个坐标 $i$，有
+\begin{equation*}
+ G_i(\theta)
+ =\int g_i(\theta,h)d_\theta(h)\,d\lambda(h).
+\end{equation*}
+关于 $\theta_j$ 求偏导并应用乘积求导法则得
+\begin{align*}
+ [J_G(\theta)]_{ij}
+ &=\int
+ \frac{\partial}{\partial\theta_j}
+ \bigl(g_i(\theta,h)d_\theta(h)\bigr)
+ \,d\lambda(h)\\
+ &=\int d_\theta(h)
+ \frac{\partial^2\ell(\theta;h)}
+ {\partial\theta_j\partial\theta_i}
+ \,d\lambda(h)\\
+ &\quad+
+ \int g_i(\theta,h)
+ \frac{\partial d_\theta(h)}{\partial\theta_j}
+ \,d\lambda(h).
+\end{align*}
+
+共同支撑上的严格正性假设蕴含
+\begin{equation*}
+ \frac{\partial d_\theta(h)}{\partial\theta_j}
+ =
+ d_\theta(h)
+ \frac{\partial\log d_\theta(h)}{\partial\theta_j}
+\end{equation*}
+对支撑内 $\lambda$-几乎处处每个 $h$ 成立。将该恒等式代入第二个积分得
+\begin{align*}
+ [J_G(\theta)]_{ij}
+ &=
+ \E_{d_\theta}\!\left[
+ \frac{\partial^2\ell(\theta;h)}
+ {\partial\theta_j\partial\theta_i}
+ \right]\\
+ &\quad+
+ \E_{d_\theta}\!\left[
+ g_i(\theta,h)
+ \frac{\partial\log d_\theta(h)}{\partial\theta_j}
+ \right].
+\end{align*}
+
+汇总各分量即得矩阵恒等式
+\begin{align*}
+ J_G(\theta)
+ &=
+ \E_{d_\theta}[\nabla_\theta^2\ell(\theta;h)]
+ +\E_{d_\theta}
+ [g(\theta,h)\nabla_\theta\log d_\theta(h)^\top]\\
+ &=H(\theta)+\Gamma(\theta).
+\end{align*}
+由于 $\ell(\cdot;h)$ 是 $C^2$ 的，条件 Hessian 矩阵对称，因此其期望 $H(\theta)$ 也对称。定义 $\Gamma(\theta)$ 的外积则不必对称。
+
+对固定前缀分布 $\nu$，定义
+\begin{equation*}
+ G_\nu(\theta)=\int g(\theta,h)\,d\nu(h).
+\end{equation*}
+测度 $\nu$ 与 $\theta$ 无关。因此仅对被积函数求导即可得
+\begin{equation*}
+ J_{G_\nu}(\theta)
+ =\int\nabla_\theta^2\ell(\theta;h)\,d\nu(h).
+\end{equation*}
+故 $\Gamma_\nu(\theta)=0$。特别地，当 $\ell=\ell_{\mathrm{off}}$ 时，该固定分布场即为 $\nabla F_\nu(\theta)$。
+\end{proof}
+
+\paragraph{有限轨迹复用下的总体动力学。}
+
+为区分求值参数与采样参数，定义
+\begin{align*}
+ \mathcal{G}(\vartheta,\phi)
+ &=\E_{d_\phi}[g(\vartheta,h)],\\
+ \Gamma(\vartheta,\phi)
+ &=\E_{d_\phi}
+ [g(\vartheta,h)\nabla_\phi\log d_\phi(h)^\top].
+\end{align*}
+单参数量满足
+\begin{equation*}
+ G(\theta)=\mathcal{G}(\theta,\theta),
+ \qquad
+ \Gamma(\theta)=\Gamma(\theta,\theta).
+\end{equation*}
+
+在所述双参数正则假设下，两个偏雅可比矩阵为
+\begin{align*}
+ J_\vartheta\mathcal{G}(\vartheta,\phi)
+ &=\E_{d_\phi}[\nabla_\vartheta^2\ell(\vartheta;h)],\\
+ J_\phi\mathcal{G}(\vartheta,\phi)
+ &=\Gamma(\vartheta,\phi).
+\end{align*}
+第一个恒等式在采样分布固定时对局部梯度求导。第二个恒等式在求值参数固定时对采样分布求导。
+
+记 $\theta_j$ 为第 $j$ 次外循环迭代的采样参数，并记
+\begin{equation*}
+ G_j(\vartheta)=\mathcal{G}(\vartheta,\theta_j).
+\end{equation*}
+在内循环更新期间，$\theta_j$ 保持不变。因此
+\begin{equation*}
+ J_\vartheta G_j(\vartheta)
+ =\E_{d_{\theta_j}}
+ [\nabla_\vartheta^2\ell(\vartheta;h)].
+\end{equation*}
+
+对于从 $\theta_j$ 到 $\theta_{j+1}=\theta_j+\Delta_j$ 的刷新，在固定 $\vartheta$ 与 $\theta_j$ 下利用关于第二参数的可微性得
+\begin{align*}
+ G_{j+1}(\vartheta)-G_j(\vartheta)
+ &=
+ \mathcal{G}(\vartheta,\theta_j+\Delta_j)
+ -\mathcal{G}(\vartheta,\theta_j)\\
+ &=
+ \Gamma(\vartheta,\theta_j)\Delta_j
+ +o(\norm{\Delta_j}),
+ \qquad \norm{\Delta_j}\to0.
+\end{align*}
+
+该展开刻画了刷新采样分布所引起的理想化总体场的变化。在实际复用的小批次中，内循环参数依赖于采得的轨迹。上述总体恒等式本身并不蕴含相应复用随机梯度的条件无偏性。
+
+\begin{proof}[推论~\ref{cor:stability}~的证明]
+
+\textbf{第一步：在线压缩性。}
+因 $\norm{\sym(A)}_2\le\norm{A}_2$ 且 $H(\theta)$ 对称，命题~\ref{prop:feedback}~在 $\mathcal{U}$ 上给出 $\sym(J_G(\theta))=H(\theta)+\sym(\Gamma(\theta))\succeq(\mu-\gamma)I$ 与 $\norm{J_G(\theta)}_2\le\norm{H(\theta)}_2+\norm{\Gamma(\theta)}_2\le L+\gamma$。对任意 $u,v\in\mathcal{U}$，记 $\Delta=u-v$；由凸性知 $v+s\Delta\in\mathcal{U}$（$s\in[0,1]$）。沿线段积分 $G(u)-G(v)=\int_0^1 J_G(v+s\Delta)\Delta\,ds$，并利用 $J_G$ 反对称部的二次型恒为零，即得 $\mathcal{U}$ 上的 $(\mu-\gamma)$-强单调性与 $(L+\gamma)$-Lipschitz 连续性：
+\begin{equation*}
+ \langle\Delta,G(u)-G(v)\rangle\ge(\mu-\gamma)\norm{\Delta}^2,
+ \qquad
+ \norm{G(u)-G(v)}\le(L+\gamma)\norm{\Delta}.
+\end{equation*}
+由强单调 Lipschitz 算子的标准压缩估计 \citep{perdomo20,drusvyatskiy23}，展开 $\norm{T(u)-T(v)}^2=\norm{\Delta-\eta(G(u)-G(v))}^2$ 得
+\begin{equation*}
+ \norm{T(u)-T(v)}\le\rho_{\mathrm{on}}\norm{\Delta},
+ \qquad
+ \rho_{\mathrm{on}}=\sqrt{1-2\eta(\mu-\gamma)+\eta^2(L+\gamma)^2},
+\end{equation*}
+其中 $0<\mu-\gamma\le L+\gamma$ 保证根号内非负，且 $\rho_{\mathrm{on}}<1\iff 0<\eta<2(\mu-\gamma)/(L+\gamma)^2$。
+
+\textbf{第二步：离线压缩性。}
+对 $T_F(\theta)=\theta-\eta_{\mathrm{off}}\nabla F_\nu(\theta)$ 及 $u,v\in\mathcal{U}_F$，凸性蕴含 $T_F(u)-T_F(v)=(I-\eta_{\mathrm{off}}\bar H)(u-v)$，其中 $\bar H=\int_0^1\nabla^2 F_\nu(v+s(u-v))\,ds$ 对称且 $\sigma(\bar H)\subseteq[\mu_{\mathrm{off}},L_{\mathrm{off}}]$。由谱定理，
+\begin{equation*}
+ \norm{I-\eta_{\mathrm{off}}\bar H}_2
+ \le\max\bigl\{|1-\eta_{\mathrm{off}}\mu_{\mathrm{off}}|,|1-\eta_{\mathrm{off}}L_{\mathrm{off}}|\bigr\}
+ =:\rho_{\mathrm{off}}<1
+\end{equation*}
+对一切 $0<\eta_{\mathrm{off}}<2/L_{\mathrm{off}}$ 成立（因此时 $-1<1-\eta_{\mathrm{off}}L_{\mathrm{off}}\le 1-\eta_{\mathrm{off}}\mu_{\mathrm{off}}<1$）。
+
+\textbf{第三步：中心闭球的不变性。}
+记 $T_\star$ 为上述任一更新映射，$\theta_\star$ 为其不动点，$\rho_\star<1$ 为对应压缩系数。对包含于对应认证域内的任意闭球 $\mathcal{B}_a(\theta_\star)$ 及任意 $\theta\in\mathcal{B}_a(\theta_\star)$，均有 $\norm{T_\star(\theta)-\theta_\star}=\norm{T_\star(\theta)-T_\star(\theta_\star)}\le\rho_\star\norm{\theta-\theta_\star}\le\rho_\star a\le a$，故 $T_\star(\mathcal{B}_a(\theta_\star))\subseteq\mathcal{B}_a(\theta_\star)$，从而压缩不等式可反复迭代（仅凭外围认证域的凸性不足以保证不变性）。
+\end{proof}
+
+\subsection{可达性与迁移}
+\label{app:proof-reachability}
+
+\paragraph{整数步数界。}
+
+对 $a\ge0$、$b>0$ 及 $0<\rho<1$，回顾定义
+\begin{equation*}
+ n_\rho(a,b)=
+ \begin{cases}
+ 0,&a\le b,\\[3pt]
+ \left\lceil
+ \dfrac{\log(a/b)}{-\log\rho}
+ \right\rceil,&a>b.
+ \end{cases}
+\end{equation*}
+若 $a\le b$，不等式 $\rho^t a\le b$ 在 $t=0$ 时即已成立。若 $a>b$，对数比的两个参数均为正，且
+\begin{align*}
+ \rho^t a\le b
+ &\iff t\log\rho\le\log(b/a)\\
+ &\iff t\ge\frac{\log(a/b)}{-\log\rho}.
+\end{align*}
+第二个等价式利用了 $\log\rho<0$。取满足该不等式的最小非负整数即证
+\begin{equation*}
+ n_\rho(a,b)
+ =\min\{t\in\N_0:\rho^t a\le b\}.
+\end{equation*}
+特别地，在固定 $\rho$ 与 $b$ 时，$n_\rho(a,b)$ 关于 $a$ 单调不减。其定义亦覆盖 $a=0$ 的情形，而无需在零点处计算对数。
+
+\begin{proof}[定理~\ref{thm:reachability}~的证明]
+
+\textbf{第 1 部分：进入吸引域。}
+由三角不等式与 (A1)，
+\begin{equation*}
+ \norm{\theta_K-\theta^\dagger}
+ \le\norm{\theta_K-\theta_F^\star}+\norm{\theta_F^\star-\theta^\dagger}
+ \le\rho_F^K R_F+b_F+\delta=R_W(K).
+\end{equation*}
+由 (A2)，$a_r:=r-\delta-b_F>0$，且 $R_W(K)\le r\iff\rho_F^K R_F\le a_r$。由上述整数步数界得 $K_{\min}=n_{\rho_F}(R_F,a_r)$（涵盖 $R_F=0$ 与 $R_F=a_r$），故每个满足 (A1) 且 $K\ge K_{\min}$ 的步数均满足 $\norm{\theta_K-\theta^\dagger}\le R_W(K)\le r$。
+
+\textbf{第 2 部分：更短的初始距离。}
+只要 $R_W(K)<R_C$，同一估计即得 $\norm{\theta_K-\theta^\dagger}\le R_W(K)<R_C=\norm{\theta_0-\theta^\dagger}$，无需假设 $\theta_0\in\mathcal{B}_r(\theta^\dagger)$。
+
+\textbf{第 3 部分：不变性与在线步数上界。}
+若 $\theta_0^W=\theta_K\in\mathcal{B}_r(\theta^\dagger)$，则 (A3) 蕴含在 $\mathcal{B}_r(\theta^\dagger)$ 上 $\norm{T(\theta)-\theta^\dagger}\le\rho_R\norm{\theta-\theta^\dagger}\le\rho_R r<r$，故 $T$ 将 $\mathcal{B}_r(\theta^\dagger)$ 映入自身。由归纳法得对所有 $t\in\N_0$ 有 $\theta_t^W\in\mathcal{B}_r(\theta^\dagger)$ 且
+\begin{equation*}
+ \norm{\theta_t^W-\theta^\dagger}
+ \le\rho_R^t\norm{\theta_K-\theta^\dagger}
+ \le\rho_R^t R_W(K)
+ \qquad\text{对所有 }t\in\N_0.
+\end{equation*}
+因此 $N_W(\epsilon)=n_{\rho_R}(R_W(K),\epsilon)$ 是到达 $\mathcal{B}_\epsilon(\theta^\dagger)$ 的充分步数，且在 $R_W(K)\le\epsilon$ 时依然良定义（包括 $R_W(K)=0$，此时 $N_W(\epsilon)=0$）。在附加冷启动包络 $\norm{\theta_t^C-\theta^\dagger}\le\rho_R^t R_C$ 下（当 $\theta_0\in\mathcal{B}_r(\theta^\dagger)$ 时由 (A3) 推出，否则为额外假设），$N_C(\epsilon)=n_{\rho_R}(R_C,\epsilon)$，由 $n_{\rho_R}(\cdot,\epsilon)$ 的单调性得 $R_W(K)\le R_C\implies N_W(\epsilon)\le N_C(\epsilon)$。当 $R_C>R_W(K)>\epsilon>0$ 时，对 $X\in\{C,W\}$（记 $R_W:=R_W(K)$）令 $x_X=\log(R_X/\epsilon)/(-\log\rho_R)$ 与 $e_X=\lceil x_X\rceil-x_X\in[0,1)$，即得
+\begin{equation*}
+ \left|N_C-N_W-\frac{\log(R_C/R_W(K))}{-\log\rho_R}\right|
+ =|e_C-e_W|<1.
+\end{equation*}
+
+\textbf{第 4 部分：向可观测函数邻域的桥梁。}
+设 $\theta_K\in\mathcal{B}_r(\theta^\dagger)$ 且关于 $D_{\mathrm{ref}}$ 的假设成立。由第 3 部分与 $\mathcal{B}_r(\theta^\dagger)$ 的凸性，线段 $\theta^\dagger+s\Delta_t$（$s\in[0,1]$，$\Delta_t=\theta_t^W-\theta^\dagger$）保持在 $\mathcal{B}_r(\theta^\dagger)$ 内，从而
+\begin{align*}
+ D_{\mathrm{ref}}(\theta_t^W)-D_{\mathrm{ref}}(\theta^\dagger)
+ &=\int_0^1\langle\nabla D_{\mathrm{ref}}(\theta^\dagger+s\Delta_t),\Delta_t\rangle\,ds\\
+ &\le L_D\norm{\Delta_t}
+ \le L_D\rho_R^t R_W(K).
+\end{align*}
+结合 $D_{\mathrm{ref}}(\theta^\dagger)\le d_\dagger$ 得 $D_{\mathrm{ref}}(\theta_t^W)\le d_\dagger+L_D\rho_R^t R_W(K)$。对 $\epsilon_D>d_\dagger$，令 $b_D=\epsilon_D-d_\dagger>0$ 即得充分步数上界 $N_W^{\mathrm{ref}}(\epsilon_D)=n_{\rho_R}(L_D R_W(K),b_D)$，其零分支涵盖 $L_D=0$ 与 $R_W(K)=0$。
+\end{proof}
+
+\begin{proof}[命题~\ref{prop:transfer}~的证明]
+
+\textbf{第一步：由强单调性控制距离。}
+固定 $\theta\in\mathcal{U}$ 并记 $\Delta=\theta-\theta^\dagger$。因 $G(\theta^\dagger)=0$，由 $m$-强单调性与 Cauchy--Schwarz 不等式得 $m\norm{\Delta}^2\le\langle G(\theta)-G(\theta^\dagger),\Delta\rangle\le\norm{G(\theta)}\norm{\Delta}$，故 $m\norm{\theta-\theta^\dagger}\le\norm{G(\theta)}$（$\Delta=0$ 时平凡成立，否则两边除以 $\norm{\Delta}>0$）。
+
+\textbf{第二步：三项残差分解。}
+简略省去 $(\theta,h)$，在 $G(\theta)=\E_{d_\theta}[g_{\mathrm{on}}]$ 中加减 $\E_\nu[g_{\mathrm{on}}]$ 并利用 $\nabla F_\nu(\theta)=\E_\nu[g_{\mathrm{off}}]$ 得
+\begin{equation*}
+ G(\theta)
+ =\nabla F_\nu(\theta)
+ +\bigl(\E_{d_\theta}[g_{\mathrm{on}}]-\E_\nu[g_{\mathrm{on}}]\bigr)
+ +\E_\nu[g_{\mathrm{on}}-g_{\mathrm{off}}].
+\end{equation*}
+
+\textbf{第三步：控制前缀 TV 失配与局部梯度失配。}
+取有限支配测度 $\lambda_\theta=d_\theta+\nu$，记 Radon--Nikodym 导数 $a=d d_\theta/d\lambda_\theta$ 与 $b=d\nu/d\lambda_\theta$。在 $\TV(P,Q)=\sup_A|P(A)-Q(A)|=\frac{1}{2}\int|a-b|\,d\lambda_\theta$ 下，由 $\lambda_\theta$-几乎处处界 $\norm{g_{\mathrm{on}}}\le M$ 得（无需共同支撑假设）
+\begin{align*}
+ \norm{\E_{d_\theta}[g_{\mathrm{on}}]-\E_\nu[g_{\mathrm{on}}]}
+ &=\norm{\int g_{\mathrm{on}}(a-b)\,d\lambda_\theta}\\
+ &\le M\int|a-b|\,d\lambda_\theta
+ =2M\,\TV(d_\theta,\nu).
+\end{align*}
+由 Jensen 不等式有 $\norm{\E_\nu[g_{\mathrm{on}}-g_{\mathrm{off}}]}\le\E_\nu\norm{g_{\mathrm{on}}-g_{\mathrm{off}}}$。对第二步应用三角不等式并结合第一步即证
+\begin{equation*}
+ m\norm{\theta-\theta^\dagger}
+ \le\norm{\nabla F_\nu(\theta)}+B(\theta).
+\end{equation*}
+代入 $\theta=\theta_K\in\mathcal{U}$ 得 \eqref{eq:transfer-gap}；代入满足 $\nabla F_\nu(\theta_F^\star)=0$ 的 $\theta=\theta_F^\star\in\mathcal{U}$（如无约束内部局部极小点）即得 $\delta\le B(\theta_F^\star)/m$。
+\end{proof}
+
+\paragraph{迁移假设与压缩假设的关系。}
+
+命题~\ref{prop:transfer}~中的两点强单调性假设控制在线场相对于到零点距离的模长。定理~\ref{thm:reachability}~中的假设 (A3) 直接控制单步更新后的距离。迁移结果仅适用于落于其指定单调域内的终点，而不能用于建立其自身的有效域。要从场的界导出更新映射的压缩性，尚需额外的正则性与步长条件（如推论~\ref{cor:stability}~所述）。
+
+%==============================================================================
+\section{补充理论结果}
+\label{app:supp-theory}
+%==============================================================================
+
+本附录汇集四条补充理论结果，用于支撑本文的消融设计、算力核算与轨迹级阐释，避免使第~\ref{sec:theory}~节的核心分析过于冗长。
+
+\subsection{方差缩减与多 EOS 分解}
+\label{app:proof-variance}
+
+\begin{proposition}[条件梯度方差缩减]
+\label{prop:variance}
+固定 $\theta$，设 $h$ 为随机前缀。记 $p_h=\operatorname{softmax}(z_\theta(h))$，$q_h$ 为冻结教师分布，$J_h=\partial z_\theta(h)/\partial\theta$。假设 $Y\mid h\sim q_h$ 且以下梯度具有有限二阶矩。定义
+\begin{align*}
+ g_{\mathrm{CE}}(h,Y)&=J_h^\top(p_h-e_Y),\\
+ g_F(h)&=J_h^\top(p_h-q_h),
+\end{align*}
+其中 $e_Y$ 为对应于 $Y$ 的独热坐标向量。则 $\E[g_{\mathrm{CE}}\mid h]=g_F(h)$，且记 $S_h=\Diag(q_h)-q_hq_h^\top$ 时，
+\begin{equation}\label{eq:rao-blackwell}
+\begin{aligned}
+  \Cov(g_{\mathrm{CE}})
+  &= \Cov(g_F) + \E_h[J_h^\top S_h J_h] \\
+  &\succeq \Cov(g_F).
+\end{aligned}
+\end{equation}
+对每个参数方向 $v$，
+\begin{equation*}
+ \Var(v^\top g_F)\le\Var(v^\top g_{\mathrm{CE}}),
+\end{equation*}
+且严格不等号成立当且仅当
+\begin{equation*}
+ \E_h\!\left[\Var_{Y\sim q_h}((J_hv)_Y)\right]>0.
+\end{equation*}
+\end{proposition}
+
+\paragraph{采样与聚合。}
+上述比较要求监督标签在给定前缀条件下从教师目标分布采样。在初始学生前缀上，直接复用学生自身采样的词元一般会破坏该条件。该结果针对固定参数下的单个随机前缀。序列级归一化以及标签与后续前缀之间的依赖关系需要额外谨慎处理。在冻结前缀上独立重采样教师标签是将协方差序推广至批平均的一个充分条件（附录~\ref{app:proof-variance}）。
+
+\begin{lemma}[Full-FKL 与 Full-RKL 的 logits 空间对比]
+\label{lem:fkl-rkl}
+固定前缀与有限词表上的教师分布 $q$，满足 $q_{\min}=\min_i q_i>0$。设 $p=\operatorname{softmax}(z)$ 为有限 logits $z$ 对应的学生分布。则
+\begin{equation}\label{eq:logits-grad}
+\begin{aligned}
+  \nabla_z\ell_F &= p - q, \\
+  [\nabla_z\ell_R]_i &= p_i\left(\log\frac{p_i}{q_i} - \Dkl(p\Vert q)\right).
+\end{aligned}
+\end{equation}
+沿任意满足 $p_i\to0^+$（$q$ 固定）的学生分布序列，有
+\begin{equation*}
+ [\nabla_z\ell_F]_i\to-q_i,\qquad
+ [\nabla_z\ell_R]_i\to0.
+\end{equation*}
+在词表上精确求值时，给定前缀与参数条件下两种梯度均是确定性的。
+\end{lemma}
+
+由此可见，对于教师赋予正概率而学生概率趋近于零的词元，Full-FKL 仍保留非零的直接 logits 梯度分量。该比较并不确立参数梯度范数、前缀诱导方差或收敛速率的统一排序。多 EOS 词元下的精确前向 KL 分解见附录~\ref{app:proof-variance}。
+
+\begin{proof}[命题~\ref{prop:variance}~的证明]
+固定 $\theta$ 与 $h$，记 $z=z_\theta(h)$ 及 $p_h=\operatorname{softmax}(z)$。由于 $q_h$ 冻结且 $\nabla_z(-\log p_{h,Y})=p_h-e_Y$，由链式法则立得 $g_{\mathrm{CE}}(h,Y)=J_h^\top(p_h-e_Y)$ 与 $g_F(h)=\nabla_\theta\ell_F(\theta;h)=J_h^\top(p_h-q_h)$。
+
+因 $Y\mid h\sim q_h$ 且给定 $h$ 时 $J_h$ 与 $p_h$ 均确定，有 $\E[e_Y\mid h]=q_h$ 与 $\Cov(e_Y\mid h)=\Diag(q_h)-q_h q_h^\top=:S_h$，从而 $\E[g_{\mathrm{CE}}\mid h]=g_F(h)$ 且 $\Cov(g_{\mathrm{CE}}\mid h)=J_h^\top S_h J_h$。在有限二阶矩下，由全协方差公式（Rao--Blackwell 化）得
+\begin{equation*}
+ \Cov(g_{\mathrm{CE}})
+ =\Cov_h\bigl(\E[g_{\mathrm{CE}}\mid h]\bigr)+\E_h[\Cov(g_{\mathrm{CE}}\mid h)]
+ =\Cov(g_F)+\E_h[J_h^\top S_h J_h].
+\end{equation*}
+对任意 $w\in\R^{|\V|}$，有 $w^\top S_h w=\Var_{Y\sim q_h}(w_Y)\ge 0$，故 $S_h\succeq 0$ 且 $\Cov(g_{\mathrm{CE}})\succeq\Cov(g_F)$。沿方向 $v$ 取二次型得
+\begin{equation*}
+ \Var(v^\top g_{\mathrm{CE}})-\Var(v^\top g_F)
+ =\E_h[(J_h v)^\top S_h(J_h v)]
+ =\E_h\!\left[\Var_{Y\sim q_h}((J_h v)_Y)\right]\ge 0,
+\end{equation*}
+其严格为正当且仅当 $(J_h v)_Y$ 在正概率的前缀集合上不为 $q_h$-几乎必然常数。
+\end{proof}
+
+\paragraph{随机停止长度与序列平均。}
+
+前缀级条件期望恒等式并不会自动推广至随机长度平均。设 $T$ 为由采样词元决定的停止时间，并记
+\begin{equation*}
+ \xi_t=g_{\mathrm{CE}}(h_t,Y_t)-g_F(h_t).
+\end{equation*}
+即便活跃步的残差条件均值为零，归一化因子 $1/T$ 也可能依赖于这些残差。
+
+例如，考虑一个两步过程的标量残差。在第一步，教师以概率 $1/2$ 停止，给出 $T=1$ 与 $\xi_1=1/2$；以概率 $1/2$ 继续，给出 $T=2$、$\xi_1=-1/2$ 与 $\xi_2=0$。此时 $\E[\xi_1]=0$，且只要到达第二步，第二步残差恒为零。然而，
+\begin{equation*}
+ \E\!\left[\frac{1}{T}\sum_{t=1}^T\xi_t\right]
+ =\frac{1}{2}\frac{1/2}{1}
+ +\frac{1}{2}\frac{-1/2}{2}
+ =\frac{1}{8}.
+\end{equation*}
+该反例可由第一步等概率的二元教师与两分量相差 $1$ 的标量 logits 导数，加上第二步零 logits 导数实现。
+
+\paragraph{固定长度自回归聚合。}
+
+将轨迹扩展至固定长度 $H$，并令所有 EOS 之后的梯度为零。定义
+\begin{equation*}
+ A=\frac{1}{H}\sum_{t=1}^H g_F(h_t),
+ \qquad
+ B=\frac{1}{H}\sum_{t=1}^H\xi_t.
+\end{equation*}
+在教师自回归采样下，活跃步满足 $\E[\xi_t\mid h_t]=0$，吸收后该等式平凡成立。因此
+\begin{equation*}
+ \E[B]=0,\qquad \E[A+B]=\E[A].
+\end{equation*}
+
+假设有限二阶矩，协方差差为
+\begin{align*}
+ \Cov(A+B)-\Cov(A)
+ &=\Cov(B)+\Cov(A,B)+\Cov(B,A).
+\end{align*}
+第一项半正定。其余两项涉及早期采样标签与后续前缀之间的依赖。特别地，对 $s<t$，标签 $Y_s$ 影响 $h_t$，因此 $\xi_s$ 在给定 $h_s$ 下的条件中心化并不蕴含 $\Cov(g_F(h_t),\xi_s)=0$。前缀级论证因此不能为完整自回归平均确立协方差序。
+
+举一个显式标量反例：令 $H=2$，第一步教师在两个词元上均匀分布，并取第一步学生与教师一致。两分量相差 $1$ 的标量 logits 导数给出 $g_F(h_1)=0$ 且 $\xi_1\in\{-1/2,1/2\}$ 等概率取值。在第二步，令教师标签在给定首词元下确定性取值，并选取学生 logits 及其标量导数使 $g_F(h_2)=-\xi_1$（这可由均匀二元学生与幅度为 $1$ 的前缀相关 logits 导数差实现）。于是 $\xi_2=0$ 且
+\begin{equation*}
+ A=-\frac{\xi_1}{2},
+ \qquad
+ B=\frac{\xi_1}{2}.
+\end{equation*}
+从而 $\Var(A+B)=0<\Var(A)$，表明序列级方差排序可能发生反转。
+
+\paragraph{冻结前缀重采样。}
+
+设 $\mathcal{H}_B$ 表示一组冻结的前缀集合，包含任意固定或前缀可测的聚合权重 $a_t$。假设在该集合条件下独立重采样教师标签，满足 $Y_t\mid\mathcal{H}_B\sim q_{h_t}$。定义
+\begin{equation*}
+ U=\sum_t a_tg_{\mathrm{CE}}(h_t,Y_t),
+ \qquad
+ V=\sum_t a_tg_F(h_t).
+\end{equation*}
+取条件期望得 $\E[U\mid\mathcal{H}_B]=V$。只要聚合量平方可积，全协方差公式即给出
+\begin{equation*}
+ \Cov(U)=\Cov(V)+\E[\Cov(U\mid\mathcal{H}_B)]
+ \succeq\Cov(V).
+\end{equation*}
+条件独立性进一步给出
+\begin{equation*}
+ \Cov(U\mid\mathcal{H}_B)
+ =\sum_t a_t^2J_{h_t}^\top S_{h_t}J_{h_t}.
+\end{equation*}
+协方差序本身仅需 $\E[U\mid\mathcal{H}_B]=V$。独立标签重采样是保证该恒等式的一个便捷充分条件。
+
+\begin{proof}[引理~\ref{lem:fkl-rkl}~的证明]
+由命题~\ref{prop:variance}~的证明知 $\nabla_z\ell_F=p-q$。因 $z$ 有限且 $q_{\min}>0$，$p$ 与 $q$ 的各分量均严格为正。对 $\ell_R(z)=\sum_{u\in\V}p_u\log(p_u/q_u)$ 利用 softmax 雅可比 $\partial p_u/\partial z_i=p_u(\delta_{ui}-p_i)$ 与链式法则得
+\begin{align*}
+ \frac{\partial\ell_R}{\partial z_i}
+ &=\sum_{u\in\V}\left(\log\frac{p_u}{q_u}+1\right)p_u(\delta_{ui}-p_i)\\
+ &=p_i\left(\log\frac{p_i}{q_i}-\Dkl(p\Vert q)\right),
+\end{align*}
+等价地按分量有 $\nabla_z\ell_R=(\Diag(p)-pp^\top)\log(p/q)$。
+
+因 $\log p_u\le 0$ 且 $q_u\ge q_{\min}>0$，有一致界 $0\le\Dkl(p\Vert q)\le\log(1/q_{\min})$。在固定 $q$ 下令 $p_i\to 0^+$，由 $\lim_{x\downarrow 0}x\log x=0$ 知 $p_i\log(p_i/q_i)\to 0$，且 $0\le p_i\Dkl(p\Vert q)\le p_i\log(1/q_{\min})\to 0$，故 $[\nabla_z\ell_R]_i\to 0$，而 $[\nabla_z\ell_F]_i=p_i-q_i\to -q_i$。两种全词表梯度仅依赖于 $(h,q,\theta)$，故给定前缀与参数时均是确定性的（但此性质不对它们跨前缀的方差施加排序）。
+\end{proof}
+
+\paragraph{多 EOS 词元下的精确前向 KL 分解。}
+
+下面推导第~\ref{sec:ablations}~节使用的分解。该计算仅针对前向 KL，且允许教师概率为零。
+
+将词表划分为两个非空不相交组 $\V=\mathcal{E}\sqcup\mathcal{C}$，其中 $\mathcal{E}$ 包含 EOS 词元，$\mathcal{C}$ 包含续写词元。定义
+\begin{equation*}
+ s_q=\sum_{v\in\mathcal{E}}q_v,
+ \qquad
+ s_\theta=\sum_{v\in\mathcal{E}}p_{\theta,v}.
+\end{equation*}
+对有限学生 logits，有 $0<s_\theta<1$。我们允许 $0\le s_q\le1$。
+
+当 $s_q>0$ 时，对 $v\in\mathcal{E}$ 定义 $q_{\mathcal{E}}(v)=q_v/s_q$。当 $s_q<1$ 时，对 $v\in\mathcal{C}$ 定义 $q_{\mathrm{cont}}(v)=q_v/(1-s_q)$。学生在各自组上的条件分布为
+\begin{equation*}
+ p_{\theta,\mathcal{E}}(v)=\frac{p_{\theta,v}}{s_\theta},
+ \qquad
+ p_{\theta,\mathrm{cont}}(v)
+ =\frac{p_{\theta,v}}{1-s_\theta}.
+\end{equation*}
+
+首先设 $0<s_q<1$。来自 EOS 组的贡献为
+\begin{align*}
+ \sum_{v\in\mathcal{E}}q_v\log\frac{q_v}{p_{\theta,v}}
+ &=
+ \sum_{v\in\mathcal{E}}s_q q_{\mathcal{E}}(v)
+ \log\frac{s_qq_{\mathcal{E}}(v)}
+ {s_\theta p_{\theta,\mathcal{E}}(v)}\\
+ &=
+ s_q\log\frac{s_q}{s_\theta}
+ +s_q\Dkl(q_{\mathcal{E}}\Vert p_{\theta,\mathcal{E}}).
+\end{align*}
+同理，续写组的贡献为
+\begin{align*}
+ \sum_{v\in\mathcal{C}}q_v\log\frac{q_v}{p_{\theta,v}}
+ &=
+ (1-s_q)\log\frac{1-s_q}{1-s_\theta}\\
+ &\quad+
+ (1-s_q)\Dkl(q_{\mathrm{cont}}
+ \Vert p_{\theta,\mathrm{cont}}).
+\end{align*}
+
+定义二元停止损失为
+\begin{align*}
+ \ell_{\mathrm{stop}}
+ &=\Dkl(\Bern(s_q)\Vert\Bern(s_\theta))\\
+ &=s_q\log\frac{s_q}{s_\theta}
+ +(1-s_q)\log\frac{1-s_q}{1-s_\theta}.
+\end{align*}
+将两组的贡献相加即得精确恒等式
+\begin{align*}
+ \ell_F(\theta;h)
+ &=\ell_{\mathrm{stop}}
+ +s_q\Dkl(q_{\mathcal{E}}\Vert p_{\theta,\mathcal{E}})\\
+ &\quad+
+ (1-s_q)\Dkl(q_{\mathrm{cont}}
+ \Vert p_{\theta,\mathrm{cont}}).
+\end{align*}
+
+若 $s_q=0$，则 $\mathcal{E}$ 中每个教师概率均为零。原 EOS 贡献消失，直接求值得
+\begin{equation*}
+ \ell_F(\theta;h)
+ =-\log(1-s_\theta)
+ +\Dkl(q_{\mathrm{cont}}\Vert p_{\theta,\mathrm{cont}}).
+\end{equation*}
+若 $s_q=1$，则续写贡献消失且
+\begin{equation*}
+ \ell_F(\theta;h)
+ =-\log s_\theta
+ +\Dkl(q_{\mathcal{E}}\Vert p_{\theta,\mathcal{E}}).
+\end{equation*}
+因此，只需约定零教师质量组的整个加权条件 KL 贡献为零，该分解便精确推广至两个端点，而无需在该组上指定教师条件分布。
+
+最后，将所有 EOS 词元合并为单个聚合词元，同时保持每个续写词元各自独立，记所得分布为 $\bar q$ 与 $\bar p_\theta$。应用相同分解得
+\begin{equation*}
+ \Dkl(\bar q\Vert\bar p_\theta)
+ =\ell_{\mathrm{stop}}
+ +(1-s_q)\Dkl(q_{\mathrm{cont}}
+ \Vert p_{\theta,\mathrm{cont}}).
+\end{equation*}
+因此，合并 EOS 词元所损失的信息恰好为
+\begin{equation*}
+ \ell_F(\theta;h)-\Dkl(\bar q\Vert\bar p_\theta)
+ =s_q\Dkl(q_{\mathcal{E}}\Vert p_{\theta,\mathcal{E}}).
+\end{equation*}
+
+该恒等式区分了消融中的三种损失：\texttt{I1} 保留 $\ell_{\mathrm{stop}}$，\texttt{I2} 额外保留加权条件 EOS 散度，而 \texttt{B} 保留完整前向 KL。
+
+\subsection{总算力盈亏平衡}
+\label{app:proof-compute}
+
+\begin{corollary}[有限步幅下界与总算力盈亏平衡]
+\label{cor:compute}
+假设暖启动轨迹满足定理~\ref{thm:reachability}~第 3 部分的假设。对 $X\in\{W,C\}$ 与 $\epsilon>0$，定义
+\begin{equation*}
+ \tau_X(\epsilon)=
+ \inf\{t\in\N_0:\norm{\theta_t^X-\theta^\dagger}
+ \le\epsilon\},
+\end{equation*}
+并约定 $\inf\varnothing=\infty$。假设对某个 $v_C>0$ 成立
+\begin{equation*}
+ \norm{\theta_{t+1}^C-\theta_t^C}\le v_C
+ \quad\text{对所有 }t<\tau_C(\epsilon).
+\end{equation*}
+则
+\begin{equation*}
+ \tau_C(\epsilon)\ge L_C
+ :=\left\lceil\frac{(R_C-\epsilon)_+}{v_C}\right\rceil,
+\end{equation*}
+其中 $(a)_+=\max\{a,0\}$。因此 $N_W(\epsilon)<L_C$ 推出 $\tau_W(\epsilon)<\tau_C(\epsilon)$。
+
+假设存在非负离线数据成本 $C_{\mathrm{data}}$、非负离线单步成本 $c_F$ 以及共同的在线单步成本 $c_R>0$。以严格更低总算力到达目标的充分条件为
+\begin{equation}\label{eq:break-even}
+  C_{\mathrm{data}} + K c_F + N_W(\epsilon) c_R < c_R L_C.
+\end{equation}
+对非负时变成本，对应的充分条件为
+\begin{equation*}
+ C_{\mathrm{data}}+C_F(K)
+ +\sum_{t=1}^{N_W}\bar c_{W,t}
+ <\sum_{t=1}^{L_C}\underline c_{C,t},
+\end{equation*}
+其中 $C_F(K)$ 为离线更新成本，$N_W=N_W(\epsilon)$，$\bar c_{W,t}$ 与 $\underline c_{C,t}$ 分别为对应在线单步成本的非负上界与下界。
+\end{corollary}
+
+\begin{proof}[推论~\ref{cor:compute}~的证明]
+固定 $\epsilon>0$，简记 $\tau_X=\tau_X(\epsilon)$（$X\in\{W,C\}$）与 $N_W=N_W(\epsilon)$。
+
+\textbf{第一步：冷启动下界与到达时间比较。}
+若 $R_C\le\epsilon$，则 $\tau_C=L_C=0$；若 $\tau_C=\infty$，因 $L_C$ 有限，$\tau_C\ge L_C$ 平凡成立。对 $R_C>\epsilon$ 且 $\tau_C<\infty$，沿 $t\le\tau_C$ 裂项求和并应用反三角不等式得
+\begin{equation*}
+ \epsilon
+ \ge\norm{\theta_{\tau_C}^C-\theta^\dagger}
+ \ge\norm{\theta_0-\theta^\dagger}-\sum_{s=0}^{\tau_C-1}\norm{\theta_{s+1}^C-\theta_s^C}
+ \ge R_C-\tau_C v_C.
+\end{equation*}
+因 $\tau_C$ 为整数，合并全部三种情形得 $\tau_C\ge\lceil(R_C-\epsilon)_+/v_C\rceil=L_C$。由定理~\ref{thm:reachability}~有 $\tau_W\le N_W<\infty$，故 $N_W<L_C$ 蕴含 $\tau_W\le N_W<L_C\le\tau_C$（涵盖 $\tau_C=\infty$）。
+
+\textbf{第二步：常单步与时变算力上界。}
+在常单步成本下（$\tau_C=\infty$ 时取 $C_{\mathrm{cold}}=\infty$，与 $c_R>0$ 相容），由到达时间界得
+\begin{equation*}
+ C_{\mathrm{two}}=C_{\mathrm{data}}+K c_F+\tau_W c_R
+ \le C_{\mathrm{data}}+K c_F+N_W c_R
+ <c_R L_C
+ \le\tau_C c_R=C_{\mathrm{cold}}.
+\end{equation*}
+对满足 $c_{W,t}\le\bar c_{W,t}$（$1\le t\le N_W$）与 $c_{C,t}\ge\underline c_{C,t}$（$1\le t\le L_C$）的非负时变成本，将空和理解为零、将无穷冷启动到达时间理解为对应的广义实数级数，即得
+\begin{equation*}
+ C_{\mathrm{two}}
+ =C_{\mathrm{data}}+C_F(K)+\sum_{t=1}^{\tau_W}c_{W,t}
+ \le C_{\mathrm{data}}+C_F(K)+\sum_{t=1}^{N_W}\bar c_{W,t}
+ <\sum_{t=1}^{L_C}\underline c_{C,t}
+ \le C_{\mathrm{cold}}.
+\end{equation*}
+由于暖启动上界与冷启动下界均可能偏松，两项判据均非必要条件。
+\end{proof}
+
+\subsection{生成误差界}
+\label{app:proof-generation}
+
+\begin{proposition}[在线生成误差界]
+\label{prop:generation}
+设 $P_{\theta,H}$ 与 $Q_H$ 为具有相同 prompt 分布、有限长度 $H\ge1$ 及相同停止规则的学生与教师轨迹分布。在 EOS 之后以共同的确定性吸收转移补齐每条轨迹。假设解码核恰好为局部 KL 损失中所用的分布 $p_\theta$ 与 $q$。定义
+\begin{align*}
+ R_{\mathrm{cur}}(\theta)
+ &=\frac{1}{H}\sum_{t=1}^H
+ \E_{d_{\theta,t}}[\ell_R(\theta;h_t)],\\
+ F_T(\theta)
+ &=\frac{1}{H}\sum_{t=1}^H
+ \E_{d_{q,t}}[\ell_F(\theta;h_t)],
+\end{align*}
+并在吸收步令局部损失为零。
+
+对任意取值于 $[0,1]$ 的可测轨迹指标 $f$，若 $P_{\theta,H}\ll Q_H$，则
+\begin{equation}\label{eq:gen-bound-rkl}
+  \left|\E_{P_{\theta,H}}f - \E_{Q_H}f\right| \le \sqrt{\frac{H}{2}\,R_{\mathrm{cur}}(\theta)}.
+\end{equation}
+若 $Q_H\ll P_{\theta,H}$，同一期望差亦满足
+\begin{equation*}
+ \left|\E_{P_{\theta,H}}f-\E_{Q_H}f\right|
+ \le\sqrt{\frac{H}{2}F_T(\theta)}.
+\end{equation*}
+当对应 KL 散度为无穷大时，每条不等式在广义实数意义下均仍然有效。
+\end{proposition}
+
+前向界使用总体教师前缀分布与相同的固定长度归一化，并不能以任意经验离线损失直接替换 $F_T$。在 $H=24{,}576$ 下，两条展示界仅在对应平均 KL 低于 $2/H\approx8.14\times10^{-5}$ 时才小于 $1$。因此两界在该长度下仅提供定性一致性论证。刷新学生前缀能否改善对满足 $\nu(A)\ll d_{\theta_K}(A)$ 的错误状态的覆盖，仍是由同检查点分叉实验回答的实证问题。
+
+\begin{proof}[命题~\ref{prop:generation}~的证明]
+引入活跃词表之外的吸收符号 $\bot$：一旦生成 EOS，两模型在后续各步均确定性转移至 $\bot$，从而两类局部 KL 在吸收步均为零。在共同 prompt 测度 $\mathcal{D}$ 下，固定长度轨迹分布分解为 $P_{\theta,H}(dx,y_{1:H})=\mathcal{D}(dx)\prod_{t=1}^H p_\theta(y_t\mid h_t)$ 与 $Q_H(dx,y_{1:H})=\mathcal{D}(dx)\prod_{t=1}^H q(y_t\mid h_t)$，其诱导前缀边际分别为 $d_{\theta,t}$ 与 $d_{q,t}$。
+
+由相对熵的标准链式法则（约去共同 prompt 因子 $\mathcal{D}$），在 $P_{\theta,H}\ll Q_H$ 与 $Q_H\ll P_{\theta,H}$ 下分别有
+\begin{align*}
+ \Dkl(P_{\theta,H}\Vert Q_H)
+ &=\sum_{t=1}^H\E_{d_{\theta,t}}[\ell_R(\theta;h_t)]=H R_{\mathrm{cur}}(\theta),\\
+ \Dkl(Q_H\Vert P_{\theta,H})
+ &=\sum_{t=1}^H\E_{d_{q,t}}[\ell_F(\theta;h_t)]=H F_T(\theta)
+\end{align*}
+（任一 KL 为无穷大时在广义实数意义下同样成立）。
+
+对任意可测函数 $f\in[0,1]$，全变差的变分刻画给出 $|\E_P f-\E_Q f|\le\TV(P,Q)$，自然对数下的 Pinsker 不等式给出 $\TV(P,Q)\le\sqrt{\frac{1}{2}\Dkl(P\Vert Q)}$。结合全变差对称性与上述链式法则恒等式即得
+\begin{align*}
+ \left|\E_{P_{\theta,H}}f-\E_{Q_H}f\right|
+ &\le\TV(P_{\theta,H},Q_H)\le\sqrt{\frac{H}{2}\,R_{\mathrm{cur}}(\theta)},\\
+ \left|\E_{P_{\theta,H}}f-\E_{Q_H}f\right|
+ &\le\TV(Q_H,P_{\theta,H})\le\sqrt{\frac{H}{2}F_T(\theta)},
+\end{align*}
+其中两个方向各自独立依赖对应的绝对连续性条件，并在对应 KL 为无穷大时平凡成立。
+\end{proof}
+
+\paragraph{解码与归一化。}
+
+前述链式法则恒等式使用的是实际生成轨迹的条件分布。对未修饰采样而言，这即为原始模型分布。若解码施加了温度缩放、top-$k$ 或 top-$p$ 截断、词元掩码或其他变换，则必须使用相应变换后的条件分布及其诱导的前缀边际。此类变换亦可能破坏绝对连续性。
+
+在固定长度吸收约定下，定义
+\begin{equation*}
+ d_q=\frac{1}{H}\sum_{t=1}^H d_{q,t},
+ \qquad
+ d_\theta=\frac{1}{H}\sum_{t=1}^H d_{\theta,t}.
+\end{equation*}
+则
+\begin{equation*}
+ F_T(\theta)=\E_{d_q}[\ell_F(\theta;h)],
+ \qquad
+ R_{\mathrm{cur}}(\theta)=\E_{d_\theta}[\ell_R(\theta;h)].
+\end{equation*}
+当 $\nu=d_q$ 且 $\ell_{\mathrm{off}}=\ell_F$ 并采用相同归一化时，第一式与 $F_\nu(\theta)$ 一致。有限经验前缀池、其他前缀混合分布或按实际回答长度归一化一般定义的是不同的量。
+
+\paragraph{定量尺度与覆盖。}
+
+由于 $f\in[0,1]$，期望绝对差始终不超过 $1$。对任一总体平均 KL $D\in\{R_{\mathrm{cur}}(\theta),F_T(\theta)\}$，相应的 Pinsker 上界仅在满足下式时才改进这一平凡估计：
+\begin{equation*}
+ \sqrt{\frac{H}{2}D}<1
+ \iff D<\frac{2}{H}.
+\end{equation*}
+在 $H=24{,}576$ 时，该阈值为
+\begin{equation*}
+ \frac{2}{H}=\frac{1}{12{,}288}
+ \approx8.14\times10^{-5}.
+\end{equation*}
+因此，这些上界在固定长度下当相关总体散度趋于零时确立一致性。在长序列下，其定量约束力可能较弱。当前学生轨迹是否能改善对有限离线池中代表不足状态的监督，仍是一个独立的实证问题。
+
+%==============================================================================
+\section{实验细节}
+\label{app:experiments}
+%==============================================================================
+
+\subsection{实验矩阵}
+
+\begin{table*}[h]
+\centering
+\caption{核心受控实验矩阵（A--J，主判决聚焦 \texttt{Inst: Qwen3-1.7B} $\leftarrow$ \texttt{Qwen3-4B-Instruct-2507}）。Stage~I 默认 $\mathrm{lr} = 10^{-5}, B = 64, \mathrm{reuse} = 1$（独立验证集锁定步数 $K$）；Stage~II 默认 $B = 256, \mathrm{reuse} = 16, \mathrm{lr} = 10^{-6}$。}
+\label{tab:matrix}
+\small
+\begin{tabular}{clllc}
+\toprule
+\textbf{组别} & \textbf{Stage I} & \textbf{Stage II} & \textbf{关键对比与科学判决问题} & \textbf{优先级} \\
+\midrule
+A & 无 & Current Full-RKL & 强 Cold 在线基准（B vs.\ A） & P0 \\
+B & Teacher Full-FKL & Current Full-RKL & 完整两阶段主方法 & P0 \\
+C & Teacher SFT-CE & Current Full-RKL & 全词表 vs.\ 采样 CE（B vs.\ C） & P0 \\
+D & $S_0$ Full-FKL & Current Full-RKL & 轨迹来源对比（B vs.\ D） & P0 \\
+E & Teacher Full-FKL & Teacher Full-FKL & 切换 vs.\ 继续离线（B vs.\ E） & P0 \\
+F & Teacher Full-FKL & Teacher Full-RKL & 固定教师 RKL（B vs.\ F） & P0 \\
+G & $S_0$ Full-FKL & $S_0$ Full-RKL & 固定学生 RKL（D vs.\ G；Semi-OPD） & P0 \\
+H & Teacher Full-FKL ($10^{-6}$) & Current Full-RKL & 短程 vs.\ 大位移预热（B vs.\ H） & P0 \\
+I1 & 二元停止损失 $\ell_{\mathrm{stop}}$ & Current Full-RKL & 停止概率剥离（I1 vs.\ A） & P0 \\
+I2 & $\ell_{\mathrm{stop}} + s_q \Dkl(q_{\mathcal{E}}\Vert p_{\theta,\mathcal{E}})$ & Current Full-RKL & 内容监督增量（B vs.\ I2） & P0 \\
+J & Teacher Full-FKL & Current Full-FKL & Stage II 局部损失对照（B vs.\ J） & P1 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{多预算结果与算力核算}
+
+\begin{table*}[h]
+\centering
+\caption{初步多预算 Math5 实测读数与 8$\times$H800 GPU-h 算力核算表（严格自然停机 \texttt{s8K/s24K}、\texttt{4$\times$24K} pass@4 与 \texttt{Shared~24K} oracle 覆盖率）。完整 \texttt{Inst} 确认性 A--J 矩阵正在执行。}
+\label{tab:main-results}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccc}
+\toprule
+\textbf{模型与方法} & \textbf{s8K} $\uparrow$ & \textbf{s24K} $\uparrow$ & \textbf{4$\times$24K} $\uparrow$ & \textbf{Shared 24K} $\uparrow$ & \textbf{自然停机} $\uparrow$ & \textbf{Rep} $\downarrow$ & \textbf{GPU-h} $\downarrow$ \\
+\midrule
+\texttt{Base}：Cold Online RKL (\texttt{u320}) & 0.8\% & 0.8\% & 2.1\% & 2.1\% & 0.8\% & 72.7\% & 36.26 (在线) \\
+\texttt{Base}：Cold Online RKL (\texttt{u640}) & 0.9\% & 0.9\% & 2.5\% & 2.4\% & 0.9\% & 73.4\% & 73.76 (在线) \\
+\texttt{Base}：Offline Full-FKL (\texttt{u960}) & 24.3\% & 25.4\% & 37.9\% & 34.6\% & 75.2\% & 19.5\% & 7.1 / 29.2 (+P0) \\
+\texttt{Base}：Warm $\rightarrow$ Online RKL (\texttt{u320}) & 31.2\% & \textbf{33.5\%} & 45.5\% & 41.2\% & 69.3\% & 20.6\% & 30.64 / 59.81 (全) \\
+\texttt{Base}：Warm $\rightarrow$ Online RKL (\texttt{u640}) & 32.4\% & \textbf{34.6\%} & 46.9\% & 41.8\% & 66.8\% & 20.7\% & 60.56 / 89.73 (全) \\
+\midrule
+\texttt{Inst}：初始学生 (\texttt{u0}) & --- & 36.8\% & --- & --- & 98.6\% & 1.2\% & 0.0 \\
+\texttt{Inst}：Offline FKL ($10^{-6}$, \texttt{u160}) & 37.3\% & 41.7\% & 58.8\% & 53.3\% & 92.5\% & 5.3\% & 待核验 \\
+\texttt{Inst}：Offline FKL ($10^{-5}$, \texttt{u960}) & 36.7\% & 38.7\% & 54.7\% & 50.1\% & 80.2\% & 15.1\% & 7.1 / 29.2 (+P0) \\
+\texttt{Inst}：Offline FKL ($10^{-5}$, \texttt{u1058}) & 37.3\% & 39.2\% & 54.9\% & 49.5\% & 69.5\% & 22.5\% & 9.1 / 31.2 (+P0) \\
+\texttt{Inst}：A--J 完整确认性矩阵 & \emph{待补测} & \emph{待补测} & \emph{待补测} & \emph{待补测} & \emph{待补测} & \emph{待补测} & \emph{全成本核算} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{统计规范}
+核心比较臂均运行至少 3 个独立随机种子；同题配对比较采用按数据集分层、按题聚类的 bootstrap 置信区间，并结合 Holm--Bonferroni 控制 $\alpha = 0.05$ 族错误率。预热步数 $K$ 与步长在独立验证集上锁定后再执行盲测。
+
+\end{document}

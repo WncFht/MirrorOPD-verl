@@ -1,0 +1,142 @@
+\subsection{Evaluation panels and traceability}\label{sec:ledger}
+The response archive contains 669 panel-by-evaluation entries and 2,543,639 scored draws in this analysis. A model evaluated on two panels contributes two entries. Some origins, checkpoints and evaluation questions recur. This total excludes the separate 4,608 development responses, the additional AdamW control, the 6,432 RKL and 6,672 FKL crossover continuations, the nonterminal streams, local edits and numerical probes. Repeated deadline views never increase the answer count.
+\begin{center}\small
+\captionof{table}{Eight denotes MATH-500, four contests, GPQA-Diamond, LCBv5 and IFEval in that order. A split cap assigns the second value to IFEval. The 31K panels use .7/.9 temperature and top-$p$, while the remaining math panels use 1/.95.}\par
+\begin{tabular}{lrrlll}
+\toprule
+Panel key & Entries & Draws & Task set & Samples per question & Cap\\
+\midrule
+novR &23&71,760&Math3&4,16,16&24K\\
+fixed64 &21&52,920&Math5&4 each&31K\\
+online640 &23&57,960&Math5&4 each&31K\\
+sftMi &6&40,218&Eight&1,16 each,4,10,1&24/8K\\
+baseMi &9&60,327&Eight&1,16 each,4,10,1&24/8K\\
+longJ &4&26,812&Eight&1,16 each,4,10,1&32K\\
+olm &4&26,812&Eight&1,16 each,4,10,1&24/8K\\
+q32 &102&628,320&Math5&4,32 each&24K\\
+qwen3 &240&748,800&Math3&4,16,16&24K\\
+just3 &80&249,600&Math3&4,16,16&24K\\
+novQ &67&209,040&Math3&4,16,16&24K\\
+ood &90&371,070&OOD3&4,10,1&24/8K\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\must{Question counts.} MATH-500 contributes 500 questions, AMC23 contributes 40, and each AIME contributes 30. GPQA-Diamond, LCBv5 and IFEval contribute 198, 279 and 541 questions. Task-level rows remain available when a higher sample count is unsupported on the full macro. For example, pass@32 is defined on the four Qwen contests, whereas the Math5 macro supports only $k\le4$.
+
+\must{Extraction.} The Qwen high-sample snapshot includes 100 SHA-256 checked files linked to 98 distinct fingerprints, plus two closed momentum evaluations. Two pairs of records have matching weights. We checked the earlier 100 prefix regrades against all original task, question, slot, length, reason and score fields and the original 24K scores. The remaining panels use historical numerical audits, original task labels and completed score records. For fixed64 only natural-stop status is known. Non-stops there cannot be separated into repetition and timeout. Finished evaluation records do not guarantee that model weights still exist.
+
+\must{Window definitions.} Each u160, u320, u640 or u960 window in the main longitudinal analysis averages its last ten archived readouts at intervals of 16 updates. The u144--480 R1 summary averages eight paired differences every 48 updates. We do not resample the checkpoints as independent trials.
+
+\topic{Inference allocation and observed question overlap}
+\subsubsection{Equal maximum allowance, unequal realized cost}
+Three 8K attempts and one 24K attempt have equal nominal maximum generation. Expected realized lengths differ. We calculate pass@3 without replacement and report the expected sum of generated tokens when all attempts are run, with no stop after first success.
+\begin{center}\small
+\captionof{table}{R1 uses Contest2, MiMo uses Contest4, Qwen uses Math5. Cost is in units of 1,024 generated tokens, excluding prompts, verification and scheduler overhead. Only within-row comparisons are controlled.}\par
+\begin{tabular}{lrrrrr}
+\toprule
+Policy & $3\times8$K & $1\times24$K & Gap, 95\% CI & Cost 3 & Cost 1\\
+\midrule
+R1, J student &68.22&68.41&$-0.19\ [-3.52,3.11]$&18.33&7.65\\
+R1, P student &50.66&59.22&$-8.55\ [-12.99,-4.53]$&19.33&12.39\\
+MiMo SFT, E93 &42.50&68.26&$-25.76\ [-31.37,-20.38]$&20.74&12.87\\
+MiMo SFT, E91 &31.48&58.84&$-27.36\ [-33.10,-21.87]$&21.63&14.68\\
+Qwen R &55.80&48.54&$+7.26\ [5.51,9.11]$&15.02&5.84\\
+Qwen C7 &54.52&50.79&$+3.72\ [1.66,5.79]$&15.30&8.93\\
+Qwen S7 &49.72&50.25&$-0.53\ [-2.76,1.63]$&16.25&11.99\\
+Qwen initial 4K, reuse 1 &48.99&52.61&$-3.62\ [-6.10,-1.30]$&16.59&12.34\\
+\bottomrule
+\end{tabular}
+\end{center}
+Neither repeating nor continuing dominates. In particular R exceeds C7 under three short trials despite trailing it under one long trial. There is no resource-independent ordering. The numerical release includes $6\times8$K versus $2\times24$K, and larger budgets where supported.
+
+\subsubsection{Does overlap imply identical probability on each question?}
+For two models with per-question probabilities $a$ and $b$, the advantage of one draw each over uniformly selecting a model and drawing from it twice is
+\[
+ 1-(1-a)(1-b)-\tfrac12[1-(1-a)^2+1-(1-b)^2]=\tfrac12(a-b)^2 .
+\]
+We use cross-slot products. At 24K in R1, mixing two draws gains 1.64 points $[0.75,2.77]$ over random model selection. Its difference from two JustRL-student attempts is $-1.84$ $[-3.67,0.02]$ points. Similar coverage does not imply equal reliability or a useful routing gain. To isolate the contribution from previously shared questions, we withhold each slot and classify questions by whether both students scored in the other slots. This yields $+9.48$ points from shared questions and $-0.29$ elsewhere, summing to $+9.19$.
+
+At 24K the MiMo SFT students hit 114 and 105 questions out of 130, with 104 shared. The corresponding contributions are 7.73 and 1.68 points. MiMo Base hits 97 and 70, with 65 shared, contributing 22.24 and 9.57 points. These are disjoint observed-sample categories. They do not estimate permanently impossible questions.
+
+\topic{Longer runs and alternative training budgets}
+\must{Actual 32K evaluations.} A JustRL-only R1 series reaches Contest4 accuracy 53.23 at outer 25 and 53.63 at outer 50 (800 and 1,600 updates), against 55.05 for the teacher and 36.34 initially. The accuracy increment is $+0.40$ $[-0.98,1.73]$. The student pass@16 values are 75.42 and 76.04, compared with the teacher's 75.42. An actual second teacher is missing at this protocol. This series cannot turn a 24K or 31K paired contrast into a 32K result.
+
+\must{A trajectory that still improves.} At 24K, Olmo-3-1025-7B learning from Olmo3-C3PO-7B (E74) moves from 7.08 initially to 33.54 and 35.55 on Contest4. The change from outer 25 to 50 is $+2.01$ $[0.35,3.65]$ in accuracy, with pass@16 rising from 62.08 to 62.92. The teacher reaches 39.91 and 66.04. A late interval chosen in one family should not be treated as the universal end of learning.
+
+\subsubsection{Historical generation savings}
+\begin{center}\small
+\captionof{table}{Archived grader means in percent at 2,560 updates, R1 learning JustRL, $B=64$, 16 draws each, temperature .7, top-$p$ .9 and 31K. These are historical aggregate scores outside the strict response archive. E20 has a partial run snapshot.}\par
+\begin{tabular}{lrrrrr}
+\toprule
+Run & Reuse & Fresh answers & MATH-500 & AMC23 & AIME25\\
+\midrule
+E18 &64&2,560&88.3875&87.1875&35.2083\\
+E19 &32&5,120&87.9500&88.1250&34.7917\\
+E20 &16&10,240&87.9625&89.2188&35.6250\\
+\bottomrule
+\end{tabular}
+\end{center}
+At fixed updates, a fourfold variation in new answers produces small changes here. In the same pair, E35 increases the training response cap from 7,168 to 15,360. At u3200 versus E17 the AIME mean improves by 3.96 points and pass@16 by 6.67 points, while MATH and AMC change by $+0.39$ and $-0.78$. Across ten shared validation points the AIME gain averages 1.56 points. Generated response tokens rise from 73.18M to 89.80M and recorded training time from 6.79 to 9.86 hours. Hardware and run differences limit causal attribution.
+
+\must{Reassessing the training horizon.} These results need not contradict Qwen C7. A longer training cap can expose successful long solutions, change which histories contribute gradients, and change the learned termination rule. Each mechanism can have a different sign depending on the pair and the evaluation budget. To separate them one would need matched generated-token and matched-update comparisons, evaluated on both short and long deadlines.
+
+\topic{An independent control with a larger teacher}
+The Qwen3-1.7B-Base to Qwen3-30B-A3B-Instruct-2507 series differs in initialization, teacher, template and decoding from our Qwen 4B series. Its local implementation evaluates a full-vocabulary proximal target (MDPO). The TOP-D label in local records denotes this target family. It does not imply reproduction of the published sampled estimator, clipping or group normalization. We retain the original grader means separately from strict scores.
+
+\begin{center}\small
+\captionof{table}{Historical means. Current histories, reuse 16, $H=16$K, $\eta=.1$, AdamW at $10^{-6}$, test cap 31K at temperature .7 and top-$p$ .9. E84 uses four MATH-500 samples instead of sixteen. All other math cells use sixteen.}\par
+\begin{tabular}{lrrrrrr}
+\toprule
+Arm & $\kappa$ & Batch & Updates & Fresh answers & Math5 & AIME mean\\
+\midrule
+E55 &0&64&1,600&6,400&27.37&8.40\\
+E56 &.5&64&1,600&6,400&29.39&8.75\\
+E57 &1&64&1,600&6,400&29.93&9.03\\
+E81 &1&256&400&6,400&26.49&7.99\\
+E82 &1&256&1,600&25,600&31.20&11.39\\
+E84, future mean &1&256&1,600&25,600&32.05&12.22\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\must{Target shape and length.} E55 to E57 raises the five-task mean by 2.56 points as the fraction hitting the evaluation cap falls from 44.03\% to 13.20\%. The two changes have very different magnitudes. A separate ten-condition short-horizon sweep shares a two-batch warm start. Its evaluation questions informed model selection. With weights held fixed, adding an instruction to the new-question arm reduces cap hits by 6.39 points but changes AIME avg@4 by $-0.56$ $[-2.78,1.67]$. This independently illustrates why fewer timeouts need not imply more correct answers.
+
+\must{Two budget controls give opposite batch rankings.} With the same 6,400 generated responses and 102,400 presentations, E81 trails E57 by 3.44 points and uses a quarter of the updates. It trails at all five shared exposure levels. At equal updates E82 leads E57 by 1.27 points at four times the response budget. Repetition detection and numerical execution also changed between these series. Neither contrast isolates batch size.
+
+\must{Aggregation and delayed feedback.} Equal sequence weights in E83 trail E82 by 1.72 points at the common u400 readout. E85 and E86 have incomplete endpoints. E84's future-mean target gains 0.85 over E82 at u1600, but its gaps at the preceding four common readouts are $-0.44,+0.35,-0.26,-0.07$. The AIME25 gain is 2.92 and AIME26 falls by 0.42. A late isolated advantage requires further confirmation.
+
+An earlier 63-branch study over three saved optimizer states found that adding unit conditional anchor KL improved initial and teacher bank reverse KL by .001122 and .000935 beyond the baseline, with roughly 13\% extra measured time. Strict prefix importance weights concentrated on long paths without stable gains. These short local diagnostics do not establish an accuracy improvement.
+
+\input{appendix-tables}
+
+\topic{Additional domains and the late optimizer control}\label{sec:extra}
+\subsubsection{What the same-size comparison looks like outside math}
+The older eight-task panel supports matched comparisons at original deadlines, even though its single MATH-500 sample prevents constructing Math5 pass@16. We keep domain-specific results separate from the Qwen screen.
+
+\begin{center}\small
+\captionof{table}{Strict single-draw percentages. Science and code use 24K. IFEval uses 8K. Baseline records are kept separate throughout.}\par
+\begin{tabular}{lrrr}
+\toprule
+Evaluated model & GPQA-Diamond & LCBv5 & IFEval\\
+\midrule
+MiMo SFT start, E93 record &29.17&52.65&48.06\\
+MiMo SFT start, E91 record &29.04&53.51&52.31\\
+E93 student, direct successor &33.59&55.27&51.02\\
+E91 student, earlier fork &8.08&52.26&43.62\\
+E93 teacher &38.26&56.42&47.69\\
+E91 teacher &7.45&48.53&33.64\\
+\midrule
+MiMo Base start &2.78&13.48&33.64\\
+E72 student, direct RL &9.09&42.58&34.01\\
+E73 student, SFT teacher &12.25&42.47&22.74\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+On GPQA the difference between E93 and E91 is 25.51 points $[20.96,30.05]$. The difference in gains is 25.38 $[19.95,31.06]$. E91 loses 20.96 points relative to its own SFT starting record, approaching its weaker teacher. The gain difference is 3.87 $[1.51,6.34]$ on LCBv5 and 11.65 $[5.91,17.38]$ on IFEval. Preserving a pre-existing skill matters as much as following a superior teacher in this comparison.
+
+The two Base students differ by 31.81 points on Contest4, yet only 0.11 $[-1.86,2.11]$ on LCBv5. E73's science outcome is numerically higher than E72's. The endpoint that appears nearly unchanged in contest math gains 28.99 points over initialization in code. Calling the entire model unlearnable from that teacher would obscure this result.
+
+\subsubsection{A sensitivity analysis after freezing the main screen}
+An additional B256 AdamW evaluation with first-moment decay .80 completed after the 24-arm screen. We kept its 10,283 answers separate from the main record count. At u160, its strict Math5 scores are 43.71 and 47.10 at 8K and 24K. Contest4 pass@32 is 69.38 and OOD3 is 37.12. The 24K difference from R is $-1.44$ $[-2.56,-0.35]$ pointwise, or $[-3.36,0.47]$ after adding this arm to the simultaneous screen. Of the expanded 100 comparisons, only C7 at 24K retains a positive lower endpoint, $[0.08,4.42]$ rounded. This sensitivity analysis uses the same questions and baseline.

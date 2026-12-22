@@ -6,7 +6,7 @@
 
 初始固定分组沿用本页定义：优先 highR_weakR（R>1 且 reverse L1<.01），再分 aligned（R<.01）、confident_disagreement（top1 不同且 student max≥.99）、same_top1、ordinary_disagreement。这些组以 RKL 定义，即使统计 FKL 自身 loss 时也不改变成员；机械词类按保存历史的 action token 分类，它描述发生 loss 的上下文，不等同于只有该词表候选贡献了 loss。
 
-![当前长跑终态的局部梯度与 loss 分组](figures/prefix-alignment/qwen-b256-token-gradients.png)
+![当前长跑终态的局部梯度与 loss 分组](../../../figures/prefix-alignment/qwen-b256-token-gradients.png)
 
 | 范围／目标／bank | 自身 KL：初始→u160→u960 | 自身 logit L1：初始→u160→u960 | u960 当前高R弱R的 RKL 份额 |
 | --- | --- | --- | ---: |

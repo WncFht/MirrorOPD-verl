@@ -1,0 +1,63 @@
+\subsection{Evaluation and inference}
+\subsubsection{Three clocks}
+We write $u$ for the number of optimizer updates, $H$ for the response cap used to collect training prefixes, and $b$ for a test-time response deadline. A fourth resource, $k$, counts attempts at the same question. One K is 1,024 generated tokens. For a full-batch update with $B$ responses reused $r$ times, $u$ updates consume $Bu/r$ newly generated responses when each refresh is complete. Their actual token counts depend on the policy. The claim that a student has plateaued must specify the training interval, test distribution, stopping rule and $(b,k)$.
+
+Let $L$ be response length and $Y_b=\ind\{L\leq b,\ \text{natural stop},\ \text{grader accepts}\}$. A repetition abort or cap hit scores zero even when a parser finds an answer. We also retain the historical grader and, for 100 Qwen evaluations, the result of grading the text cut at $b$. A prefix can receive credit before a model stops. The strict rule measures delivered answers. Replaying shorter deadlines on archived responses assumes no change in the prompt or decoding policy before the cut. It does not test an instruction to finish early.
+
+\subsubsection{Single success and coverage}
+For question $x$ let $p_x(b)=\Pr(Y_b=1\mid x)$. With $n$ exchangeable answers and $c$ successes, the estimators are
+\[
+ A_b=\E_x p_x(b),\qquad C_{b,k}=\E_x[1-(1-p_x(b))^k],\qquad
+ \widehat A_{b,x}=c/n,\quad
+ \widehat C_{b,k,x}=1-\frac{\binom{n-c}{k}}{\binom nk}.
+\]
+The last formula averages over all $k$-subsets and estimates independent-draw pass@$k$ under i.i.d.\ sampling \citep{codex}. Average accuracy in a random subset of size $k$ (avg@$k$) has expectation $c/n$ conditional on the pool, equal to estimated pass@1. We also publish actual first-$k$ averages so ordering noise is visible. A missing $k>n$ remains missing. For fixed positive question probabilities, the coverage difference contracts mechanically at large $k$. In particular, if both probabilities exceed $\delta>0$, the absolute per-question gap is at most $(1-\delta)^k$. Thus two policies can approach the same coverage with very different expected numbers of attempts. Pass@$k$ assumes an oracle that can recognize any correct attempt. It is neither majority vote nor deployed best-of-$k$ accuracy.
+
+\subsubsection{Aggregation and uncertainty}
+We average answers within question, questions within task and tasks uniformly. Math5 comprises MATH-500, AMC23 and AIME24--26. Contest4 excludes MATH-500. Math3 comprises MATH-500, AMC23 and AIME24. Contest2 comprises the latter two. Evaluation files are matched by protocol and question, independently within each panel. Raw counts in the text are unweighted and need not equal a macro average.
+
+Intervals are 95\% percentiles over 10,000 question bootstrap draws stratified independently by task. Every resampled question carries all samples, checkpoints and conditions. We also report maximum-deviation bands across supported $(b,k)$ for each comparison, and a separate simultaneous analysis for a 24-arm screen. The intervals measure question uncertainty conditional on the runs. They omit training-seed variation, imperfect grading and the choice of hypotheses after inspection. Shared questions make estimates across panels dependent.
+
+\topic{Where repeated sampling closes the gap}
+\subsubsection{One student learns from two teachers}
+DeepSeek-R1-Distill-Qwen-1.5B learns from JustRL-DeepSeek-1.5B (J), a downstream model from the same checkpoint, or Polaris-7B-Preview (P), from the 7B branch. Both use current-student rollouts, reverse KL, $B=64$, $r=16$, $H=7$K and 480 updates. Samples are evaluated at temperature 1 and top-$p$ .95. On the 70 contest questions we have 16 draws per question. MATH-500 has four draws and enters Math3 separately.
+
+\begin{center}\small
+\captionof{table}{Contest2, strict percentages at u480. Each row uses exactly the same samples across budgets. Stop includes incorrect natural completions.}\par
+\begin{tabular}{llrrrrrr}
+\toprule
+Budget & Evaluated model & avg@16 & pass@2 & pass@4 & pass@8 & pass@16 & Stop \\
+\midrule
+8K & Initial &38.02&45.55&53.47&61.29&68.33&41.56\\
+& J student &53.78&63.40&71.18&77.00&81.25&59.82\\
+& P student &38.75&46.20&53.97&62.21&69.58&39.71\\
+& J teacher &57.16&65.94&72.92&78.01&81.25&62.11\\
+& P teacher &56.56&64.25&70.20&74.49&78.33&57.06\\
+\midrule
+24K & Initial &49.64&59.38&69.04&77.75&84.17&89.22\\
+& J student &68.41&76.36&81.74&85.38&87.50&99.56\\
+& P student &59.22&69.39&77.51&83.10&87.08&82.81\\
+& J teacher &70.99&77.47&82.36&85.79&87.50&99.01\\
+& P teacher &80.76&86.25&88.88&90.67&92.08&93.18\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The u144 to u480 change at 24K is $+0.05$ points $[-2.58,3.18]$ for J and $+0.91$ $[-1.93,3.70]$ for P. Yet J's reverse KL on fixed initial-student contexts falls from .00919 to .00234, and P's from .15495 to .14918. A flat accuracy trajectory can accompany both substantial relative fitting progress and little fitting progress.
+
+\must{Sensitivity to the final checkpoint.} Averaging the eight paired readouts at u144, 192, \ldots, 480 yields a 24K accuracy gap of $9.81$ $[6.31,13.54]$ and a pass@16 gap of $0.05$ $[-1.72,1.72]$. At 8K these become $16.28$ $[11.70,21.03]$ and $12.60$ $[7.29,18.44]$. The paired change in the pass@16 gap is $12.55$ $[7.55,17.97]$. Across the full grid, simultaneous bands for the two pass@16 differences widen to $[-6.93,7.03]$ and $[5.62,19.58]$. Small observed differences do not establish equivalence.
+
+AMC23 and AIME24 separately give 8K to 24K pass@16 gaps of $11.88$ to $-0.31$ and $13.33$ to $0.42$. MATH-500 also compresses in single-draw accuracy, from $8.14$ to $2.22$. The pass@16 gap peaks away from both extremes. At 4K it is only $3.96$ points because both students often run out of time.
+
+\topic{Limits of the teacher-proximity account}
+\plot{regimes}{How evaluation time changes the student gap. Shading gives pointwise 95\% intervals. A averages eight readouts on Contest2. B compares a direct RL successor to a branch trained from the earlier base. C compares direct RL and SFT teachers of a base model. B and C use Contest4 at u320. Each panel compares two teachers of the same student.}
+
+\subsubsection{Same size, different paths}
+MiMo-7B-SFT is trained with a successor that received RL after SFT (E93), or a model that received RL directly from the common base (E91). Full reverse KL, fresh AdamW at $10^{-6}$, $B=128$, $r=16$, $H=7$K, prompt order and 320 updates are shared. At 24K, E93 and E91 reach 68.26 and 58.84 on Contest4. Their pass@16 scores are 86.88 and 79.17. The gap is $7.71$ $[2.92,12.71]$ after 16 attempts. The 8K to 24K gap change is $3.75$ $[-3.96,11.67]$. Both teacher history and teacher performance differ.
+
+The separate evaluation records of the same starting weights differ by 1.51 points in accuracy and 2.50 in pass@16. Subtracting the initial gaps gives $+7.90$ $[4.64,11.38]$ and $+5.21$ $[-0.62,11.04]$. E93 gains 7.68 in accuracy but loses 1.46 in observed coverage relative to its own start. E91 loses 0.22 and 6.67. Thus retention of earlier coverage can produce a student gap without expansion by the winner.
+
+\subsubsection{Changing the student changes the interpretation}
+MiMo-7B-Base trained toward the direct RL teacher (E72) or the SFT teacher (E73) provides a second equal-budget comparison. The RL teacher trails by 22.19, but its student leads by $31.81$ $[27.29,36.39]$. E73 stops naturally only 17.62\% of the time at 24K. Its strict accuracy is 7.47, almost unchanged from 7.45 initially. The pass@16 gap grows from 12.29 at 8K to 20.42 at 24K. A separate SFT+RL teacher run (E71) reaches 56.74 with 800 updates and reuse 32. It cannot identify a teacher effect at u320.
+
+In all four matched conditions, teacher and student have the same nominal size. All else equal, parameter count alone cannot explain these reversals. Different initial policies change the states on which a teacher must be imitated. E91 also starts above its teacher on this test. Matching that teacher is intrinsically different from learning to exceed the initial score.

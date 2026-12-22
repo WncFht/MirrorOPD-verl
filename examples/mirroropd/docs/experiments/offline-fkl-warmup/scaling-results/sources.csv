@@ -1,0 +1,17 @@
+run,path,rate
+F1,/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-fkl-full-b256-r16/metrics.jsonl,1
+R1,/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MirrorOPD-verl/runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-rkl-full-b256-r16/metrics.jsonl,1
+F100,/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-fkl-lr1e4-u240-20261214/metrics.jsonl,100
+F10,/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-fkl-lr1e5-u240-20261214/metrics.jsonl,10
+F3,/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-fkl-lr3e-6-u160-20261214/metrics.jsonl,3
+F5,/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-fkl-lr5e-6-u160-20261215/metrics.jsonl,5
+adamw-m80,/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-adamw-m80-u160-20261216/metrics.jsonl,1
+R10,/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr1e-5-u160-20261215/metrics.jsonl,10
+R20,/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr2e-5-u160-20261215/metrics.jsonl,20
+R2,/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr2e6-u160-20261214-v2/metrics.jsonl,2
+R3,/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr3e-6-u160-20261214/metrics.jsonl,3
+R5,/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-lr5e-6-u160-20261215/metrics.jsonl,5
+muon-m80,/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-muon-m80-u160-20261216/metrics.jsonl,3
+muon-m95,/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-muon-m95-u160-20261216/metrics.jsonl,3
+span-ramp,/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-span-ramp-u160-20261217/metrics.jsonl,1
+span-step,/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/mirroropd_store/models/qwen-rkl-span-step-u160-20261217/metrics.jsonl,1

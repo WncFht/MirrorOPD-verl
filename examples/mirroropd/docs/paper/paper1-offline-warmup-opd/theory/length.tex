@@ -1,0 +1,86 @@
+\subsection{Length weighting and the two loss diagrams}\label{sec:length}
+Let $m(x)$ denote the probability of branch $G$ and $L$ the effective length. Under the reduction of Chapter 1 the mass is
+\begin{equation}\label{eq:warp}
+ W_\alpha(x)=\frac{m(x)}{m(x)+\gamma_\alpha(x)(1-m(x))},\qquad
+ \gamma_\alpha(x)=\frac{\E[L^\alpha\mid B]}{\E[L^\alpha\mid G]} .
+\end{equation}
+This follows by conditioning both numerator and denominator on the branch. A fixed ratio $\kappa=L_B/L_G$ for deterministic lengths gives $\gamma_\alpha=\kappa^\alpha$. In particular the token law uses the M\"obius transform $\widetilde{m}_\kappa=W_1$ and the sequence law uses $W_0=m$. With random lengths, using powers of conditional means can change the answer. For a response statistic $U$ independent of the choice of exponent, quotient differentiation of the normalized tilt yields $\partial_\alpha\E_\alpha U=\Cov_\alpha(U,\log L)$.
+\lean{Thm1LLM}{weighted_share, length_warp, finite_token_mean}
+\analytic{Conditional moment ratio for arbitrary length laws and the covariance formula.}
+
+\begin{theorem}[Disjoint bistable intervals for a fixed pair]\label{thm:folds}
+Fix $m(x)=3x^2-2x^3$ and two effective Bernoulli targets $a=29/50$, $r=49/50$. Only their relative mass changes. Let $\gamma>0$ denote the length weight ratio and $W$ the transform in \eqref{eq:warp}. Under frozen minimization the responses are
+\begin{align}
+ x_F(w)&=a+d_Fw,&d_F&=r-a,\\
+ x_R(w)&=\sigma(\ell(a)+d_Rw),&d_R&=\ell(r)-\ell(a).
+\end{align}
+For $x\mapsto x_D(W(x))$ each loss has exactly two folds. Between them there are three fixed points, the two outer ones attracting. The two intervals are disjoint. In particular the sequence-mean FKL response has a unique global attractor, while token-mean FKL at $\kappa=8$ has two attracting states.
+\end{theorem}
+\begin{proof}
+The Bernoulli derivatives in \cref{thm:main,lem:reverse} give the two minimizers. This example holds the effective targets fixed when changing length. It is a new two-target problem, without reweighting the three gate positions of \eqref{eq:cubic}. Invert the equilibrium equation to obtain
+\begin{equation}
+ \log\gamma=Q_D(w):=\ell(m(x_D(w)))-\ell(w).
+\end{equation}
+For $q=x_D(1-x_D)$, $m(1-m)=q^2(3+4q)$ and $m'=6q$. Thus $Q'_D$ has the sign of
+\begin{align}
+ P_F(w)&=6d_Fw(1-w)-q(3+4q),\\
+ P_R(w)&=6d_Rw(1-w)-3-4q .
+\end{align}
+Both are negative at the endpoints and positive at $3/4$ and $1/2$, respectively. Indeed $P_F(3/4)>0.088$ and $d_R=\log(1029/29)>3$. For FKL, $q''=-2d_F^2$, yielding $P_F''\le-12d_F+10d_F^2<0$. For RKL, $q''=d_R^2q(1-6q)\ge-d_R^2/8$, giving $P_R''\le-12d_R+d_R^2/2<0$ since $d_R<4$. Each has exactly two simple zeros. The function $Q_D$ falls from $+\infty$, rises between its extrema and falls to $-\infty$. Its extrema are nondegenerate and $\log\gamma$ shifts the level transversely. At a root, $T=W\circ x_D$ satisfies $T'-1=w(1-w)Q'_D$, with $T'>0$. The probability map has the same multiplier. Order gives the respective basins.
+
+For a separation check, the second FKL zero lies in $(0.942,0.943)$ and the first RKL zero in $(0.225,0.226)$ by substitution. In each bracket bound the numerator odds of $m$ and the denominator odds of $w$ separately by monotonicity. This gives $\exp Q_F<12$ at the maximum and $\exp Q_R>19$ at the minimum. Finally at $\gamma=1$ the forward Lipschitz constant is $0.4\cdot1.5=0.6$. At $\gamma=8$ the forward drift has signs $+,-,+,-$ at $0.7,0.8,0.9,0.98$.
+\end{proof}
+\lean{Thm1LLM}{seq_gain, seq_global, warp_signs, warp_bistable_cert, cap_eliminates}
+\analytic{Full two-loss fold diagram, its disjointness and numerical brackets.}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{figures/opd-loss-folds.png}
+\caption{Equilibrium probability against the length weight ratio on a logarithmic axis. Solid curves attract, dashed curves repel. The shaded regions give three roots. Vertical lines mark $8$ and $32$. The same conditional targets are used in both panels.}
+\label{fig:folds}
+\end{figure}
+Bisection of $P_D$ on either side of its positive test point gives critical weights $(0.535764,0.942322)$ and $(0.225431,0.821277)$. Substitute in $\exp Q_D$, then bisect $Q_D-\log\gamma$ on its monotone intervals to reproduce the following rounded values.
+\begin{center}
+\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Loss & Three-root interval & Roots at $8$ & Roots at $32$\\
+\midrule
+FKL & $(7.045,11.262)$ & $0.7144,0.8779,0.9734$ & $0.6020$\\
+RKL & $(19.428,53.576)$ & $0.9793$ & $0.6382,0.9026,0.9761$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Once only a low root survives, a longer warmup cannot make a high state persist. The example separates this loss of a branch from the local stopping derivative computed below. In the three-root interval $x_-<x_c<x_+$, offline relaxation toward $z>x_c$ from $x_0<x_c$ crosses exactly at times $t>\log[(z-x_0)/(z-x_c)]$ by \eqref{eq:warm}. An exact tie stays at the unstable root.
+\lean{Thm1LLM}{warm_solution, warm_iff, switch_iff}
+
+\begin{proposition}[A constrained length exponent]\label{prop:optimal}
+Assume fixed positive branch counts with fraction $m\in(0,1)$ and fixed lengths of ratio $\kappa>1$. Independent unbiased branch mean gradients estimate $g_G,g_B$ with covariance traces $V_G,V_B$. Set $w_\alpha=W_\alpha$ at this fraction and $C=\norm{g_G-g_B}^2$. To stay below the first fold $\gamma_-$ with log margin $\delta>0$, impose $0\le\alpha\le\bar{\alpha}=\min(1,(\log\gamma_- -\delta)/\log\kappa)$. For $\bar{\alpha}\ge0$ and $C+V_G+V_B>0$, the minimum mean squared error relative to the frozen token target is attained at
+\begin{equation}
+ w^*=\clip_{[w_{\bar{\alpha}},m]}\left(\frac{Cw_1+V_B}{C+V_G+V_B}\right),
+ \qquad \alpha^*=\frac{\ell(m)-\ell(w^*)}{\log\kappa}.
+\end{equation}
+\end{proposition}
+\begin{proof}
+The bias is $(w-w_1)(g_G-g_B)$ and the cross covariance vanishes. The risk is $C(w-w_1)^2+V_Gw^2+V_B(1-w)^2$. Write $Q=C+V_G+V_B$ and $z=(Cw_1+V_B)/Q$. For any feasible $w$, clipping $z$ gives $(w-w^*)(w^*-z)\ge0$. Completing the square yields
+\begin{equation*}
+ \mathcal{R}(w)-\mathcal{R}(w^*)=Q[(w-z)^2-(w^*-z)^2]\ge Q(w-w^*)^2.
+\end{equation*} The map $\ell(w_\alpha)=\ell(m)-\alpha\log\kappa$ is strictly decreasing, so inversion gives the unique exponent. If the interval is empty the margin is unattainable. This optimizes a frozen estimator under a model-specific stability constraint.
+\end{proof}
+\lean{UnifiedBridge}{risk_gap, clip_spec, projected_optimum, mass_interior, mass_order, mass_inverse, length_optimum}
+\analytic{Reduction of the sampling model to the quadratic risk and choice of the fold margin.}
+
+\begin{proposition}[Transient shocks]\label{prop:shock}
+Let $T$ be a continuous increasing self-map of $[0,1]$ and $x_{n+1}=\max(0,T(x_n)-b\mu^n)$, $b\ge0$, $0\le\mu<1$. With a unique fixed point all starts recover that point. If $T(u)\le u$, a state at or below $u$ can never escape upward.
+\end{proposition}
+\begin{proof}
+The difference from $T(x_n)$ tends to zero. By monotonicity and continuity the lower and upper limits are each fixed points. Uniqueness equates them. The barrier claim follows by direct induction.
+\end{proof}
+\lean{Thm1LLM}{shock_lock, shock_limit, excitable_vs_bistable}
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.96\linewidth]{figures/fig_03_mobius_length_and_folds.pdf}
+ \caption{M\"obius length amplification and real \texttt{Qwen3-1.7B} good-branch share compression. \textbf{(A)} Exact FKL majority-gate map ($a=0.58$, $r=0.98$): under \texttt{seq-mean} ($\kappa=1$) the system is strictly contractive with a unique high root, under \texttt{token-mean} ($\kappa=8$) M\"obius distortion creates three roots (bistability), and under extreme ratio ($\kappa=32$) the high root vanishes entirely (monostable low, unreachable by any warmup). \textbf{(B)} Measured Math5 natural stopping rate $m$ vs.\ \texttt{token-mean} good-branch gradient share $w_1$ across $49{,}280$ responses: on \texttt{Base Cold} u640, $\kappa=40.2\times$ crushes good-branch token share down to $0.023\%$, whereas \texttt{Inst} retains $1.35\%$ at u32 and self-recovers to $48.3\%$ by u80.}
+ \label{fig:mobius-length}
+\end{figure}

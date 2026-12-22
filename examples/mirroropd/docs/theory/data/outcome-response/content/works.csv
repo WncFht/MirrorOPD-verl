@@ -1,0 +1,24 @@
+key,title,author,link,location,topic
+tang,On-Policy Distillation Teaches New Skills but Not New Knowledge,Yixuan Tang、Yi Yang,https://arxiv.org/abs/2610.09639v1,第 4 至 5 节，图 2、3，表 2,改变查表事实与组合结构
+features,Understanding On-Policy Distillation: A Mechanistic Interpretability Perspective via Sparse Crosscoders,Zichao Yu 等,https://arxiv.org/abs/2609.35210v1,第 3.1 节，图 3，表 3,中层特征和 SFT 预热干预
+shape,Distilling the Shape of Uncertainty: What On-Policy Distillation Learns and How to Predict It,Shiping Yang 等,https://arxiv.org/abs/2610.39020v1,第 4.3 节，图 3，表 2,逐位置调温保持排序
+recovery,"Recovery, Transfer and Forgetting with On-Policy Distillation",Ashutosh Adhikari、Florian Strub、Tom Hosking,https://arxiv.org/abs/2612.13544v2,第 4、7.5 节，图 2、4、13,训练域恢复与未见域迁移
+general,On the Generalization Limitation of On-Policy Distillation for Post-RL Consolidation,Yichen Wang 等,https://arxiv.org/abs/2611.05609v1,图 1、2、5 至 7,外推与组合任务
+grad,"Which Tokens, in What Order, and How Fast? A Theoretical Analysis of On-Policy Distillation Objectives",Hubert Strauss、Liam Fowl、Noam Razin,https://arxiv.org/abs/2611.23397v1,定理 1、2，图 4，第 6.1 节,学习次序与稀有动作
+ma,Proximity over Strength in On-Policy Distillation: Evidence from Teacher Swaps in Code and Math,Zhiyuan Ma,https://arxiv.org/abs/2611.38593v1,编程回顾和数学前瞻换师,教师接近度
+rethinking,"Rethinking On-Policy Distillation of Large Language Models: Phenomenology, Mechanism, and Recipe",Yaxuan Li 等,https://arxiv.org/abs/2604.13016v2,教师选择与思维模式实验,思维模式相容性
+ts,Transfer-Stratified On-Policy Distillation for RL-Improved Reasoning Teachers,Xiaoyu Chen 等,https://arxiv.org/abs/2610.05974v1,图 1 和分层消融,逐题表现与监督目标路由
+ge,Towards Understanding On-Policy Distillation through the Lens of Test-Time Scaling,Xinmu Ge 等,https://arxiv.org/abs/2608.11829v4,不同采样数下的 pass@K,重复次数与覆盖率
+stop,Solving Without Stopping: On-Policy Distillation at Small Scale,Hongyang Li 等,https://arxiv.org/abs/2609.37326v1,思考与非思考对照,解出、作答与停止
+eos,When EOS Tokens Disagree: Understanding Length Inflation in On-Policy Distillation,Yuxiao Yang 等,https://arxiv.org/abs/2609.20511v1,结束词元合并与阶段对照,终止机制
+error,Correcting or Continuing? What On-Policy Distillation Learns from Student Errors,Shuo Yang 等,https://arxiv.org/abs/2610.18011v1,图 2 和正对照,仅用失败题训练
+source,What Does Cross-Source On-Policy Distillation Transfer?,Cen Lu、Yifei Song、Andrea Cavallaro,https://arxiv.org/abs/2612.06556v1,数学、代码、对话提示对照,换题源和行为干预
+self,Does On-Policy Distillation Really Distill? From Noisy Teacher to Self-Improvement,Yi Ding、Ruqi Zhang,https://arxiv.org/abs/2608.31046v2,采样监督与自适应对照,去教师基线
+adv,When to Follow the Teacher: Advantage-Based On-Policy Distillation,Mahdi Sabbaghi 等,https://arxiv.org/abs/2610.31563v1,优势加权目标,教师动作在学生下的价值
+flip,Demystifying On-Policy Distillation: Where Does the Teacher’s Advantage Live?,Yiping Li 等,https://arxiv.org/abs/2610.19145v1,单次与连续词元替换,干预的累积作用
+repair,Causally De-duplicated On-Policy Distillation,Meijia Chen 等,https://arxiv.org/abs/2612.08461v1,修复分支与步骤选择,步骤对最终成败的影响
+roll,Teaching through Trajectories: Shaping Student Reasoning with On-Policy Distillation,Yayuan Li 等,https://arxiv.org/abs/2612.10449v1,轨迹干预与无提示评测,练习行为和纠错机会
+attr,Reference-Based Distillation Detection in LLMs,Rajat Rawat 等,https://arxiv.org/abs/2607.09692v1,表 1 和第 4.2 节,通过较早参考模型辨认教师
+style,"Style, Not Capability: Question-Type Invariance Reveals What Distillation Transfers",Jiawei Xin、Minjie Chen,https://arxiv.org/abs/2612.10488v2,表 1、5、6 和 Markdown 消融,SFT 答案格式与裁判偏差
+unify,"Decoupling KL and Trajectories: A Unified Perspective for SFT, DAgger, Offline RL, and OPD in LLM Distillation",Anhao Zhao 等,https://arxiv.org/abs/2605.16826v1,四目标对照,前缀来源和 KL 方向
+drop,What Shared Prefixes Hide: Trajectory Dropout for On-Policy Distillation,Zizhuo Lin 等,https://arxiv.org/abs/2609.33455v2,图 2、4 和表 1,置信度与一致性饱和

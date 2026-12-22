@@ -1,0 +1,125 @@
+\chapter{Shared capacity, prefix coverage and path risk}\label{sec:pair}
+The previous chapter priced a particular displacement. Here we ask which displacements are available to a given student. A fidelity gap can persist for similarly sized networks \citep{stanton21}. Aggregate distillation laws relate teacher quality, student size and tokens \citep{busbridge25}. Neither observation specifies the signed residuals seen through one student's shared parameters.
+
+\subsection{Reachable directions and useful motion}
+On a common evaluation bank, whiten output differences with a fixed positive semidefinite metric. At an exact match both KL directions have logit Hessian $S_p=\Diag(p)-pp^\top$. For positive $p,q$ let $g_i=p_i(\log(p_i/q_i)-\KL(p\Vert q))$. Differentiating the softmax gives
+\begin{equation}
+ H_F^{\mathrm{logit}}=S_p,\qquad H_R^{\mathrm{logit}}=S_p+\Diag(g)-gp^\top-pg^\top .
+\end{equation}
+Indeed $D_jp_i=p_i(\mathbf{1}_{i=j}-p_j)$ and $D_j\KL(p\Vert q)=g_j$. At binary $p=1/4$ with log-odds difference $-3$, the reverse scalar Hessian is $p(1-p)[1-3(1-2p)]<0$. Thus a Fisher-weighted tangent model needs its own error check away from a match.
+\lean{RiverValleyNTK}{fkl_hessian, rkl_hessian, negative_curvature}
+
+\begin{theorem}[Capacity and optimization]\label{thm:pair}
+Let $h$ be a target displacement in a Euclidean output space. Write $R(x)=\norm{h-x}^2$. For feasible linear spaces $U\subseteq W$, $x\in U,y\in W$ and orthogonal projections $P_U,P_W$,
+\begin{align}
+ R(0)-R(x)&=\norm{P_U h}^2-\norm{P_U h-x}^2,\\
+ R(x)-R(y)&=\norm{P_W h-P_U h}^2+\norm{P_U h-x}^2-\norm{P_W h-y}^2.
+\end{align}
+For $U$ spanned by columns of $J$, the captured energy is $v^\top c$ for any solution of $J^\top Jc=v=J^\top h$. For a single nonzero direction $g$ the best decrease along a nonnegative step is $[\langle h,g\rangle]_+^2/\norm{g}^2$.
+\end{theorem}
+\begin{proof}
+Split $h-x$ orthogonally into $h-P_Uh$ and $P_Uh-x$. Subtract the analogous formula for $W$ and use $P_U P_W=P_U$. The normal equations make $h-Jc$ orthogonal to all columns, so $Jc=P_Uh$ even with dependent columns. Maximizing $2s\langle h,g\rangle-s^2\norm{g}^2$ over $s\ge0$ gives the last claim.
+\end{proof}
+\lean{PairAndRollout}{riskSplit, gramCapture, expansionFrontier, teacherThreshold, rayOracle}
+
+For a new column $g$, put $r=g-P_Ug\ne0$. Its incremental accessible energy is $\langle h-P_Uh,g\rangle^2/\norm{r}^2$ by projection onto $r$. Actual improvement requires that this increment cover any increase in optimization error. For ordered updates $x_{j+1}=P_Uh-D_j(P_Uh-x_j)+e_j$ starting at zero, iterate $a_{j+1}=D_ja_j$, $b_{j+1}=D_jb_j+e_j$ from $a_0=P_Uh,b_0=0$. Subtraction gives $P_Uh-x_j=a_j-b_j$ by induction. This preserves update order even for noncommuting matrices.
+\lean{PairAndRollout}{schurPrice, orderedBudget}
+
+\begin{theorem}[A tenfold gap at identical initial KL]\label{thm:ten}
+With the same student and identical initial RKL at every prefix, the optimal decreases for two teachers can have ratio $10$.
+\end{theorem}
+\begin{proof}
+Take groups of mass $1/10$ and $9/10$. One student Bernoulli probability per group starts at $1/2$. Teacher A requests $r\in(0,1)\setminus\{1/2\}$ everywhere. Teacher B agrees in the first group but requests $r,1-r$ at two equal-mass prefixes of the second. For $k(s,r)=\KL(\Bern(s)\Vert\Bern(r))$, expansion gives
+\begin{equation}
+ \frac{k(s,r)+k(s,1-r)}{2}=k(1/2,r)+k(s,1/2).
+\end{equation}
+Both start at $L_0=k(1/2,r)>0$ on every prefix. A reaches zero. B minimizes the second group at $1/2$ and the first at $r$, leaving $9L_0/10$. The decreases are $L_0$ and $L_0/10$. This compares attainable losses, without asserting equal progress per update.
+\end{proof}
+\lean{PairAndRollout}{tiedPrefixes, tenfoldKL, binaryStrict}
+
+\begin{theorem}[R2. A full-support teacher bank can hurt]\label{thm:r2}
+Use only the complementary pair above, tied to one probability. Deployment weights are uniform. Add a fixed teacher bank of relative mass $\lambda>0$ with first-prefix share $w_T\in(0,1)\setminus\{1/2\}$. Both banks have full support and $\Gamma=0$. The new exact optimum strictly worsens deployment RKL for every $\lambda>0$.
+\end{theorem}
+\begin{proof}
+Write $w=(1/2+\lambda w_T)/(1+\lambda)$ and $R_w(s)=wk(s,r)+(1-w)k(s,1-r)$. The unique $t$ with $\ell(t)=(2w-1)\ell(r)$ satisfies
+\begin{equation}
+ R_w(s)-R_w(t)=k(s,t),\qquad
+ R_{1/2}(t)-R_{1/2}(1/2)=k(t,1/2)>0 .
+\end{equation}
+Expand the logs. The linear term in $s-t$ cancels by the odds equation. Since $t\ne1/2$ the second inequality is strict. The second moment of the deployment-to-bank density ratio is $C_2=1/[4w(1-w)]$, giving $\ell(t)^2=(1-1/C_2)\ell(r)^2$. If both requests equal $r$, the same $C_2$ costs nothing. The conflict depends on the teacher.
+\end{proof}
+\lean{PairAndRollout}{oddsSolution, pairOptimum, coverageConflict}
+\analytic{Mapping an added bank of relative mass to the mixture weight.}
+
+\subsection{What a frozen bank certifies}
+At depth $d$ let $p_d,\nu_d$ be student and bank prefix masses with transition kernels $\pi_h,\mu_h$. The teacher has kernel $q_h$. Extend all processes to the same fixed horizon $H_{\max}$ with zero-cost absorbing transitions, retaining the entire history. Write $P,Q$ for student and teacher path laws. Use common prompts and assume absolute continuity for the KL direction considered. Define
+\begin{equation}
+ E_C(p\Vert\nu)=\sum_h[p(h)-C\nu(h)]_+,\qquad
+ \ell_h=\KL(\pi_h\Vert q_h).
+\end{equation}
+
+\begin{theorem}[R1. Propagation of uncovered mass]\label{thm:tree}
+For $c_d\ge0$, let $C_0=1$, $C_{d+1}=C_dc_d$ and
+$m_d=\sum_h\min(p_d(h),C_d\nu_d(h))E_{c_d}(\pi_h\Vert\mu_h)$. Then
+\begin{equation}
+ \KL(P\Vert Q)=\sum_{d<H_{\max}}\E_{p_d}\ell,\qquad
+ E_{C_d}(p_d\Vert\nu_d)\le\sum_{j<d}m_j .
+\end{equation}
+At each depth suppress subscripts, set $f=\min(\ell,\tau)$ for $\tau\ge0$, and define $\nu\bar{w}=\min(p,C\nu)$ with $\bar{w}=0$ off support. Then
+\begin{align}
+ \E_p\ell\le{}&\E_p(\ell-\tau)_+ +\tau E_C(p\Vert\nu)\nonumber\\
+ &+\min\left(C\E_\nu f,\sqrt{\E_\nu\bar{w}^2\,\E_\nu f^2}\right).\label{eq:tail}
+\end{align}
+\end{theorem}
+\begin{proof}
+Factor the two path probabilities into conditionals. The prompt term cancels. Taking expectation of the sum of log ratios under $P$ gives the chain identity, the state-distribution issue emphasized by \citet{ross11}. FKL exchanges the roles and requires teacher visitation. For nonnegative scalars,
+\begin{equation}
+ [pa-qcb]_+\le[p-q]_+a+\min(p,q)[a-cb]_+.
+\end{equation}
+For $p\ge q$ add and subtract $qa$. For $p<q$ replace $q$ by $p$ inside the negative term. Apply edgewise with $q=C_d\nu_d(h)$ and $a,b$ the two action probabilities. Summing over actions charges each previous deficit once. Induction starts at zero deficit.
+
+Separate the tail exactly. For the clipped part split $p=\nu\bar{w}+(p-C\nu)_+$. The second term costs at most $\tau E_C$. Bound the first by $\bar{w}\le C$ and independently by Cauchy--Schwarz. Summing the bounds over depths controls path risk. No bound on the clipped bank mean alone controls the missing tail.
+\end{proof}
+\lean{PairAndRollout}{chainKL, treeStep, treeCoverage, tailTransfer, trajectoryCertificate}
+
+For action-level diagnostics use $p\log(p/q)-p+q\ge0$ separately on $p>q$ and $p\le q$. The linear terms cancel in the sum. On common positive support the sampled statistic $e^z-1-z$, $z=\log(q/p)$, has the corresponding conditional means after multiplication by each side's indicator. A missing action with $p=0$ contributes $q$ but is never sampled. For $n$ nonnegative empirical weights with mean one, the Kish effective fraction is $1/(\sum_i w_i^2/n)$, whereas the entropy fraction is $\exp[-\KL(w/n\Vert\mathbf{1}/n)]$. Both follow by normalization. Neither certifies external reward when student and teacher make the same mistake.
+\lean{PairAndRollout}{splitKL, actionSplit, empiricalESS, blindAgreement}
+
+\begin{proposition}[Length can reverse a ranking]\label{prop:lengthrisk}
+A smaller average conditional RKL can coexist with larger path RKL against a common teacher.
+\end{proposition}
+\begin{proof}
+Use a two-position tree with a first stop decision. The teacher stops with probability $1/2$. After continuation it and both students share a fair binary conditional. Student A continues with probability $0.1$, student B with probability $0.95$. The chain rule gives total risks $k(0.1,1/2)\simeq0.3681$ and $k(0.95,1/2)\simeq0.4946$. Dividing by expected lengths $1.1,1.95$ reverses the ranking. Averaging within responses first also reverses it, because the only nonzero conditional loss is at the first position and the multipliers are $0.95,0.525$.
+\end{proof}
+\analytic{Two-position construction using \texttt{PairAndRollout.chainKL}.}
+
+\begin{remark}[A replay check]
+In the local DAPO replay, 256 responses per checkpoint were resampled at temperature and top-$p$ one, with a 16,384-token cap and repetition detection. Training used batch 256, $S=16$ and learning rate $10^{-6}$. Between updates 0 and 944 of the RKL arm the mean of response-level per-token averages went from $0.4048$ to $0.2141$ nats. Mean accumulated conditional RKL went from $661.1$ to $1278.0$ nats as mean length rose from $1767$ to $5719$. Different questions and finite-precision replay make these descriptive estimates. The observations cannot identify a same-question effect.
+\end{remark}
+
+\subsection{Can a stationary spectrum explain the observations?}
+\begin{theorem}[Hankel test and exact four-point repair]\label{thm:hankel}
+On an evenly spaced clock suppose $L_j=F+\sum_i E_i r_i^j$ with finitely many $E_i\ge0$, $0\le r_i\le1$. Set $d_j=L_j-L_{j+1}$. All Hankel matrices $(d_{k+i+j})_{i,j=0}^m$ are positive semidefinite. For observed differences $x\ge y\ge z>0$ with $D=xz-y^2<0$, the minimum uniform perturbation of the four observed levels to fit a spectrum with unrestricted real intercept, restarting the index at zero, is
+\begin{equation}
+ \epsilon_*=\frac{y^2-xz}{2(x+2y+z)} .
+\end{equation}
+\end{theorem}
+\begin{proof}
+Let $w_i=E_i(1-r_i)r_i^k$. The Hankel quadratic form for coefficients $v_j$ is $\sum_i w_i(\sum_j v_j r_i^j)^2$. The leading two-by-two determinant equals $\sum_{i,j}w_iw_j(r_i-r_j)^2/2$. Thus differencing removes the intercept and a negative determinant rules out exact interpolation.
+
+An error $\epsilon$ in levels changes each difference by at most $2\epsilon$. For $2\epsilon\le y$, feasibility forces $(x+2\epsilon)(z+2\epsilon)\ge(y-2\epsilon)^2$. Canceling quadratic terms gives the lower bound. For $2\epsilon>y$ it already holds. Perturb the four levels by alternating $+\epsilon_*,-\epsilon_*$ twice. The resulting differences are geometric with ratio $r=(y-2\epsilon_*)/(x+2\epsilon_*)\in(0,1)$. Set the amplitude to $(x+2\epsilon_*)/(1-r)$ and subtract it from the corrected first level to recover $F$. A nonnegative floor would need a further check.
+\end{proof}
+\lean{PairAndRollout}{hankelIdentity, hankelPSD, repairMinimum, sharpRepair, repairedLevels}
+\analytic{General Hankel sizes beyond the formalized two-by-two minor.}
+
+With a fourth difference $t$, two distinct rates $r,s$ of positive weights $u,v$ give $D=uv(r-s)^2>0$. The recurrence $d_{j+2}=(r+s)d_{j+1}-rsd_j$ at two successive indices yields $r+s=(xt-yz)/D$, $rs=(yt-z^2)/D$. For small $D$ test the residual $|z-(r+s)y+rsx|\le2(1+r)(1+s)\epsilon$ directly by the triangle inequality. No choice of roots in one window validates all other windows.
+\lean{PairAndRollout}{pronyTwo, pronyResidual}
+
+\paragraph{Why a tiny fitted rate is hard to interpret.}
+For a fit $F+A e^{-\alpha x_i}$ over $0\le x_i\le W$, each Jacobian row is $(1,e^{-\alpha x_i},-Asx_i e^{-\alpha x_i})$, where $s$ is the derivative of the rate with respect to its chosen coordinate. If $As\ne0$, subtract column one from column two, then subtract $\alpha/(As)$ times column three from the result. The new entries are $(1+\alpha x_i)e^{-\alpha x_i}-1$, bounded in modulus by $(\alpha W)^2/2$ for $\alpha\ge0$ by integrating $ue^{-u}$. Hadamard's inequality on the columns therefore gives
+\begin{equation}
+ \det(J^\top J)\le n^3(As)^2 W^2(\alpha W)^4/4 .
+\end{equation}
+For $As=0$ the third column vanishes. The log-rate coordinate has $s=\alpha$, giving sixth-order suppression in $\alpha W$. In the raw rate coordinate $s=1$ the three abscissae $0,1,2$ with $A=1$ give determinant $[e^{-\alpha}(1-e^{-\alpha})^2]^2$, of fourth order. The coordinate must be stated before quoting an identifiability rate.
+\lean{PairAndRollout}{fisherWindow, fisherLogRate, fisherThree, fisherObstruction}
+\analytic{The column-operation proof sharpens the formal upper constant from $3$ to $1/4$.}

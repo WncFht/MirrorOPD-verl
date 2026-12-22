@@ -1,0 +1,93 @@
+\section{Temporal resolution and matched outcomes}
+\label{app:diagnostic}
+\begin{table}[h]
+\centering\small
+\caption{Window means for both 960-update trajectories. All entries except the number of checkpoints are percentages. The original score can retain credit after a forced termination. Repetition and length columns count all such stops, regardless of correctness.}
+\label{tab:long}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Training & Updates & Models & Raw & Strict 8K & Strict 24K & Late correct & Repetition & Length\\
+\midrule
+Reverse KL&16--160&10&63.38&57.57&63.30&5.73&1.07&1.02\\
+&176--320&10&64.08&58.26&63.98&5.72&1.26&1.31\\
+&336--640&20&64.54&58.45&64.26&5.81&3.33&2.03\\
+&656--960&20&64.89&58.81&63.70&4.89&10.96&4.76\\
+\midrule
+Forward KL&16--160&10&64.36&55.11&63.88&8.77&5.47&0.48\\
+&176--320&10&64.91&55.66&63.73&8.07&15.17&1.19\\
+&336--640&20&64.80&55.87&63.27&7.40&16.47&1.23\\
+&656--960&20&65.15&56.48&63.62&7.14&16.02&1.30\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\head{Matched denominator.} For task $d$ with $n_d$ questions and $k_d$ answers per question, the estimate for a window $W$ is
+\[
+ \widehat S_B(W)=\frac{1}{|\mathcal{T}|}\sum_{d\in\mathcal{T}}
+ \frac{1}{n_d}\sum_{i=1}^{n_d}\frac{1}{|W|}\sum_{u\in W}
+ \frac{1}{k_d}\sum_{j=1}^{k_d}
+ Y_{diuj}\mathbf{1}\{N_{diuj},L_{diuj}\le B\}.
+\]
+Here $\mathcal{T}$ is the set of tasks and $N$ denotes a natural stop. The formula retains failed attempts at every budget. For the 40 matched questions the task weights are still equal, giving each of the four AIME24 questions eight times the weight of a MATH-500 question. In the main forward-KL comparison the within-task changes are $-0.86$ pp for MATH-500, $-1.56$ for AMC23 and $-0.31$ for AIME24. The signs of the three observed changes agree. The small number of questions limits precision, particularly for the two contests.
+
+\begin{table}[h]
+\centering\small
+\caption{Sensitivity of forward-KL results to time averaging. The minimum is over all 256 trajectory--direction cells in millinats per token. The two accuracy columns give strict 24K changes in pp. The count column uses only the 40 matched questions and reports increases, ties, then decreases.}
+\label{tab:sensitivity}
+\begin{tabular}{llrrrrr}
+\toprule
+Earlier & Later & Min. & $m>0$ & Up / tie / down & Matched 40 & Math3, 570 [95\% interval]\\
+\midrule
+176--320 & 336--640 &3.96&64&7 / 15 / 18&$-0.91$&$-0.46\;[-1.25,0.26]$\\
+176--320 & 336--480 &2.06&64&9 / 21 / 10&$-0.78$&$-0.45\;[-1.25,0.28]$\\
+176--320 & 496--640 &3.73&64&5 / 20 / 15&$-1.04$&$-0.46\;[-1.35,0.36]$\\
+320 & 640 &1.64&64&5 / 32 / 3&$+1.82$&$-1.24\;[-2.91,0.41]$\\
+160 & 960 &13.84&64&5 / 31 / 4&$+0.78$&$+0.03\;[-1.62,1.73]$\\
+336--640 & 656--960 &$-3.63$&62&13 / 15 / 12&$-0.10$&$+0.34\;[-0.23,0.96]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The individual 320 and 640 checkpoints give a positive accuracy difference on the small subset and a negative one on the full panel. The matched interval is $[-0.78,4.95]$ pp. We therefore do not claim a reliable decline on new questions. The result with the strongest support is simultaneous conditional improvement without a commensurate broad task gain. Nor does a positive gain over a long interval imply monotone progress. Among the 16 overlapping 80-update comparisons starting at 640 or later, the forward-KL count ranges from 11 to 39, with median 27. Under reverse KL the corresponding range is 8--23 with median 16.5. For the entire 640--960 interval the counts are 56 and 35. Short and long differences answer distinct questions.
+
+\head{A positive late effect.} From $\C$ to $\D$ forward-KL strict 8K accuracy increases by $0.61$ pp $[0.08,1.21]$. A small timing gain can coexist with a nearly flat wide-budget score. All intervals here are exploratory. Searching across budgets, windows, and methods gives multiple opportunities for a favorable pointwise interval.
+\clearpage
+\section{The six rollout policies and the continuation experiment}
+\label{app:sources}
+The six-source experiment uses the original student ($S_0$), the student at collection time ($S$), or the teacher ($T$). Whole-trajectory mixing (TM) assigns 32 prompts per batch to each of $S$ and $T$. Logit mixing (LM) averages logits at each shared prefix before sampling. Probability mixing (PM) takes the arithmetic mean of the two conditional distributions. The teacher weight is one half in all three mixtures. The optimization target is always full reverse KL. All six conditions for each pair use the same prompt order, a training cap of 7,168, AdamW at $10^{-6}$, batch size 64, and 40 batches with 16 updates each. The historical pool contains 16,986 prompts after filtering.
+
+\begin{table}[h]
+\centering\small
+\caption{All 18 endpoints at update 640. Fixed risks use sums divided by a fixed horizon of 1,024 on each of 64 math prompts. $T{+}$ counts prompts where the teacher history improves while the initial history worsens relative to $S$. $I{+}$ reverses the roles. Both counts joint improvements. Accuracy uses the historical five-task protocol. Interval estimates refer to paired differences from $S$.}
+\label{tab:six}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Teacher & Source & Initial & Teacher & $T{+}$ & $I{+}$ & Both & Accuracy & $\Delta$ pp [95\% interval]\\
+\midrule
+JustRL & $S$ &.00233&.00233&--&--&--&60.16&reference\\
+&$S_0$&.00212&.00226&4&18&39&59.64&$-0.52\;[-2.97,1.95]$\\
+&TM&.00228&.00234&9&16&25&60.63&$+0.47\;[-1.77,2.74]$\\
+&LM&.00226&.00232&6&17&25&59.86&$-0.30\;[-2.90,2.34]$\\
+&PM&.00232&.00236&9&14&18&59.11&$-1.05\;[-3.57,1.55]$\\
+&$T$&.00227&.00228&13&11&27&59.32&$-0.84\;[-3.32,1.66]$\\
+\midrule
+Polaris & $S$ &.17039&.24870&--&--&--&52.03&reference\\
+&$S_0$&.16194&.28320&0&56&1&53.28&$+1.26\;[-1.78,4.22]$\\
+&TM&.18850&.23185&53&0&0&45.96&$-6.07\;[-9.16,-3.07]$\\
+&LM&.19158&.23250&53&0&0&44.09&$-7.93\;[-11.12,-4.89]$\\
+&PM&.18612&.23338&56&1&1&46.75&$-5.28\;[-8.27,-2.39]$\\
+&$T$&.20288&.23129&53&0&0&37.45&$-14.58\;[-18.52,-10.74]$\\
+\midrule
+Qwen3-4B & $S$ &.23961&.29008&--&--&--&47.74&reference\\
+&$S_0$&.23718&.30692&4&22&12&49.83&$+2.09\;[-1.54,5.85]$\\
+&TM&.24445&.26754&36&1&24&45.54&$-2.21\;[-5.57,1.09]$\\
+&LM&.24943&.26383&37&2&19&44.50&$-3.24\;[-6.18,-0.23]$\\
+&PM&.24620&.26227&37&3&17&42.47&$-5.27\;[-8.58,-1.87]$\\
+&$T$&.26069&.25704&46&1&13&38.91&$-8.83\;[-11.92,-5.87]$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The held-out prefixes use a historical full-head scoring protocol. Stopping early removes later loss terms while preserving the denominator. This changes comparisons across prompts of different lengths. Under the same $0.001$ margin on both sides, $T{+}$ for pure teacher generation is 0, 50 and 46 in the three respective pairs. The accuracy test draws four answers per question at temperature 0.7, top-$p$ 0.9 and a 31,744-token cap. The initial R1 student scores 45.96\%, its JustRL teacher 60.36\%, and Polaris 74.67\%. Teacher accuracy alone gives the wrong ordering of the two resulting students.
+
+\head{The branch experiment uses a different denominator.} We pair 64 prompts and use within-answer token means for Eq.~\eqref{eq:rotation}. The original monitoring panel instead used 256 initial answers, 64 teacher answers and dataset weights proportional to $(500,256,40,30,30,30)$ in the order MATH-500, DAPO, AMC23, AIME24--26. Under these weights, the common start is $(.25009,.28531)$ and the update-640 endpoints are $(.24503,.27008)$ for reuse eight, $(.24161,.26452)$ for reuse two, $(.24067,.26377)$ for reuse one, and $(.24126,.26316)$ after returning from the teacher. We reproduce the historical risk means to within $10^{-9}$ on all 206 branch snapshots used here. The pure teacher continuation ends at 560. A sustained teacher control at 640 is unavailable, so the return experiment cannot estimate the effect of switching back relative to continuing the teacher for another 80 updates.

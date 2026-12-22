@@ -45,13 +45,13 @@
 
 ### 自身 rollout 上的 loss
 
-![六组实际训练 loss](figures/qwen-prefix-final-20261103/loss.png)
+![六组实际训练 loss](../../../experiments/rollout-policy/figures/qwen-prefix-final-20261103/loss.png)
 
 实线和虚线分别是在每个 batch 的第 1 次、第 16 次更新之前记录的蒸馏 loss，两点之间跨越 15 次更新。全部 **240/240 个已完成 batch** 的末次记录低于首次记录。S0 的自身 loss 较低，但它的前缀分布和长度也不同；跨来源的效果比较应使用共同状态和纯 student accuracy。不同 batch 的锯齿还包含新题目与新轨迹的变化，不直接等同于遗忘。完整逐更新记录见[updates.csv](data/qwen-prefix-final-20261103/updates.csv)。
 
 ### 共同状态 RKL 与来源差异
 
-![共同固定状态上的六组 RKL](figures/qwen-prefix-final-20261103/fixed-risk.png)
+![共同固定状态上的六组 RKL](../../../experiments/rollout-policy/figures/qwen-prefix-final-20261103/fixed-risk.png)
 
 六个面板使用同一对数纵轴范围；Initial bank 和 Teacher bank 指冻结评估轨迹的生成模型，曲线指接受训练的 learner。每个题目的原始 RKL 之和仍除以固定 H1024，再按题平均，未改为有效 token 归一化。只纳入 `fixed/complete.json` 已完成且哈希核对通过的读出，逐题身份及前缀长度在各组间一致；即使同轮 accuracy 尚未结束，已完成的 RKL 也可以独立纳入。
 
@@ -72,7 +72,7 @@ Teacher-Code 的初始 RKL 约为 0.9120；S0/current 在 outer40 分别升至 1
 
 ### 生成长度与普通轮成本
 
-![响应长度与普通训练轮耗时](figures/qwen-prefix-final-20261103/workload.png)
+![响应长度与普通训练轮耗时](../../../experiments/rollout-policy/figures/qwen-prefix-final-20261103/workload.png)
 
 普通轮排除首次启动轮和每 5 轮的读出；六个分支使用相同的 outer2–39 非评估轮窗口，各组 31 轮。响应长度取这些轮的均值，耗时取中位数，不将正在评估的 outer 当作普通训练样本。
 
@@ -89,7 +89,7 @@ S0 的回答明显更短，且仅需单模型生成，因此普通轮成本较�
 
 ## 最终纯 student 准确率
 
-![六个已完成终点的 accuracy 与配对差值](figures/qwen-prefix-final-20261103/accuracy.png)
+![六个已完成终点的 accuracy 与配对差值](../../../experiments/rollout-policy/figures/qwen-prefix-final-20261103/accuracy.png)
 
 六组均纳入完整生成、评分和审计通过的 outer40 终点。原始 teacher 一行是生成基线模型，T 行是用 teacher 前缀训练后的 learner。
 
@@ -179,7 +179,7 @@ S0 的终点点估计为 **49.83%**，current 为 **47.74%**；S0−current 的�
 
 ## 速度、显存与完整成本
 
-![完整作业和普通训练轮的耗时组成](figures/qwen-prefix-20261101/timing.png)
+![完整作业和普通训练轮的耗时组成](../../../experiments/rollout-policy/figures/qwen-prefix-20261101/timing.png)
 
 以下完整作业成本表保留已审计的 LM/PM 测量。普通轮定义为 outer2–40 中非 5 的倍数的 31 轮，排除了首次引擎准备和周期评估。下表总耗时取中位数，各阶段取均值；均值阶段可相加，中位数不能与阶段均值相加混用。
 

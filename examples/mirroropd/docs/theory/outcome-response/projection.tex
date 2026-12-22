@@ -1,0 +1,197 @@
+\documentclass[UTF8,fontset=fandol,11pt]{ctexart}
+\usepackage[a4paper,left=23mm,right=23mm,top=20mm,bottom=24mm]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,xcolor}
+\usepackage[colorlinks=true,linkcolor=teal,urlcolor=teal,citecolor=teal]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.4em}
+\setlength{\emergencystretch}{2em}
+\newcommand{\E}{\mathbb E}
+\newcommand{\KL}{\mathrm{KL}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\cov}{\mathrm{Cov}}
+\newcommand{\dd}{\mathrm d}
+\newcommand{\inner}[2]{\langle #1,#2\rangle}
+\newcommand{\mainpoint}[1]{\textbf{\color{teal!65!black}#1}}
+\newcommand{\startpage}[1]{\clearpage\section{#1}}
+\ctexset{section={format={\Large\bfseries\raggedright},beforeskip=3pt,afterskip=6pt},subsection={format={\large\bfseries\raggedright},beforeskip=7pt,afterskip=3pt}}
+\pagestyle{plain}
+\begin{document}
+{\color{teal!65!black}\small MirrorOPD\quad 研究笔记二\hfill 2026 年 12 月 16 日}
+
+{\LARGE\bfseries OPD 与 RL 是否共享能力上限？}
+
+{\large 从师生配对、生成预算和解法重加权检验平台假说}
+
+\medskip
+\mainpoint{研究判断}\quad 只有把可改变的策略集合、任务、生成预算与可用信息说清楚，比较上限才有意义。现有记录已经能检验两种具体解释。只把成功回答整体加权、只调整逐词温度和少数转折词，都遗漏了可测的变化。剩余变化中有多少真正提高了准确率，是下一步要识别的量。
+
+\section{同一初始学生，两个不同的平台}
+重读两条在线 OPD 曲线。DeepSeek-R1-Distill-Qwen-1.5B 分别学习 JustRL-1.5B 与 Polaris-7B。每批 64 题，复用 16 步，训练回答上限 7,168，均从原始学生开始。每 48 步有完整生成评测。三项数学任务各占三分之一，MATH-500、AMC23、AIME24 分别每题 4、16、16 答。历史回答上限 24,576，自然结束且判对记为严格成功。以下均为既有结果复算。
+
+\begin{center}
+\includegraphics[width=\linewidth]{wait.pdf}
+\end{center}
+\mainpoint{早期用词相近，任务成绩分开。} 只看前 2,048 个字符，按英文独立单词匹配 wait，忽略大小写。初始出现率 74.37\%，第 480 步分别为 83.77\% 和 84.09\%。两学生差 $-0.32$ 点，按题配对 95\% 区间 $[-2.31,1.70]$。严格正确率为 76.11\% 和 69.30\%，差 $+6.81$ 点 $[3.86,9.92]$。初始严格成绩为 61.51\%。两个教师分别为 77.86\%、85.95\%。
+
+\mainpoint{相似的后期斜率，剩余差距相差很大。} 从 144 到 480 步，JustRL 组严格成绩变化 $+0.30$ 点 $[-1.54,2.38]$，Polaris 组 $+0.96$ 点 $[-1.01,2.94]$。前者固定初始前缀上的 RKL 从 .00919 降至 .00234，后者从 .15495 到 .14918。后期一个接近教师，一个仍落后约 16.66 点。图右使用另一套 256 题的初始学生前缀。两个终点的自然结束率相差 12.11 点，不能把全部成绩差距解释为推理能力。
+
+\startpage{一个可以精确证明的共同上界}
+设提示 $x\sim\mu$，初始策略 $P_0(y|x)$，最终成功事件 $Y(x,y)\in\{0,1\}$。将结束、截断与判题规则都放进完整回答空间。任务目标为 $J(P)=\E_{\mu,P}Y$，各策略在相同回答预算下比较。令 $D(P\Vert Q)=\E_\mu\KL(P(\cdot|x)\Vert Q(\cdot|x))$。给定 $\lambda>0$，定义
+\[
+ P_\lambda(y|x)=\frac{P_0(y|x)\exp(\lambda Y(x,y))}{Z_x},\qquad
+ Z_x=1+s_{0x}(e^\lambda-1),\quad s_{0x}=\E_{P_0}[Y|x].
+\]
+用 $b=D(P_\lambda\Vert P_0)$ 参数化一组策略偏移预算。只讨论相对 $P_0$ 绝对连续的策略。直接展开两次对数密度比，得到
+\[
+ \boxed{\lambda\,[J(P_\lambda)-J(P)] =
+ b-D(P\Vert P_0)+D(P\Vert P_\lambda).}
+\]
+因为 $D(P\Vert P_\lambda)=D(P\Vert P_0)-\lambda J(P)+\E_\mu\log Z_x$，对 $P_\lambda$ 同样展开并相减即得证明。若 $D(P\Vert P_0)\le b$，两项均非负。这就给出完整分布空间的最优解。相同 KL 半径下，距离这个解多远，直接决定尚未兑现的成功率。
+
+\subsection{提高成功率究竟用了多少策略变化}
+令 $s_x=P(Y=1|x)$，$d$ 为 Bernoulli KL。按 $Y$ 条件化，有
+\[
+ D(P\Vert P_0)=
+ \underbrace{\E_x d(s_x\Vert s_{0x})}_{\text{成功与失败之间的质量移动}}
+ +\underbrace{\E_{x,Y\sim P}\KL(P(\cdot|x,Y)\Vert P_0(\cdot|x,Y))}_{\text{同一结果内的路径变化}} .
+\]
+给定 $s_x$，保持两类内部的路径分布使代价最小。$P_\lambda$ 正好满足这一条件，并使所有非退化题的成功对数赔率增加同一常数 $\lambda$。共享参数模型可能只有改变解法、格式甚至失败路径才能提高其他题的成功率，第二项未必可以消除。允许每题独立改变成功赔率，仍然要求类内分布不变。
+
+\subsection{何时可以把它叫作 RL 与 OPD 的共同上限}
+若两种训练都能搜索同一个策略集合、使用相同评分函数，且都找到集合内的任务最优解，则最优值相同。实际训练的监督、数据可见性、优化器和训练预算不同。普通 OPD 也不直接最大化 $J$。成功率很低的题在一批 $n$ 答中看不到正例的概率为 $(1-s_{0x})^n$。外部教师即使在这批回答上也能提供新的条件偏好。由共同的分布空间上界不能推出实际精度相等，更不能推出跨任务的上限相等。
+
+\startpage{把学生流形写成可测量的局部命题}
+\subsection{教师投影误差和任务投影误差}
+令 $P$ 为当前学生，$A=Y-s_x$。把微小对数概率变化记为 $v=S\Delta\theta$，其中 $S\Delta\theta=\nabla\log P(y|x)^\top\Delta\theta$。以 $P$ 下的二阶矩为内积。令 $T$ 为允许训练参数的切空间，$\Pi_T$ 是正交投影。局部有 $D(P_{\theta+\Delta\theta}\Vert P)=\|v\|^2/2+o(\|\Delta\theta\|^2)$，成功率的首阶变化为 $\langle A,v\rangle$。于是
+\[
+ \max_{v\in T,\,\|v\|\le\rho}\langle A,v\rangle=\rho\|\Pi_T A\|.
+\]
+若 $b_T$ 为在相同题目上由教师、前缀来源和目标生成的监督信号，自然梯度沿 $\Pi_T b_T$，并将位移归一化到相同 $\rho$。两个投影都非零时，
+\[
+ \frac{\Delta J_{\rm OPD}^{(1)}}{\max_{v\in T,\|v\|\le\rho}\Delta J^{(1)}(v)}
+    =\cos(\Pi_T A,\Pi_T b_T).
+\]
+这是柯西不等式及等号条件。$\Pi_T A$ 很小时，局部移动对任务帮助小。若它仍然大，但教师方向与其近乎垂直，换教师或改变监督比单纯增加步数更值得试。$T$ 随训练移动。跨题泛化需要训练与留出之间的响应算子，真实 AdamW 要用实际位移。局部结论不约束任意长度的非线性训练。
+
+\subsection{一个能把两种解释分开的实验}
+若 $\|\Pi_T A\|$ 仍大，单纯追求最大的 $\|\Pi_T b_T\|$ 可能奖励容易拟合的风格。令 $U\subseteq T$ 表示给定的简单变化，例如可以由温度和词偏置实现的切向量。写 $a=\Pi_T A$，$c=\Pi_T b_T$，再分别分成 $U$ 内外两项。剔除 $U$ 后重新归一化更好，当且仅当
+\[
+ \frac{\langle a_\perp,c_\perp\rangle}{\|c_\perp\|}
+ >
+ \frac{\langle a,c\rangle}{\|c\|}.
+\]
+这要求两个分母均非零。删除看似无用的词可能同时删除有效纠正，不能按词表先验断言它一定有利。应先做允许简单变化、去除简单变化、原始更新三臂等位移干预。
+
+\subsection{和旧指标的关系}
+旧的 manifold\_proj\_score 用留出 KL 梯度余弦乘 $\sqrt{\max(D_{\rm bb},0)}$。它与这里的任务上界不同。frame 和谱描述更新偏好的方向和速度，CKA 衡量表示变化。若只知道这些量的大小，就缺少上式里的任务内积。真正的判别实验必须在早、中、晚母点上构造独立成功参考，再比较等位移分支对未见题的影响。
+
+\startpage{同题同结果检验，分离两种重加权}
+“所有学习都是重加权”在有限完整支持下无法被否定，因为总能定义权重 $w=P/P_0$。要有经验内容，必须约束允许权重依赖的变量。令 $W$ 为开头 2,048 个字符是否出现独立单词 wait。定义两个零假设
+\[
+ H_Y:\frac{P(y|x)}{P_0(y|x)}=f_x(Y),\qquad
+ H_W:\frac{P(y|x)}{P_0(y|x)}=g_x(W).
+\]
+前者允许每道题单独给成功和失败重新加权，后者允许每道题单独改变是否出现 wait 的概率。为便于历史评测，$P$ 在本节表示带固定采样与停止规则的解码分布。
+
+\subsection{用两个方向相反的配对量检验}
+同一题独立抽取训练后回答 $(Y,W)$ 和初始回答 $(Y_0,W_0)$。定义
+\[
+ C_{W|Y}=\frac{\E[{\bf1}_{Y=Y_0}(W-W_0)]}{\Pr(Y=Y_0)},\qquad
+ C_{Y|W}=\frac{\E[{\bf1}_{W=W_0}(Y-Y_0)]}{\Pr(W=W_0)}.
+\]
+若 $H_Y$ 成立，那么固定题和结果后，$W$ 的条件分布不变，故第一项为零。若 $H_W$ 成立则第二项为零。实际对同题所有不同编号 $i\ne j$ 取平均，避开跨模型同号 seed 的相关性。先按题和任务汇总分子与分母。每题内不同编号独立是估计所需的假设。使用第 1 节的严格成功定义，对题进行分任务配对重抽 5,000 次。
+
+\begin{center}
+\small
+\begin{tabular}{lrr}
+\toprule
+相对原始 R1-1.5B，百分点 & $C_{W|Y}$ [95\% 区间] & $C_{Y|W}$ [95\% 区间]\\
+\midrule
+JustRL 教师本身 & 8.35 [5.59,11.11] &16.14 [11.75,20.78]\\
+JustRL 学生 u480 &9.28 [6.89,11.83] &14.50 [10.46,18.57]\\
+Polaris 学生 u480 &10.37 [8.03,12.92] &7.53 [4.85,10.35]\\
+\bottomrule
+\end{tabular}
+\end{center}
+即使配到相同结果，训练后的学生也更常在开头说 wait。即使配到相同 wait 状态，成功率也有差异。这两个现象在 RL 后继 JustRL 自身同样可见。它不是本研究重新运行的等预算 RL 对照。该方法不能排除依赖次数、位置、历史或隐含解法的加权，也不证明删去 wait 不会改变答案。
+
+\subsection{把差异转为类内 KL 的下界}
+设 $m=\Pr(Y=Y_0)$。由 Pinsker 不等式，类内 KL 至少为 $2\E_{x,Y\sim P}(\Delta \Pr(W=1|x,Y))^2$。再用柯西不等式及 $P_0(Y|x)^2\le P_0(Y|x)$，得到类内 KL 至少为 $2mC_{W|Y}^2$。JustRL 和 Polaris 两学生的代入值为 .0136 与 .0175 nat/回答。它们是下界的点估计，不能当成有置信保证的数值或总 KL 占比。
+
+\startpage{完整词表检验，最优调温能解释多少}
+\subsection{给每个前缀单独拟合最佳温度}
+Qwen3-1.7B 学习 4B-Instruct-2507。取 30 题、660 条固定历史，在开头、相对位置和末尾等处一共保存了 5,279 个词表分布。对每个前缀 $h$，令 $p_0$ 为原始学生，$r$ 为训练后学生，$q$ 为教师。用整个词表拟合
+\[
+ p_a(j|h)=\frac{p_0(j|h)^a}{\sum_k p_0(k|h)^a},\qquad
+ L(a)=\KL(r\Vert p_a),\qquad L''(a)=\Var_{p_a}(\log p_0)\ge 0.
+\]
+用二分法求导数零点或边界。只允许锐化取 $a\ge1$，允许升温和降温取 $a\ge0$。再给定标记集合 $M$，让集合内各坐标自由取值，集合外统一调温。按集合内单点和补集对 KL 做链式分解，最小损失恰为
+\[
+ r(M^c)\min_{a\ge0}\KL\big(r(\cdot|M^c)\Vert p_a(\cdot|M^c)\big).
+\]
+定义解释比例为 $1-\E L_{\min}/\E\KL(r\Vert p_0)$。先在历史内等权，再在同题来源族内等权，四族和题目等权。标记词表含 wait、however、actually、therefore、check 等 22 个词，各单 token 解码后去空白、忽略大小写。集合由人工选定，仅供探索。
+
+\begin{center}
+\small
+\begin{tabular}{lrr}
+\toprule
+解释的下一词分布变化 & RKL u960 & FKL u960\\
+\midrule
+只允许降温锐化 &3.71\%&0.32\%\\
+只允许 wait 的各单词元变体自由调权 &0.22\%&0.50\%\\
+只允许 22 个词的各单词元变体自由调权 &5.68\%&4.68\%\\
+每个位置自由升降温 &49.95\%&56.36\%\\
+自由升降温加 22 词调权 &53.19\%&58.54\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+两学生改变首选词的比例分别为 10.51\% 和 10.79\%，严格正温度无法改变原排序。删去首位置，联合模型的未解释比例仍有 47.38\% 和 42.39\%。每处温度都看过目标分布，这给出这类解释的样本内最有利结果。
+
+\subsection{这部分变化是否帮助拟合教师}
+把拟合目标换成 $q$，最优联合模型的 $\E\KL(q\Vert \cdot)$ 为 .2944。初始学生为 .6488，FKL 终点为 .2098。FKL 在 30 题中的 25 题优于这个逐位置最优参照，平均优势 .0846 nat/位置，按题重抽区间 $[.0200,.1372]$。仅取初始学生历史，优势 .1994；仅取教师历史，优势 $-.0486$，区间跨零。RKL 终点为 .3690，未显示同样优势。此检验只指向条件拟合。不能把 41\% 或 47\% 叫作新知识的比例，也不能排除少数位置通过后续生成放大影响。
+
+\startpage{补测清单及统一评测协议}
+\subsection{真正可比较的保存点}
+十月固定前缀实验对原始学生的回答进行监督，训练池含 320 道数学题，每题前缀上限 1,024，batch 16，reuse 16，AdamW 学习率 $10^{-6}$。42 个权重配对展开为 50 个输入条件。旧表删除两个 R1--Polaris 条件及一个 Qwen--Polaris 条件，得到 47 行。41 行原本比较 u320，其余 6 行比较 u64。归档中找到独立重放的 DeepCoder u320 和旧表未纳入的 Polaris-4B u320。
+
+\begin{center}
+\small
+\begin{tabular}{lrrrr}
+\toprule
+初始学生与输入 & 全部条件 & 旧表 & 可测 u320 & 连续至 u1280\\
+\midrule
+R1-1.5B &10&9&6&0\\
+R1-7B &4&3&2&0\\
+Qwen3-1.7B 思考 &14&13&13&1\\
+Qwen3-1.7B 非思考 &10&10&10&7\\
+Qwen3-1.7B 两套 2507 模板 &2&2&2&0\\
+Llama-3.2-3B-Instruct &10&10&10&2\\
+\midrule
+合计 &50&47&43&10\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+43 个 u320 条件覆盖 36 个权重配对，全部有 u160 固定题 RKL，均未在这套目录中找到 u160 生成权重。另一批带更新回执的 FSDP 目录中，49 个 u160 路径去掉一份八分片均相同的硬链接后，有 40 个 Qwen3-1.7B 学 4B-Instruct-2507 和 8 个 R1-1.5B 学 JustRL。它们是训练变体。R1 两条匹配的在线长跑每 48 步保存，可用 144、192 对照这一时段。
+
+\subsection{主表固定平均单次成功率}
+重新编码同一套 1,648 题。每个模型输入条件共 10,283 答。MATH-500 每题 4 答，AMC23 和 AIME24、25、26 各 32 答，LCBv5 每题 10 答，GPQA-Diamond 每题 4 答，IFEval 每题 1 答。数学五项等权，代码、科学、指令分列。温度 1、top-$p$ .95、无 top-$k$ 截断、种子 42。主指标要求自然结束且通过判分，原判分、格式、终止原因、长度和 pass@$k$ 分列，$k$ 不能超过实际采样数。
+
+输入预留 4,096。数学、代码、科学主档最多生成 32,768，IFEval 沿用 8,192。12 个 u320 条件的教师仅支持 32,768 总上下文，师生三方一起用 28,672 回答档，其余 31 个用主档。跨档比较统一按 28,672 内成功复核，另控同一输入模式。7 套模板共 28 份题表已通过加载和槽位检查，最长提示 2,819。默认池的总窗口 32,768 不能直接运行主档。新推理尚未启动。
+
+\startpage{一个能被否定的论文故事}
+\subsection{怎样把上界变成机制实验}
+\mainpoint{第一步，测实际能力与行为。} 从 R1 同一初始模型出发，六位教师各配一个 u320 终点，比较数学、程序测试、科学和指令遵循。相同训练输入下，DeepCoder 和 DeepScaleR 可检验与教师原专长有关的迁移。Qwen 双模式对照检验同一权重在不同模板下是否改变排序。若平台只在输出预算缩短时出现，应优先研究输出效率。相同模板下报告教师成绩，同时标记不匹配的教师输入。该分数不代表教师原生最佳成绩。
+
+\mainpoint{第二步，分开能到达与能学到。} 固定原始学生与同一组题，先用独立采样估计成功率和按结果重加权的参照。再从相同母点比较纯结果 RL、OPD、教师示范 SFT，分别做等训练 token、等实际策略偏移的比较。二者回答不同问题。匹配整条回答的分布偏移要在同一支持上用策略自身的采样估计序列对数比。固定题库平均 token KL 不能代替。对观察不到成功的题报告上置信界，不能把 $0/32$ 直接代入零支持模型。
+
+\mainpoint{第三步，干预。} 对冻结的原始策略、RL 教师和 OPD 学生，在同一组未见题上比较原策略、只移植温度、只移植标记词条件概率、联合移植以及移植其余词之间的相对概率。把温度及标记词的参照策略在每个实际访问的前缀上重新计算，同时记录一次成功率、覆盖、结束与成本。另用随机等频词组做对照。若只移植这些变化就能恢复完整得分，剩余 KL 的功能价值有限。若精准拟合标记后仍有稳定成功率差，再检验连续决策及跨题方向。
+
+\subsection{相关工作与贡献边界}
+\begin{itemize}
+\item \href{https://arxiv.org/abs/2504.13837}{Yue 等}、\href{https://arxiv.org/abs/2505.14216}{Kim 等}、\href{https://arxiv.org/abs/2609.22547}{Yang}研究 RL 能力边界、蒸馏和 pass@$k$ 的判读。\href{https://arxiv.org/abs/2608.11829}{Ge 等}已研究 OPD 的采样预算与教师选择。\href{https://arxiv.org/abs/2611.03146}{Matrenok 等}研究 KL 正则下随题目改变的优化压力。
+\item \href{https://arxiv.org/abs/2610.06804}{Baghaei Potraghloou 等}研究完整序列幂分布。把完整回答概率取幂会改变后缀配分函数，与逐词调温不同。\href{https://arxiv.org/abs/2604.16259}{Mittal 等}比较任务奖励与锐化。\href{https://arxiv.org/abs/2506.08343}{Wang 等}已经实验过抑制 wait 等词。
+\item \href{https://arxiv.org/abs/2606.07082}{Shen 等}研究 OPD 子空间锁定。\href{https://arxiv.org/abs/2608.01263}{Xue 等}研究 Fisher 投影。\href{https://arxiv.org/abs/2610.27467}{Deshmukh 等}以最小编辑构造纠正目标。上述工作使单独提出“投影”或“锐化”不足以支撑贡献。
+\end{itemize}
+有潜力的增量是联合检验哪些行为变化能显著改善拟合、哪些会传递到成功率，以及为什么在不同教师和训练时期会分离。现有检验属于事后分析。题目区间未计入训练种子、教师选择和多重比较，真实等预算 RL 对照和移植实验仍待完成。
+\end{document}

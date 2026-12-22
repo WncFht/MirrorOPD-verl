@@ -1,0 +1,58 @@
+\chapter{Frozen supervision and distribution feedback}\label{sec:setup}
+
+A prompt has a fixed law. At each active prefix $h$ on a finite tree the teacher supplies a positive distribution $q_h$ and the student supplies $p_{y,h}$ on vocabulary $\V$. The distinction between the learner's state distribution and the expert's labels is central to DAgger \citep{ross11}. In language models, \citet{gkd24} train on student-generated text with teacher supervision, while \citet{minillm24} study reverse divergence with sequence-level sampling. We study the population update obtained by holding sampled prefixes fixed in each derivative. Define
+\begin{align}
+ \ell_F(y;h)&=\KL(q_h\Vert p_{y,h}),&
+ \ell_R(y;h)&=\KL(p_{y,h}\Vert q_h),&
+ g(y,h)&=\nabla_y\ell_D(y;h),\quad D\in\{F,R\}.
+\end{align}
+Logarithms are natural. A zero numerator contributes zero, a positive numerator over zero gives infinite KL. Derivatives below are taken only where the losses are smooth and finite. The parameter space is an open subset of $\R^n$ with column gradients and induced Euclidean norms.
+
+\subsection{The law in a training average}
+A response of length $1\le L\le H_{\max}$ includes a sampled stop. Absorbing dummy positions have zero cost. Write $h_i$ for the prefix just before decision $i$. The active measure and the population token law are
+\begin{equation}
+ a_x(B)=\sum_{i=1}^{H_{\max}}\Pr_x(i\le L,h_i\in B),\qquad
+ d_x^{\mathrm{tok}}(B)=\frac{a_x(B)}{\E_x L}.
+\end{equation}
+Indeed $a_x$ has total mass $\sum_i\Pr_x(i\le L)=\E_x L$. The fixed-horizon mean of any active statistic equals its token mean times $\E_x L/H_{\max}$. On positive masses $\nabla\log d_x^{\mathrm{tok}}=\nabla\log a_x-\nabla\log\E_x L$. In a batch with within-response means $v_j$, a length exponent $\alpha$ gives
+\begin{equation}
+ \widehat{v}_\alpha=\frac{\sum_j L_j^\alpha v_j}{\sum_j L_j^\alpha},\qquad
+ v_\alpha^{\mathrm{pop}}=\frac{\E_x[L^\alpha v]}{\E_x L^\alpha}.
+\end{equation}
+The endpoints $0,1$ give sequence and token means. Power weighting already arises in the outcome-reward analysis of \citet{ding26}. Here the per-response statistic is a conditional distillation gradient. The expected random ratio may differ from the population ratio. A fixed evaluation bank can further average responses within each question, with equal weight per question. The three measures must be recorded separately.
+
+\subsection{Frozen and refreshed fields}\label{sec:feedback}
+Use $x$ for the policy that sampled the data, $y$ for the policy being updated. Let $d_x$ be the specified training law. Define
+\begin{equation}\label{eq:field}
+ F(x,y)=\E_{h\sim d_x}g(y,h),\qquad G(x)=F(x,x),\qquad
+ R_\nu(y)=\E_\nu\ell_D(y;h).
+\end{equation}
+Assume $C^1$ positive densities on common support and $C^2$ losses. For general prompt spaces require locally uniform integrable bounds on $d_x\ell_D,d_xg$ and their first derivatives in both variables relative to one dominating measure. A hard support change under filtering may invalidate this assumption.
+
+\newpage
+\begin{theorem}[Feedback in a finite block]\label{thm:outer}
+For the decision-dependent sampling model of \citet{perdomo20} and \citet{mendler20} specialized to \eqref{eq:field}, put $B(x,y)=D_2 F(x,y)$. Then
+\begin{align}
+ H(x)&=B(x,x)=\E_{d_x}\nabla^2\ell_D(x;h),\\
+ \Gamma(x)&=D_1F(x,x)=\E_{d_x}g(x,h)\nabla\log d_x(h)^\top,\quad
+ J_G=H+\Gamma .\label{eq:feedback}
+\end{align}
+At a zero of $G$, suppress the base point and set $P=I-\eta H$. Freeze the law for $S\ge1$ steps, $y_0=x$, $y_{j+1}=y_j-\eta F(x,y_j)$, $T_S(x)=y_S$. The zero is fixed and
+\begin{equation}\label{eq:outer}
+ M_S=DT_S=P^S-\eta\sum_{j=0}^{S-1}P^j\Gamma
+ =P^S-(I-P^S)H^{-1}\Gamma ,
+\end{equation}
+where the last formula requires invertible $H$. If $\rho(P)<1$, then $M_S\to-H^{-1}\Gamma$.
+\end{theorem}
+\begin{proof}
+Domination permits differentiation of each integral by bounding its difference quotients with the derivative envelope. The diagonal chain rule adds the two partials. For the second argument differentiate the gradient. For the first use $Dd_x=d_xD\log d_x$. A fixed law gives $G=\nabla R_\nu$. For the composite risk the extra derivative is $\E_{d_x}[\ell_D\nabla\log d_x]$, the distinction studied by \citet{miller21}.
+
+At the zero every inner iterate equals the initial point. Its derivative $C_j$ with respect to that initial point satisfies $C_0=I$, $C_{j+1}=PC_j-\eta\Gamma$. Substitution gives the sum. Multiplication by $I-P=\eta H$ telescopes the powers, leaving $\Gamma$ on the right. The spectral theorem gives $P^S\to0$ under the stated hypothesis.
+\end{proof}
+\lean{TeacherBasin}{frozen_derivative, online_derivative, score_identity}
+\lean{OuterMap}{recurrence_solution, outerMap_inv_form, outerMap_tendsto_limit}
+\analytic{Extension from finite sums to dominated integrals and the chain rule for the full nonlinear block.}
+
+\begin{remark}[Sample reuse]
+Pointwise unbiasedness does not survive conditioning on a reused batch. For a uniform sign $Z$, loss $(y-Z)^2/2$ and $y_0=0$, one step gives $y_1=\eta Z$. The next conditional mean gradient is $y_1-y_1/\eta$, whereas a fresh draw gives $y_1$. The map in \eqref{eq:outer} is a population map. An adaptive optimizer also carries state across refreshes.
+\end{remark}

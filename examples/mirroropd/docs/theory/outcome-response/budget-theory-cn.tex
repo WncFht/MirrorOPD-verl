@@ -1,0 +1,56 @@
+\documentclass[UTF8,fontset=fandol,11pt]{ctexart}
+\usepackage[a4paper,left=22mm,right=22mm,top=20mm,bottom=21mm]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,xcolor}
+\definecolor{teal}{HTML}{006E78}
+\definecolor{ink}{HTML}{13354A}
+\usepackage[colorlinks=true,linkcolor=teal,urlcolor=teal]{hyperref}
+\setlength{\parindent}{0pt}\setlength{\parskip}{.43em}
+\setlength{\emergencystretch}{2em}
+\newcommand{\key}[1]{\textbf{\color{teal}#1}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\start}[2]{\noindent{\color{teal}\small MirrorOPD \quad / \quad ICML 研究笔记 \hfill #1 \quad / \quad 2026 年 12 月 17 日}\par\medskip{\color{ink}\LARGE\bfseries #2\par}\smallskip}
+\IfFileExists{results/source-effect.pdf}{\def\plotfile{results/source-effect.pdf}}{\def\plotfile{source-effect.pdf}}
+\begin{document}
+\start{01}{为什么更多推理时间有时能弥补教师差距？}
+
+\key{建议的论文主线。} 用一个学生、两位教师和两种训练轨迹来源，检验同一个问题。学生学到的差异有多少能靠更多推理时间弥补？再用理论分开讨论学生在训练时能接触哪些状态，以及训练后有多少正确路径能赶在更早的时限内完成。
+\par\centerline{\includegraphics[width=.99\linewidth]{\plotfile}}\par
+{\small 图 A、B 是 R1-1.5B 在 u640 的实测数据。纵轴是 JustRL 学生减 Polaris 学生。图 C 是两状态模型的理论构造，横轴变为训练时间，纵轴为两组学生延长推理时间带来的单次准确率增益之差。}
+
+\key{从实验读懂交互。} Math5 上把上限从 8K 延至 31K。采用当前学生轨迹训练，JustRL 学生多答对 11.50 点，Polaris 学生多答对约 14.40 点。改用教师轨迹，分别为 11.08 和 3.79 点。两组差距对推理时限的响应相差 10.19 点。换成 pass@4，交互为 11.47 点，按题重抽区间为 3.67 至 19.41。这里有多个训练条件，仍缺独立种子复现。
+
+\key{命题一。} 即使教师在某个状态上给的条件答案完全可以学会，只要状态很少出现，就能出现很长的平台。设一个决策状态以概率 $\mu$ 被访问，每条训练轨迹最多访问一次。教师和学生对正确动作的 logit 分别为 $z^\star,z$，学生概率为 $p=\sigma(z)$。采用独立参数、条件曲率预处理的反向 KL 连续梯度流。
+\[
+ \partial_z D_{\mathrm{KL}}\big(\mathrm{Bern}(p)\Vert\mathrm{Bern}(q)\big)
+ =p(1-p)(z-z^\star),\qquad q=\sigma(z^\star).
+\]
+
+\key{证明。} 梯度乘以 $1/[p(1-p)]$，保留访问频率，得到 $\dot z=\mu(z^\star-z)$。解得 $|z(t)-z^\star|=|z(0)-z^\star|e^{-\mu t}$。误差减半需 $\log 2/\mu$。若一个状态常见、另一个访问率为 $\epsilon$，前者收敛后，后者斜率可仅为 $O(\epsilon)$，残差仍为常数量级，持续时间可达 $O(1/\epsilon)$。英文证明中的数值例子让两种来源对应的 pass@4 差距在延长时限后分别缩小和扩大。
+
+\key{边界。} 这是存在性证明。真实模型可借别处数据学会同一技能，AdamW 也未必服从该流。需要直接检验训练低频状态和续写困难状态是否重合。
+
+\clearpage
+\start{02}{两个可用已有数据检验的推论}
+
+\key{一、固定哪个预算会改变 batch 和 reuse 的排序。} 记每次生成 $m$ 条新回答，复用 $r$ 次，总更新 $u$ 步，每步沿冻结批次的梯度流走 $\eta$ 单位时间。独立新回答数为 $N=mu/r$。在命题一的假设下，命中该状态的独立次数为 $K\sim\mathrm{Binomial}(N,\mu)$。每次命中带来 $r$ 次复用，批平均使更新除以 $m$。对命中次数取期望，
+\[
+ R=\frac{\E|z_u-z^\star|}{|z_0-z^\star|}
+   =\E e^{-\eta rK/m}=(1-\mu+\mu e^{-\eta r/m})^{N}.
+\]
+在 $0<\mu<1$ 和 $\eta>0$ 时，固定 $N$，提高 $r/m$ 使误差下降，最低只能降到 $(1-\mu)^N$。固定 $u$，令 $x=r/m$，则 $\log R=u f(x)/x$，其中 $f(x)=\log(1-\mu+\mu e^{-\eta x})$ 为凸函数且 $f(0)=0$，故 $f(x)/x$ 单调不减。这时增大 $r/m$ 反而使误差增大。历史 30B 教师实验中，B256 对 B64 的平均分差在等新答数下为 $-3.44$ 点，等更新数下为 $+1.27$ 点。实验还改变了执行条件，不能直接当作定理验证。
+
+
+\key{二、长时限逐题成功率全部固定，短时限准确率仍可改善。} 对题目 $x$，用 $Y$ 表示在 8K 内自然答对，$Z$ 表示在原上限内自然答对，$Y\le Z$。令 $a_x=\E[Y|x]$，$s_x=\E[Z|x]$，$r_x=a_x/s_x$，若 $s_x=0$ 则置零。恒等分解为
+\[
+ Y-a_x=\underbrace{r_x(Z-s_x)}_{\text{仅按最终成败改变概率}}
+      +\underbrace{(Y-r_xZ)}_{\text{在最终成功内部改变用时}} .
+\]
+右侧两项正交，因为第二项在给定题目和最终成败时均值为零。对自由轨迹分布的微小改变 $P_t=P(1+tg)$，$\E[g|x]=0$，局部 KL 代价是 $t^2\E g^2/2+o(t^2)$，早答率的一阶变化是 $t\,\E[g(Y-a_x)]$。由柯西不等式，最优斜率平方正比于允许方向上的投影平方范数。固定每题最终成功率时，保留下来的比例恰为
+\[
+ \boxed{\;W/V=\E_x[s_xr_x(1-r_x)]\ \big/\ \E_x[a_x(1-a_x)]\;}.
+\]
+
+\key{数据。} 在 u640 的 Polaris 学生上，当前学生轨迹训练给出 $77.1\%$ 至 $90.2\%$ 的估计端点，教师轨迹训练为 $26.7\%$ 至 $35.3\%$。两者都是有限样本矩界的代入值，不是置信区间，也不能解释成模型实际可提多少分。英文补充第 5 页给出只需逐题计数的估计方法。
+
+\key{下一项最有判别力的实验。} 在 R1 的同一后期检查点上，用冻结的独立题识别学生常走而教师少走的中间状态，比较同前缀单步指导、连续指导、等长随机指导与原配方。若干预只降低 KL，未在新题改善预先指定的成功率，就不能声称这些状态决定了准确率平台。
+\end{document}

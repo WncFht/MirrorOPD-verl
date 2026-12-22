@@ -1,0 +1,72 @@
+% Source: eval/{fkl,rkl}_256_64/public_initial/all/question_mean in metrics.jsonl.
+% Baselines: runs/qwen-full-kl-b256-r16-960u-20261204/qwen4bi-{fkl,rkl}-full-b256-r16.
+% The 3e-6 series start at runs/qwen-lr-probe-20261207/full-{fkl,rkl}-lr3e-6.
+% Other files are in mirroropd_store/models/qwen-{fkl,rkl}-lr{rate}{suffix}.
+% Rate and suffix pairs: 3e-6-u160-20261214, 5e-6-u160-20261215,
+% 1e5-u240-20261214 (FKL), 2e6-u160-20261214-v2 and 1e-5-u160-20261215 (RKL).
+% Rows contain the observed question-mean KL at updates 32:16:160.
+% Coordinates are scaled in units of 0.01 nat to keep PGF arithmetic small.
+\paragraph{Finite-window illustration.}
+For a Qwen3-1.7B student and Qwen3-4B-Instruct-2507 teacher use the initial-student bank, question means, batch 256 and $S=16$. For each KL direction regress $\log L$ on $\log[(u/80)(\eta/10^{-6})^{1/2}]$ at $u=32,48,\ldots,160$. With one entire rate held out per fold, the four selected stable rates per loss yield mean absolute percentage errors of $1.96\%$ (FKL) and $1.23\%$ (RKL). The full-window slopes in magnitude are $0.126737$ and $0.119349$. The omitted RKL rate $10^{-5}$ has $4.12\%$ prediction error. These finite-window fits do not determine the local derivative ratio in \eqref{eq:clock}.
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1cm,y=.245cm,font=\footnotesize]
+ \foreach \shift in {0,6.45}{
+   \begin{scope}[xshift=\shift cm]
+     \foreach \yy in {16,20,24,28,32}{
+       \draw[black!13] (0,\yy)--(5.35,\yy);
+       \node[left] at (0,\yy) {0.\yy};
+     }
+     \draw[black!65] (0,33.5)--(0,16)--(5.35,16);
+     \node[ink] at (4.79,31.2) {RKL};
+     \node[ink] at (4.79,22.0) {FKL};
+   \end{scope}
+ }
+ \foreach \xx in {32,64,96,128,160}
+   \draw ({.12+5.1*(\xx-32)/128},16)--++(0,-.25) node[below] {\xx};
+ \foreach \xx [count=\i from 0] in {32,64,128,256,512}
+   \draw ({6.57+1.275*\i},16)--++(0,-.25) node[below] {\xx};
+ \node at (2.67,12.8) {Updates $u$};
+ \node at (9.12,12.8) {Effective updates $u\sqrt{\eta/10^{-6}}$};
+ \node[rotate=90] at (-1.05,24.7) {KL (nats)};
+ \node[anchor=west] at (0,35.3) {$\eta/10^{-6}$};
+ \foreach \xx/\clr/\rate in {1.6/ink/1,3/sea/2,4.4/rust/3,5.8/plum/5,7.2/black/10}{
+   \draw[\clr,thick] (\xx,35.3)--++(.55,0) node[right] {\rate};
+ }
+ \node[anchor=west] at (8.7,35.3) {$\times$ excluded RKL};
+ % Arguments: rate, color, fold intercept and exponent, nine measurements.
+ \newcommand{\clockseries}[5]{%
+   \pgfmathsetmacro{\offset}{ln(#1)/ln(2)/2}
+   \foreach \val [count=\i from 0] in {#5}{
+     \pgfmathsetmacro{\xx}{.12+5.1*\i/8}
+     \pgfmathsetmacro{\xt}{6.57+1.275*(ln(1+\i/2)/ln(2)+\offset)}
+     \ifnum\i>0
+       \draw[#2,line width=.7pt] (\clockprevx,\clockprevy)--(\xx,\val);
+     \fi
+     \ifdim#3pt>0pt
+       \fill[#2] (\xx,\val) circle (1.05pt);
+       \fill[#2] (\xt,\val) circle (1.15pt);
+     \else
+       \foreach \loc in {\xx,\xt}
+         \node[inner sep=0pt] at (\loc,\val) {$\times$};
+     \fi
+     \xdef\clockprevx{\xx}\xdef\clockprevy{\val}
+   }
+   \ifdim#3pt>0pt
+     \draw[#2,densely dashed,thin] plot[domain=0:2.322,samples=12,variable=\w]
+       ({6.57+1.275*(\w+\offset)},{#3*exp(-#4*((\w+\offset)*ln(2)+ln(.4)))});
+   \fi
+ }
+ \clockseries{1}{ink}{20.357376}{0.1227680}{22.37689,22.13054,21.61442,20.83367,20.24683,19.89296,19.43217,19.25846,18.99712}
+ \clockseries{3}{rust}{20.415734}{0.1214309}{22.06194,21.01821,19.85642,18.96647,18.44501,18.05788,17.77933,17.52101,17.32146}
+ \clockseries{5}{plum}{20.604359}{0.1263073}{20.50357,19.09205,18.51207,18.00757,17.60939,17.45385,17.25717,17.12317,16.99153}
+ \clockseries{10}{black}{20.536865}{0.1364845}{20.08265,18.81280,18.04660,17.54280,17.25170,17.22394,17.00619,16.85985,16.79845}
+ \clockseries{1}{ink}{29.541319}{0.1236982}{31.92530,31.41974,30.57944,29.32969,28.43696,28.01901,27.41715,27.00899,26.79384}
+ \clockseries{2}{sea}{29.321319}{0.1144051}{32.24059,30.47313,29.00734,28.14318,27.11837,26.88569,26.36493,26.08043,25.82569}
+ \clockseries{3}{rust}{29.385747}{0.1179754}{30.64498,29.72049,28.30221,27.37523,26.58247,26.14497,25.95578,25.64280,25.41897}
+ \clockseries{5}{plum}{29.355889}{0.1252052}{30.68210,28.50359,27.25971,26.47401,26.13255,25.90570,25.59219,25.28793,25.26420}
+ \clockseries{10}{black!55}{0}{0}{31.10391,27.69995,26.76134,26.15067,25.84268,25.65351,25.67734,25.22502,24.93094}
+\end{tikzpicture}
+\caption{Fixed initial-student bank. Left, measured trajectories. Right, observations against the square-root clock on a logarithmic horizontal axis. Each dashed curve predicts the points of its color from the other three rates for that loss. Crosses mark the unstable RKL run excluded from the fits.}
+\label{fig:clock}
+\end{figure}

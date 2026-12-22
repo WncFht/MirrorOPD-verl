@@ -1,0 +1,403 @@
+# Paper Search Report
+
+Generated: 2026-12-15T21:23:45.959425+00:00
+
+Per-source hits: open_alex=120, crossref=120, arxiv=120. 336 unique papers; 24 duplicate records merged.
+
+## All results
+
+| # | Title | Date | Venue | Citations | Score | Sources |
+|---:|---|---|---|---:|---:|---|
+| [1](http://arxiv.org/abs/2605.28396v1) | ADWIN: Adaptive Windows for Horizon-Aware On-Policy Distillation | 2026-05-27 | arXiv | 1 | 15 | arXiv, Crossref |
+| [2](https://doi.org/10.48550/arxiv.2607.05804) | TurnOPD: Making On-Policy Distillation Turn-Aware for Efficient Long-Horizon Agent Training | 2026-07-07 | arXiv | 34 | 14 | OpenAlex, arXiv |
+| [3](http://arxiv.org/abs/2607.29494v1) | Adaptive FastOPD: Progress-Aware Rollout Horizon Expansion for Efficient On-Policy Distillation | 2026-07-31 | arXiv | N/A | 13 | arXiv |
+| [4](http://arxiv.org/abs/2601.18734v4) | Self-Distilled Reasoner: On-Policy Self-Distillation for Large Language Models | 2026-01-26 | arXiv | N/A | 10 | arXiv |
+| [5](http://arxiv.org/abs/2610.13264v1) | CV-OPD: Contrastive Vision On-policy Distillation | 2026-10-09 | arXiv | N/A | 9 | arXiv |
+| [6](http://arxiv.org/abs/2610.26397v2) | Bridged Self-Distillation for On-Policy Learning | 2026-10-19 | arXiv | N/A | 8 | arXiv |
+| [7](http://arxiv.org/abs/2610.07874v1) | On-Policy Distillation with Negative-Policy Rollouts | 2026-10-06 | arXiv | N/A | 8 | arXiv |
+| [8](http://arxiv.org/abs/2607.15161v1) | On-Policy Delta Distillation | 2026-07-16 | arXiv | N/A | 8 | arXiv |
+| [9](http://arxiv.org/abs/2609.34519v2) | EOPSA: Efficient On-Policy Self-Distilled Safety Alignment | 2026-09-28 | arXiv | N/A | 16 | arXiv |
+| [10](https://doi.org/10.48550/arxiv.2610.10878) | Stochastic Teacher Intervention for Agentic On-Policy Distillation | 2026-10-07 | arXiv | 1 | 14 | OpenAlex, arXiv |
+| [11](https://doi.org/10.48550/arxiv.2604.24005) | TCOD: Exploring Temporal Curriculum in On-Policy Distillation for Multi-turn Autonomous Agents | 2026-04-27 | arXiv | 64 | 14 | OpenAlex, arXiv |
+| [12](http://arxiv.org/abs/2606.21994v2) | Prefix-Guided On-Policy Distillation: Mining Golden Trajectories from Rollouts | 2026-06-20 | arXiv | N/A | 14 | arXiv |
+| [13](http://arxiv.org/abs/2612.07748v1) | Distillation Without Completion: Decoupling On-Policy Distillation from Full Vocabularies and Full Rollouts | 2026-12-04 | arXiv | N/A | 14 | arXiv |
+| [14](https://doi.org/10.48550/arxiv.2605.07804) | Prune-OPD: Efficient and Reliable On-Policy Distillation for Long-Horizon Reasoning | 2026-05-08 | arXiv | 37 | 14 | OpenAlex, arXiv |
+| [15](http://arxiv.org/abs/2605.17862v2) | $\boldsymbol{f}$-OPD: Stabilizing Long-Horizon On-Policy Distillation with Freshness-Aware Control | 2026-05-18 | arXiv | N/A | 12 | arXiv |
+| [16](https://doi.org/10.48550/arxiv.2611.20687) | Rethinking Supervision Scaling in On-Policy Distillation: From Dense Supervision to Stochastic Horizons | 2026-11-16 | arXiv | 0 | 11 | OpenAlex, arXiv |
+| [17](http://arxiv.org/abs/2610.38160v1) | ATI-OPD: Adaptive Teacher Intervention for Stable Long-Sequence On-Policy Distillation | 2026-10-28 | arXiv | N/A | 11 | arXiv |
+| [18](http://arxiv.org/abs/2610.36477v2) | Proposing Better Rollouts for On-Policy Distillation | 2026-10-27 | arXiv | N/A | 10 | arXiv |
+| [19](https://doi.org/10.2139/ssrn.7076169) | Sample-Efficient Adaptive Heuristic Selection via Offline Rollout Distillation for Dynamic Warehouse Order Dispatching | N/A | N/A | 0 | 10 | Crossref |
+| [20](http://arxiv.org/abs/2605.12652v2) | Multi-Rollout On-Policy Distillation via Peer Successes and Failures | 2026-05-12 | arXiv | N/A | 10 | arXiv |
+| [21](http://arxiv.org/abs/2605.09725v3) | On-Policy Distillation with Best-of-N Teacher Rollout Selection | 2026-05-10 | arXiv | N/A | 10 | arXiv |
+| [22](http://arxiv.org/abs/2605.28014v2) | Beyond Imitation: Reflective On-Policy Self-Distillation for LLM Reasoning | 2026-05-27 | arXiv | N/A | 10 | arXiv |
+| [23](http://arxiv.org/abs/2610.05974v1) | Transfer-Stratified On-Policy Distillation for RL-Improved Reasoning Teachers | 2026-10-05 | arXiv | N/A | 10 | arXiv |
+| [24](https://doi.org/10.48550/arxiv.2609.32667) | Learning from a Thoughtful Teacher: Adaptive On-Policy Self-Distillation for Mathematical Reasoning | 2026-09-26 | arXiv | 1 | 10 | OpenAlex, arXiv |
+| [25](http://arxiv.org/abs/2609.33200v2) | Teach Yourself Where to Look: On-Policy Attention Self-Distillation for Reasoning | 2026-09-27 | arXiv | N/A | 9 | arXiv |
+| [26](https://doi.org/10.48550/arxiv.2607.24720) | The Physics of Multi-Turn Long-Horizon Planning: From Pre-training to Post-training via Single- and Multi-Teacher On-Policy Agentic Distillation | 2026-07-27 | arXiv | 4 | 8 | OpenAlex, arXiv |
+| [27](http://arxiv.org/abs/2610.25880v1) | Asynchronous On-Policy Self-Distillation | 2026-10-19 | arXiv | N/A | 8 | arXiv |
+| [28](http://arxiv.org/abs/2604.04461v2) | DP-OPD: Differentially Private On-Policy Distillation for Language Models | 2026-04-06 | arXiv | N/A | 8 | arXiv |
+| [29](http://arxiv.org/abs/2609.21432v1) | GVPO++: Group Variance Policy Optimization for LLM Post-Training and On-Policy Distillation | 2026-09-18 | arXiv | N/A | 5 | arXiv |
+| [30](http://arxiv.org/abs/2611.24011v1) | WAM-Policy: World Action Models with On-Policy Distillation for Quadrupedal Loco-Manipulation | 2026-11-18 | arXiv | N/A | 4 | arXiv |
+| [31](http://arxiv.org/abs/2612.15222v2) | When a Teacher Contradicts Its Own Rules: Rule-Constrained On-Policy Distillation | 2026-12-09 | arXiv | N/A | 4 | arXiv |
+| [32](https://doi.org/10.1109/tpami.2026.3720414) | LLM Post-Training: A Deep Dive Into Reasoning Large Language Models | 2026-08-04 | IEEE Transactions on Pattern Analysis and Machine Intelligence | 278 | 4 | OpenAlex |
+| [33](https://doi.org/10.64434/tml.20251027) | On-Policy Distillation | 2025-10-27 | N/A | 9 | 2 | Crossref |
+| [34](https://doi.org/10.48550/arxiv.2609.25048) | Teaching a Moving Student: Rethinking the Curriculum of On-Policy Distillation | 2026-09-06 | arXiv | 0 | 15 | OpenAlex, arXiv |
+| [35](https://doi.org/10.48550/arxiv.2610.19302) | DTDD: Divergence-Triggered Dynamic Distillation for Reliable On-Policy Supervision | 2026-10-13 | arXiv | 0 | 15 | OpenAlex, arXiv |
+| [36](https://doi.org/10.48550/arxiv.2608.03673) | CausalOPD: First-Wrong-Step Curriculum Online Process Distillation for Causal Chain Reasoning | 2026-08-04 | arXiv | 0 | 14 | OpenAlex, arXiv |
+| [37](http://arxiv.org/abs/2511.01470v2) | BARD: budget-aware reasoning distillation | 2025-11-03 | arXiv | N/A | 12 | arXiv |
+| [38](http://arxiv.org/abs/2508.08940v1) | Train Long, Think Short: Curriculum Learning for Efficient Reasoning | 2025-08-12 | arXiv | N/A | 12 | arXiv |
+| [39](http://arxiv.org/abs/2608.06243v2) | DASH: Divergence-Adaptive Supervision Horizons for On-Policy Self-Distillation of Reasoning Models | 2026-08-06 | arXiv | N/A | 11 | arXiv |
+| [40](http://arxiv.org/abs/2607.04763v3) | Multi-Turn On-Policy Distillation with Prefix Replay | 2026-07-06 | arXiv | N/A | 11 | arXiv |
+| [41](http://arxiv.org/abs/2609.02401v3) | CA-OPD: Confidence-Aware On-Policy Distillation for Structured Visual Prediction | 2026-09-02 | arXiv | N/A | 11 | arXiv |
+| [42](http://arxiv.org/abs/2607.05184v2) | Rethinking On-Policy Self-Distillation for Thinking Models | 2026-07-06 | arXiv | N/A | 11 | arXiv |
+| [43](https://doi.org/10.48550/arxiv.2605.30833) | Your Teacher Can't Help You Here: Combating Supervision Fidelity Decay in On-Policy Distillation | 2026-05-29 | arXiv | 19 | 11 | OpenAlex, arXiv |
+| [44](https://doi.org/10.48550/arxiv.2605.31490) | Are Full Rollouts Necessary for On-Policy Distillation? | 2026-05-29 | arXiv | 27 | 10 | OpenAlex, arXiv |
+| [45](https://doi.org/10.48550/arxiv.2609.37500) | REVO: Rollout-Efficient Off-Policy Distillation via Variance-Guided Reuse | 2026-09-28 | arXiv | 0 | 10 | OpenAlex, arXiv |
+| [46](https://doi.org/10.48550/arxiv.2609.33409) | Dense Is Not Enough: Hierarchical Supervision Allocation for Long-Horizon On-Policy Distillation | 2026-09-27 | arXiv | 0 | 10 | OpenAlex, arXiv |
+| [47](https://doi.org/10.48550/arxiv.2609.22254) | Teacher Should Think Ahead: Adaptive Continuations for Reliable On-Policy Distillation | 2026-09-06 | arXiv | 4 | 10 | OpenAlex, arXiv |
+| [48](https://doi.org/10.48550/arxiv.2606.00564) | Decomposed On-Policy Distillation for Vision-Language Reasoning: Steering Gradients for Visual Grounding | 2026-09-29 | International Conference on Machine Learning | 27 | 10 | OpenAlex, arXiv |
+| [49](https://doi.org/10.48550/arxiv.2609.37510) | From Dissonance to Orchestration: Teacher Intervention in On-Policy Distillation | 2026-09-29 | arXiv | 1 | 10 | OpenAlex, arXiv |
+| [50](http://arxiv.org/abs/2612.21623v1) | One Rollout Is Enough: Offline On-Policy Distillation for Vision-Language Models | 2026-12-14 | arXiv | N/A | 10 | arXiv |
+| [51](http://arxiv.org/abs/2611.03133v1) | Meet Students Where They Are: Student-Prefix Teacher Adaptation for On-Policy Distillation | 2026-11-02 | arXiv | N/A | 10 | arXiv |
+| [52](http://arxiv.org/abs/2605.31159v1) | Trust-Region Behavior Blending for On-Policy Distillation | 2026-05-29 | arXiv | N/A | 10 | arXiv |
+| [53](http://arxiv.org/abs/2609.35259v1) | On-Policy or Off-Policy Learning? A Systematic Study of Distillation Dynamics | 2026-09-28 | arXiv | N/A | 10 | arXiv |
+| [54](http://arxiv.org/abs/2604.26573v1) | PAINT: Partial-Solution Adaptive Interpolated Training for Self-Distilled Reasoners | 2026-04-29 | arXiv | N/A | 10 | arXiv |
+| [55](http://arxiv.org/abs/2609.26708v1) | Train Where the Quantized Model Goes: On-Policy Distillation for Low-Bit Reasoning | 2026-09-22 | arXiv | N/A | 10 | arXiv |
+| [56](https://doi.org/10.18653/v1/2026.findings-acl.1276) | Fast and Effective On-Policy Distillation from Reasoning Prefixes | 2026-01-01 | Findings of the Association for Computational Linguistics: ACL (Findings of ACL) | 78 | 9 | OpenAlex, arXiv |
+| [57](http://arxiv.org/abs/2610.21337v6) | Does On-Policy Distillation Need to Complete Every Rollout? | 2026-10-15 | arXiv | N/A | 9 | arXiv |
+| [58](https://doi.org/10.48550/arxiv.2609.34036) | UOPD: Uncertainty-Aware Intervention for On-Policy Distillation of Multi-Turn Agents | 2026-09-27 | arXiv | 6 | 9 | OpenAlex, arXiv |
+| [59](http://arxiv.org/abs/2612.20324v1) | Why Use Rollouts Only Once? Encore: Efficient On-Policy Distillation with Anchored Rollout Reuse | 2026-12-13 | arXiv | N/A | 9 | arXiv |
+| [60](http://arxiv.org/abs/2610.11291v1) | When Do We Need On-Policy Distillation? Distilling on Offline Student Rollouts Is Often Better | 2026-10-08 | arXiv | N/A | 9 | arXiv |
+| [61](http://arxiv.org/abs/2602.02994v3) | Video-OPD: Efficient Post-Training of Multimodal Large Language Models for Temporal Video Grounding via On-Policy Distillation | 2026-02-03 | arXiv | N/A | 9 | arXiv |
+| [62](http://arxiv.org/abs/2606.28562v1) | SEAD: Competence-Aware On-Policy Distillation via Entropy-Guided Supervision | 2026-06-26 | arXiv | N/A | 9 | arXiv |
+| [63](https://doi.org/10.20944/preprints202511.0325.v1) | Progressive Knowledge Distillation and Numerical Reasoning Enhancement for Financial Report Question Answering | N/A | N/A | 0 | 9 | Crossref |
+| [64](http://arxiv.org/abs/2610.31563v1) | When to Follow the Teacher: Advantage-Based On-Policy Distillation | 2026-10-22 | arXiv | N/A | 9 | arXiv |
+| [65](http://arxiv.org/abs/2609.15404v2) | Who Teaches Which Token? Verifier-Gated Multi-Expert On-Policy Distillation for Scientific Reasoning | 2026-09-14 | arXiv | N/A | 9 | arXiv |
+| [66](http://arxiv.org/abs/2611.32472v1) | STAR: Counterfactual Dual-World Rollouts and Spatial Target Adaptive Reconstruction for Visual On-Policy Distillation | 2026-11-24 | arXiv | N/A | 9 | arXiv |
+| [67](https://doi.org/10.48550/arxiv.2601.22448) | HeaPA: Difficulty-Aware Heap Sampling and On-Policy Query Augmentation for LLM Reinforcement Learning | 2026-01-30 | arXiv | 8 | 9 | OpenAlex |
+| [68](http://arxiv.org/abs/2606.01249v3) | Trust Region On-Policy Distillation | 2026-05-31 | arXiv | N/A | 9 | arXiv |
+| [69](http://arxiv.org/abs/2608.12957v1) | I-SDPO: Instance-Level Adaptive Self-Distillation Policy Optimization | 2026-08-13 | arXiv | N/A | 9 | arXiv |
+| [70](http://arxiv.org/abs/2609.01947v1) | On-Policy Distillation Meets Off-Policy GRPO: Training Compact Instruction-Following Rerankers | 2026-09-01 | arXiv | 0 | 8 | arXiv, Crossref |
+| [71](https://doi.org/10.48550/arxiv.2611.32131) | Rethinking Reasoning Effort Training in Large Language Models: On-Policy Distillation or Reinforcement Learning? | 2026-11-24 | arXiv | 0 | 8 | OpenAlex, arXiv |
+| [72](http://arxiv.org/abs/2611.07959v1) | CoRD: Coupled Rollouts Fill the Blind Spot of On-Policy Distillation | 2026-11-05 | arXiv | N/A | 8 | arXiv |
+| [73](http://arxiv.org/abs/2606.15912v3) | On-Policy Distillation with Curriculum Turn-level Guidance for Multi-turn Agents | 2026-06-14 | arXiv | N/A | 8 | arXiv |
+| [74](http://arxiv.org/abs/2604.13010v3) | Lightning OPD: Efficient Post-Training for Large Reasoning Models with Offline On-Policy Distillation | 2026-04-14 | arXiv | N/A | 8 | arXiv |
+| [75](https://doi.org/10.48550/arxiv.2609.25463) | Rollout Efficiency in Reinforcement Learning for Reasoning Large Language Models: A Taxonomy and Future Directions | 2026-09-21 | arXiv | 3 | 8 | OpenAlex |
+| [76](http://arxiv.org/abs/2609.32573v1) | Trapped by Their Own Rollouts: Understanding Aggregation--Rollout Feedback in Federated On-Policy Distillation | 2026-09-26 | arXiv | N/A | 8 | arXiv |
+| [77](http://arxiv.org/abs/2609.40055v1) | Less Data, Better Timing: Student-Curriculum Coupling for VLM On-Policy Distillation in Temporal Video Grounding | 2026-09-30 | arXiv | N/A | 8 | arXiv |
+| [78](http://arxiv.org/abs/2608.16333v1) | Step-Level On-Policy Distillation: Interpolating Between On-Policy Distillation and Supervised Fine-Tuning | 2026-08-17 | arXiv | N/A | 8 | arXiv |
+| [79](http://arxiv.org/abs/2609.34849v1) | When Sparse Reward Meets Dense Distillation: Training Dynamics of On-Policy Distillation | 2026-09-28 | arXiv | N/A | 8 | arXiv |
+| [80](http://arxiv.org/abs/2611.38242v1) | LookAheadOPD: Progress-Guided On-Policy Distillation for Agentic Tasks | 2026-11-27 | arXiv | N/A | 8 | arXiv |
+| [81](http://arxiv.org/abs/2608.18183v1) | Accelerating Visual On-Policy Distillation with Batched Speculative Jacobi Rollouts | 2026-08-18 | arXiv | N/A | 7 | arXiv |
+| [82](http://arxiv.org/abs/2605.27028v1) | Less is More: Early Stopping Rollout for On-Policy Distillation | 2026-05-26 | arXiv | N/A | 7 | arXiv |
+| [83](http://arxiv.org/abs/2608.19408v1) | Beyond Imitation: Filtering On-Policy Distillation by Reasoning Progress | 2026-08-19 | arXiv | N/A | 7 | arXiv |
+| [84](https://doi.org/10.48550/arxiv.2611.13135) | Which Successes Make Good References? Action-Sequence Alignment for Multi-Turn On-Policy Distillation | 2026-11-09 | arXiv | 0 | 7 | OpenAlex |
+| [85](http://arxiv.org/abs/2610.22236v2) | Training-Free On-Policy Distillation | 2026-10-15 | arXiv | N/A | 7 | arXiv |
+| [86](http://arxiv.org/abs/2610.25842v2) | Not Every Rollout Needs Distillation: Correctness-Filtered On-Policy Self-Distillation | 2026-10-19 | arXiv | N/A | 7 | arXiv |
+| [87](http://arxiv.org/abs/2605.13230v3) | Teacher-Guided Policy Optimization for On-Policy Reasoning Distillation under Large Policy Divergence | 2026-05-13 | arXiv | N/A | 7 | arXiv |
+| [88](http://arxiv.org/abs/2611.23034v2) | M3OPD-Reasoner: An Open Recipe for Post-Training Multimodal Reasoning with Multi-Teacher On-Policy Distillation | 2026-11-17 | arXiv | N/A | 7 | arXiv |
+| [89](http://arxiv.org/abs/2606.30406v1) | MOPD: Multi-Teacher On-Policy Distillation for Capability Integration in LLM Post-Training | 2026-06-29 | arXiv | N/A | 7 | arXiv |
+| [90](http://arxiv.org/abs/2611.13680v1) | Bootstrapped On-Policy Distillation | 2026-11-10 | arXiv | N/A | 7 | arXiv |
+| [91](http://arxiv.org/abs/2605.06650v2) | Improving Reasoning Ability via Asynchronous On-Policy Self-Distillation under Positive Rollouts | 2026-05-07 | arXiv | N/A | 6 | arXiv |
+| [92](https://doi.org/10.48550/arxiv.2610.20664) | Information-Gain Calibrated On-Policy Distillation for Deep Search Agents | 2026-10-14 | arXiv | 0 | 6 | OpenAlex |
+| [93](http://arxiv.org/abs/2610.28048v1) | On-Policy Transition Distillation | 2026-10-20 | arXiv | N/A | 6 | arXiv |
+| [94](https://doi.org/10.48550/arxiv.2609.37974) | On Trajectory-Aware Training for Masked Diffusion Language Models | 2026-09-29 | arXiv | 4 | 6 | OpenAlex |
+| [95](https://doi.org/10.5281/zenodo.18882753) | AdaRoll: Adaptive Rollout Training under Fixed Data BudgetS | 2026-03-06 | Zenodo (CERN European Organization for Nuclear Research) | 0 | 5 | OpenAlex |
+| [96](https://doi.org/10.1007/s10994-025-06889-9) | Temporal distillation: compressing a policy in space and time | 2025-11 | Machine Learning | 1 | 5 | Crossref |
+| [97](https://doi.org/10.48550/arxiv.2608.04001) | Test-Time Scaling in Reasoning LLMs: Inference Regimes, Evaluation, and Reproducibility | 2026-08-04 | arXiv | 17 | 5 | OpenAlex |
+| [98](https://doi.org/10.48550/arxiv.2606.02842) | Spectral-Progressive Thought Flow for Lightweight Multimodal Reasoning | 2026-09-29 | International Conference on Machine Learning | 2 | 5 | OpenAlex |
+| [99](http://arxiv.org/abs/2603.01683v2) | Surgical Post-Training: Proximal On-Policy Distillation for Reasoning with Knowledge Retention | 2026-03-02 | arXiv | N/A | 5 | arXiv |
+| [100](https://doi.org/10.48550/arxiv.2609.07925) | FrogNano: Training a 4B Coding Agent via Online Task Synthesis | 2026-09-07 | arXiv | 9 | 4 | OpenAlex |
+| [101](http://arxiv.org/abs/2504.19599v4) | GVPO: Group Variance Policy Optimization for Large Language Model Post-Training | 2025-04-28 | arXiv | N/A | 3 | arXiv |
+| [102](https://doi.org/10.18653/v1/2026.findings-acl.335) | Calibrated Progressive Distillation: Co-Designing Curriculum and Target Mixing for Knowledge Distillation of Large Language Models | 2026 | Findings of the Association for Computational Linguistics: ACL 2026 | 0 | 3 | Crossref |
+| [103](https://doi.org/10.64434/tml.20251026) | On-Policy Distillation | 2025-10-27 | N/A | 7 | 2 | Crossref |
+| [104](https://doi.org/10.52202/079017-0903) | LaKD: Length-agnostic Knowledge Distillation for Trajectory Prediction with Any Length Observations | 2024 | Advances in Neural Information Processing Systems 37 | 11 | 2 | Crossref |
+| [105](http://arxiv.org/abs/2607.13124v2) | ShortOPD: Recovering Pruned LLMs with Short-to-Long On-Policy Distillation | 2026-07-14 | arXiv | N/A | 16 | arXiv |
+| [106](https://doi.org/10.48550/arxiv.2609.14636) | Know When to Stop, Where to Restart: Accelerating Multi-Turn Agentic On-Policy Distillation | 2026-09-13 | arXiv | 3 | 15 | OpenAlex, arXiv |
+| [107](https://doi.org/10.13140/rg.2.2.10861.55523) | On-Policy Self-Distillation for Reinforcement Learning in LLM Post-Training: A Unified Framework and Survey | 2026-07-10 | N/A | 0 | 13 | OpenAlex |
+| [108](http://arxiv.org/abs/2610.18289v1) | LongForcing: Scaling Temporal Manifold Matching for Long-Horizon World Rollout | 2026-10-13 | arXiv | N/A | 12 | arXiv |
+| [109](https://doi.org/10.3390/electronics15225291) | Structured Reasoning Distillation with Policy Optimization and Test-Time Scaling for Resource-Constrained Visual Question Answering | 2026-11-13 | Electronics | 0 | 12 | OpenAlex, Crossref |
+| [110](https://doi.org/10.48550/arxiv.2605.11596) | HorizonDrive: Self-Corrective Autoregressive World Model for Long-horizon Driving Simulation | 2026-05-12 | arXiv | 15 | 12 | OpenAlex |
+| [111](http://arxiv.org/abs/2607.15736v1) | Better Starts, Better Ends: Bootstrapped Iterative Self-Reasoning Distillation for Compressed Reasoning | 2026-07-17 | arXiv | N/A | 12 | arXiv |
+| [112](http://arxiv.org/abs/2606.09471v1) | Escaping the KL Agreement Trap in On-Policy Distillation | 2026-06-08 | arXiv | N/A | 12 | arXiv |
+| [113](https://doi.org/10.48550/arxiv.2607.29078) | DASH-OPD: Discrepancy-Aware Switching with Hysteresis for On-Policy Distillation | 2026-07-31 | arXiv | 6 | 11 | OpenAlex |
+| [114](http://arxiv.org/abs/2606.24084v1) | Blockwise Policy-Drift Gating for On-Policy Distillation | 2026-06-23 | arXiv | N/A | 11 | arXiv |
+| [115](http://arxiv.org/abs/2607.26057v2) | Pass the Baton: Trajectory-Relayed On-Policy Distillation | 2026-07-28 | arXiv | N/A | 11 | arXiv |
+| [116](http://arxiv.org/abs/2608.07935v2) | Adaptive Supervised Anchoring for On-Policy Self-Distillation | 2026-08-08 | arXiv | N/A | 11 | arXiv |
+| [117](http://arxiv.org/abs/2610.05070v1) | Outcome-Guided On-Policy Self-Distillation | 2026-10-04 | arXiv | N/A | 11 | arXiv |
+| [118](https://doi.org/10.48550/arxiv.2506.07976) | Thinking vs. Doing: Agents that Reason by Scaling Test-Time Interaction | 2025-06-09 | arXiv | 52 | 11 | OpenAlex |
+| [119](http://arxiv.org/abs/2603.25562v2) | Revisiting On-Policy Distillation: Empirical Failure Modes and Simple Fixes | 2026-03-26 | arXiv | N/A | 11 | arXiv |
+| [120](http://arxiv.org/abs/2609.38360v1) | On the Off-Policy Teacher in On-Policy Distillation | 2026-09-29 | arXiv | N/A | 10 | arXiv |
+| [121](http://arxiv.org/abs/2612.00078v1) | AdaOPD: Multi-Turn Adaptive On-Policy Distillation of LLM Agents with Prefix Replay | 2026-11-30 | arXiv | N/A | 10 | arXiv |
+| [122](http://arxiv.org/abs/2609.20511v1) | When EOS Tokens Disagree: Understanding Length Inflation in On-Policy Distillation | 2026-09-17 | arXiv | N/A | 10 | arXiv |
+| [123](https://doi.org/10.48550/arxiv.2604.28185) | Visual Generation in the New Era: An Evolution from Atomic Mapping to Agentic World Modeling | 2026-04-30 | arXiv | 10 | 10 | OpenAlex |
+| [124](https://doi.org/10.48550/arxiv.2610.33667) | SWE-Ladder: Learning to Localize, Reproduce, and Patch via Progressive Privileged Self-Distillation | 2026-10-24 | arXiv | 0 | 10 | OpenAlex |
+| [125](https://doi.org/10.48550/arxiv.2606.15007) | Nemotron 3 Ultra: Open, Efficient Mixture-of-Experts Hybrid Mamba-Transformer Model for Agentic Reasoning | 2026-06-12 | arXiv | 86 | 10 | OpenAlex |
+| [126](http://arxiv.org/abs/2608.20735v2) | ForeTime-VLA: Causal Future-Token Distillation from a World Action Model for Conveyor-Belt Manipulation | 2026-08-21 | arXiv | N/A | 10 | arXiv |
+| [127](http://arxiv.org/abs/2604.10688v2) | SCOPE: Signal-Calibrated On-Policy Distillation Enhancement with Dual-Path Adaptive Weighting | 2026-04-12 | arXiv | N/A | 10 | arXiv |
+| [128](https://doi.org/10.48550/arxiv.2610.09074) | TAP: Efficient Long-Horizon Agent Pruning via Trajectory-Anchored Recovery | 2026-10-06 | arXiv | 0 | 10 | OpenAlex |
+| [129](http://arxiv.org/abs/2609.10321v1) | On-Policy Distillation for Vision-Language Model Adaptation, an Effective Paradigm on Low-Quality Multimodal Data | 2026-09-09 | arXiv | N/A | 10 | arXiv |
+| [130](http://arxiv.org/abs/2609.04172v1) | Rethinking On-Policy Distillation of Large Language Models II: One Training Example | 2026-09-03 | arXiv | N/A | 10 | arXiv |
+| [131](https://doi.org/10.48550/arxiv.2609.23377) | One to More, More to One: Category-Aware Iterative Expert Training for Software Engineering Agents | 2026-09-20 | arXiv | 0 | 10 | OpenAlex |
+| [132](http://arxiv.org/abs/2609.39021v1) | Frame Differential On-Policy Self-Distillation for Video Reasoning | 2026-09-30 | arXiv | N/A | 10 | arXiv |
+| [133](http://arxiv.org/abs/2608.27857v2) | SpikeOPD: Stable On-Policy Distillation for Autoregressive Spiking Language Models | 2026-08-28 | arXiv | N/A | 10 | arXiv |
+| [134](http://arxiv.org/abs/2605.08737v2) | ErrOPD: When Does On-Policy Distillation Transfer Teacher Errors? | 2026-05-09 | arXiv | N/A | 10 | arXiv |
+| [135](https://doi.org/10.48550/arxiv.2604.13016) | Rethinking On-Policy Distillation of Large Language Models: Phenomenology, Mechanism, and Recipe | 2026-11-01 | Transactions on machine learning research | 409 | 9 | OpenAlex |
+| [136](https://doi.org/10.5281/zenodo.20747834) | On-Policy Distillation as Active Inference in Finite Variational Models | 2026-06-18 | Zenodo (CERN European Organization for Nuclear Research) | 0 | 9 | OpenAlex |
+| [137](https://doi.org/10.52202/085713-3235) | BREAD: Branched Rollouts from Expert Anchors Bridge SFT & RL for Reasoning | 2025-01-01 | neural information processing systems | 82 | 9 | OpenAlex |
+| [138](https://doi.org/10.48550/arxiv.2606.27814) | ATOD: Annealed Turn-Aware On-Policy Distillation for Multi-Turn Agentic Tasks | 2026-06-26 | arXiv | 27 | 9 | OpenAlex |
+| [139](http://arxiv.org/abs/2610.02703v1) | Learning to Revise Reasoning with Segment-wise On-Policy Distillation | 2026-10-02 | arXiv | N/A | 9 | arXiv |
+| [140](http://arxiv.org/abs/2611.11450v1) | How Much Training-Inference Mismatch Can On-Policy Distillation Tolerate? | 2026-11-08 | arXiv | N/A | 9 | arXiv |
+| [141](http://arxiv.org/abs/2605.10194v2) | STEPS: Selective On-Policy Self-Distillation for Reasoning | 2026-05-11 | arXiv | N/A | 9 | arXiv |
+| [142](https://doi.org/10.48550/arxiv.2607.21419) | PATS: Policy-Aware Training Scaffolding for Agentic Reinforcement Learning | 2026-07-23 | arXiv | 6 | 9 | OpenAlex |
+| [143](https://doi.org/10.48550/arxiv.2610.26025) | TamedFlow: Trajectory-Aware Distillation for Teacher-Assisted Diffusion Sampling | 2026-10-19 | arXiv | 0 | 9 | OpenAlex |
+| [144](https://doi.org/10.48550/arxiv.2607.02642) | GigaWorld-1: A Roadmap to Build World Models for Robot Policy Evaluation | 2026-07-02 | arXiv | 37 | 9 | OpenAlex |
+| [145](http://arxiv.org/abs/2612.10449v1) | Teaching through Trajectories: Shaping Student Reasoning with On-Policy Distillation | 2026-12-07 | arXiv | N/A | 9 | arXiv |
+| [146](http://arxiv.org/abs/2608.07068v1) | MemOPD: On-Policy Distillation through Memory State Alignment for Long-Horizon Agents | 2026-08-07 | arXiv | N/A | 9 | arXiv |
+| [147](http://arxiv.org/abs/2605.11458v3) | Adaptive Teacher Exposure for Self-Distillation in LLM Reasoning | 2026-05-12 | arXiv | N/A | 9 | arXiv |
+| [148](http://arxiv.org/abs/2610.33650v1) | TAD: Distilling Vision-Language-Action Policies from Teacher Trajectories Alone | 2026-10-24 | arXiv | N/A | 9 | arXiv |
+| [149](https://doi.org/10.2139/ssrn.6788057) | Cross-Modal Knowledge Distillation with EEG-Guided Curriculum Learning for Emotion Recognition | N/A | N/A | 0 | 9 | Crossref |
+| [150](https://doi.org/10.48550/arxiv.2506.09026) | e3: Learning to Explore Enables Extrapolation of Test-Time Compute for LLMs | 2026-04-20 | International Conference on Learning Representations | 70 | 9 | OpenAlex |
+| [151](http://arxiv.org/abs/2612.02892v1) | AdaOPD: Mitigating Language-Style Gap in On-Policy Distillation for Medical VLM Post-Training | 2026-12-01 | arXiv | N/A | 9 | arXiv |
+| [152](https://doi.org/10.48550/arxiv.2612.10086) | Sample-Efficient Self-Training and Self-Play for Large Language Models | 2026-12-06 | arXiv | 0 | 9 | OpenAlex |
+| [153](http://arxiv.org/abs/2603.05433v7) | CRISP: Compressed Reasoning via Iterative Self-Policy Distillation | 2026-03-05 | arXiv | N/A | 9 | arXiv |
+| [154](https://doi.org/10.18653/2026.emnlp-main.885) | HMPO: Hybrid Median-length Policy Optimization for Chain-of-Thought Compression | 2026-01-01 | Conference on Empirical Methods in Natural Language Processing (EMNLP) | 1 | 9 | OpenAlex |
+| [155](http://arxiv.org/abs/2609.35390v1) | Inductive Feedback for Mixed-Policy Distillation | 2026-09-28 | arXiv | N/A | 9 | arXiv |
+| [156](http://arxiv.org/abs/2612.20878v1) | DIGE: Granularity-Decoupled On-Policy Distillation for Reasoning Tasks | 2026-12-13 | arXiv | N/A | 9 | arXiv |
+| [157](http://arxiv.org/abs/2611.08016v1) | Learning Dynamics of On-Policy Distillation | 2026-11-05 | arXiv | N/A | 9 | arXiv |
+| [158](http://arxiv.org/abs/2607.19046v2) | Contrastive On-Policy Distillation | 2026-07-21 | arXiv | N/A | 9 | arXiv |
+| [159](https://doi.org/10.2139/ssrn.6863331) | Adaptive Teacher Weighting for Multi-Teacher Distillation with Soft Actor-Critic and Hierarchical Design | N/A | N/A | 0 | 8 | Crossref |
+| [160](https://doi.org/10.48550/arxiv.2608.01953) | Look Ahead Before You Distill: Future Trajectory Validation of Teacher Guidance for Agentic On-Policy Distillation | 2026-08-03 | arXiv | 21 | 8 | OpenAlex |
+| [161](https://doi.org/10.48550/arxiv.2609.35362) | d-OPD: Future-Aware On-Policy Distillation for Block Diffusion Language Models | 2026-09-28 | arXiv | 0 | 8 | OpenAlex |
+| [162](https://doi.org/10.3390/math14152850) | Stability-Regularized Residual Neural ODEs: From Rollout-Error Contraction Diagnostics to a Train-Time Method for Robust Long-Horizon Forecasting | 2026-08-06 | Mathematics | 0 | 8 | Crossref |
+| [163](https://doi.org/10.2139/ssrn.7370040) | RollUp: Rollout-aligned training for iterative local feature reassembly | N/A | N/A | 0 | 8 | Crossref |
+| [164](https://doi.org/10.48550/arxiv.2602.03773) | Reasoning Cache: Continual Improvement Over Long Horizons via Short-Horizon RL | 2026-09-29 | International Conference on Machine Learning | 16 | 8 | OpenAlex |
+| [165](https://doi.org/10.48550/arxiv.2611.41324) | InfiX-V1: New Progressive Training Paradigm towards Cost-Efficient Frontier Intelligence | 2026-11-30 | arXiv | 0 | 8 | OpenAlex |
+| [166](https://doi.org/10.48550/arxiv.2603.18325) | Learning to Reason with Curriculum I: Provable Benefits of Autocurriculum | 2026-06-29 | Conference on Learning Theory | 6 | 8 | OpenAlex |
+| [167](https://doi.org/10.48550/arxiv.2609.08183) | NeoHorse-1: Towards Recursive Self-Improvement via Agentic Post-Training with Routing Harness | 2026-09-08 | arXiv | 12 | 8 | OpenAlex |
+| [168](https://doi.org/10.48550/arxiv.2607.28582) | $β$-OPSD: Deriving with Policy Optimization, Training with Self-Distillation | 2026-07-30 | arXiv | 9 | 7 | OpenAlex |
+| [169](https://doi.org/10.48550/arxiv.2610.08959) | GraphOPD: Graph-Augmented On-Policy Distillation for LLM Agents | 2026-10-06 | arXiv | 0 | 7 | OpenAlex |
+| [170](https://doi.org/10.20944/preprints202510.1990.v1) | An Agentic AI-Enhanced Curriculum Framework for Rare Earth Elements from K-12 to Veteran Training for Educators and Policy Makers | N/A | N/A | 2 | 7 | Crossref |
+| [171](https://doi.org/10.21203/rs.3.rs-10794308/v1) | A Hierarchical Opponent-Modeling,World-Model, and Risk-Adaptive Planning Framework for Fair Adaptive Character Intelligence in Soulsl ike and AAACombat | 2026-08-25 | Research Square | 0 | 7 | OpenAlex |
+| [172](https://doi.org/10.48550/arxiv.2606.09052) | INFUSER: Influence-Guided Self-Evolution Improves Reasoning | 2026-06-08 | arXiv | 0 | 7 | OpenAlex |
+| [173](https://doi.org/10.48550/arxiv.2511.23404) | LFM2 Technical Report | 2025-11-28 | arXiv | 122 | 7 | OpenAlex |
+| [174](https://doi.org/10.12688/openreseurope.20116.2) | Universal mental health training: policy proposal for national rollout of the new scalable intervention in Ukraine | 2026-01-13 | Open Research Europe | 1 | 7 | Crossref |
+| [175](https://doi.org/10.3390/electronics15174015) | EASE-CloudNet: Adaptive Safety Alignment for Edge–Cloud SLMs via GNN-Informed Selective Reasoning and Multi-Objective Distillation | 2026-09-04 | Electronics | 0 | 7 | Crossref |
+| [176](https://doi.org/10.18653/2026.findings-emnlp.832) | OPD-Evolver: Cultivating Holistic Agent Evolver via On-Policy Distillation | 2026-01-01 | Findings of the Association for Computational Linguistics: EMNLP (Findings of EMNLP) | 6 | 7 | OpenAlex |
+| [177](https://doi.org/10.48550/arxiv.2605.30789) | Smaller Models are Natural Explorers for Policy-Level Diversity in GRPO | 2026-09-29 | International Conference on Machine Learning | 2 | 7 | OpenAlex |
+| [178](https://doi.org/10.48550/arxiv.2511.07372) | Provable Benefit of Curriculum in Transformer Tree-Reasoning Post-Training | 2026-09-29 | International Conference on Machine Learning | 7 | 7 | OpenAlex |
+| [179](https://doi.org/10.48550/arxiv.2607.28568) | Frontis-MA1: Training an AI4AI Model towards Recursive Self-Improvement in Machine Learning Engineering | 2026-07-30 | arXiv | 26 | 7 | OpenAlex |
+| [180](https://doi.org/10.1080/21642583.2025.2498914) | A multi-task deep reinforcement learning framework based on curriculum learning and policy distillation for quadruped robot motor skill training | 2025-12-31 | Systems Science &amp; Control Engineering | 11 | 6 | Crossref |
+| [181](https://doi.org/10.2139/ssrn.7225572) | MC-GRPO: Median-Centered Group Relative Policy Optimization for Small-Rollout Reinforcement Learning | N/A | N/A | 1 | 6 | Crossref |
+| [182](https://doi.org/10.21203/rs.3.rs-8231090/v1) | Reasoning Distillation by Prompt Optimization | N/A | N/A | 0 | 6 | Crossref |
+| [183](https://doi.org/10.48550/arxiv.2602.13691) | PhGPO: Pheromone-Guided Policy Optimization for Long-Horizon Tool Planning | 2026-02-14 | arXiv | 11 | 6 | OpenAlex |
+| [184](https://doi.org/10.48550/arxiv.2609.34422) | Coding Agent Memory Post-training: Unlocking the Memory Potential of Pre-trained File Operations for Long-Horizon Tasks via Reinforcement Learning | 2026-09-28 | arXiv | 3 | 6 | OpenAlex |
+| [185](https://doi.org/10.48550/arxiv.2611.21003) | K2-Horizon: A Frontier Fleet of Open Source Language Models | 2026-11-16 | arXiv | 1 | 5 | OpenAlex |
+| [186](https://doi.org/10.48550/arxiv.2610.29671) | Uni-Mem: Learning a Long-Horizon Agentic Memory Manager with Unified Online Policy Optimization | 2026-10-21 | arXiv | 0 | 5 | OpenAlex |
+| [187](https://doi.org/10.2139/ssrn.7327503) | A Policy-Guided Rollout Reranking Method for Inference-Enhanced Scheduling in Dynamic Multi-Objective Flexible Job Shops | N/A | N/A | 0 | 5 | Crossref |
+| [188](https://doi.org/10.31224/6551) | Enhancing Multi-codebook Vector Quantization for Knowledge Distillation via Multi-layer Supervision and Label Smoothing | N/A | N/A | 0 | 5 | Crossref |
+| [189](https://doi.org/10.2139/ssrn.7662075) | Screening Distillation Data for Subliminal Learning Before Training: A Gradient Direction Consistency Test Without the Teacher | N/A | N/A | 0 | 5 | Crossref |
+| [190](https://doi.org/10.1093/geroni/igaf122.3270) | Training the Professor: Health Policy Curriculum in Adult Development and Aging Course | 2025-12-01 | Innovation in Aging | 0 | 5 | Crossref |
+| [191](https://doi.org/10.1093/geroni/igaf122.3509) | Training the Professor: Health Policy Curriculum in Adult Development and Aging Course | 2025-12-01 | Innovation in Aging | 0 | 5 | Crossref |
+| [192](https://doi.org/10.47191/ijcsrr/v8-i2-14) | The Influence of Training Approaches in In-Service Teacher Training on the Implementation of the Competence-Based Curriculum in Public Primary Schools in Kilifi County, Kenya | 2025-02-08 | International Journal of Current Science Research and Review | 1 | 4 | Crossref |
+| [193](https://doi.org/10.1109/icme66108.2026.11790735) | Collaborative Adaptive Curriculum for Progressive Knowledge Distillation | 2026-07 | 2026 IEEE International Conference on Multimedia and Expo (ICME) | 0 | 4 | Crossref |
+| [194](https://doi.org/10.18653/2026.oracle-main.7) | On-Policy Delta Distillation for Multilingual Math Reasoning | 2026 | The Proceedings of the Workshop on Open Reasoning Across Cultures Languages (ORACLE) | 0 | 4 | Crossref |
+| [195](https://doi.org/10.1080/00036846.2026.2770074) | Does professional farmer training reduce agricultural greenhouse gas emissions? Evidence from a staggered policy rollout in China | 2026-11-26 | Applied Economics | 0 | 4 | Crossref |
+| [196](https://doi.org/10.2139/ssrn.6145550) | MTRD: Multi-Teacher Reinforced Distillation for Adaptive and Self-Consistent Chinese Spelling Correction | N/A | N/A | 0 | 4 | Crossref |
+| [197](https://doi.org/10.2139/ssrn.5743545) | Adaptive Teacher Modality Selection for Knowledge Distillation: Boosting Multimodal Model Performance | N/A | N/A | 0 | 4 | Crossref |
+| [198](https://doi.org/10.47191/ijcsrr/v8-i6-09) | Relationship Between Training Pedagogy and Students’ Acquisition of Employable Skills at Technical and Vocational Education and Training Institutions | 2025-06-06 | International Journal of Current Science Research and Review | 1 | 4 | Crossref |
+| [199](https://doi.org/10.48550/arxiv.2608.11521) | Keep the Future, Drop the Rollout: RIFT for World Action Models | 2026-08-12 | arXiv | 18 | 4 | OpenAlex |
+| [200](https://doi.org/10.2139/ssrn.5293686) | Adaptive Teacher Modality Selection for Knowledge Distillation: Boosting Multimodal Model Performance | N/A | N/A | 0 | 4 | Crossref |
+| [201](https://doi.org/10.54660/.ijmrge.2025.6.2.867-876) | Institutional Support and Stakeholder Engagement as Determinants of Readiness for the New BS Midwifery Curriculum Rollout | 2025 | International Journal of Multidisciplinary Research and Growth Evaluation. | 0 | 4 | Crossref |
+| [202](https://doi.org/10.48550/arxiv.2612.03299) | Merging RLVR-Trained Experts via Policy-Shift-Guided Spectral Alignment | 2026-12-02 | arXiv | 0 | 4 | OpenAlex |
+| [203](https://doi.org/10.65109/olhj8062) | Structured Agent Distillation for Large Language Model Agents | 2026-05-24 | Adaptive Agents and Multi-Agents Systems | 33 | 4 | OpenAlex |
+| [204](https://doi.org/10.46303/repam.2024.22) | Curriculum Leadership Training Modalities for Departmental Heads: Perceptions from South African | 2024-08-15 | Research in Educational Policy and Management | 0 | 4 | Crossref |
+| [205](https://doi.org/10.15607/rss.2025.xxi.079) | FACTR: Force-Attending Curriculum Training for Contact-Rich Policy Learning | 2025-06-21 | Robotics: Science and Systems XXI | 31 | 4 | Crossref |
+| [206](https://doi.org/10.3102/2271167) | Symbolic Reform, Radical Hopes: A Critical Look at NYC’s Implicit Bias Training Rollout | 2026 | Proceedings of the 2026 AERA Annual Meeting | 0 | 3 | Crossref |
+| [207](https://doi.org/10.2139/ssrn.7318040) | Budget-Constrained Evidence Distillation and Risk-Controlled Escalation for LLM-Augmented Failure Triage in Large-Scale AI Development Pipelines | N/A | N/A | 0 | 3 | Crossref |
+| [208](https://doi.org/10.48550/arxiv.2604.17931) | LiteResearcher: A Scalable Agentic RL Training Framework for Deep Research Agent | 2026-04-20 | arXiv | 17 | 3 | OpenAlex |
+| [209](https://doi.org/10.1016/j.eswa.2026.131393) | D2A2: Enhancing LLM knowledge distillation efficiency and performance with difficulty-aware and adaptive distillation framework | 2026-05 | Expert Systems with Applications | 1 | 3 | Crossref |
+| [210](https://doi.org/10.18653/2026.emnlp-main.1102) | SecOPD: Mitigating Adaptive Prompt Injections by On-Policy Distillation | 2026 | Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing | 0 | 3 | Crossref |
+| [211](https://doi.org/10.18178/ijml.2024.14.1.1151) | LSTM Rollout Curriculum Using Double Pendulum | 2024 | International Journal of Machine Learning | 0 | 2 | Crossref |
+| [212](https://doi.org/10.5337/2025.241) | Scaling sand dams in Southern Africa: policy guidance for optimizing rollout within an integrated water storage framework | 2025 | N/A | 0 | 2 | Crossref |
+| [213](https://doi.org/10.1109/icassp55912.2026.11464454) | Efficient Distillation of Large Language Models Using Group Relative Policy Distillation | 2026-05-03 | ICASSP 2026 - 2026 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP) | 0 | 2 | Crossref |
+| [214](https://doi.org/10.1016/b978-0-443-34242-4.00024-4) | Photothermal membrane distillation (PMD) system | 2026 | Solar-Driven Photothermal Membrane Distillation | 0 | 1 | Crossref |
+| [215](https://doi.org/10.48550/arxiv.2610.06105) | Flash-OPD: Fast On-Policy Distillation | 2026-10-05 | arXiv | 1 | 15 | OpenAlex |
+| [216](https://doi.org/10.48550/arxiv.2608.13505) | Intern-S2-Preview: Scientific Agentic Foundation Model | 2026-08-13 | arXiv | 17 | 13 | OpenAlex |
+| [217](https://doi.org/10.48550/arxiv.2608.02942) | OPTD: On-Policy Transition Distillation with Consistency-Guided Adaptive Compression for Few-Step Diffusion Language Models | 2026-08-03 | arXiv | 4 | 13 | OpenAlex |
+| [218](https://doi.org/10.48550/arxiv.2609.23038) | Spatial-Interactor: Learning Spatial Reasoning through Interaction with the Observable Physical World | 2026-09-19 | arXiv | 3 | 13 | OpenAlex |
+| [219](https://doi.org/10.48550/arxiv.2611.34756) | Collect for Coverage, Replay with Evidence: Adaptive and Efficient On-Policy Distillation for Long-Horizon Agents | 2026-11-25 | arXiv | 0 | 12 | OpenAlex |
+| [220](https://doi.org/10.48550/arxiv.2604.02288) | Unifying Group-Relative and Self-Distillation Policy Optimization via Sample Routing | 2026-04-02 | arXiv | 100 | 12 | OpenAlex |
+| [221](https://doi.org/10.48550/arxiv.2606.19927) | CARE: Competence-Aware Reward Shaping for Adaptive Reasoning Length in Video-MLLMs | 2026-06-18 | arXiv | 1 | 12 | OpenAlex |
+| [222](https://doi.org/10.48550/arxiv.2610.04596) | DiffGate: Difficulty-Gated Teacher Guidance for On-Policy Distillation | 2026-10-03 | arXiv | 0 | 12 | OpenAlex |
+| [223](https://doi.org/10.48550/arxiv.2605.16826) | Decoupling KL and Trajectories: A Unified Perspective for SFT, DAgger, Offline RL, and OPD in LLM Distillation | 2026-05-16 | arXiv | 21 | 12 | OpenAlex |
+| [224](https://doi.org/10.48550/arxiv.2605.06094) | VISD: Enhancing Video Reasoning via Structured Self-Distillation | 2026-05-07 | arXiv | 22 | 12 | OpenAlex |
+| [225](https://doi.org/10.48550/arxiv.2605.07177) | HyperEyes: Dual-Grained Efficiency-Aware Reinforcement Learning for Parallel Multimodal Search Agents | 2026-05-08 | arXiv | 17 | 12 | OpenAlex |
+| [226](https://doi.org/10.48550/arxiv.2612.11484) | MiniMax-M4: Scaling Model Intelligence Under Compute Constraints | 2026-12-07 | arXiv | 3 | 11 | OpenAlex |
+| [227](https://doi.org/10.48550/arxiv.2609.34838) | DivOPD: Spread Wide, Look Close for Asynchronous On-Policy Distillation of Multi-turn Agents | 2026-09-28 | arXiv | 2 | 11 | OpenAlex |
+| [228](https://doi.org/10.18653/v1/2026.findings-acl.626) | Shorten After You’re Right: Lazy Length Penalties for Reasoning RL | 2026-01-01 | Findings of the Association for Computational Linguistics: ACL (Findings of ACL) | 32 | 11 | OpenAlex |
+| [229](https://doi.org/10.48550/arxiv.2611.21020) | SWE-OPD: On-Policy Distillation for Agentic Coding | 2026-11-16 | arXiv | 1 | 11 | OpenAlex |
+| [230](https://doi.org/10.48550/arxiv.2605.27765) | Restoring the Sweet Spot: Pass-Rate Weighted Self-Distillation for LLM Reasoning | 2026-05-26 | arXiv | 3 | 11 | OpenAlex |
+| [231](https://doi.org/10.48550/arxiv.2609.24432) | 1% of Tokens Can Be Enough: On Gradient Estimation in On-Policy Distillation | 2026-09-21 | arXiv | 5 | 11 | OpenAlex |
+| [232](https://doi.org/10.48550/arxiv.2610.38095) | Nemotron 3.5 Super and Lightning: Open, Efficient Mixture-of-Experts Hybrid Mamba-Transformer Models for Agentic AI | 2026-10-28 | arXiv | 27 | 11 | OpenAlex |
+| [233](https://doi.org/10.48550/arxiv.2610.22408) | ECHOES: Seeing Beyond the Current Image via Recursive History Compression and Privileged On-Policy Distillation | 2026-10-14 | arXiv | 0 | 11 | OpenAlex |
+| [234](https://doi.org/10.48550/arxiv.2606.17687) | SuCo: Sufficiency-guided Continuous Adaptive Reasoning | 2026-09-29 | International Conference on Machine Learning | 1 | 11 | OpenAlex |
+| [235](https://doi.org/10.48550/arxiv.2608.18524) | DART-SD: Diamond-topology Aware Retrieval and Tuning for Self-Distillation of Multi-Turn Tool-Calling Agents | 2026-08-19 | arXiv | 5 | 11 | OpenAlex |
+| [236](https://doi.org/10.48550/arxiv.2605.15040) | Orchard: An Open-Source Agentic Modeling Framework | 2026-05-14 | arXiv | 17 | 11 | OpenAlex |
+| [237](https://doi.org/10.48550/arxiv.2611.03116) | From Local Skills to Long-Horizon Web Tasks: Progressive Skill Exploration for LLM Web Agents | 2026-11-02 | arXiv | 0 | 11 | OpenAlex |
+| [238](https://doi.org/10.48550/arxiv.2610.05303) | ASCENT: Online Test-Time Training of Long-Horizon Agents via Self-Distillation of Verified Experience | 2026-10-04 | arXiv | 2 | 11 | OpenAlex |
+| [239](https://doi.org/10.48550/arxiv.2604.14084) | TIP: Token Importance in On-Policy Distillation | 2026-04-15 | arXiv | 140 | 10 | OpenAlex |
+| [240](https://doi.org/10.13016/m28vhn-2qgl) | Bridging Reasoning Trajectories in On-Policy Distillation via Near-Future Guidance | 2026-05-29 | arXiv | 19 | 10 | OpenAlex |
+| [241](https://doi.org/10.48550/arxiv.2610.38383) | How Much Do Teacher Bridges Matter in Interleaved On-Policy Distillation? | 2026-10-28 | arXiv | 0 | 10 | OpenAlex |
+| [242](https://doi.org/10.48550/arxiv.2608.02087) | Instruction-Conditioned Exploration for Reinforcement Learning with Self-Distillation to an Unconditioned Policy | 2026-08-03 | arXiv | 3 | 10 | OpenAlex |
+| [243](https://doi.org/10.48550/arxiv.2506.02208) | KDRL: Post-Training Reasoning LLMs via Unified Knowledge Distillation and Reinforcement Learning | 2025-06-02 | arXiv | 68 | 10 | OpenAlex |
+| [244](https://doi.org/10.48550/arxiv.2609.02886) | SolarWM: Open Data and Scalable Training for Long-Horizon Video World Models | 2026-09-02 | arXiv | 62 | 10 | OpenAlex |
+| [245](https://doi.org/10.48550/arxiv.2606.16140) | VibeThinker-3B: Exploring the Frontier of Verifiable Reasoning in Small Language Models | 2026-06-15 | arXiv | 6 | 10 | OpenAlex |
+| [246](https://doi.org/10.1609/aaai.v40i31.39828) | AdaReason: Progressive Training of Multi-LoRA Adapters for Budget-Adaptive Language Reasoning Models | 2026-03-14 | Proceedings of the AAAI Conference on Artificial Intelligence | 0 | 10 | Crossref |
+| [247](https://doi.org/10.48550/arxiv.2607.16872) | Trace-Based On-Policy Distillation for Masked Diffusion Language Models | 2026-07-18 | arXiv | 9 | 10 | OpenAlex |
+| [248](https://doi.org/10.48550/arxiv.2611.39838) | Rethinking On-Policy Distillation in Diffusion Models: Phenomenology and Insights | 2026-11-29 | arXiv | 2 | 10 | OpenAlex |
+| [249](https://doi.org/10.5281/zenodo.21135103) | Enhancing SLM reasoning capacities via a custom GRPO algorithm and semantic-entropy strategies | 2026-05-17 | Zenodo (CERN European Organization for Nuclear Research) | 0 | 10 | OpenAlex |
+| [250](https://doi.org/10.48550/arxiv.2609.32353) | Fewer Tokens, More Self-Teaching: On-Policy Self-Distillation for Extreme Visual Token Reduction | 2026-09-26 | arXiv | 7 | 10 | OpenAlex |
+| [251](https://doi.org/10.48550/arxiv.2605.11556) | Hindsight Hint Distillation: Scaffolded Reasoning for SWE Agents from CoT-free Answers | 2026-05-12 | arXiv | 10 | 10 | OpenAlex |
+| [252](https://doi.org/10.48550/arxiv.2610.00979) | RISED: RubrIcs for agentic multi-environment Selection and sElf-Distillation | 2026-10-01 | arXiv | 1 | 10 | OpenAlex |
+| [253](https://doi.org/10.48550/arxiv.2611.02455) | RLiD: Reinforcement Learning in the Decision Plane for Language Agents and LLMs | 2026-11-02 | arXiv | 0 | 10 | OpenAlex |
+| [254](https://doi.org/10.48550/arxiv.2609.31947) | On-Policy Attention Linearization | 2026-09-25 | arXiv | 1 | 10 | OpenAlex |
+| [255](https://doi.org/10.3390/s26144599) | A Lightweight Student Network with Dynamic Multi-Teacher Distillation for Optical Remote Sensing Object Detection | 2026-07-20 | Sensors | 0 | 10 | Crossref |
+| [256](https://doi.org/10.48550/arxiv.2606.05143) | HORIZON: Recoverability-Governed Curriculum for Physical-Domain Scaling | 2026-06-03 | arXiv | 0 | 10 | OpenAlex |
+| [257](https://doi.org/10.1142/s0218001426510183) | Shortcut-Aware Logic-Sinking Distillation with Budget-Adaptive Decision Control for Efficient Long-Horizon Reasoning | 2026-10-30 | International Journal of Pattern Recognition and Artificial Intelligence | 0 | 9 | Crossref |
+| [258](https://doi.org/10.54254/2755-2721/2026.37819) | A Training Framework for Strategic Badminton Rally Robots Based on Progressive Curriculum Reinforcement Learning | 2026-10-20 | Applied and Computational Engineering | 0 | 9 | Crossref |
+| [259](https://doi.org/10.2139/ssrn.6306758) | Reasoning Trace Length and Accuracy in Large Language Models: A Structured Meta-Analysis of Published Benchmarks&amp;nbsp; | N/A | N/A | 0 | 9 | Crossref |
+| [260](https://doi.org/10.61784/its4025) | PREFIXKD-EDGE: REAL-TIME LOCOMOTION-INTENT PREDICTION WITH PREFIX SELF-DISTILLATION ON LIGHTWEIGHT TEMPORAL NETWORKS | 2024-01-12 | Innovation and Technology Studies | 24 | 9 | Crossref |
+| [261](https://doi.org/10.3390/electronics14234653) | Progressive Knowledge Distillation and Numerical Reasoning Enhancement for Financial Report Question Answering | 2025-11-26 | Electronics | 0 | 9 | Crossref |
+| [262](https://doi.org/10.2139/ssrn.7295580) | A Shear-Rate-adaptive Multiphase Pavement Hypothesis for Closed-Loop Friction Recovery on Contaminated and Length-constrained Runways: The Adaptive Tribo-Cryogenic Runway Interface (ATCRI) Framework | N/A | N/A | 0 | 9 | Crossref |
+| [263](https://doi.org/10.6339/26-jds1254) | Difficulty-Aware Multi-Teacher Knowledge Distillation with Online Training-Sample Routing for Image Classification | 2026-01-01 | Journal of Data Science | 0 | 9 | Crossref |
+| [264](https://doi.org/10.21203/rs.3.rs-10196257/v1) | AraCoT-Agent: Arabic Chain-of-Thought Distillation for Agentic Reasoning | N/A | N/A | 0 | 8 | Crossref |
+| [265](https://doi.org/10.3390/app162311580) | Load-Adaptive Curriculum Distillation for Procedural Planning in Small Language Models | 2026-11-22 | Applied Sciences | 0 | 8 | Crossref |
+| [266](https://doi.org/10.36227/techrxiv.174803240.08032820/v1) | Therapeutic Reason Graph (TRG) Adaptive Multi-Layered Reasoning for Enhanced Mental Health Training and Simulation | N/A | N/A | 0 | 8 | Crossref |
+| [267](https://doi.org/10.20944/preprints202611.2693.v1) | Don’t Train From Scratch: Persistent Gains from Pruning-Initialised Distillation for Edge Language Models | N/A | N/A | 0 | 8 | Crossref |
+| [268](https://doi.org/10.11648/j.tecs.20251002.12) | Research on the Policy System and Operation Mechanism Configuration of Curriculum Ideology and Politics from a Long-Term Perspective | 2025-04-10 | Teacher Education and Curriculum Studies | 0 | 8 | Crossref |
+| [269](https://doi.org/10.31449/inf.v50i5.12129) | Multi-Teacher Knowledge Distillation for Lightweight Speech Interaction in Embedded Educational Robots | 2026-02-02 | Informatica | 0 | 7 | Crossref |
+| [270](https://doi.org/10.21203/rs.3.rs-7184025/v1) | Multi-Teacher Knowledge Distillation via Tucker-Guided Representation Alignment and Adaptive Feature Mapping | N/A | N/A | 0 | 7 | Crossref |
+| [271](https://doi.org/10.5753/eniac.2026.28292) | Vision-Language-Action Models: Adaptive and Uncertainty-Gated Policy Distillation for Robotic Manipulation | 2026-10-19 | Anais do XXIII Encontro Nacional de Inteligência Artificial e Computacional (ENIAC 2026) | 0 | 7 | Crossref |
+| [272](https://doi.org/10.2139/ssrn.7471596) | Resource-Constrained Agricultural Knowledge Distillation with Token-Adaptive Middle-Cycle Recursion | N/A | N/A | 0 | 7 | Crossref |
+| [273](https://doi.org/10.20944/preprints202610.1374.v1) | Log-Odds Distillation into Probabilistic-Bit Classifiers with Fewer Inputs: Sharp Firing-Probability Bounds, Decision Reversal and Read Budget | N/A | N/A | 0 | 7 | Crossref |
+| [274](https://doi.org/10.3390/machines14080936) | A Unified Conditional Policy for Multi-Robot Navigation via LiDAR-to-Vision Distillation | 2026-08-13 | Machines | 0 | 7 | Crossref |
+| [275](https://doi.org/10.60027/iarj.2026.e302041) | Developing a Functional Training Program Based on the Fundamental Movement Screen (FMS) to Improve Stroke Length in University Crawl Stroke Swimmers | 2026-11-20 | Interdisciplinary Academic and Research Journal | 0 | 7 | Crossref |
+| [276](https://doi.org/10.2139/ssrn.7512413) | IADFace: Illumination-Adaptive Distillation for Robust Facial Identity Recognition | N/A | N/A | 0 | 7 | Crossref |
+| [277](https://doi.org/10.51473/rcmos.v1i1.2025.973) | Política, currículo e supervisão no ensino em angola: perspetivas e desafios | 2025-05-02 | RCMOS - Revista Científica Multidisciplinar O Saber | 0 | 7 | Crossref |
+| [278](https://doi.org/10.2139/ssrn.7369010) | Beyond Perception: Structured Rationale Supervision and Distillation for Constructive Geometry Reasoning in Vision-Language Models | N/A | N/A | 0 | 6 | Crossref |
+| [279](https://doi.org/10.21203/rs.3.rs-10226513/v1) | Semantic-Guided Multi-Scale Dual-Teacher Distillation Network for Medical and Industrial Anomaly Detection | N/A | N/A | 0 | 6 | Crossref |
+| [280](https://doi.org/10.21203/rs.3.rs-11430197/v1) | Lightweight Continuous-Regret Policy Distillation for Adaptive Scientific Evidence Retrieval | N/A | N/A | 0 | 6 | Crossref |
+| [281](https://doi.org/10.2139/ssrn.7465228) | Multi-Teacher Contrastive Distillation for Lightweight Plant Disease Classification | N/A | N/A | 0 | 6 | Crossref |
+| [282](https://doi.org/10.15294/jpes.vi.33561) | The Effect of Long Pass Training Methods and Leg Power on Long Pass Results in Bhayangkara POP Semarang City Soccer Athletes | 2026-11-09 | Journal of Physical Education and Sports | 0 | 6 | Crossref |
+| [283](https://doi.org/10.21203/rs.3.rs-11532959/v1) | Local Training versus Calibration for Isolation-Forest CAN Intrusion Detection on Unseen Vehicles under a Short Normal-Traffic Budget | N/A | N/A | 0 | 6 | Crossref |
+| [284](https://doi.org/10.5592/co/cetra.2024.1582) | Dynamic behaviour of the sleeper length transition in railway turnouts | 2024-05-17 | International Conference on Road and Rail Infrastructure Road and Rail Infrastructure VII | 2 | 6 | Crossref |
+| [285](https://doi.org/10.22487/9xvach11) | &lt;b&gt;EVALUATION OF BUDGET EFFICIENCY POLICY ON TRAINING PROGRAMS AT THE CLASS A MANPOWER TRAINING CENTER UPTD OF NORTH SULAWESI PROVINCE&lt;/b&gt; | 2026-05-30 | Journal of Public Administration and Government | 0 | 6 | Crossref |
+| [286](https://doi.org/10.2139/ssrn.7669060) | Multi-Scale Hierarchical Feature Aggregation Network with Ground-Truth-Calibrated Multi-Teacher Distillation for IoV Intrusion Detection | N/A | N/A | 0 | 6 | Crossref |
+| [287](https://doi.org/10.38075/jen.v6i2.553) | Optimizing The Role Of Training Institutions In Implementing Love-Based Curriculum In Madrasahs | 2025-10-17 | JENTRE | 2 | 6 | Crossref |
+| [288](https://doi.org/10.63367/199115992025083604020) | A Dual-Teacher and Multi-Scale Adversarial Example-Based Framework for Adversarial Distillation | 2025-08-31 | Journal of Computers | 0 | 6 | Crossref |
+| [289](https://doi.org/10.4102/sajaa.v32i1.1533) | Does medical interns’ anaesthesia training pass the test? | 2026-10-29 | Southern African Journal of Anaesthesia and Analgesia | 0 | 6 | Crossref |
+| [290](https://doi.org/10.3390/math14183342) | Endogenous FIFO-Batch Control for Dynamic Yard-to-Ferry Loading: A Deterministic Two-Stage Receding-Horizon Rollout | 2026-09-15 | Mathematics | 0 | 6 | Crossref |
+| [291](https://doi.org/10.56201/jhsp.vol.12.no2.2026.pg22.28) | Evaluation of the Effect of Male and Female Teachers’ Level of  Training in the Implementation of Junior Secondary School English  Language Curriculum in Akwa Ibom State | 2026-09-18 | JOURNAL OF HUMANITIES AND SOCIAL POLICY | 0 | 6 | Crossref |
+| [292](https://doi.org/10.1186/s44147-026-01261-7) | A game-level difficulty-aware curriculum learning framework for progressive graph neural network training in distribution network fault diagnosis | 2026-12 | Journal of Engineering and Applied Science | 0 | 6 | Crossref |
+| [293](https://doi.org/10.22541/au.171801349.91345700/v1) | Self-Distillation for Fast-Adaptive Automatic Modulation Classification | N/A | N/A | 0 | 6 | Crossref |
+| [294](https://doi.org/10.18653/v1/2026.findings-acl.1608) | LaMPE: Length-aware Multi-grained Positional Encoding for Adaptive Long-context Scaling Without Training | 2026 | Findings of the Association for Computational Linguistics: ACL 2026 | 0 | 6 | Crossref |
+| [295](https://doi.org/10.5539/hes.v16n3p318) | Development of a Teacher Training Curriculum in Experiential Learning under Thai Royal Education Policy | 2026-06-24 | Higher Education Studies | 0 | 6 | Crossref |
+| [296](https://doi.org/10.55056/jec.978) | Method of adaptive knowledge distillation from multi-teacher to student deep learning models | 2025-11-21 | Journal of Edge Computing | 2 | 6 | Crossref |
+| [297](https://doi.org/10.2139/ssrn.7102066) | Graph Knowledge Distillation and Adaptive Fusion for Model-Heterogeneous Federated Graph Learning | N/A | N/A | 0 | 6 | Crossref |
+| [298](https://doi.org/10.69626/cai.2025.0303) | Multi-Agent Cognitive Routing with Deep Policy Distillation for Next-Generation Networks | 2025-09-19 | CompSci &amp; AI Advances | 0 | 6 | Crossref |
+| [299](https://doi.org/10.3390/brainsci16010083) | Efficient and Accurate Epilepsy Seizure Prediction and Detection Based on Multi-Teacher Knowledge Distillation RGF-Model | 2026-01-09 | Brain Sciences | 2 | 6 | Crossref |
+| [300](https://doi.org/10.3390/asi8050146) | A Multi-Teacher Knowledge Distillation Framework with Aggregation Techniques for Lightweight Deep Models | 2025-09-30 | Applied System Innovation | 3 | 6 | Crossref |
+| [301](https://doi.org/10.2139/ssrn.7669857) | Corrective Knowledge Distillation with Teacher Error Rectification for Medical Image Analysis | N/A | N/A | 0 | 6 | Crossref |
+| [302](https://doi.org/10.2139/ssrn.7199286) | MT2KD: Multi-Task Learning for Multi-Temperature Knowledge Distillation | N/A | N/A | 0 | 6 | Crossref |
+| [303](https://doi.org/10.55662/jair.2026.6207) | Explainability-preserving, Privacy-aware Multi-teacher Distillation for Regulated Enterprise AI | 2026-09-30 | Journal of Artificial Intelligence &amp; Research | 0 | 6 | Crossref |
+| [304](https://doi.org/10.20944/preprints202511.0291.v1) | Dynamic Adaptive Reasoning: Optimizing LLM Inference-Time Thinking via Intent-Aware Scheduling | N/A | N/A | 0 | 6 | Crossref |
+| [305](https://doi.org/10.2139/ssrn.5188526) | Asymmetry in Monetary Policy Rate Pass-Through: Long-Run and Short-Run Dynamics | N/A | N/A | 0 | 5 | Crossref |
+| [306](https://doi.org/10.2139/ssrn.5160639) | Asymmetry in Monetary Policy Rate Pass-Through: Long-Run and Short-Run Dynamics | N/A | N/A | 0 | 5 | Crossref |
+| [307](https://doi.org/10.18653/v1/2026.acl-long.822) | Long-Chain Reasoning Distillation via Adaptive Prefix Alignment | 2026 | Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) | 0 | 5 | Crossref |
+| [308](https://doi.org/10.18653/v1/2026.acl-long.1047) | Anti-Length Shift: Dynamic Outlier Truncation for Training Efficient Reasoning Models | 2026 | Proceedings of the 64th Annual Meeting of the Association for Computational Linguistics (Volume 1: Long Papers) | 1 | 5 | Crossref |
+| [309](https://doi.org/10.18653/v1/2025.findings-emnlp.451) | Staged Knowledge Distillation Through Least-to-Most Prompting: Optimizing Teacher Guidance via Difficulty-Aware Training | 2025 | Findings of the Association for Computational Linguistics: EMNLP 2025 | 1 | 5 | Crossref |
+| [310](https://doi.org/10.2139/ssrn.7428502) | Disagreement as Supervision: Prompt-Guided Uncertainty Distillation for Medical Image Segmentation with Incomplete Annotations | N/A | N/A | 0 | 5 | Crossref |
+| [311](https://doi.org/10.2139/ssrn.6359748) | Leveraging Diversity for Privileged Multi-Teacher Knowledge Distillation for Facial Expression Recognition | N/A | N/A | 0 | 5 | Crossref |
+| [312](https://doi.org/10.21203/rs.3.rs-5415367/v1) | Visual Emotion Analysis Using Skill-Based Multi-Teacher Knowledge Distillation | N/A | N/A | 0 | 5 | Crossref |
+| [313](https://doi.org/10.52202/085713-2157) | Short-length Adversarial Training Helps LLMs Defend Long-length Jailbreak Attacks: Theoretical and Empirical Evidence | 2025 | Advances in Neural Information Processing Systems 38 | 1 | 5 | Crossref |
+| [314](https://doi.org/10.18653/2026.aacl-long.167) | When Token Supervision Fails: Segment-Level On-Policy Distillation for Long-Horizon Agents | 2026 | Proceedings of the 15th International Joint Conference on Natural Language Processing and the 5th Conference of the Asia-Pacific Chapter of the Association for Computational Linguistics (Volume 1: Long Papers) | 0 | 5 | Crossref |
+| [315](https://doi.org/10.1109/docs70981.2026.11698610) | A Teacher Feedback Distillation Method Based on Multi-Dimensional Calibration Features for Long-Horizon Time Series Forecasting | 2026-07 | 2026 8th International Conference on Data-driven Optimization of Complex Systems (DOCS) | 0 | 5 | Crossref |
+| [316](https://doi.org/10.3390/info15110735) | LGFA-MTKD: Enhancing Multi-Teacher Knowledge Distillation with Local and Global Frequency Attention | 2024-11-18 | Information | 7 | 5 | Crossref |
+| [317](https://doi.org/10.17509/curricula.v5i2.609) | A progressive curriculum model for dance training at the Sekolah Tari Jugala | 2026-06-26 | Curricula: Journal of Curriculum Development | 0 | 5 | Crossref |
+| [318](https://doi.org/10.1109/icme59968.2025.11209878) | Adaptive Training Meets Progressive Scaling: Elevating Efficiency in Diffusion Models | 2025-06-30 | 2025 IEEE International Conference on Multimedia and Expo (ICME) | 0 | 5 | Crossref |
+| [319](https://doi.org/10.62951/ijeepa.v1i2.75) | Evaluating the Effectiveness of Teacher Training Programs on Curriculum Implementation in Indonesian Secondary Schools | 2024-04-30 | International Journal of Educational Evaluation and Policy Analysis | 1 | 5 | Crossref |
+| [320](https://doi.org/10.1609/aaai.v38i4.28120) | Impartial Adversarial Distillation: Addressing Biased Data-Free Knowledge Distillation via Adaptive Constrained Optimization | 2024-03-24 | Proceedings of the AAAI Conference on Artificial Intelligence | 5 | 5 | Crossref |
+| [321](https://doi.org/10.11648/j.jhrm.20241201.11) | Long-Term Evaluation of a Short Training Program for the Unemployed: Exploring Administrative Data | 2024-01-11 | Journal of Human Resource Management | 1 | 5 | Crossref |
+| [322](https://doi.org/10.3390/math12111672) | DE-MKD: Decoupled Multi-Teacher Knowledge Distillation Based on Entropy | 2024-05-27 | Mathematics | 10 | 5 | Crossref |
+| [323](https://doi.org/10.21203/rs.3.rs-6605714/v1) | Adaptive Recursive Convergence and Semantic Turning Points: A Self-Verifying Architecture for Progressive AI Reasoning | N/A | N/A | 0 | 5 | Crossref |
+| [324](https://doi.org/10.66715/jsccr/2026.v3.i2.5058) | The Dynamic Strain of Acute Physiological Stress: Tracking Micro-Fluctuations in Epigenetic Clocks and Leukocyte Telomere Length During High-Intensity Interval Training (HIIT) | 2026-06-10 | Journal for Stem Cell and Clinical Research | 0 | 5 | Crossref |
+| [325](https://doi.org/10.2139/ssrn.6174514) | Multi-Teacher Knowledge Distillation for Efficient Satellite-Based Change Detection in Remote Sensing: Advancing Edge Computing for Real-Time Environmental Hazard Monitoring in LEO Networks | N/A | N/A | 0 | 5 | Crossref |
+| [326](https://doi.org/10.48550/arxiv.2604.00626) | [survey] A Survey of On-Policy Distillation for Large Language Models | 2026-04-01 | arXiv | 218 | 8 | OpenAlex |
+| [327](https://doi.org/10.48550/arxiv.2605.02913) | [survey] Generate, Filter, Control, Replay: A Comprehensive Survey of Rollout Strategies for LLM Reinforcement Learning | 2026-09-01 | Transactions on machine learning research | 14 | 8 | OpenAlex |
+| [328](https://doi.org/10.21956/openreseurope.24471.r68019) | [survey] Review: Universal mental health training: policy proposal for national rollout of the new scalable intervention in Ukraine (Round2/Review1) | 2026-02-14 | N/A | 0 | 4 | Crossref |
+| [329](https://doi.org/10.21956/openreseurope.24471.r68020) | [survey] Review: Universal mental health training: policy proposal for national rollout of the new scalable intervention in Ukraine (Round2/Review2) | 2026-02-16 | N/A | 0 | 4 | Crossref |
+| [330](https://doi.org/10.1162/coli.a.651) | [survey] KD4MT: A Survey of Knowledge Distillation for Machine Translation | 2026-11-21 | Computational Linguistics | 2 | 4 | OpenAlex |
+| [331](https://doi.org/10.37134/jrpptte.vol15.2.7.2025) | [survey] Implementing Rwanda’s Competency-Based Curriculum in Teacher Training Colleges: A Systematic Review Across Policy, Institutional, and Classroom Levels | 2025-12-23 | Journal Of Research Policy &amp; Practice of Teachers &amp; Teacher Education | 1 | 6 | Crossref |
+| [332](https://doi.org/10.48550/arxiv.2512.16301) | [survey] Adaptation of Agentic AI: A Survey of Post-Training, Memory, and Skills | 2025-12-18 | arXiv | 65 | 6 | OpenAlex |
+| [333](https://doi.org/10.1007/s11704-026-60308-3) | [survey] A Survey of Large Language Models | 2026-05-09 | Frontiers of Computer Science | 9258 | 4 | OpenAlex |
+| [334](https://doi.org/10.48550/arxiv.2609.36630) | [survey] A Comprehensive Survey of Agent Distillation across Models, Artifacts, and Harnesses | 2026-09-29 | arXiv | 3 | 3 | OpenAlex |
+| [335](https://doi.org/10.20944/preprints202610.2702.v1) | [survey] Efficient On-Policy Distillation for Language Models: A Survey of Costs, Trade-Offs, and Evaluation | N/A | N/A | 0 | 12 | Crossref |
+| [336](https://doi.org/10.20944/preprints202610.2922.v1) | [survey] Training–Rollout Mismatch in Low-Precision LLM Reinforcement Learning: A Survey | N/A | N/A | 0 | 6 | Crossref |
+
+## Summary of all searched results
+
+### 1. Overview
+
+Queries: on-policy distillation horizon curriculum progressive rollout length training schedule; on-policy distillation staged horizon expansion multi teacher MiniMax distillation; on-policy distillation dynamic adaptive rollout length progressive length training efficiency reasoning; on policy distillation reasoning prefix curriculum supervision stochastic horizon distillation adaptive length budget; on-policy distillation train short test long curriculum training rollout evaluation budget pass@k. Year range: 2024-2026. The search returned 336 ranked unique papers from 3 sources with hits.
+
+### 2. Trends
+
+Year distribution: 2026: 251, unknown: 44, 2025: 31, 2024: 10. Dominant venues: arXiv: 194, International Conference on Machine Learning: 6, Zenodo (CERN European Organization for Nuclear Research): 3, Electronics: 3, Mathematics: 3. Recurring first authors: Siyan Zhao: 2, Byeongho Heo: 2, Kaichen Zhang: 2, Kevin Lu: 2, Yuxiao Yang: 2.
+
+### 3. Key themes
+
+- `distillation`: recurring title-level cluster represented by [1], [2], [3].
+- `on-policy`: recurring title-level cluster represented by [1], [2], [3].
+- `reasoning`: recurring title-level cluster represented by [14], [22], [23].
+- `training`: recurring title-level cluster represented by [2], [54], [70].
+- `adaptive`: recurring title-level cluster represented by [1], [3], [17].
+- `policy`: recurring title-level cluster represented by [29], [69], [87].
+
+### 4. Keywords frequency
+
+| Keyword | Count |
+|---|---:|
+| distillation | 195 |
+| on-policy | 140 |
+| reasoning | 63 |
+| training | 55 |
+| adaptive | 40 |
+
+### 5. Most cited by accepted paper
+
+| Rank | Title | Year | Citations |
+|---:|---|---:|---:|
+| 1 | Rethinking On-Policy Distillation of Large Language Models: Phenomenology, Mechanism, and Recipe | 2026 | 409 |
+| 2 | LLM Post-Training: A Deep Dive Into Reasoning Large Language Models | 2026 | 278 |
+| 3 | FACTR: Force-Attending Curriculum Training for Contact-Rich Policy Learning | 2025 | 31 |
+| 4 | PREFIXKD-EDGE: REAL-TIME LOCOMOTION-INTENT PREDICTION WITH PREFIX SELF-DISTILLATION ON LIGHTWEIGHT TEMPORAL NETWORKS | 2024 | 24 |
+| 5 | Generate, Filter, Control, Replay: A Comprehensive Survey of Rollout Strategies for LLM Reinforcement Learning | 2026 | 14 |
+
+### 6. Most cited by first author
+
+| Rank | Author | Papers in set | Total citations |
+|---:|---|---:|---:|
+| 1 | Wayne Xin Zhao | 1 | 9258 |
+| 2 | Yaxuan Li | 1 | 409 |
+| 3 | Komal Kumar | 1 | 278 |
+| 4 | Mingyang Song | 1 | 218 |
+| 5 | Yuanda Xu | 1 | 140 |
+
+### 7. Recommendations for reading
+
+- [1] ADWIN: Adaptive Windows for Horizon-Aware On-Policy Distillation: chronological reading candidate; score 15, sources arXiv, Crossref.
+- [2] TurnOPD: Making On-Policy Distillation Turn-Aware for Efficient Long-Horizon Agent Training: chronological reading candidate; score 14, sources OpenAlex, arXiv.
+- [3] Adaptive FastOPD: Progress-Aware Rollout Horizon Expansion for Efficient On-Policy Distillation: chronological reading candidate; score 13, sources arXiv.
+- [4] Self-Distilled Reasoner: On-Policy Self-Distillation for Large Language Models: chronological reading candidate; score 10, sources arXiv.
+- [5] CV-OPD: Contrastive Vision On-policy Distillation: chronological reading candidate; score 9, sources arXiv.

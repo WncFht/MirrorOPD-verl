@@ -1,0 +1,28 @@
+{
+  "Inst_Cold_RKL_u0_to_u160": {
+    "loss": "rkl",
+    "n_prompts": 16,
+    "delta_norm": 2.0426282599881875,
+    "gamma_delta_norm": 9.853752103096477,
+    "h_delta_norm": 83.89735008501876,
+    "feedback_to_curvature_ratio": 0.1174500993548785,
+    "rayleigh_gamma": -0.002094111551830693,
+    "rayleigh_h": 0.09588544796982687,
+    "rayleigh_ratio_gamma_over_h": -0.021839722253679892,
+    "cos_gamma_h": 0.02948940344915963,
+    "elapsed_sec": 402.6
+  },
+  "Base_Cold_RKL_u0_to_u320": {
+    "loss": "rkl",
+    "n_prompts": 16,
+    "delta_norm": 3.4045501798534636,
+    "gamma_delta_norm": 64.34798001515992,
+    "h_delta_norm": 65.97101615819784,
+    "feedback_to_curvature_ratio": 0.9753977392261793,
+    "rayleigh_gamma": 0.08031841545370695,
+    "rayleigh_h": 0.2858519073009209,
+    "rayleigh_ratio_gamma_over_h": 0.28097911331812264,
+    "cos_gamma_h": 0.6202920954017225,
+    "elapsed_sec": 370.5
+  }
+}

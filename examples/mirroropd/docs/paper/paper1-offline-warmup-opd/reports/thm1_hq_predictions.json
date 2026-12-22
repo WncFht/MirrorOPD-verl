@@ -1,0 +1,13 @@
+{
+  "frozen_at": "2026-12-19T21:00:23+08:00",
+  "scope": "Local predictions before inspecting online outcomes. Input checkpoints and training configs are known. No claim about job start time or external registration.",
+  "endpoint": "First complete Math5 at online u160, Base Full-RKL 1e-6 B256 reuse16 token-mean. 24576 eval cap, natural stop only, five datasets equally weighted after sample and question means.",
+  "units": "Fractions. Closed intervals. Strict = score == 1 and stop. Good token share = weighted E[length * stop] / E[length].",
+  "primary": "Each job passes iff all three intervals contain its unrounded endpoint. The joint prediction requires all jobs to pass. Missing or incompatible endpoints are unevaluable. No checkpoint substitution.",
+  "jobs": {
+    "666": {"offline": "1e-6 u160", "stop": [0, 0.25], "strict": [0, 0.12], "good_token_share": [0, 0.15]},
+    "667": {"offline": "1e-6 u480", "stop": [0.25, 0.70], "strict": [0.12, 0.30], "good_token_share": [0.12, 0.55]},
+    "668": {"offline": "1e-5 u160", "stop": [0.65, 1], "strict": [0.25, 0.42], "good_token_share": [0.45, 1]}
+  },
+  "secondary": "For both stop and good_token_share, 668 > 667 > 666. Every adjacent good_token_share difference >= 0.10. With nonempty groups predict kappa > 1 in each arm. Test separately."
+}

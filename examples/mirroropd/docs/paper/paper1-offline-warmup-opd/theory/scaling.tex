@@ -1,0 +1,180 @@
+\chapter{Absorption rates on fixed and moving banks}\label{sec:scaling}
+A decreasing loss can flatten per update while steepening on a log-time plot. To compare training runs, specify the bank, the loss direction, the time unit and whether the denominator changes. For differentiable $L(t)>0$ and $t>0$ define
+\begin{equation}\label{eq:time}
+ h=-\frac{L'}{L},\qquad
+ \alpha_{\mathrm{loc}}=-\frac{d\log L}{d\log t}=th,\qquad
+ \kappa=\frac{d^2\log L}{d(\log t)^2}=-t\alpha_{\mathrm{loc}}' .
+\end{equation}
+Here $h$ is fractional progress per unit time and $\kappa$ denotes curvature. The earlier length exponent and length ratio are no longer in use. A log-log secant on $[t_1,t_2]$ averages $\alpha_{\mathrm{loc}}$ with measure $dt/t$ after division by $\log(t_2/t_1)$.
+
+\subsection{From a pair spectrum to a finite scaling window}
+For a whitened residual $e$ evolving as $e'=-Ke$, take $K$ symmetric positive semidefinite and constant, $L=\norm{e}^2$. In its eigenbasis the squared coefficients are $w_i e^{-r_it}$, $r_i=2\lambda_i(K)$. This is a conditional model for a common readout, as in kernel analyses of fine-tuning \citep{malladi23}. The distinction between kernel spectrum and target energy is central to \citet{bordelon20,canatar21}. It matters even for identical initial losses.
+
+\begin{theorem}[Continuum and finite spectra]\label{thm:spectrum}
+For $a>0$, $b>1$, $C,\lambda,t>0$, set $p=(b-1)/a$. Then
+\begin{equation}
+ \int_0^\infty C k^{-b}\exp(-2\lambda t k^{-a})\,dk
+ =\frac{C}{a}\Gamma_{\mathrm{E}}(p)(2\lambda t)^{-p},
+\end{equation}
+where $\Gamma_{\mathrm{E}}$ is Euler's gamma function. In a finite geometric spectrum let $a,c>0$, $x=\log t=ak+v$, $0\le v\le a$, integers $0\le k\le n$. The sum
+\begin{equation}
+ S(x)=\sum_{j=0}^{n}\exp[-cj-\exp(x-aj)]
+\end{equation}
+has $e^{cx/a}S(x)$ bounded above and below by positive constants depending only on $a,c$ throughout this window.
+\end{theorem}
+\begin{proof}
+Use $z=2\lambda t k^{-a}$ and reverse the integration limits. The remaining integral is $\int_0^\infty z^{p-1}e^{-z}\,dz$, finite exactly for $p>0$. This calculation isolates the source and rate assumptions behind spectral asymptotics such as those of \citet{velikanov21}.
+
+In the finite sum the $j=k$ term after rescaling is at least $e^{-e^a}$. For $j=k+l$, $l\ge0$, bound terms by $e^c e^{-cl}$. For $j=k-l$, $l\ge1$, they are at most $e^c\exp(cl-e^{al})$. Both series converge, the latter by the ratio test. This proves the window bound without extrapolating beyond the slowest band.
+
+For an imperfect modal evolution $e_{j,s+1}=e^{T_{j,s}-T_{j,s+1}}e_{j,s}+d_{j,s}$, $T_{j,0}=0$, multiply by $e^{T_{j,s+1}}$ and sum. If the weighted perturbations sum in absolute net value to at most $\delta|e_{j,0}|$, $0\le\delta<1$, then $e_{j,u}^2$ lies between $(1\pm\delta)^2$ times $e_{j,0}^2 e^{-2T_{j,u}}$. Taking $e_{j,0}^2=e^{-cj}$ and $2T_{j,u}=\exp(x-aj)$ transfers the bounds to the perturbed modes.
+\end{proof}
+\lean{RiverValleyNTK}{mode_flow, continuum, source_formula}
+\lean{UnifiedTheory}{spectral_window, mode_transport, band_energy, unified_window}
+
+\begin{theorem}[Spectral depletion and curvature]\label{thm:rate}
+For a finite nonzero spectrum $L=\sum_i w_i e^{-r_it}$, $w_i,r_i\ge0$, let $\E_t$ use probabilities $p_i=w_i e^{-r_it}/L$. Then
+\begin{equation}\label{eq:rate}
+ h=\E_t r,\qquad h'=-\Var_t(r)\le0,\qquad
+ \kappa=t(t\Var_t(r)-\E_t r).
+\end{equation}
+For $L=F+S$, $F\ge0$, $S>0$ smooth and $q=S/L$,
+\begin{equation}
+ \alpha_L=q\alpha_S,\qquad \kappa_L=q\kappa_S+q(1-q)\alpha_S^2.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Summing the derivatives gives $L'=-L\E_t r$, hence $p_i'=p_i(\E_t r-r_i)$. Multiply by $r_i$ and sum to obtain the negative variance. Differentiate $th$ for curvature. For the second claim, $q'=-q(1-q)\alpha_S/t$ and $L'=S'$, giving both identities. A single active rate has constant $h$ yet increasing $th$. For $S=A(t+s)^{-p}$, $A,p>0,s\ge0$, we have $\alpha_S=pt/(t+s)$ and $\kappa_L>0$ exactly when $pt(1-q)>s$.
+\end{proof}
+\lean{DynamicAlpha}{alpha_eq, spectral_alpha, fixed_rate, fixed_curvature, floor_law, shifted_power, floor_turn}
+
+\subsection{Ordering two teachers}
+\begin{theorem}[Monotone likelihood-ratio order]\label{thm:order}
+Use common rates and normalized nonnegative source weights $a_i,b_i$ summing to one in each source. If
+\begin{equation}
+ (a_i b_j-a_j b_i)(r_j-r_i)\ge0\quad\text{for all }i,j
+\end{equation}
+with at least one strict pair, then at every finite $t>0$ the normalized residuals and slopes satisfy
+$L_a(t)>L_b(t)$ and $\alpha_a(t)<\alpha_b(t)$.
+\end{theorem}
+\begin{proof}
+For positive total weights $A,B$ the pairwise expansion is
+\begin{equation}
+ 2AB(\E_b f-\E_a f)=\sum_{i,j}(a_i b_j-a_j b_i)(f_j-f_i).
+\end{equation}
+Choose $f_i=-e^{-r_i t}$, strictly increasing in rate, to order residuals. Tilt each source by $e^{-r_i t}$. Every minor is multiplied by $e^{-(r_i+r_j)t}>0$. Now take $f_i=r_i$ and multiply by $t$. The product form handles missing modes without ratios. Retaining only modes at rates at most $c$ with total mass $\rho$ also gives $L_a(t)\ge\rho e^{-ct}$.
+\end{proof}
+\lean{DynamicAlpha}{normalized_source, gap_sum, gap_tilt, source_order, residual_bound}
+
+\begin{remark}[What SFT and RL labels leave unspecified]
+\citet{shenfeld25} study KL drift and forgetting under reinforcement learning. \citet{mukherjee25} find sparse parameter changes in their RL runs. The condition above concerns the projections of teacher outputs onto a common student kernel. A sparse change can lie entirely in a slow direction. SFT is the slower source under the stated ordering with $a$ assigned to SFT. The labels alone do not imply it.
+
+A source with mass $1/4$ at zero and $3/4$ at rate two has larger variance than a unit mass at rate one. At $t=\log 2$ it has smaller residual $7/16<1/2$. Even first-order stochastic order can fail to order slopes. With equal half floors and the other half at rates one and two respectively, the slower source has larger residual for $t>0$, yet at $t=\log4$ its slope $t/5$ exceeds $2t/17$.
+\end{remark}
+\lean{DynamicAlpha}{source_counterexamples}
+
+\subsection{A moving kernel and a finite question bank}
+\begin{theorem}[Acceleration under rotation]\label{thm:rotate}
+Let $e'=-K(t)e$, $e\ne0$, $K$ differentiable and symmetric, $L=\norm{e}^2$, $m=\langle e,Ke\rangle/\norm{e}^2$. Then
+\begin{equation}\label{eq:rotate}
+ h=2m,\qquad
+ h'=\frac{2\langle e,K'e\rangle-4\norm{Ke-me}^2}{\norm{e}^2}.
+\end{equation}
+In particular fractional progress accelerates exactly when $\langle e,K'e\rangle>2\norm{Ke-me}^2$.
+\end{theorem}
+\begin{proof}
+Write $y=Ke$. Then $y'=K'e-Ky$ and $\langle e,Ky\rangle=\norm{y}^2$. Thus $(\langle e,y\rangle)'=\langle e,K'e\rangle-2\norm{y}^2$ and $L'=-2mL$. Use the quotient rule and $\norm{y-me}^2=\norm{y}^2-m^2L$. In a common eigenbasis with varying rates the same computation reads $h'=\E_t r'-\Var_t(r)$.
+\end{proof}
+\lean{DynamicAlpha}{rotating_rate, rate_flow, alignment_threshold}
+
+\begin{remark}
+Early kernel alignment can precede visible loss changes \citep{atanasov22}. \citet{bordelon25} analyze when feature learning changes scaling exponents in a solvable model. Equation~\eqref{eq:rotate} tests instantaneous progress in a fixed metric. A global kernel rescaling also contributes to $K'$. Hold the residual direction and clock fixed when testing for a contribution from feature changes. A changing exponent alone cannot identify it.
+\end{remark}
+
+\begin{theorem}[Opposite curvature on two finite banks]\label{thm:memory}
+Suppose training sees squared error $S=Ae^{-rt}$ and held-out evaluation also sees an orthogonal, unchanged error of energy $F\ge0$. For $A,r,t>0$,
+\begin{equation}
+ \kappa_{\mathrm{train}}=-rt,\qquad
+ \kappa_{\mathrm{held}}=qrt[rt(1-q)-1],\qquad q=\frac{S}{F+S}.
+\end{equation}
+The signs are opposite exactly when $rtF>F+S$. More generally, the training curvature is eventually negative for a finite nonnegative spectrum with positive minimum active rate. The held-out curvature is eventually positive with a positive floor and at least one active positive rate.
+\end{theorem}
+\begin{proof}
+Insert the single rate into \cref{thm:rate}. For the training spectrum factor out $e^{-gt}$ at the least active rate $g>0$. The residual sum is bounded below by the mass there and $t\Var_t(r)\le t\E_t[(r-g)^2]\to0$ termwise. The mean tends to $g$. For held-out loss let $\delta>0$ be the smallest positive active rate. The floor gives $t\E_t r\to0$. Since $r_i^2\ge\delta r_i$, $\Var_t(r)\ge\E_t r(\delta-\E_t r)$. Eventually $t(\delta-\E_t r)>1$, establishing the strict sign.
+\end{proof}
+\lean{DynamicAlpha}{memory_split, shift_alpha, moment_limit, training_tail, held_tail}
+
+At a fixed clock the two banks can therefore disagree even as both losses fall. To test a memory explanation, stratify by first exposure and compare already seen, future and permanently held-out questions at the same checkpoint. A different prefix law adds another mechanism.
+
+\subsection{The changing law of the measured loss}
+\begin{theorem}[Online slope and a routing peak]\label{thm:routingpeak}
+For a differentiable finite mixture $L_{\mathrm{on}}(t)=\sum_i p_i(t)\ell_i(t)>0$,
+\begin{equation}
+ \alpha_{\mathrm{on}}=
+ \underbrace{-\frac{t\sum_i p_i\ell_i'}{L_{\mathrm{on}}}}_{\alpha_{\mathrm{static}}}
+ +\underbrace{-\frac{t\sum_i p_i'\ell_i}{L_{\mathrm{on}}}}_{\alpha_{\mathrm{routing}}} .
+\end{equation}
+An intermediate peak can appear even when the slope under every fixed mixture decreases.
+\end{theorem}
+\begin{proof}
+Use the conditional and routing decomposition of \citet[Section 3.3, equations (5) and (6)]{hong26}. Specifically, apply the product rule along training to $\sum_i p_i\ell_i$, then multiply by $-t/L_{\mathrm{on}}$. Take losses $B=1+1/t$ and $65B$, with high-loss mass $1/(1+t^4)$. A fixed mixture has slope $1/(1+t)$. In the moving mixture differentiation gives
+\begin{equation}
+ \alpha_{\mathrm{on}}=\frac{1}{1+t}+\frac{256t^4}{(1+t^4)(65+t^4)}.
+\end{equation}
+At $t=1/2,2,4$ the middle value exceeds three and both endpoints are below two. Continuity gives an interior maximum on this interval. No global unimodality claim is required.
+\end{proof}
+\lean{DynamicAlpha}{online_split, routing_positive, routed_slope, routing_peak}
+
+The static term freezes today's weights. A permanent base bank measures something else. Compare the endpoint accounting of \citet[Appendix C.7]{hong26}. For endpoints $0,1$ record $L_{ij}$ using bank $i$ and predictor $j$ with positive values. Write $l_{ij}=\log L_{ij}$. The log decrease splits exactly into
+\begin{equation}
+ l_{00}-l_{11}=
+ \frac{l_{00}-l_{01}+l_{10}-l_{11}}{2}
+ +\frac{l_{00}-l_{10}+l_{01}-l_{11}}{2}.
+\end{equation}
+The first term changes predictors at fixed banks, the second changes banks at fixed predictors. Divide by the log budget ratio for secants at positive budgets. Identical prompts, masks, stopping convention and KL direction are needed. When a fixed-budget mean factors into active fraction times active mean, any common linear contrast of log levels splits additively too.
+\lean{DynamicAlpha}{crossed_split, window_product}
+
+\subsection{Noise near the boundary}
+\begin{theorem}[Effective independent blocks and a one-sided guarantee]\label{thm:cantelli}
+Take a deterministic initial signed distance and a local proxy
+$y_{j+1}=\lambda y_j+S(\mu+\xi_j)$, with deterministic $\lambda>0$, centered uncorrelated noises of variance $V>0$ and $J\ge1$ blocks. After subtracting $\lambda^J y_0$, the squared mean divided by variance is $(\mu^2/V)N_J$ with
+\begin{equation}
+ N_J=\frac{(\sum_{k=0}^{J-1}\lambda^k)^2}{\sum_{k=0}^{J-1}\lambda^{2k}}
+ =\frac{\lambda+1}{\lambda-1}\frac{\lambda^J-1}{\lambda^J+1}\quad(\lambda\ne1).
+\end{equation}
+Thus $N_J=J$ at one and $N_J<(\lambda+1)/(\lambda-1)$ for $\lambda>1$.
+
+More generally fix deterministic gains, means and variances in advance. Let $a_j=\prod_{k=j+1}^{J-1}\lambda_k$, $m_J=(\prod_{k=0}^{J-1}\lambda_k)y_0+\sum_{j=0}^{J-1}a_jS\mu_j$, $v_J=\sum_{j=0}^{J-1}a_j^2S^2V_j$. Suppose uncorrelated centered noise and an accumulated terminal approximation error bounded in magnitude by $D$. For $0<\delta<1$ a sufficient condition for a positive terminal distance with probability at least $1-\delta$ is
+\begin{equation}
+ m_J>D+\sqrt{\frac{1-\delta}{\delta}v_J}.
+\end{equation}
+\end{theorem}
+\begin{proof}
+Unroll the recursion. Each innovation is multiplied by $Sa_j$. Cross moments vanish, yielding $v_J$. Summing the two geometric series in the constant case and canceling factors gives the effective count. For the second claim put $s=m_J-D>0$. Failure implies centered noise $Z\le-s$. For $b\ge0$ this event forces $(Z-b)^2\ge(s+b)^2$. Markov's inequality gives probability at most $(v_J+b^2)/(s+b)^2$. Choosing $b=v_J/s$ gives Cantelli's bound $v_J/(v_J+s^2)$, below $\delta$. Thus for the actual endpoint $X\ge s+Z$,
+\begin{equation*}
+ \Pr(X>0)\ge 1-\frac{v_J}{v_J+s^2}\ge 1-\delta .
+\end{equation*}
+The bounded error can depend on the noise. The failure event includes ties.
+\end{proof}
+\lean{UnifiedBridge}{neutral_count, geometric_count, cantelli, terminal_guard}
+\analytic{Unrolling the random recursion to obtain the moments, the case $0<\lambda<1$ and extension to arbitrary probability laws. Lean proves the count for $\lambda\ge1$ and the probability bounds for any finite weighted law with the stated moments.}
+For comparison, with $\lambda=1$, $T=JS$ and $V>0$, the inequality $TSV+D^2<(T\mu)^2$ reduces to $S+D^2/(TV)<T\mu^2/V$. Only this deterministic rearrangement is formalized below.
+\lean{RiverValleyNTK}{alignment_threshold}
+
+This controls the endpoint of a prescribed local experiment. First passage, permanent retention and adaptive gains correlated with the noise require other arguments. Early perturbations have larger weights at a repeller. A warmup changing $y_0$ and an anchor changing $\lambda$ can therefore affect the same crossing through different terms.
+
+\subsection{What to measure before attributing acceleration}
+An operational test first estimates the frozen error on common prompts. It then swaps banks and predictors at consecutive checkpoints. Finally it perturbs a fixed signed direction early and late to estimate the factors $a_j$. These measurements probe different terms in the equations above.
+
+\begin{remark}[Limits of a fixed-bank comparison]
+In the 41-pair Math panel each student used its own frozen initial prefixes. The protocol used RKL with a fixed 1024-position denominator, batch 16, reuse 16, AdamW at $10^{-6}$ and 64 held-out questions. Compare log slopes on updates $[32,80]$ and $[160,320]$. The later held-out slope was smaller in 39 pairs. The training-pool slope increased in 31, with both signs in 29. The training pool included all 320 questions even before they were visited. The statistics compare windows, without establishing monotonicity or isolating memorization.
+
+Among same-size pairs, six with added SFT and eleven with RL without added SFT had median final residual fractions of $16.73\%$ and $4.59\%$, respectively. Their late-window median slopes were $0.403$ and $0.398$. Stage labels, source distributions and budgets are not matched interventions. A test of \cref{thm:order} requires projecting both teachers in one common basis and checking the ordered minors before reading the held-out budgets.
+\end{remark}
+
+\begin{figure}[htbp]
+ \centering
+ \includegraphics[width=0.96\linewidth]{figures/fig_04_dynamic_alpha_and_routing.pdf}
+ \caption{Absorption scaling dynamics: spectral exhaustion vs.\ online occupancy routing. \textbf{(A)} Monotone likelihood ratio spectral order (\cref{thm:order}): when a fast-concentrated (RL-like) teacher dominates a heavy-tailed (SFT-like) teacher, the normalized residual satisfies $R_{\mathrm{SFT}}(t)>R_{\mathrm{RL}}(t)$ at every finite budget $t>0$ (matching the 41-pair u320 medians $16.7\%$ vs.\ $4.6\%$). \textbf{(B)} Exact Lean-verified online routing construction ($B=1+1/t$, $H=65B$, $p=1/(1+t^4)$): every fixed prefix strictly decelerates ($\alpha_{\mathrm{static}}=1/(1+t)\downarrow$), yet prefix migration produces an inverted-U online slope peak exceeding $3.0$.}
+ \label{fig:dynamic-alpha}
+\end{figure}

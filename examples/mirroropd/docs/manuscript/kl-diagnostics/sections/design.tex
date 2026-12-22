@@ -1,0 +1,46 @@
+\section{What changes during distillation?}
+\label{sec:design}
+\subsection{Training and evaluation distributions}
+For prompt $x$ and history $h=(x,y_{<t})$, let $p_\theta$ and $q$ denote the student's and frozen teacher's conditional distributions. Write
+\begin{align}
+ d_\R(h)&=\KL(p_\theta(\cdot\mid h)\Vert q(\cdot\mid h)),\\
+ d_\F(h)&=\KL(q(\cdot\mid h)\Vert p_\theta(\cdot\mid h)).
+\end{align}
+An outer iteration generates one answer per prompt from behavior policy $b$. We take $r$ optimizer steps on the same set $H_b$ of answer positions. For the main runs each step uses the full categorical gradient of
+\begin{equation}
+ L_k(\theta;H_b)=|H_b|^{-1}\sum_{h\in H_b}d_k(h),\quad k\in\{\R,\F\}.
+ \label{eq:train}
+\end{equation}
+We hold sampled histories fixed during differentiation. Summing over the vocabulary removes action sampling at a given history. It leaves the sampling of histories intact. Current-student collection uses the student at the start of each outer iteration. With $r>1$ subsequent updates train on earlier samples. Frozen initial and teacher policies can generate \emph{fresh} answers to new prompts throughout training. We distinguish these policies from replaying a fixed set of answers.
+
+An online loss has two sources of change. If $K(i,j)$ scores model $i$ on answers sampled by model $j$, then
+\begin{align}
+K(b,b)-K(a,a)={}&K(b,a)-K(a,a)\nonumber\\
+                &+K(b,b)-K(b,a).
+\end{align}
+Only the first difference holds histories fixed. We use independent, frozen trajectories as our main measurement and report a symmetric cross-scoring analysis in \appref{app:replay}.
+
+\subsection{An improvement test on paired questions}
+For each held-out question $x$ we freeze one initial-student answer $y^\I$ and one teacher answer $y^\T$. The trajectory score $K_{sk}(x,u)$ at update $u$ averages $d_k$ over the actual answer positions of $y^s$. Let $K_{sk}(x,W)$ denote its arithmetic mean across saved updates in window $W$. Define
+\begin{align}
+ G_{sk}(x)&=K_{sk}(x,W_0)-K_{sk}(x,W_1),\\
+ m(x)&=\min_{s\in\{\I,\T\},\,k\in\{\R,\F\}}G_{sk}(x).
+ \label{eq:min}
+\end{align}
+A positive $m(x)$ requires that both divergences decrease on both trajectories. The minimum is in nats per token. It has an exact interpretation for a reader who would weight these measurements differently. For any fixed distribution $w$ on measured triples $(x,s,k)$,
+\begin{equation}
+ \sum_{x,s,k}w_{xsk}G_{sk}(x)\ \geq\ \min_x m(x).
+ \label{eq:robust}
+\end{equation}
+The bound is attained by placing all mass on a minimizing triple. Thus a strictly positive lower bound rules out a reversal under \emph{any} fixed mixture of these trajectory-level scores, including one concentrated on the hardest measured question. The guarantee does not extend to changing the token weights within an answer, sampling a different trajectory, or changing the distribution between windows. We report the full distribution of $m$ and sensitivity to positive margins.
+
+\subsection{Tasks, clocks, and uncertainty}
+\head{Long runs.} We train Qwen3-1.7B in non-thinking mode with Qwen3-4B-Instruct-2507 as teacher \citep{qwen}. Each run uses 60 batches of 256 prompts from a filtered DAPO pool \citep{dapo}, 16 updates per batch, a 16,384-token response cap, and AdamW at $10^{-6}$. We score the same histories after each batch. The teacher panel of 64 questions is nested in an initial-student panel of 256. We restrict joint comparisons to the intersection, weighting questions equally. The 64 include 32 MATH-500, 16 held-out DAPO and four each from AMC23 and AIME24--26.
+
+\head{Generation.} Each of 120 post-update models generates 3,120 answers across MATH-500, AMC23 and AIME24 (Math3). We average samples within each question, questions within each task and then tasks equally. Forty questions also have both fixed histories. A separate Math5 protocol adds AIME25 and AIME26 and increases competition sampling. We keep results under different protocols separate.
+
+We count a strict success at budget $B$ if the recorded answer is correct, ends normally, and has length at most $B$. A repetition stop or a length stop earns zero, including when the grader extracts a correct answer. Raw accuracy retains the original grading. A strict score at 8K measures timely completion of a 24K rollout. It does not simulate a budget-aware decoder. Throughout, 1K denotes 1,024 tokens.
+
+\head{Windows.} A plateau here means a sustained interval of small observed changes in task performance at a specified budget. We show all four windows, $\A=16$--160, $\B=176$--320, $\C=336$--640 and $\D=656$--960, in steps of 16. These retrospective windows average over short-term fluctuations. We also report equal-duration comparisons and individual endpoints. No equivalence margin was specified before training.
+
+Intervals are pointwise percentile intervals from 10,000 question bootstrap draws, keeping all answers and checkpoints for a question together. Task scores use within-task resampling. Intervals describe variation across questions conditional on the fitted runs. Most configurations have one training seed. Repeated checkpoints add temporal resolution, not independent replications.

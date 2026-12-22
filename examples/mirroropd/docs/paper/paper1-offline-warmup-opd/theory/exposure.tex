@@ -1,0 +1,99 @@
+\subsection{Occupancy-weighted mirror flow and free gates}\label{sec:exposure}
+
+Here each prefix has its own independently adjustable distribution. This removes the competition for one parameter in \cref{thm:main}. Time is measured using unnormalized visitation weights unless explicitly rescaled.
+
+\subsubsection{Conditional exposure under the product Fisher metric}
+
+\begin{lemma}[Exact exposure law]\label{lem:exposure}
+Consider finitely many independent conditional simplices on a finite vocabulary, with strictly positive initial distributions $p_h(0)$ and fixed teacher distributions $q_h$. For RKL assume also $q_h>0$ componentwise. Let $\mu_t(h)\ge0$ be measurable, locally integrable visitation weights, held fixed when taking the gradient. Use continuous negative gradient flow of $\sum_h\mu_t(h)D_h$ in the unweighted product Fisher metric
+\begin{equation}\label{eq:metric}
+ g_p(u,v)=\sum_h\sum_{a\in\V}\frac{u_h(a)v_h(a)}{p_h(a)},\qquad
+ \sum_a u_h(a)=\sum_a v_h(a)=0.
+\end{equation}
+For prescribed weights the unique interior solution is locally absolutely continuous. Write $\tau_h(t)=\int_0^t\mu_s(h)\,ds$ and $\beta_h(t)=e^{-\tau_h(t)}$. The solutions for $D_h=\KL(q_h\Vert p_h)$ and $D_h=\KL(p_h\Vert q_h)$, respectively, are
+\begin{align}
+ p_h^F(t)&=q_h+\beta_h(t)(p_h(0)-q_h),\label{eq:exposeF}\\
+ p_h^R(t,a)&=\frac{p_h(0,a)^{\beta_h(t)}q_h(a)^{1-\beta_h(t)}}{\sum_b p_h(0,b)^{\beta_h(t)}q_h(b)^{1-\beta_h(t)}}.\label{eq:exposeR}
+\end{align}
+The loss derivatives along the respective flows are, almost everywhere,
+\begin{align}
+ \frac{\,d}{\,dt}\KL(q_h\Vert p_h)
+   &=-\mu_t(h)\sum_a\frac{(q_h(a)-p_h(a))^2}{p_h(a)},\label{eq:dissipate}\\
+ \frac{\,d}{\,dt}\KL(p_h\Vert q_h)
+   &=-\mu_t(h)\Var_{p_h}\!\left(\log\frac{p_h}{q_h}\right).\nonumber
+\end{align}
+The same identities hold along any interior solution with endogenous weights satisfying the same integrability conditions along its path.
+\end{lemma}
+\begin{proof}
+Suppress $h$ and let $l_a=\partial_{p(a)}D$. In the tangent space the vector
+\begin{equation}\label{eq:mirror}
+ \dot{p}(a)=-\mu_t p(a)\left(l_a-\sum_b p(b)l_b\right)
+\end{equation}
+sums to zero and pairs with every zero-sum $v$ under \eqref{eq:metric} to give $-\mu_t\sum_a l_av(a)$. Positive definiteness on the tangent space proves it is the unique negative gradient. Equivalently, negative entropy $\sum_a p(a)\log p(a)$ has ambient Hessian $\Diag(1/p(a))$, giving this same mirror flow on the simplex.
+
+For FKL, $l_a=-q(a)/p(a)$, with mean $-1$. Thus $\dot{p}=\mu_t(q-p)$. Multiplying the difference $p-q$ by $e^{\tau(t)}$ gives a constant, proving \eqref{eq:exposeF}. For RKL, $l_a=1+\log(p(a)/q(a))$. Subtract the relative velocities of two coordinates to get
+\begin{equation*}
+ \frac{\,d}{\,dt}\log\frac{p(a)q(b)}{p(b)q(a)}
+ =-\mu_t\log\frac{p(a)q(b)}{p(b)q(a)}.
+\end{equation*}
+Each initial log ratio is therefore multiplied by $\beta(t)$. Exponentiation and normalization force \eqref{eq:exposeR}. Conversely its log ratios satisfy this differential equation. The coordinate log velocities thus agree with \eqref{eq:mirror} divided by $p(a)$ up to a common additive term. Normalization forces that term to vanish. Both formulas are locally absolutely continuous and strictly positive at finite time because $\tau$ is finite there. This proves existence and uniqueness for prescribed weights.
+
+Finally $\dot{D}=\sum_a l_a\dot{p}(a)=-\mu_t\Var_p(l_a)$. The variance of $q(a)/p(a)$ is $\sum_a(q(a)-p(a))^2/p(a)$ and the constant in the reverse derivative drops out. This proves \eqref{eq:dissipate}. All calculations use only the realized weights along a path, which proves the endogenous version.
+\end{proof}
+\analytic{Product-metric flow and its exposure clock.}
+
+Infinite exposure forces convergence to the teacher by \cref{eq:exposeF,eq:exposeR}. In a finite tree with positive prompt masses, strictly positive teacher and initially positive student, ordinary online visit probabilities give infinite exposure at every reachable prefix. Indeed the root exposure grows linearly. Once a parent's conditional converges, its probability on every outgoing edge is eventually bounded below by half the corresponding teacher probability. The child visitation weight is the parent weight times that edge probability. Integration and induction give infinite exposure at every depth. In particular, the untied, full-support version of the routing tree cannot have two interior attracting policies.
+
+\paragraph{Dependence on the metric.}
+Weighting each block of \eqref{eq:metric} by its positive visitation probability multiplies its inverse by the reciprocal. When the loss uses the same weights, the factor $\mu_t(h)$ in \eqref{eq:mirror} cancels. A clock based on exposure is therefore specific to the assumed geometry. A second distinction concerns a rare action at a visited prefix. In a binary model with $0<p_0<p_c<q<1$, solving the two trajectories for first passage through $p_c$ gives the required exposures
+\begin{equation*}
+ \tau_F=\log\frac{q-p_0}{q-p_c},\qquad
+ \tau_R=\log\frac{\logit q-\logit p_0}{\logit q-\logit p_c}.
+\end{equation*}
+For fixed $p_c,q$, the first has a finite positive limit as $p_0\downarrow0$. Since $-\logit p_0=\log(1/p_0)+o(1)$, the second grows as $\log\log(1/p_0)+O(1)$. These are Fisher-flow times. The derivatives in \cref{prop:stop} are Euclidean logit derivatives.
+
+\subsubsection{Frozen bottlenecks and freely learnable routing}
+
+\begin{lemma}[Recovery along a chain]\label{lem:gates}
+Suppose $D\ge1$ successive binary gates must all continue to reach a terminal prefix. For $j=0,\ldots,D-1$ the teacher continues with probability $b$ and initially the student continues with probability $a$, where $0<a<b\le1$. The terminal distribution is independently trainable, initially interior with nonzero Euclidean error relative to its fixed teacher. Use population FKL flow in the unweighted product Fisher metric, with unnormalized visit probabilities held fixed in differentiation. Let $T_\epsilon$ be the first time the terminal error norm is at most a fraction $0<\epsilon<1$ of its initial value.
+
+If student gates are frozen, student and teacher sampling give respectively
+\begin{equation}\label{eq:frozen-time}
+ T_{\mathrm{on}}=a^{-D}\log(1/\epsilon),\qquad
+ T_{\mathrm{off}}=b^{-D}\log(1/\epsilon),\qquad
+ \frac{T_{\mathrm{on}}}{T_{\mathrm{off}}}=(b/a)^D .
+\end{equation}
+If each gate is independently trainable under student sampling, let $p_j(t)$ be its continuation probability, and define the exposure at depth $j$ by
+\begin{equation*}
+ \tau_j(t)=\int_0^t\prod_{i<j}p_i(s)\,ds,\qquad
+ 0\le j\le D,\qquad \tau_0(t)=t.
+\end{equation*}
+Then for $j<D$,
+\begin{equation}\label{eq:gate}
+ p_j=b-(b-a)e^{-\tau_j},\qquad
+ \tau_{j+1}=b\tau_j-(b-a)(1-e^{-\tau_j}).
+\end{equation}
+For $b=1$, writing $l=\log(1/\epsilon)$, one has
+\begin{equation}\label{eq:linear}
+ l+D(1-a)(1-\epsilon)\le T_\epsilon\le l+D(1-a).
+\end{equation}
+In particular $T_{1/2}\le D(1-a)+\log 2$.
+\end{lemma}
+\begin{proof}
+The terminal error is its initial value times $e^{-\tau_D}$ by \eqref{eq:exposeF}. With frozen gates, visit probabilities multiply to $a^D$ or $b^D$, so the clocks are linear and \eqref{eq:frozen-time} follows by solving for exposure $l$.
+
+With free gates the probability of reaching gate $j$ is the product of its predecessors' continuation probabilities. The triangular differential system is
+\begin{equation*}
+ \dot{p}_j=\left(\prod_{i<j}p_i\right)(b-p_j).
+\end{equation*}
+Starting with the empty product one, solve successively using \eqref{eq:exposeF} to obtain unique solutions in $[a,b]$ that stay strictly below $b$ at finite times. Since $\,d\tau_{j+1}=p_j\,d\tau_j$, integration gives
+\begin{equation*}
+ \tau_{j+1}(t)=\int_0^{\tau_j(t)}
+        \bigl[b-(b-a)e^{-v}\bigr]\,dv
+       =b\tau_j(t)-(b-a)(1-e^{-\tau_j(t)}).
+\end{equation*}
+The terminal clock increases at rate at least $a^D>0$, so $T_\epsilon$ is finite with $\tau_D(T_\epsilon)=l$. When $b=1$, all upstream clocks are at least $l$ at that time. Each difference $\tau_j-\tau_{j+1}$ then lies between $(1-a)(1-e^{-l})$ and $1-a$. Summing over $j$ gives \eqref{eq:linear} because $\tau_0=T_\epsilon$ and $e^{-l}=\epsilon$.
+\end{proof}
+\analytic{Chain recovery and the depth bounds.}
+
+For fixed $b<1$, even free gates satisfy $\tau_D(t)\le b^Dt$, so the linear-depth conclusion requires care when the teacher itself rarely reaches the terminal prefix. With token normalization, every visit rate is divided by the sampling policy's expected active length. Constant lengths multiply the corresponding times by that length. When lengths evolve, the conversion requires integration along the trajectory.

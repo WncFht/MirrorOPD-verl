@@ -1,0 +1,248 @@
+\section{Source, risk and task outcomes}\label{app:full}
+\subsection{All six rollout choices}
+The two evaluation banks for a given teacher pair are shared across all training arms and all checkpoints. The initial model generates the first bank. The teacher generates the second. Each fixed panel covers 64 math, 32 code and 32 instruction prompts. We focus on math, for which both bank risk and answer correctness can be measured on the same prompts at update 320. The bank diagnostic uses sampled prefixes only as inputs and evaluates full distributions. For $m_x\le 1024$ active targets the reported statistic is
+\[
+ R_x=1024^{-1}\sum_{t=1}^{m_x}
+ D_{\mathrm{KL}}(p_\theta(\cdot\mid h_{xt})\Vert q(\cdot\mid h_{xt})).
+\]
+The active length for each bank item is fixed across models within a pair. Dividing by $m_x$ instead would weight short completions differently. We use the same denominator for the initial and teacher banks. The primary cross-source contrasts compare two models on the same bank. Comparing the levels of different banks can reflect both prefix difficulty and length.
+
+\begin{center}\small
+\captionof{table}{All 18 source runs. $I$ and $T$ report RKL on the initial and teacher banks in millinats per position at the indicated update. Dev.\ is accuracy at update 320 on the development prompts. $A$ and $C$ are update 640 Math5 accuracy and pass@4 in percent at the indicated deadline. $L$ is late success in points. Aggregate calculations use unrounded values.}\label{tab:all}
+\begin{tabular}{llrrrrrrrrrr}
+\toprule
+Pair & Source & $I_{80}$ & $T_{80}$ & $I_{640}$ & $T_{640}$ & Dev. & $A_{8}$ & $A_{31}$ & $C_8$ & $C_{31}$ & $L$\\
+\midrule
+J & S & 20.30 & 20.35 & 2.33 & 2.33 & 67.97 & 48.63 & 60.13 & 60.91 & 72.79 & 11.50\\
+J & S0 & 20.02 & 20.80 & 2.12 & 2.26 & 69.14 & 48.38 & 59.60 & 60.57 & 72.58 & 11.22\\
+J & T & 25.55 & 22.50 & 2.27 & 2.28 & 68.75 & 47.93 & 59.01 & 62.28 & 72.00 & 11.08\\
+J & PM & 23.44 & 21.86 & 2.32 & 2.36 & 71.48 & 47.61 & 58.91 & 59.81 & 68.83 & 11.29\\
+J & LM & 22.31 & 21.02 & 2.26 & 2.32 & 64.45 & 48.86 & 59.82 & 61.27 & 72.16 & 10.96\\
+J & TM & 21.95 & 20.80 & 2.28 & 2.34 & 69.53 & 50.03 & 60.61 & 59.78 & 73.87 & 10.58\\
+\midrule
+P & S & 182.52 & 263.10 & 170.39 & 248.70 & 52.34 & 37.59 & 51.99 & 49.77 & 67.67 & 14.40\\
+P & S0 & 172.51 & 309.30 & 161.94 & 283.20 & 54.69 & 36.67 & 53.23 & 46.27 & 68.04 & 16.56\\
+P & T & 222.97 & 258.34 & 202.88 & 231.29 & 26.17 & 32.20 & 35.99 & 44.35 & 48.62 & 3.79\\
+P & PM & 202.23 & 253.17 & 186.12 & 233.38 & 44.53 & 37.10 & 46.16 & 49.41 & 61.74 & 9.06\\
+P & LM & 208.91 & 254.43 & 191.58 & 232.50 & 40.23 & 34.62 & 43.24 & 46.59 & 57.09 & 8.62\\
+P & TM & 206.02 & 254.69 & 188.50 & 231.85 & 44.14 & 33.81 & 45.58 & 42.49 & 59.06 & 11.77\\
+\midrule
+Q & S & 274.51 & 331.07 & 239.61 & 290.08 & 55.47 & 41.90 & 47.74 & 55.73 & 62.17 & 5.84\\
+Q & S0 & 271.31 & 336.66 & 237.18 & 306.92 & 62.50 & 39.07 & 49.26 & 52.37 & 62.54 & 10.19\\
+Q & T & 295.53 & 300.09 & 260.69 & 257.04 & 42.97 & 37.12 & 38.87 & 51.34 & 52.28 & 1.75\\
+Q & PM & 281.61 & 306.83 & 246.20 & 262.27 & 49.61 & 38.51 & 42.46 & 51.65 & 57.64 & 3.95\\
+Q & LM & 283.41 & 305.79 & 249.43 & 263.83 & 50.00 & 39.62 & 44.16 & 51.99 & 59.43 & 4.54\\
+Q & TM & 280.15 & 306.79 & 244.45 & 267.54 & 53.13 & 40.04 & 45.54 & 51.54 & 61.09 & 5.50\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Selection protocol.}
+The development panel contributes $18\times64\times4$ answers. The final panel contributes $18\times630\times4$ answers already included in the historical archive. Prompt hashes do not overlap between them. Risk curves use nine checkpoints at intervals of 80 updates and an auxiliary long bank at three checkpoints, giving 216 files in total. For each bootstrap replicate we resample development questions, rerun the selection rule separately for each pair, then evaluate the chosen model on the corresponding resample of the disjoint final panel. The order S, S0, T, PM, LM, TM breaks ties. The retrospective comparison conditions on all six trained models.
+
+\paragraph{Individual questions.}
+We correlate the change in initial-bank risk (T minus S) against the change in accuracy at update 320 on the same 64 questions. For Q this Pearson correlation is $-.345$ $[-.561,-.031]$ with risk at update 80 and $-.433$ $[-.624,-.205]$ at 320. For P it is only $-.049$ and $-.051$, with both intervals crossing zero. On P, the largest aggregate source effect coexists with little detectable within-question association. Four attempts give a noisy response estimate. Cross-question generalization also makes pointwise interpretations difficult.
+
+\topic{Identification in the continuation experiments}
+\plot{sources}{Complete source results. S0 uses newly generated responses from frozen initial weights. PM, LM and TM correspond to probability, logit and whole-trajectory mixtures. The right panel uses paired resampling.}
+\begin{center}\small
+\captionof{table}{Full success matrices for two separate continuation panels. Each entry uses 8K additional tokens and is measured in percent. Restart has no prefix. R is the current-history 16K training control and F is current-only FKL. Teacher continuations serve as a reference outside the two-by-two decompositions.}
+\begin{tabular}{llrrrr}
+\toprule
+Panel & Writer & C7 & S7 & R & Teacher\\
+\midrule
+RKL & C7 & 18.79 & 11.07 & 15.74 & 22.70\\
+RKL & S7 & 18.94 & 13.80 & 20.17 & 27.71\\
+RKL & R & 16.76 & 11.41 & 12.37 & 20.62\\
+RKL & Restart & 11.85 & 3.80 & 13.26 & 47.78\\
+\midrule
+Panel & Writer & TC & TT & F & Teacher\\
+\midrule
+FKL & TC & 31.27 & 28.48 & 32.62 & 54.59\\
+FKL & TT & 29.29 & 24.55 & 30.31 & 47.18\\
+FKL & F & 33.62 & 31.07 & 35.32 & 54.42\\
+FKL & Restart & 19.90 & 19.15 & 25.32 & 57.28\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Eligibility and weighting.}
+The RKL experiment selects at most four common slots per question at 8K. The FKL experiment selects at most two common slots at 4K. In each experiment the three writers and a restart are crossed with four solvers. The resulting $402\times16=6{,}432$ and $417\times16=6{,}672$ continuations share prompts and are not independent experimental units. Averaging the solver contrast over \emph{three} writers instead of the two in the symmetric split gives 6.07 and 3.36 points, respectively. Removing slots with any already creditable prefix leaves 376 slots on 120 RKL questions and 367 on 205 FKL questions. The corresponding two-writer effects are $4.76$ $[1.57,8.01]$ and $4.41$ $[1.38,7.49]$.
+
+\paragraph{Training exposure.}
+The C7 and S7 comparisons equalize response counts. Their mean generated training lengths are about 4,512 and 1,788 tokens, a factor of 2.52. For a diagnostic sample of 320 prompt-matched trajectories in the second half of the FKL fork, TT and TC average 4,549 and 7,903 tokens, respectively. Longer histories change both the states visited and the relative weight of the earlier tokens under token averaging. Equal answer counts do not fix either training FLOPs or weights. A second experiment should match the number of supervised tokens at each depth.
+
+\topic{Computing the stopping bound}\label{app:oracle}
+\paragraph{Nonterminal streams.}
+We use temperature 1, top-$p$ .95 and two EOS tokens. Both EOS probabilities are summed after sampling truncation. The logged continuation sampler removes EOS and renormalizes. When the retained set has no nonterminal token, it uses an auxiliary distribution before truncation with EOS removed. We track this event explicitly. A path that actually continues through it uses an unsupported transition. This affects 48.26\% of the reverse exchange (C7 stream, S7 stopping) at an 8K prefix. We therefore avoid a symmetric content attribution. Neither observed stopping rule uses an unsupported continuation on the S7 streams here. For bounds we give an oracle reaching an undefined continuation after declining to stop the maximum value 1, including under relaxed odds. The native C7 lower comparison keeps its own stop rule.
+
+\paragraph{Sampling.}
+The experiment includes 630 original prompts and two prefixes per selected question at 4K, 8K and 12K for 214, 163 and 132 questions, respectively. This gives 1,648 inputs and 3,296 streams containing 21,383,576 recorded positions. A common uniform sequence permits replay of the archived stopping decisions. At an 8K prefix the realized scores for S7 on its own stream, C7 stopping on S7 streams, and C7 on its own stream are 14.50, 16.31 and 25.39. The corresponding estimates integrated over stopping randomness are 14.58, 16.23 and 25.39. Conditioning on the same streams accounts for their small difference. The two designs in Tables~\ref{tab:cross} and \ref{tab:bounds} use different survivor sets and decoding interventions.
+
+\paragraph{Why a stop count is insufficient.}
+Let $f_t$ and $f'_t$ be the first-stop masses of two fixed rules along a nonterminal stream. Without grades, the gain on that stream is at most $\sum_t(f'_t-f_t)_+$, attained for a hypothetical binary grade labeling only the positive differences correct. On S7 streams the change in total stop probability is 3.06 points. The upper bound is 26.94 points, larger than the realized full accuracy difference of 10.88. The grade-free bound therefore cannot exclude a stopping explanation.
+
+\paragraph{Partial grading.}
+For the S7 streams let $\ell_t,u_t$ denote the smaller and larger of the two probabilities. We grade each position satisfying $u_t\prod_{j<t}(1-\ell_j)\ge10^{-4}$, as well as all observed stops for the two fixed rules. For C7 reference streams we apply the same procedure with both endpoints set to its own probability. The original tokenizer decodes the prefix before EOS. If the response contains a closing reasoning tag we use the text after its last occurrence. An unclosed opening tag yields an empty final answer. The verifier compares the resulting mathematical expression to the reference. The mathematical verifier assigns 10,455 successes and 4,381 failures among the selected 14,836 positions. Their fraction correct is a property of selection. It cannot be used as an estimate of policy accuracy. For wider classes the same grade set is used with all ungraded locations still favorable to the oracle. This is valid even when the threshold no longer identifies all high-mass locations.
+
+\paragraph{Implementation check.}
+The numerical routine computes survival products in double precision. For each of 100 synthetic streams of length six we enumerate all 64 endpoint sequences and compare the maximum to the recursion. We replay the logged stop decision, continuation length and fallback flag before integrating over stop decisions. An unobserved continuation after the repetition rule has terminated the stream is inadmissible for every policy considered.
+
+\paragraph{Additional assumptions.}
+The class constrains probabilities after the sampler transforms logits. In particular an intervention that changes the conditional ordering of visible tokens, modifies the repetition criterion or uses a separate model to rewrite the prefix lies outside this class. The necessary KL change in Eq.~\eqref{eq:need} is an information inequality for policies on a shared starting distribution. It is unrelated to an estimate of parameter displacement. With missing grades the oracle upper value can replace $U_r$ whenever it remains below the target. Passage from a finite-stream estimate to a statement about population accuracy requires statistical uncertainty.
+
+\topic{Sensitivity to the controller class and prefix selection}
+For an odds expansion $\lambda\ge1$ the endpoints are $\ell/[\lambda-(\lambda-1)\ell]$ and $\lambda u/[1+(\lambda-1)u]$. The final class instead uses $[0,u]$. This allows deferral even at an otherwise certain stop, so support treatment matters. In all cases the nonterminal continuation kernel is held fixed wherever defined.
+
+\begin{center}\small
+\captionof{table}{C7 lower estimate minus the S7 oracle upper estimate in percentage points. A positive lower endpoint excludes closing the gap within that class under the stated sampling assumptions. The intervals describe the estimated conservative contrast. They need not enclose the true improvement of any particular decoder.}
+\begin{tabular}{llrrrr}
+\toprule
+Prefix & Rule & Questions & Residual & Pointwise 95\% & Simultaneous 95\%\\
+\midrule
+4K & Mixture & 214 & 5.74 & $[1.73,9.72]$ & $[0.44,11.03]$\\
+4K & $2\times$ odds & 214 & 5.72 & $[1.72,9.70]$ & $[0.43,11.01]$\\
+4K & $10\times$ odds & 214 & 5.10 & $[1.10,9.07]$ & $[-0.19,10.40]$\\
+4K & $100\times$ odds & 214 & 2.78 & $[-1.55,7.01]$ & $[-2.96,8.51]$\\
+4K & Allow delay & 214 & -3.16 & $[-8.62,2.16]$ & $[-10.43,4.11]$\\
+\midrule
+8K & Mixture & 163 & 9.16 & $[5.25,13.06]$ & $[3.94,14.38]$\\
+8K & $2\times$ odds & 163 & 9.11 & $[5.20,13.01]$ & $[3.89,14.32]$\\
+8K & $10\times$ odds & 163 & 8.32 & $[4.42,12.23]$ & $[3.07,13.58]$\\
+8K & $100\times$ odds & 163 & 5.44 & $[1.12,9.76]$ & $[-0.47,11.36]$\\
+8K & Allow delay & 163 & 2.38 & $[-2.90,7.43]$ & $[-4.57,9.33]$\\
+\midrule
+12K & Mixture & 132 & 5.26 & $[1.21,9.50]$ & $[-0.21,10.73]$\\
+12K & $2\times$ odds & 132 & 5.24 & $[1.19,9.48]$ & $[-0.23,10.71]$\\
+12K & $10\times$ odds & 132 & 4.33 & $[0.25,8.59]$ & $[-1.19,9.85]$\\
+12K & $100\times$ odds & 132 & 0.99 & $[-3.71,5.85]$ & $[-5.36,7.34]$\\
+12K & Allow delay & 132 & -1.82 & $[-7.01,3.53]$ & $[-8.71,5.06]$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Uncertainty.}
+For the 15 contrasts we generate 10,000 independent sets of exponential weights with mean one. Each question receives the same weight across all depths, writers and policies. For each depth we normalize over eligible questions separately within task, then average tasks. Let $\hat d_j$ denote a contrast and $\hat\sigma_j$ its standard deviation over replicates. We use the .95 quantile of $\max_j |d_j^*-\hat d_j|/\hat\sigma_j$ as a common multiplier. Marginal intervals use the stratified question bootstrap. The source interaction uses the same maximum statistic with multinomial resampling across ten readouts at a fixed update. These are approximate bands within specified families. The set of hypotheses was chosen after inspecting existing results.
+
+\paragraph{Changing the prefix mix.}
+At 8K, using C7 writers alone gives a mixture residual of 9.47 points and using S7 writers gives 8.84. Dropping a single task leaves 7.07 to 10.92. Restricting to 132 questions observed at all three depths gives an 8K estimate of 10.12 $[5.79,14.52]$. The selected slot can change across depths even within a common question. No longitudinal comparison of the same path follows. Nor can the conditional effect be directly assigned to the 630-prompt population.
+
+\paragraph{A falsifiable extension.}
+One can repeat the bound on prefixes from an external frozen policy, before observing which students survive, and stratify by whether the visible text already earns credit. On each prefix, compare the two solvers, the stopping swap, and a matched intervention that preserves the count of edited positions but randomizes their locations within a length stratum. The key estimate is the residual on a prespecified prefix mix. If it is small there, survivor selection could explain the size of the conditional result. This extension remains untested.
+
+\clearpage\section{When training exposure limits transfer}\label{app:budget}
+\subsection{Coverage, step size and reuse}\label{sec:law}
+Consider a decision state $h$ that may occur at most once per fresh trajectory. Its teacher success-action probability $q_h$ and student probability $p_h=\sigma(z_h)$ are in $(0,1)$. Each state has its own logit. Write $z_h^\star=\operatorname{logit}(q_h)$. Each fresh trajectory independently visits $h$ with probability $\mu_h$, fixed for this calculation. The training loss averages per-trajectory sums. Let $m$ be batch size, $r$ updates per batch and $u$ total updates, with $r$ dividing $u$. One update runs conditional gradient flow for time $\eta$ on the frozen batch.
+
+\begin{theorem}[Two budgets give opposing rankings]\label{thm:budget}
+Precondition the reverse-KL gradient of each logit by $1/[p_h(1-p_h)]$, leaving its empirical visitation weight intact. For nonzero initial error the mean relative absolute logit residual is
+\[
+ R_h=\frac{\E|z_h(u)-z_h^\star|}{|z_h(0)-z_h^\star|}
+ = (1-\mu_h+\mu_h e^{-\eta r/m})^{N},\qquad N=mu/r .
+\]
+For $0<\mu_h<1$, $\eta>0$, raising $r/m$ decreases $R_h$ at fixed $N$ and increases $R_h$ at fixed $u$. At fixed $N$, even infinite optimization time leaves a floor $(1-\mu_h)^N$.
+\end{theorem}
+\begin{proof}
+The derivative of $\kl(\mathrm{Bern}(p_h)\Vert\mathrm{Bern}(q_h))$ with respect to $z_h$ is $p_h(1-p_h)(z_h-z_h^\star)$. With $c$ hits in a batch, the preconditioned error evolves as $\dot e_h=-(c/m)e_h$, giving a factor $\exp(-\eta r c/m)$. Over all refreshes the number of hits is $Z\sim\mathrm{Binomial}(N,\mu_h)$. Taking the expectation of $\exp(-\eta r Z/m)$ proves the formula. The floor is exactly the probability of no encounter. At fixed $N$ the base decreases with $r/m$. At fixed $u$, put $x=r/m$ and $f(x)=\log(1-\mu_h+\mu_h e^{-\eta x})$. Then $\log R_h=u f(x)/x$. Strict convexity and $f(0)=0$ imply that the secant slope $f(x)/x$ increases in $x$.
+\end{proof}
+
+\must{What makes a plateau long?} Let $t=\eta u$ and consider population flow, with the empirical frequency replaced by $\mu_h$. The logit error decays as $e^{-\mu_h t}$. A factor-two reduction takes $\log(2)/\mu_h$. When all decision states are visited rarely, simply increasing steps can be inefficient. At finite sample size, $\log R_h=-u\eta\mu_h+u\eta^2\mu_h(1-\mu_h)r/(2m)+O(u\eta^3(r/m)^2)$ as $\eta r/m\to0$. Small effects of reuse and large effects of changing the source are compatible.
+
+\must{Same batch change, opposite conclusions.} With $r=16$, $\mu=.002$ and $\eta=8$ in model units, increasing $m$ from 64 to 256 changes the mean residual from .330 to .133 at $u=160$, but from .012 to .133 at $N=2,560$. In a separate historical Qwen3-1.7B-Base experiment with a 30B teacher, the larger batch trailed by 3.44 math points at equal fresh answers and led by 1.27 at equal updates. The latter comparison used four times the answers. Hardware, stopping and numerical settings also changed. This is motivation for controlling the two budgets, not a fit of the model to these runs.
+
+\must{Why this is a model.} The preconditioner uses conditional Bernoulli curvature. Inverting the full occupancy-weighted Fisher would cancel $\mu_h$ in population flow. AdamW, shared weights, variable-length token averages and policy-dependent state frequencies require separate analysis. The theorem orders fitting errors. A teacher's action can reduce success for a particular student. No accuracy ordering follows without more assumptions.
+
+\topic{How the source can reverse a deadline effect}\label{sec:two}
+A student chooses a fast history $F$ or a slow history $L$ with equal probability. Its router is fixed. Each history has a trainable Bernoulli decision with initial probability .10 of success. Only successful $F$ answers finish by $b$. Both histories can finish by $B$. Thus $a=p_F/2$, $v=p_L/2$. Teachers have different routers but label either history when queried. Teacher-forced training samples their histories. Current-student training uses the common learner router.
+
+\begin{center}\small
+\captionof{table}{Fast and slow action probabilities and the resulting accuracy for each teacher.}\par
+\begin{tabular}{lrrrr}
+\toprule
+Teacher & $\Pr(F)$ & $q_F$ & $q_L$ & Own final accuracy\\
+\midrule
+A & .400 & .98 & .40 & .6320\\
+B & .995 & .78 & .61 & .77915\\
+\bottomrule
+\end{tabular}
+\end{center}
+B is stronger overall and on $L$. Its score under the common router is also higher (.695 versus .690). Both conditional teachers are exactly realizable. In population flow, $z_{ih}(t)=z_0+(z^\star_{ih}-z_0)(1-e^{-\mu_{ih}t})$ by Theorem~\ref{thm:budget}. Substitution at $t=4$ yields the following A-minus-B student gaps.
+\begin{center}\small
+\captionof{table}{An existence example in percentage points. Parameters were chosen to illustrate a mechanism. No values were fit to the R1 runs.}\par
+\begin{tabular}{lrrrr}
+\toprule
+Source & Early accuracy & Final accuracy & Early pass@4 & Final pass@4\\
+\midrule
+Current & +13.31 & +4.37 & +11.01 & +0.90\\
+Teacher & +8.30 & +21.15 & +6.32 & +8.53\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{prop}[Duration of the reversal]
+Let $d_i=z^\star_{iL}-z_0$ with $0<d_A<d_B$. With equal positive exposure, $v_B>v_A$ at all $t>0$. If A's exposure on $L$ is $c$ and B's is $\epsilon<c d_A/d_B$, the sign reverses until a unique $t_\times>0$, with
+\[
+ \epsilon t_\times\longrightarrow -\log(1-d_A/d_B)\quad\text{as }\epsilon\downarrow0.
+\]
+\end{prop}
+\begin{proof}
+Monotonicity of the sigmoid gives $v_A>v_B$ precisely when $(1-e^{-\epsilon t})/(1-e^{-ct})<d_A/d_B$. This ratio increases from $\epsilon/c$ to 1, since its log derivative is $\epsilon/(e^{\epsilon t}-1)-c/(e^{ct}-1)>0$. For any fixed positive time the ratio tends to zero as $\epsilon$ vanishes. Hence $t_\times\to\infty$, and substitution into the equality gives the limit.
+\end{proof}
+For B, $|\dot J_B|\le[(1-\epsilon)d_{BF}e^{-(1-\epsilon)t}+\epsilon d_B]/8$ with $d_{BF}=z^\star_{BF}-z_0$. At $t\ge2\log(1/\epsilon)$ the slope is $O(\epsilon)$ for small $\epsilon$, while for $t\le1/(2\epsilon)$ the slow logit retains at least $e^{-1/2}$ of its initial error. A long apparent plateau can precede eventual conditional convergence. A late-gain reversal need not widen a pass@$k$ gap at every $k$. The pass@4 claim here follows by explicit evaluation.
+
+\paragraph{Interpretation.}
+The routes are latent states in a constructed example. A slow route can be valuable to a student even when the teacher rarely uses it. The teacher on that route supplies an accurate target whenever queried. This distinction motivates intervening on exposure while keeping the target model fixed. Counts of long trajectories alone would not measure the visitation frequencies in the construction.
+
+\topic{A finite-step limit to reweighting}
+For a fixed risk $R$ let $g=\nabla R(\theta)\ne0$ and let $U$ be a candidate subspace, such as the span of gradients computed from a fixed batch library. Set $m=\|P_Ug\|/\|g\|$. The actual parameter displacement $d$ is assumed to satisfy $\|d\|\le\rho$ and $\|P_{U^\perp}d\|\le\epsilon\rho$, $0\le\epsilon\le1$. Norms and projections are Euclidean in a fixed parameterization.
+\begin{prop}[Projection with leakage]
+If $\nabla R$ is $L$-Lipschitz along the step, then with $z=\min\{\epsilon,\sqrt{1-m^2}\}$,
+\[
+ R(\theta)-R(\theta+d)
+ \le \rho\|g\|\left[m\sqrt{1-z^2}+\sqrt{1-m^2}\,z\right]+\tfrac12 L\rho^2 .
+\]
+\end{prop}
+\begin{proof}
+For $\rho>0$ put $w=\|P_{U^\perp}d\|/\rho$. By orthogonality the in-span length is at most $\rho\sqrt{1-w^2}$. Cauchy--Schwarz on each component bounds $-g^\top d$ by the linear term with $w$ in place of $z$. Its unconstrained maximum on $[0,1]$ occurs at $\sqrt{1-m^2}$, and the function is increasing up to that point. Restricting to $[0,\epsilon]$ gives $z$. The gradient Lipschitz condition bounds the absolute Taylor remainder by $L\rho^2/2$. A zero step is trivial. If $g=0$, the remainder alone suffices.
+\end{proof}
+
+The linear term is attainable when the required components exist and we can choose arbitrary vectors with the specified lengths opposite the projected gradients. Nonnegative reweighting may permit fewer directions. An AdamW step can include historical momentum, coordinate-wise scaling, clipping and weight decay. It can have substantial leakage relative to the span of current raw gradients. A small measured $m$ is informative only for the specified risk and a controlled step. An application to success would need a task gradient, or a justified proxy, on unseen prompts. A bound for held-out teacher KL does not imply one for success.
+
+\paragraph{A local diagnostic.}
+At update 240 a separate analysis projects the current token-level request onto its initial direction and an orthogonal residual. Expanding the inner product between train and held-out responses gives four terms. The ratio of their signed sum to the sum of absolute values is 19.50\% and 14.46\% on two JustRL panels, compared with .96\% and 1.17\% for Polaris. A small ratio indicates cancellation, even if individual components are large. Equal-displacement changes to the direction have yet to consistently outperform the native update on Polaris. These panels differ from the 32-batch span experiment in Appendix~\ref{app:geo}.
+
+\paragraph{Where supervised learning enters.}
+For teacher histories, a single target sampled from the unfiltered teacher has logit gradient $p-e_y$, with mean $p-q$ and covariance $\operatorname{diag}(q)-qq^\top$ conditional on the prefix. Replacing it by full FKL removes this conditional label variance. It does not remove variation in the prefixes themselves. A frozen minibatch update also omits the derivative of prefix occupancy. In a trajectory objective $\E_{\tau\sim p_\theta}\sum_t\ell_\theta(h_t)$, differentiating the sampling law adds $\E\sum_i\nabla\log p_\theta(a_i\mid h_i)\sum_{t>i}\ell_\theta(h_t)$ to the expected direct gradient for prefix-only losses, assuming differentiable fixed support and a finite horizon. This follows by the score identity and conditioning away the terms $t\le i$. Full-sequence optimization, token distillation and filtered hard-label SFT can therefore produce different updates even when all use the same teacher.
+
+\topic{Additional controls on the interpretation of progress}
+\begin{center}\small
+\captionof{table}{Sampled-token training controls for the R1 student and JustRL. These are the original validation means in percent. The first four rows use 32 batches with four updates each. The remaining rows use 200 batches with 16 updates each. IS denotes token importance sampling.}
+\begin{tabular}{rllrrr}
+\toprule
+Updates & Signal evaluated at & Policy loss & MATH-500 & AMC23 & AIME25\\
+\midrule
+128 & Rollout & IS &84.91&82.66&32.08\\
+128 & Current & PPO &85.71&82.97&32.08\\
+128 & Current & IS &85.40&82.81&32.71\\
+128 & Current & REINFORCE &85.34&82.81&31.67\\
+\midrule
+3200 & Rollout & IS &89.26&88.44&36.46\\
+3200 & Current & PPO &88.19&88.59&34.17\\
+3200 & Current & IS &88.25&88.75&38.54\\
+3200 & Current & REINFORCE &88.20&90.16&35.42\\
+\bottomrule
+\end{tabular}
+\end{center}
+All eight settings use $B=64$ and a 7K training cap. Each validation prompt receives 16 draws at 31K with temperature .7 and top-$p$ .9. The signal column identifies the policy used to compute the sampled-token training signal. It does not denote the teacher-versus-student history intervention. The three long-run winners differ by task. These historical means cannot establish a preference between sampled and full-vocabulary supervision at equal compute.
+
+\paragraph{Fixed-risk falsification.}
+For the long Qwen FKL trajectory a separate comparison uses the windows 176--320 and 336--640. On 64 fixed questions, both KL directions decrease on both initial and teacher prefix banks in all 256 question--bank--direction cells. The 24K Math3 accuracy change is $-0.46$ points $[-1.25,0.26]$. Among 40 overlapping questions seven improve, 18 decline and 15 tie. The 256 cells are correlated. This is a counterexample to treating uniform improvements in these aggregate prefix losses as a guarantee of task improvement. The windows differ from Section~\ref{sec:flat}.
+
+\paragraph{Changing the bank.}
+In a separate branch beginning at 480 updates, training on teacher histories for 80 updates improves teacher-bank fit while worsening initial-bank fit on 48 of 64 questions relative to continuing on current histories. After switching back through update 640 the mean differences in initial and teacher risks are $-.00028$ and $-.00083$. Near agreement in the means does not show that all effects have reversed.
+
+\paragraph{Optimizer dynamics.}
+Reducing the first-moment coefficient of AdamW from .9 to .8 improves the within-batch RKL decrease over the first 15 steps by roughly 29\% in the archived comparison. Held-out teacher risk is higher by .0059 and strict Math5 accuracy at 24K is lower by 1.44 points. A change in first-moment decay is different from clearing the optimizer state at every refresh. Local progress on the current batch can overstate transfer to future histories.
+
+\paragraph{When better imitation would preserve a weak teacher.}
+A separate Qwen3-1.7B probe uses 48 MATH and 24 AMC questions, greedy decoding up to 16K, and a supplementary rule recognizing explicit final answers. The initial model solves 65 of 72 questions. The students distilled toward a Samsung math SFT teacher solve 43 at update 64 and 39 at update 320. The teacher solves 17. On a separate RL-teacher path from the same initial student the corresponding counts are 61, 60 and 60. These are OPD runs grouped by how the teacher was trained. They do not compare SFT and RL as student objectives. The SFT teacher here is weak under the chosen protocol. Its result cautions against treating recovery of more of a teacher's parameter change as an automatic gain in success.

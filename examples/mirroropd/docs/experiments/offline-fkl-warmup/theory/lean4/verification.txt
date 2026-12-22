@@ -1,0 +1,19 @@
+Project copy /tmp/ns19/theory/lean4
+leanprover/lean4:v4.37.1
+/root/.elan/bin/lake build exit 0
+info: Paper1Theory/NonStationaryScaling.lean:102:0: 'NonStationaryScaling.positiveFloor' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Paper1Theory/NonStationaryScaling.lean:103:0: 'NonStationaryScaling.centeredRisk' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Paper1Theory/NonStationaryScaling.lean:104:0: 'NonStationaryScaling.fixedBankChange' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Paper1Theory/NonStationaryScaling.lean:105:0: 'NonStationaryScaling.riskChange' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Paper1Theory/NonStationaryScaling.lean:106:0: 'NonStationaryScaling.driftBound' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Paper1Theory/NonStationaryScaling.lean:107:0: 'NonStationaryScaling.reversal' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Paper1Theory/NonStationaryScaling.lean:108:0: 'NonStationaryScaling.scoreDrop' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Paper1Theory/NonStationaryScaling.lean:109:0: 'NonStationaryScaling.slopeCorrection' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Paper1Theory/NonStationaryScaling.lean:110:0: 'NonStationaryScaling.flatter' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Paper1Theory/NonStationaryScaling.lean:111:0: 'NonStationaryScaling.clock' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Paper1Theory/NonStationaryScaling.lean:112:0: 'NonStationaryScaling.reuseBlock' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Paper1Theory/NonStationaryScaling.lean:113:0: 'NonStationaryScaling.riskExcess' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: Paper1Theory/NonStationaryScaling.lean:114:0: 'NonStationaryScaling.correlatedNoise' depends on axioms: [propext, Classical.choice, Quot.sound]
+Build completed successfully (6843 jobs).
+5f1da063290e1e4df8241309bd5018338530a604eabf22ff7ea48b6c7dd794a2  theory/lean4/Paper1Theory.lean
+84e0a0dcd0263e5205955502dc10b1b774d42c5c2c6db6ff47c4da705f155c2b  theory/lean4/Paper1Theory/NonStationaryScaling.lean

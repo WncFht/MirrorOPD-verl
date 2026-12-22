@@ -1,0 +1,19 @@
+\paragraph{Tracking identity.}
+Fix a symmetric positive semidefinite $H$, square-integrable parameters $\theta_t$, directions $d_t$ and measurable square-integrable targets $z_t$. Suppose $\theta_{t+1}=\theta_t-\eta d_t$. Write $e_t=\theta_t-z_t$, $w_t=z_{t+1}-z_t$, $\langle x,y\rangle_H=x^\top Hy$ and $Q_t=\norm{e_t}_H^2/2$, with $\norm{x}_H^2=\langle x,x\rangle_H$. Substitution of $e_{t+1}=e_t-\eta d_t-w_t$ and symmetry give the exact identity
+\begin{align}
+ \E[Q_{t+1}-Q_t]
+ &=-\eta\E\langle e_t,d_t\rangle_H-\E\langle e_t,w_t\rangle_H
+   +\frac{\eta^2}{2}\E\norm{d_t}_H^2 \label{eq:tracking}\\
+ &\quad+\eta\E\langle d_t,w_t\rangle_H+\frac{1}{2}\E\norm{w_t}_H^2.\nonumber
+\end{align}
+If $z_t$ denotes a conditional optimum, a measurable choice is needed when optima are nonunique. Changing the metric from $H_t$ to $H_{t+1}$ also adds $\E[e_{t+1}^\top(H_{t+1}-H_t)e_{t+1}]/2$ to the expansion with $H_t$, when integrable. The cross moments in \eqref{eq:tracking} require a joint model of target motion and updates.
+
+
+\paragraph{A frozen preconditioner.}
+For fixed symmetric positive definite $H,M$, define $A=I-\eta MH$ with $0<\eta<2/\lambda_{\max}(M^{1/2}HM^{1/2})$. Let $e_{t+1}=Ae_t-\eta M\xi_t$ with centered exogenous second-order stationary noise and absolutely summable covariances $C_k=\E\xi_0\xi_k^\top$ independent of $\eta$. The stationary solution $-\eta\sum_{j\ge0}A^jM\xi_{t-1-j}$ converges in mean square by similarity to the symmetric contraction $I-\eta M^{1/2}HM^{1/2}$. Iteration eliminates the initial term in mean square for any stationary solution. Taking cross moments yields
+\begin{align}
+ \Sigma&=A\Sigma A^\top+\eta^2 B_\eta,\\
+ B_\eta&=MC_0M+\sum_{k\ge1}\left(A^k MC_kM+MC_k^\top M(A^\top)^k\right).
+\end{align}
+As $\eta\downarrow0$, dominated convergence gives $B_\eta\to M\Omega M$, $\Omega=\sum_{k\in\mathbb{Z}}C_k$. The geometric covariance sum gives $\norm{\Sigma}=O(\eta)$ since $\sum_j\norm{A^j}^2=O(1/\eta)$. Expand, divide by $\eta$, multiply by $M^{-1}$ and take traces. The stationary quadratic energy $\tr(H\Sigma)/2=\eta\tr(M\Omega)/4+o(\eta)$ depends on temporal correlations. This formula assumes a fixed preconditioner and training metric.
+\analytic{Moving-target identity and colored-noise covariance limit.}

@@ -1,0 +1,87 @@
+\section{Two kinds of apparent plateau}
+\label{sec:results}
+\subsection{All four losses fall while task gains are small}
+\begin{table*}[t]
+\caption{\textbf{How broadly does conditional fit improve?} Each row compares two windows of one training run. The four gain columns are mean decreases in millinats per token over 64 paired questions. Counts require improvement on each question in all four cells, with a second count requiring more than 5 millinats in each. The last column is the change in strict Math3 accuracy at 24K in percentage points over all 570 questions.}
+\label{tab:main}
+\centering\small
+\begin{tabular}{llrrrrrrr}
+\toprule
+Training & Windows & $G_{\I\R}$ & $G_{\T\R}$ & $G_{\I\F}$ & $G_{\T\F}$ & $m>0$ & $m>.005$ & Accuracy [95\% interval]\\
+\midrule
+Reverse KL & $\A\to\B$ &41.33&48.00&40.44&30.22&60&56& $+0.68\;[-0.41,1.79]$\\
+& $\B\to\C$ &14.82&21.59&9.76&10.41&50&35& $+0.28\;[-0.57,1.15]$\\
+& $\C\to\D$ &13.31&13.35&9.24&7.93&44&28& $-0.56\;[-1.35,0.23]$\\
+\midrule
+Forward KL & $\A\to\B$ &68.84&83.12&31.39&29.95&64&64& $-0.15\;[-0.96,0.69]$\\
+& $\B\to\C$ &43.08&53.89&13.45&14.81&\textbf{64}&60& $-0.46\;[-1.25,0.26]$\\
+& $\C\to\D$ &28.04&39.84&8.53&10.83&62&41& $+0.34\;[-0.23,0.96]$\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\head{A test of the loss explanation.} Forward-KL training improves all four measurements on all 64 questions from $\B$ to $\C$ (\tabref{tab:main}). The smallest gain across the 256 cells is $0.00396$ nats per token, the median of the 64 per-question minima is $0.00976$, and 60 questions clear $0.005$ in every cell. No choice of fixed weights in Eq.~\eqref{eq:robust} can make these measurements flat. Over the same interval strict Math3 accuracy moves from 63.73\% to 63.27\%. The upper endpoint of the pointwise interval is a gain of 0.26 percentage points (pp).
+
+\head{Holding question identity fixed.} Different evaluation populations could explain this discrepancy. We join the trajectory and generation records by exact prompt ID. Of 40 common questions, 7 gain strict accuracy, 18 lose it, and 15 tie. All 40 improve on all four KL measurements. The mean accuracy change is $-0.88$ pp under uniform question weights and $-0.91$ pp under uniform task weights, with an interval of $[-1.72,-0.25]$ for the latter. The 40 questions are unevenly distributed across tasks (32, 4, 4). Restricting only to the 160 generation questions with initial-student histories gives $-1.03$ pp $[-2.30,0.05]$. These subsets overlap. We rely on the larger panel to estimate task performance and the smaller one to test whether the discrepancy survives exact matching.
+
+\head{What happens at shorter and longer horizons.} Forward-KL training initially \emph{raises} reverse KL. At update 32 the teacher-history reverse KL is 0.698, compared with 0.410 at initialization. Some subsequent progress repairs this excursion. By update 960 the value is still 0.420. Only 31 of 64 questions improve in all four cells from initialization to 960. From update 160 to 960, however, all 64 improve, including forward KL itself on both sources. The smallest gain is 0.0138. The estimated change in strict Math3 accuracy between those two individual endpoints is $+0.03$ pp $[-1.62,1.73]$. The distinction between recovery and improvement beyond the initial model matters.
+
+Reverse-KL training leaves more questions with at least one deteriorating measurement. This difference is largest late in training. From $\C$ to $\D$, 44 questions improve in every cell under reverse KL, compared with 62 under forward KL. Yet final-window strict 24K scores are 63.70\% and 63.62\%, respectively. We cannot rank the two objectives by the breadth of their fit improvements alone.
+
+\subsection{Rollout source redistributes error}
+\label{sec:switch}
+\begin{figure*}[t]
+\centering
+\fig{\textwidth}{switch}
+\caption{\textbf{Changing the rollout policy shifts which histories are fitted.} All branches start from the same update-480 model. We subtract a contemporaneous current-student branch with reuse one. Left, the average change in the two risks, with positive values indicating worse fit. Right, half the difference between the changes, with positive values indicating a relative advantage on teacher prefixes. The teacher branch switches back at 560. Shading resamples questions, not training runs.}
+\label{fig:switch}
+\end{figure*}
+
+A flat average over trajectories admits a second interpretation. Suppose a change of training policy makes a student better on histories from one source and worse on another. We test this using a continuation experiment with a common origin, a contemporaneous reference, and an explicit return to the reference policy.
+
+\head{Intervention.} A separate Qwen reverse-KL run reaches update 480 using batches of 64, reuse eight and a 7K training cap. We resume the student and optimizer state. The reference generates from the current student at every update. Two branches generate from either the initial student or the teacher, also with reuse one. After 80 updates, the teacher branch switches back to the current student for 80 further updates while retaining its optimizer state. The policies use the same prompt-stream design. Their responses, token costs and subsequent parameter trajectories differ.
+
+For a branch relative to the reference at the same update, let $\delta_s$ denote the change in reverse KL on source $s$, with positive values indicating a higher loss. Define
+\begin{equation}
+ M=\tfrac12(\delta_\I+\delta_\T),\qquad
+ D=\tfrac12(\delta_\I-\delta_\T).
+ \label{eq:rotation}
+\end{equation}
+$M$ is the mean risk difference. Positive $D$ indicates a relative shift towards teacher histories. Assigning weight $a$ to initial histories yields $M+(2a-1)D$. The two risks move in opposite directions precisely when $|D|>|M|$. The identity also applies per question, so we can check how often the mean pattern occurs within a prompt.
+
+\head{Changing source and changing it back.} At update 560, the teacher branch raises initial-history risk by $0.01619$ and lowers teacher-history risk by $0.01877$. The two effects nearly cancel in $M$, which is $-0.00129$ $[-0.00494,0.00241]$. In contrast, $D$ is $0.01748$ $[0.01298,0.02216]$. A reader using more than 53.7\% initial-history weight would reverse the ranking obtained with equal weights. On 48 questions the teacher branch improves teacher histories and harms initial histories. Just two show the reverse. Requiring an absolute difference above 0.001 on each history preserves 45 of the 48 cases.
+
+At update 640, after the return to current rollouts, $D$ is $0.00027$ $[-0.00204,0.00194]$ (\figref{fig:switch}). The mean absolute per-question difference $\E_x|D_x|$ falls from $0.02073$ to $0.00432$. Individual scores have not returned exactly. Twenty-seven questions still favor the teacher history at the expense of the initial one, and 13 show the reverse. There is no independent duplicate of the reference path to quantify the remaining variation. Continued initial-student sampling instead gives $D=-0.00613$ at 640.
+
+\head{Reuse changes the comparison.} Keeping current rollouts and using eight updates per batch gives $M=+0.00483$ $[0.00275,0.00711]$ and $D=-0.00107$ $[-0.00281,0.00060]$ at 640. Both banks deteriorate on 38 questions. Reuse two gives $M=+0.00086$ $[-0.00068,0.00291]$. The comparison holds updates fixed. Reuse one buys eight times as many newly generated batches as reuse eight. The result measures the joint effect of freshness and coverage at this budget. It cannot isolate parameter staleness or establish which setting is preferable per unit of compute.
+
+\subsection{The role of the teacher--student pair}
+\label{sec:pairs}
+We compare six rollout policies from initialization on three pairs, for 640 updates each. Two use DeepSeek-R1-Distill-Qwen-1.5B \citep{r1} with either its RL descendant JustRL-1.5B \citep{justrl} or Polaris-7B \citep{polaris}. The third uses the Qwen pair. Each evaluation uses a separate historical protocol with a fixed normalizer of 1,024 and an independent 630-question generation panel (\appref{app:sources}).
+
+The effect of training entirely on teacher trajectories is small for JustRL. Across all six sources, mean two-bank risk lies between 0.00219 and 0.00235, and accuracy spans 59.11--60.63\%. For Polaris and Qwen, replacing current with teacher rollouts improves the teacher history while harming the initial history on 53 and 46 of 64 questions. The corresponding accuracy changes are $-14.58$ and $-8.83$ pp. With JustRL the analogous count is 13 and falls to zero with a 0.001 margin.
+
+Qwen is particularly informative. All three half-teacher mixtures \emph{lower} mean two-bank risk relative to current rollouts, yet each has a lower accuracy point estimate. Probability mixing lowers risk by 0.01061 while accuracy falls by 5.27 pp $[-8.58,-1.87]$. For Polaris, probability mixing changes mean risk by just $+0.00020$ and lowers accuracy by 5.28 pp. A policy can therefore appear favorable, neutral, or harmful under an aggregate prefix score while producing a similar task penalty.
+
+\section{What the generation budget reveals}
+\label{sec:budget}
+\begin{figure*}[t]
+\centering
+\fig{\textwidth}{budget}
+\caption{\textbf{Training horizon and learning rate affect different parts of the score.} Left, under reverse-KL training the shorter current-policy cap improves wide-budget completion but lowers early completion. The initial-policy arm uses the same 7K cap. Right, strict 24K scores after 160 updates for separate learning-rate sweeps. The long segment for forward KL connects two observed endpoints, with no interpolation experiment between them.}
+\label{fig:budget}
+\end{figure*}
+
+For each answer let $Y$ be the binary grader score, $L$ its length, and $N$ the event of normal termination. Let $S_B=\E[Y\mathbf{1}\{N,L\le B\}]$. With $B$ below the recorded cap $H$ we have
+\begin{align}
+ \E[Y]=S_B &+\underbrace{\E[Y\mathbf{1}\{N,B<L\le H\}]}_{\text{late correct completions}}\nonumber\\
+ &+\underbrace{\E[Y\mathbf{1}\{N^c\}]}_{\text{credit without normal completion}}.
+ \label{eq:score}
+\end{align}
+The terms count disjoint outcomes. The decomposition separates solving earlier, using additional time productively, and retaining credit after a forced stop.
+
+In the final Math3 window, forward KL trails reverse KL by 2.33 pp at 8K $[-3.85,-0.96]$. It recovers 2.25 pp through later correct completions. At 24K the strict difference is $-0.08$ pp $[-1.50,1.26]$. A second effect operates within reverse-KL training. From $\C$ to $\D$, strict 24K accuracy falls by 0.56 pp while raw accuracy rises by 0.35 pp. Credit on forced stops grows by 0.91 pp $[0.50,1.50]$. The apparent late gain under raw grading is smaller than the increase in this one term.
+
+\head{Separating training cap from source.} On the separate Math5 panel at update 160, reducing the current-student training cap from 16K to 7K changes strict 8K accuracy by $-1.79$ pp and strict 24K accuracy by $+2.25$ pp. The late-completion term grows by 4.04 pp. Now hold the 7K training cap fixed and switch to initial-student generation. Raw accuracy increases by 0.65 pp, strict 24K changes by $-0.55$ pp and strict 8K falls by 2.96 pp. The raw and strict 24K intervals include zero. The initial-policy model also loses 3.96 pp when four attempts share one 24K budget (\appref{app:length}). These adjacent contrasts explain why a comparison that changes source and cap together can overstate the benefit of freezing the policy.
+
+\head{Increasing the step size.} On the same teacher--student pair, increasing the learning rate accelerates some early loss reductions but also changes stopping behavior (\figref{fig:budget}). With reverse KL at $2\times10^{-5}$, raw accuracy at update 32 is 45.27\%, yet strict accuracy is 0.01\%. Repetition detection stops 87.42\% of answers and the cap stops 12.53\%. By update 160 strict accuracy recovers to 42.30\%, below 48.54\% at $10^{-6}$. More moderate rates sometimes improve domain-transfer scores. We find no reliable gain in end-of-window math accuracy from simply raising the rate (\appref{app:lr}).
