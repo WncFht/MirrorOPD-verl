@@ -4,12 +4,95 @@
 
 from __future__ import annotations
 
+import json
 import os
+import tempfile
 from collections.abc import Mapping
 from pathlib import Path
+from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MIRROROPD_ROOT = Path(__file__).resolve().parent
+
+
+def write_text_atomic(path: str | os.PathLike[str], content: str, *, encoding: str = "utf-8") -> Path:
+    """Atomically write text to ``path`` using a random sibling temp file and ``os.fsync``."""
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding=encoding,
+            dir=target.parent,
+            prefix=f".{target.name}.",
+            suffix=".tmp",
+            delete=False,
+        ) as handle:
+            tmp_path = handle.name
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, target)
+        tmp_path = None
+        return target
+    finally:
+        if tmp_path is not None:
+            Path(tmp_path).unlink(missing_ok=True)
+
+
+def write_json_atomic(
+    path: str | os.PathLike[str],
+    payload: Any,
+    *,
+    indent: int = 2,
+    allow_nan: bool = False,
+) -> Path:
+    """Atomically serialize ``payload`` as UTF-8 JSON with ``os.fsync`` and ``os.replace``."""
+    return write_text_atomic(
+        path,
+        json.dumps(payload, indent=indent, ensure_ascii=False, allow_nan=allow_nan) + "\n",
+    )
+
+
+def set_readonly_tree(root: str | os.PathLike[str], *, include_dirs: bool = False) -> None:
+    """Best-effort chmod finalized published files to ``0o444`` (and optionally dirs to ``0o555``)."""
+    base = Path(root)
+    dirs: list[Path] = [base] if include_dirs else []
+    for entry in base.rglob("*"):
+        if entry.is_symlink():
+            continue
+        if entry.is_dir():
+            if include_dirs:
+                dirs.append(entry)
+        elif entry.is_file():
+            try:
+                os.chmod(entry, 0o444)
+            except OSError:
+                pass
+    for directory in sorted(dirs, key=lambda p: len(p.parts), reverse=True):
+        try:
+            os.chmod(directory, 0o555)
+        except OSError:
+            pass
+
+
+def make_writable_tree(root: str | os.PathLike[str]) -> None:
+    """Best-effort restore owner write bits before cleaning up a failed staging directory."""
+    base = Path(root)
+    if not base.exists():
+        return
+    try:
+        os.chmod(base, 0o700)
+    except OSError:
+        pass
+    for entry in base.rglob("*"):
+        if entry.is_symlink():
+            continue
+        try:
+            os.chmod(entry, 0o700 if entry.is_dir() else 0o600)
+        except OSError:
+            pass
 
 
 def workspace_root() -> Path:
@@ -26,7 +109,17 @@ def workspace_root() -> Path:
 
 
 def model_root() -> Path:
+    """Return the pretrained HuggingFace model hub root (``$MODEL_ROOT`` or ``<workspace>/model``).
+
+    Contrast with :func:`models_root` / :func:`model_dir`, which store training experiment
+    outputs under ``<store>/models``. Prefer :func:`pretrained_model_root` in new call sites.
+    """
     return Path(os.environ.get("MODEL_ROOT") or workspace_root() / "model").expanduser().resolve()
+
+
+def pretrained_model_root() -> Path:
+    """Explicit alias for :func:`model_root` (pretrained hub at ``<workspace>/model``, NOT ``<store>/models``)."""
+    return model_root()
 
 
 def data_root() -> Path:
@@ -46,6 +139,7 @@ def tmp_root() -> Path:
 
 
 def models_root() -> Path:
+    """Return the training run root (``<store>/models``), distinct from :func:`pretrained_model_root`."""
     return store_root() / "models"
 
 

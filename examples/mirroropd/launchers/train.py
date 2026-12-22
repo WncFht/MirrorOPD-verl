@@ -54,17 +54,6 @@ def _dump_yaml(data: Mapping[str, Any]) -> str:
         return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
 
 
-def _write_text_atomic(path: Path, text: str) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path = path.with_name(f".{path.name}.{uuid.uuid4().hex[:12]}.tmp")
-    try:
-        tmp_path.write_text(text, encoding="utf-8")
-        os.replace(tmp_path, path)
-    finally:
-        tmp_path.unlink(missing_ok=True)
-    return path
-
-
 def _resolve_optional_model_alias(value: str | os.PathLike[str]) -> str:
     raw = str(value)
     candidate = Path(raw).expanduser()
@@ -136,25 +125,13 @@ def _known_shared_pythons(run_env: Mapping[str, str]) -> set[Path]:
 
 
 def _maybe_rewrite_ray_py_executable(config: dict[str, Any], run_env: Mapping[str, str]) -> bool:
-    """Overwrite ``ray_kwargs.ray_init.runtime_env.py_executable`` only after real local-venv re-exec.
-
-    Custom worker interpreters are preserved untouched; only known shared default venv paths are
-    rewritten, and only when ``MIRROROPD_LOCAL_VENV_REEXEC=1`` confirms re-exec occurred.
-    """
-    if run_env.get("MIRROROPD_LOCAL_VENV_REEXEC") != "1":
-        return False
-    local_python = (runtime.default_venv_dst(run_env) / "bin" / "python").expanduser().absolute()
-    current_python = Path(sys.executable).expanduser().absolute()
+    """Rewrite known shared default venv ``py_executable`` whenever running inside the node-local venv."""
+    local_python = (runtime.default_venv_dst(run_env) / "bin" / "python").expanduser().resolve()
+    current_python = Path(sys.executable).expanduser().resolve()
     if current_python != local_python:
         return False
 
-    ray_kwargs = config.get("ray_kwargs")
-    if not isinstance(ray_kwargs, dict):
-        return False
-    ray_init = ray_kwargs.get("ray_init")
-    if not isinstance(ray_init, dict):
-        return False
-    runtime_env = ray_init.get("runtime_env")
+    runtime_env = ((config.get("ray_kwargs") or {}).get("ray_init") or {}).get("runtime_env")
     if not isinstance(runtime_env, dict):
         return False
     configured = runtime_env.get("py_executable")
@@ -162,47 +139,48 @@ def _maybe_rewrite_ray_py_executable(config: dict[str, Any], run_env: Mapping[st
         return False
 
     configured_path = Path(configured).expanduser()
-    configured_variants = {configured_path.absolute()}
-    try:
-        configured_variants.add(configured_path.resolve())
-    except OSError:
-        pass
-
+    configured_variants = {configured_path.absolute(), configured_path.resolve()}
     if configured_variants & _known_shared_pythons(run_env):
-        runtime_env["py_executable"] = str(current_python)
+        runtime_env["py_executable"] = str(Path(sys.executable).expanduser().absolute())
         return True
     return False
 
 
+def normalize_effective_config(
+    config: dict[str, Any],
+    exp_dir: Path,
+    *,
+    tmp: bool = False,
+) -> dict[str, Any]:
+    """Apply canonical default directories and checkpoint alias resolution before policy & binding hashing."""
+    trainer = config.get("trainer")
+    if trainer is None:
+        trainer = {}
+        config["trainer"] = trainer
+    if not isinstance(trainer, dict):
+        raise ValueError("config.trainer must be a mapping")
+    if "default_local_dir" not in trainer:
+        trainer["default_local_dir"] = str(exp_dir / "ckpts")
+    if tmp and "rollout_data_dir" not in trainer:
+        trainer["rollout_data_dir"] = str(exp_dir / "rollouts")
+    if trainer.get("resume_mode") == "resume_path" and trainer.get("resume_from_path"):
+        trainer["resume_from_path"] = str(checkpoints.resolve_checkpoint(trainer["resume_from_path"]))
+    return config
+
+
 def _inject_ray_receipt(config: dict[str, Any], receipt_path: Path | None) -> None:
     """Inject or clear ``MIRROROPD_RUN_RECEIPT`` inside Ray ``runtime_env.env_vars``."""
-    ray_kwargs = config.get("ray_kwargs")
     if receipt_path is None:
-        if isinstance(ray_kwargs, dict):
-            ray_init = ray_kwargs.get("ray_init")
-            if isinstance(ray_init, dict):
-                runtime_env = ray_init.get("runtime_env")
-                if isinstance(runtime_env, dict):
-                    env_vars = runtime_env.get("env_vars")
-                    if isinstance(env_vars, dict):
-                        env_vars.pop("MIRROROPD_RUN_RECEIPT", None)
+        env_vars = (((config.get("ray_kwargs") or {}).get("ray_init") or {}).get("runtime_env") or {}).get("env_vars")
+        if isinstance(env_vars, dict):
+            env_vars.pop("MIRROROPD_RUN_RECEIPT", None)
         return
-
-    if not isinstance(ray_kwargs, dict):
-        ray_kwargs = {}
-        config["ray_kwargs"] = ray_kwargs
-    ray_init = ray_kwargs.get("ray_init")
-    if not isinstance(ray_init, dict):
-        ray_init = {}
-        ray_kwargs["ray_init"] = ray_init
-    runtime_env = ray_init.get("runtime_env")
-    if not isinstance(runtime_env, dict):
-        runtime_env = {}
-        ray_init["runtime_env"] = runtime_env
-    env_vars = runtime_env.get("env_vars")
-    if not isinstance(env_vars, dict):
-        env_vars = {}
-        runtime_env["env_vars"] = env_vars
+    env_vars = (
+        config.setdefault("ray_kwargs", {})
+        .setdefault("ray_init", {})
+        .setdefault("runtime_env", {})
+        .setdefault("env_vars", {})
+    )
     env_vars["MIRROROPD_RUN_RECEIPT"] = str(receipt_path)
 
 
@@ -269,14 +247,10 @@ def _select_config_source(
 
     if config_yaml is not None:
         yaml_path = Path(config_yaml).expanduser().resolve()
-        if not yaml_path.is_file():
-            raise FileNotFoundError(f"Training config YAML not found: {yaml_path}")
         return yaml_path, yaml_path
 
     if config_json is not None:
         json_path = Path(config_json).expanduser().resolve()
-        if not json_path.is_file():
-            raise FileNotFoundError(f"Training config JSON not found: {json_path}")
         return json_path, json_path
 
     assert config is not None
@@ -331,9 +305,19 @@ def run_train(
 
     exp_dir = paths.model_dir(exp_name, tmp=tmp).resolve()
     compose_overrides: list[str] = []
+    pre_compose_model_probe: str | None = None
     if model_path is not None and smoke_profile is None:
         resolved_model_arg = _resolve_optional_model_alias(model_path)
+        pre_compose_model_probe = resolved_model_arg
         compose_overrides.append(f"++actor_rollout_ref.model.path={_hydra_override_value(resolved_model_arg)}")
+    elif isinstance(source, Mapping):
+        raw_model = ((source.get("actor_rollout_ref") or {}).get("model") or {}).get("path")
+        if isinstance(raw_model, str) and raw_model:
+            pre_compose_model_probe = raw_model
+    if pre_compose_model_probe and not run_env.get("VLLM_PLUGINS"):
+        detected = runtime.detect_vllm_plugins(pre_compose_model_probe)
+        if detected:
+            run_env["VLLM_PLUGINS"] = detected
     if teacher_model_path is not None and smoke_profile is None:
         resolved_teacher_arg = _resolve_optional_model_alias(teacher_model_path)
         compose_overrides.append(
@@ -343,21 +327,8 @@ def run_train(
 
     # Compose directly from YAML parent directory (preserving defaults/searchpath/interpolations) or JSON/mapping.
     effective_cfg = policy.compose_training_config(source, overrides=compose_overrides, env=run_env)
-
-    trainer = effective_cfg.get("trainer")
-    if trainer is None:
-        trainer = {}
-        effective_cfg["trainer"] = trainer
-    if not isinstance(trainer, dict):
-        raise ValueError("config.trainer must be a mapping")
-
-    if "default_local_dir" not in trainer:
-        trainer["default_local_dir"] = str(exp_dir / "ckpts")
-    if tmp and "rollout_data_dir" not in trainer:
-        trainer["rollout_data_dir"] = str(exp_dir / "rollouts")
-
-    if trainer.get("resume_mode") == "resume_path" and trainer.get("resume_from_path"):
-        trainer["resume_from_path"] = str(checkpoints.resolve_checkpoint(trainer["resume_from_path"]))
+    normalize_effective_config(effective_cfg, exp_dir, tmp=tmp)
+    trainer = effective_cfg["trainer"]
 
     # Always enforce run policy on the FINAL composed effective configuration.
     policy.validate_run_policy(
@@ -383,100 +354,97 @@ def run_train(
     expected_final_update = _infer_final_update(effective_cfg)
     expected_binding = checkpoints.train_complete_binding(exp_name, effective_cfg, expected_final_update)
 
-    if skip_if_done and not dry_run and checkpoints.is_train_complete(exp_dir, expected_binding=expected_binding):
-        ckpts_dir = Path(str(trainer["default_local_dir"])).expanduser().resolve()
-        checkpoints.verify_train_complete_artifacts(exp_dir, trainer, ckpts_dir)
-        print(f"[train] skip train (binding and checkpoints verified): {exp_dir / checkpoints.TRAIN_COMPLETE_FILENAME}")
-        return exp_dir
-
     # Dry-run validates composition, policy, containment, and binding with ZERO disk side effects.
     if dry_run:
         return exp_dir
 
-    # Load SwanLab secret only after policy checks pass and never serialize it into launch configs.
-    if not tmp:
-        run_env["SWANLAB_API_KEY"] = paths.load_swanlab_key(run_env)
+    with runtime.exclusive_lock(exp_dir / ".train.lock"):
+        if skip_if_done and checkpoints.is_train_complete(exp_dir, expected_binding=expected_binding):
+            ckpts_dir = Path(str(trainer["default_local_dir"])).expanduser().resolve()
+            checkpoints.verify_train_complete_artifacts(exp_dir, trainer, ckpts_dir)
+            done_marker = exp_dir / checkpoints.TRAIN_COMPLETE_FILENAME
+            print(f"[train] skip train (binding and checkpoints verified): {done_marker}")
+            return exp_dir
 
-    # Probe vLLM plugins from resolved student model path if not already discovered from config.
-    actor_model = ((effective_cfg.get("actor_rollout_ref") or {}).get("model") or {}).get("path", "")
-    if actor_model and not run_env.get("VLLM_PLUGINS"):
-        detected = runtime.detect_vllm_plugins(str(actor_model))
-        if detected:
-            run_env["VLLM_PLUGINS"] = detected
+        # Load SwanLab secret only after policy checks pass and never serialize it into launch configs.
+        if not tmp:
+            run_env["SWANLAB_API_KEY"] = paths.load_swanlab_key(run_env)
 
-    launch_cfg = copy.deepcopy(effective_cfg)
-    _maybe_rewrite_ray_py_executable(launch_cfg, run_env)
-    if "hydra" not in launch_cfg:
-        launch_cfg["hydra"] = {"run": {"dir": str(exp_dir / "logs")}}
+        # Probe resolved student model path only if it was not already probed pre-compose.
+        actor_model = ((effective_cfg.get("actor_rollout_ref") or {}).get("model") or {}).get("path", "")
+        if actor_model and not run_env.get("VLLM_PLUGINS") and str(actor_model) != str(pre_compose_model_probe or ""):
+            detected = runtime.detect_vllm_plugins(str(actor_model))
+            if detected:
+                run_env["VLLM_PLUGINS"] = detected
 
-    attempt_id = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:12]}"
-    attempt_dir = exp_dir / "attempts" / attempt_id
-    attempt_dir.mkdir(parents=True, exist_ok=False)
+        launch_cfg = copy.deepcopy(effective_cfg)
+        _maybe_rewrite_ray_py_executable(launch_cfg, run_env)
+        if "hydra" not in launch_cfg:
+            launch_cfg["hydra"] = {"run": {"dir": str(exp_dir / "logs")}}
 
-    receipt_path: Path | None = None
-    if not tmp:
-        receipt_path = attempt_dir / "swanlab_receipt.json"
-        if receipt_path.exists():
-            raise RuntimeError(f"Attempt receipt path already exists: {receipt_path}")
-        run_env["MIRROROPD_RUN_RECEIPT"] = str(receipt_path)
-        _inject_ray_receipt(launch_cfg, receipt_path)
-    else:
-        _inject_ray_receipt(launch_cfg, None)
+        attempt_id = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:12]}"
+        attempt_dir = exp_dir / "attempts" / attempt_id
+        attempt_dir.mkdir(parents=True, exist_ok=False)
 
-    for sub in ("logs", "rollouts", "ckpts"):
-        (exp_dir / sub).mkdir(parents=True, exist_ok=True)
-    ckpts_dir = Path(str(trainer["default_local_dir"])).expanduser().resolve()
-    ckpts_dir.mkdir(parents=True, exist_ok=True)
+        receipt_path: Path | None = None
+        if not tmp:
+            receipt_path = attempt_dir / "swanlab_receipt.json"
+            run_env["MIRROROPD_RUN_RECEIPT"] = str(receipt_path)
+            _inject_ray_receipt(launch_cfg, receipt_path)
+        else:
+            _inject_ray_receipt(launch_cfg, None)
 
-    # Serialize per-attempt launch config in its own directory; NEVER overwrite immutable exp_dir/config.yaml.
-    launch_config_path = attempt_dir / "launch_config.yaml"
-    _write_text_atomic(launch_config_path, _dump_yaml(launch_cfg))
+        for sub in ("logs", "rollouts", "ckpts"):
+            (exp_dir / sub).mkdir(parents=True, exist_ok=True)
+        ckpts_dir = Path(str(trainer["default_local_dir"])).expanduser().resolve()
+        ckpts_dir.mkdir(parents=True, exist_ok=True)
 
-    meta: dict[str, Any] = {
-        "name": exp_name,
-        "git_commit": _git_commit(),
-        "swanlab_url": swanlab_url or "",
-        "parent": parent,
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "model_path": str(model_path or actor_model),
-        "attempt_id": attempt_id,
-        "launch_config": str(launch_config_path),
-        "config_sha256": expected_binding["config_sha256"],
-    }
-    _write_text_atomic(exp_dir / "meta.json", json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
+        # Serialize per-attempt launch config in its own directory; NEVER overwrite immutable exp_dir/config.yaml.
+        launch_config_path = attempt_dir / "launch_config.yaml"
+        runtime.write_text_atomic(launch_config_path, _dump_yaml(launch_cfg))
 
-    cmd = [
-        sys.executable,
-        "-m",
-        "verl.trainer.main_ppo",
-        "--config-path",
-        str(attempt_dir),
-        "--config-name",
-        "launch_config",
-    ]
-    subprocess.run(cmd, cwd=str(paths.REPO_ROOT), env=run_env, check=True)
+        meta: dict[str, Any] = {
+            "name": exp_name,
+            "git_commit": _git_commit(),
+            "swanlab_url": swanlab_url or "",
+            "parent": parent,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+            "model_path": str(model_path or actor_model),
+            "attempt_id": attempt_id,
+            "launch_config": str(launch_config_path),
+            "config_sha256": expected_binding["config_sha256"],
+        }
+        runtime.write_json_atomic(exp_dir / "meta.json", meta)
 
-    verified_url = swanlab_url or ""
-    if not tmp:
-        assert receipt_path is not None
-        receipt = _verify_swanlab_receipt(receipt_path)
-        verified_url = str(receipt["url"])
-        meta["swanlab_url"] = verified_url
-        _write_text_atomic(
-            exp_dir / "swanlab_receipt.json",
-            json.dumps(receipt, indent=2, ensure_ascii=False) + "\n",
-        )
+        cmd = [
+            sys.executable,
+            "-m",
+            "verl.trainer.main_ppo",
+            "--config-path",
+            str(attempt_dir),
+            "--config-name",
+            "launch_config",
+        ]
+        subprocess.run(cmd, cwd=str(paths.REPO_ROOT), env=run_env, check=True)
 
-    verification = checkpoints.verify_scheduled_checkpoints(trainer, ckpts_dir)
-    checkpoints.publish_checkpoints(ckpts_dir)
+        verified_url = swanlab_url or ""
+        if not tmp:
+            assert receipt_path is not None
+            receipt = _verify_swanlab_receipt(receipt_path)
+            verified_url = str(receipt["url"])
+            meta["swanlab_url"] = verified_url
+            runtime.write_json_atomic(exp_dir / "swanlab_receipt.json", receipt)
 
-    meta["verified_checkpoints"] = {
-        "mode": verification["mode"],
-        "expected": verification["expected"],
-        "terminal_update": verification["terminal_update"],
-    }
-    _write_text_atomic(exp_dir / "meta.json", json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
-    checkpoints.write_train_complete(exp_dir, binding=expected_binding, swanlab_url=verified_url)
+        verification = checkpoints.verify_scheduled_checkpoints(trainer, ckpts_dir)
+        checkpoints.publish_checkpoints(ckpts_dir)
+
+        meta["verified_checkpoints"] = {
+            "mode": verification["mode"],
+            "expected": verification["expected"],
+            "terminal_update": verification["terminal_update"],
+        }
+        runtime.write_json_atomic(exp_dir / "meta.json", meta)
+        checkpoints.write_train_complete(exp_dir, binding=expected_binding, swanlab_url=verified_url)
     return exp_dir
 
 

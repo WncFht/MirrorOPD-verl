@@ -18,6 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from examples.mirroropd import paths
+from examples.mirroropd.launchers import runtime
 from verl.trainer.ppo.checkpoint_callback import CheckpointCallback
 
 CANONICAL_HF_SUBDIR = "hf"
@@ -29,46 +30,7 @@ _UPDATE_ALIAS_RE = re.compile(r"u([0-9]+)")
 
 
 def _to_plain(obj: Any) -> Any:
-    try:
-        from omegaconf import OmegaConf
-
-        if OmegaConf.is_config(obj):
-            return OmegaConf.to_container(obj, resolve=True)
-    except ImportError:
-        pass
-    if isinstance(obj, Path):
-        return str(obj)
-    if isinstance(obj, Mapping):
-        return {str(k): _to_plain(v) for k, v in obj.items()}
-    if isinstance(obj, list | tuple):
-        return [_to_plain(v) for v in obj]
-    return obj
-
-
-def _write_json_atomic(path: Path, payload: Mapping[str, Any]) -> Path:
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path: str | None = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            dir=path.parent,
-            prefix=f".{path.name}.",
-            suffix=".tmp",
-            delete=False,
-        ) as handle:
-            tmp_path = handle.name
-            json.dump(payload, handle, indent=2, ensure_ascii=False, allow_nan=False)
-            handle.write("\n")
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp_path, path)
-        tmp_path = None
-        return path
-    finally:
-        if tmp_path is not None and os.path.exists(tmp_path):
-            os.unlink(tmp_path)
+    return runtime.to_plain(obj, resolve=True, stringify_paths=True)
 
 
 def _read_json_mapping(path: Path) -> dict[str, Any]:
@@ -331,11 +293,14 @@ def fork_checkpoint(
         for src_file in sorted(src_path.rglob("*")):
             if not src_file.is_file() or src_file == src_reuse:
                 continue
-            target = staging / src_file.relative_to(src_path)
+            rel = src_file.relative_to(src_path)
+            if rel.parts[0] == CANONICAL_HF_SUBDIR:
+                continue
+            target = staging / rel
             target.parent.mkdir(parents=True, exist_ok=True)
             os.link(src_file, target)
         if reuse_data is not None:
-            _write_json_atomic(staging / "reuse_control.json", reuse_data)
+            runtime.write_json_atomic(staging / "reuse_control.json", reuse_data)
         validate_checkpoint(staging)
         staging.rename(dst_path)
     finally:
@@ -386,46 +351,53 @@ def export_hf(
     fsdp_ckpt_dir: str | os.PathLike[str],
     out_hf_dir: str | os.PathLike[str] | None = None,
 ) -> Path:
-    """Atomically export an FSDP checkpoint to HuggingFace format bound to source shards."""
+    """Atomically export an FSDP checkpoint to HuggingFace format under a cross-process lock."""
     src = resolve_checkpoint(fsdp_ckpt_dir)
     local_dir = src / "actor" if (src / "actor").is_dir() else src
-    manifest = _export_manifest(src)
-    if not manifest["files"] or any(entry[0] <= 0 for entry in manifest["files"].values()):
-        raise ValueError(f"Missing or empty checkpoint shards: {src}")
+    dst = Path(out_hf_dir).expanduser().absolute() if out_hf_dir is not None else canonical_hf_dir(src)
+    lock_path = dst.parent / f".{dst.name}.export.lock"
+    with runtime.exclusive_lock(lock_path):
+        manifest = _export_manifest(src)
+        if not manifest["files"] or any(entry[0] <= 0 for entry in manifest["files"].values()):
+            raise ValueError(f"Missing or empty checkpoint shards: {src}")
+        if dst.exists():
+            receipt = dst / "export_source.json"
+            if dst.is_dir() and receipt.is_file() and has_hf_weights(dst) and _read_json_mapping(receipt) == manifest:
+                return dst
+            raise ValueError(f"Incomplete or unbound existing HF export: {dst}")
 
-    dst = Path(out_hf_dir).expanduser().absolute() if out_hf_dir is not None else canonical_hf_dir(fsdp_ckpt_dir)
-    if dst.exists():
-        if is_hf_export_complete(src, dst):
-            return dst
-        raise ValueError(f"Incomplete or unbound existing HF export: {dst}")
-
-    dst.parent.mkdir(parents=True, exist_ok=True)
-    staging = Path(tempfile.mkdtemp(prefix=f".{dst.name}.", dir=dst.parent))
-    try:
-        subprocess.run(
-            [
-                sys.executable,
-                "-m",
-                "verl.model_merger",
-                "merge",
-                "--backend",
-                "fsdp",
-                "--local_dir",
-                str(local_dir),
-                "--target_dir",
-                str(staging),
-            ],
-            cwd=str(paths.REPO_ROOT),
-            env=dict(os.environ, CUDA_VISIBLE_DEVICES=""),
-            check=True,
-        )
-        if not has_hf_weights(staging) or _export_manifest(src) != manifest:
-            raise ValueError("HF export is incomplete or source shards changed during merge")
-        _write_json_atomic(staging / "export_source.json", manifest)
-        staging.rename(dst)
-    finally:
-        if staging.exists():
-            shutil.rmtree(staging)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(prefix=f".{dst.name}.", dir=dst.parent))
+        try:
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "verl.model_merger",
+                    "merge",
+                    "--backend",
+                    "fsdp",
+                    "--local_dir",
+                    str(local_dir),
+                    "--target_dir",
+                    str(staging),
+                ],
+                cwd=str(paths.REPO_ROOT),
+                env=dict(os.environ, CUDA_VISIBLE_DEVICES=""),
+                check=True,
+            )
+            if not has_hf_weights(staging) or _export_manifest(src) != manifest:
+                raise ValueError("HF export is incomplete or source shards changed during merge")
+            runtime.write_json_atomic(staging / "export_source.json", manifest)
+            # Mark exported files read-only while keeping directories writable (0o755) so verl's
+            # CheckpointManager shutil.rmtree(ignore_errors=True) never fails under non-root users.
+            os.chmod(staging, 0o755)
+            paths.set_readonly_tree(staging, include_dirs=False)
+            staging.rename(dst)
+        finally:
+            if staging.exists():
+                paths.make_writable_tree(staging)
+                shutil.rmtree(staging)
     return dst
 
 
@@ -472,10 +444,8 @@ def verify_scheduled_checkpoints(
         else:
             save_at_steps = None
 
-        if save_freq is not None and int(save_freq) <= 0:
-            if save_at_steps:
-                raise ValueError("Cannot schedule update_budget.save_at when trainer.save_freq <= 0")
-            return {"mode": "disabled", "expected": [], "verified": {}, "terminal_update": None}
+        if save_freq is not None and int(save_freq) <= 0 and save_at_steps:
+            raise ValueError("Cannot schedule update_budget.save_at when trainer.save_freq <= 0")
 
         if save_at_steps is not None:
             expected_updates = sorted({*save_at_steps, total})
@@ -622,7 +592,7 @@ def write_train_complete(
         "swanlab_url": str(swanlab_url),
         "completed_at": datetime.now(timezone.utc).isoformat(),
     }
-    return _write_json_atomic(marker, payload)
+    return runtime.write_json_atomic(marker, payload)
 
 
 def is_train_complete(
@@ -693,30 +663,25 @@ def retain_model_snapshots(
     if ckpt_path.name != f"global_step_{outer}":
         raise RuntimeError(f"Checkpoint directory name {ckpt_path.name!r} disagrees with outer={outer}")
 
+    if require_reuse_control:
+        rc = ckpt_path / "reuse_control.json"
+        if not rc.is_file() or rc.stat().st_size <= 0:
+            raise RuntimeError("Missing recovery payload reuse_control.json; retain previous recovery state")
+    if not (ckpt_path / "trainer_state.json").is_file() or (ckpt_path / "trainer_state.json").stat().st_size <= 0:
+        raise RuntimeError("Missing recovery payload trainer_state.json; retain previous recovery state")
     try:
-        _validate_role_shards(
-            ckpt_path / "actor",
-            ("model", "optim", "extra_state"),
-            world_size=world_size,
-            role="actor",
-        )
-        if (ckpt_path / "critic").exists():
-            _validate_role_shards(ckpt_path / "critic", ("model", "optim", "extra_state"), role="critic")
-    except ValueError as exc:
+        state = validate_checkpoint(ckpt_path)
+        if world_size is not None:
+            _validate_role_shards(
+                ckpt_path / "actor",
+                ("model", "optim", "extra_state"),
+                world_size=world_size,
+                role="actor",
+            )
+    except (ValueError, FileNotFoundError) as exc:
         raise RuntimeError(f"Incomplete new checkpoint; retain previous recovery state: {exc}") from exc
 
-    required = (
-        ("data.pt", "reuse_control.json", "trainer_state.json")
-        if require_reuse_control
-        else ("data.pt", "trainer_state.json")
-    )
-    for name in required:
-        req_path = ckpt_path / name
-        if not req_path.is_file() or req_path.stat().st_size <= 0:
-            raise RuntimeError(f"Missing recovery payload {name}; retain previous recovery state")
-
-    state = validate_checkpoint(ckpt_path)
-    _write_json_atomic(
+    runtime.write_json_atomic(
         ckpt_path / "snapshot.json",
         {"kind": "full", "global_step": outer, "applied_update": state["actor_optimizer_step"]},
     )
@@ -749,7 +714,7 @@ def retain_model_snapshots(
             if "global_step" in prior:
                 snapshot_payload["global_step"] = prior["global_step"]
             # Mark non-resumable before deleting any recovery payload.
-            _write_json_atomic(old_snapshot_path, snapshot_payload)
+            runtime.write_json_atomic(old_snapshot_path, snapshot_payload)
         elif old_snapshot_path.is_file():
             prior_snapshot = _read_json_mapping(old_snapshot_path)
             if prior_snapshot.get("applied_update") in preserve_set:

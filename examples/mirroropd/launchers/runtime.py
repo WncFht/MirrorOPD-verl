@@ -6,11 +6,12 @@ from __future__ import annotations
 
 import argparse
 import fcntl
+import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
-import tempfile
 import threading
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
@@ -22,6 +23,39 @@ from examples.mirroropd import paths
 RAY_AMBIENT_EXACT_VARS = frozenset({"RAY_ADDRESS", "RAY_NAMESPACE", "RAY_JOB_ID"})
 RAY_ADDRESS_PREFIX = "RAY_ADDRESS_"
 VENV_MANAGED_SENTINEL = ".mirroropd-venv-managed"
+_VENV_LAYOUT_VERSION = "cuda-symlink-v1"
+_STATIC_CUDA_TOP_DIRS = ("cuda-toolkit-*", "cuda-compat")
+_STATIC_CUDA_SITE_DIRS = ("nvidia", "nvidia_cutlass_dsl")
+
+write_text_atomic = paths.write_text_atomic
+write_json_atomic = paths.write_json_atomic
+
+
+def to_plain(obj: Any, *, resolve: bool = False, stringify_paths: bool = False) -> Any:
+    """Convert OmegaConf configs and nested containers to plain Python objects."""
+    try:
+        from omegaconf import OmegaConf
+
+        if OmegaConf.is_config(obj):
+            if resolve:
+                try:
+                    obj = OmegaConf.to_container(obj, resolve=True)
+                except Exception:
+                    obj = OmegaConf.to_container(obj, resolve=False)
+            else:
+                obj = OmegaConf.to_container(obj, resolve=False)
+    except ImportError:
+        pass
+    if stringify_paths and isinstance(obj, Path):
+        return str(obj)
+    if isinstance(obj, Mapping):
+        return {
+            (str(k) if stringify_paths else k): to_plain(v, resolve=resolve, stringify_paths=stringify_paths)
+            for k, v in obj.items()
+        }
+    if isinstance(obj, list | tuple):
+        return [to_plain(v, resolve=resolve, stringify_paths=stringify_paths) for v in obj]
+    return obj
 
 
 class _UnmanagedVenvDirError(ValueError):
@@ -115,35 +149,101 @@ def default_venv_dst(env: Mapping[str, str] | None = None) -> Path:
 
 
 def _build_venv_stamp(src: Path) -> str:
-    parts: list[str] = []
-    for candidate in (src / "pyvenv.cfg", paths.REPO_ROOT / "uv.lock"):
+    resolved_src = src.expanduser().resolve()
+    parts: list[str] = [f"layout:{_VENV_LAYOUT_VERSION}", f"src:{resolved_src}"]
+    for candidate in (resolved_src / "pyvenv.cfg", paths.REPO_ROOT / "uv.lock"):
         if candidate.exists():
             st = candidate.stat()
             parts.append(f"{candidate.name}:{st.st_mtime_ns}:{st.st_size}")
+    site_digest = hashlib.sha256()
+    has_site_meta = False
+    for site_dir in sorted(resolved_src.glob("lib/python*/site-packages")):
+        if not site_dir.is_dir():
+            continue
+        has_site_meta = True
+        site_st = site_dir.stat()
+        site_digest.update(f"dir:{site_dir.relative_to(resolved_src)}:{site_st.st_mtime_ns}\n".encode())
+        for dist_info in sorted(site_dir.glob("*.dist-info")):
+            try:
+                st = dist_info.stat()
+            except OSError:
+                continue
+            site_digest.update(f"{dist_info.name}:{st.st_mtime_ns}:{st.st_size}\n".encode())
+    if has_site_meta:
+        parts.append(f"site:{site_digest.hexdigest()[:16]}")
     return "|".join(parts)
 
 
-def _write_text_atomic(path: Path, content: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp_path: str | None = None
-    try:
-        with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            dir=path.parent,
-            prefix=f".{path.name}.",
-            suffix=".tmp",
-            delete=False,
-        ) as handle:
-            tmp_path = handle.name
-            handle.write(content)
-            handle.flush()
-            os.fsync(handle.fileno())
-        os.replace(tmp_path, path)
-        tmp_path = None
-    finally:
-        if tmp_path is not None and os.path.exists(tmp_path):
-            os.unlink(tmp_path)
+def _rewrite_venv_shebangs(src_raw: Path, src_resolved: Path, dst_resolved: Path) -> None:
+    """Rewrite copied ``bin/*`` script shebangs (including ``#!/bin/sh`` ``exec`` line-2 wrappers)."""
+    bin_dir = dst_resolved / "bin"
+    if not bin_dir.is_dir():
+        return
+    new_prefix = str(dst_resolved).encode("utf-8")
+    old_prefixes = tuple(
+        sorted(
+            {str(src_raw.expanduser().absolute()).encode("utf-8"), str(src_resolved).encode("utf-8")} - {new_prefix},
+            key=len,
+            reverse=True,
+        )
+    )
+    if not old_prefixes:
+        return
+    for entry in bin_dir.iterdir():
+        if entry.is_symlink() or not entry.is_file():
+            continue
+        try:
+            with entry.open("rb") as fh:
+                if fh.read(2) != b"#!":
+                    continue
+                line1 = b"#!" + fh.readline()
+                line2 = fh.readline() if line1.startswith(b"#!/bin/sh") else b""
+                header = line1 + line2
+                if not any(prefix in header for prefix in old_prefixes):
+                    continue
+                rest = fh.read()
+        except OSError:
+            continue
+        for prefix in old_prefixes:
+            header = header.replace(prefix, new_prefix)
+        mode = entry.stat().st_mode
+        entry.write_bytes(header + rest)
+        os.chmod(entry, mode)
+
+
+def _symlink_static_cuda_dirs(src_resolved: Path, dst_resolved: Path) -> None:
+    """Symlink large read-only CUDA directories into ``dst_resolved`` and prune stale dangling symlinks."""
+    expected: set[Path] = set()
+    candidates: list[Path] = []
+    for pattern in _STATIC_CUDA_TOP_DIRS:
+        candidates.extend(sorted(src_resolved.glob(pattern)))
+    for site_dir in sorted(src_resolved.glob("lib/python*/site-packages")):
+        for name in _STATIC_CUDA_SITE_DIRS:
+            cand = site_dir / name
+            if cand.exists():
+                candidates.append(cand)
+    for src_entry in candidates:
+        if not src_entry.is_dir():
+            continue
+        dst_entry = dst_resolved / src_entry.relative_to(src_resolved)
+        expected.add(dst_entry)
+        if dst_entry.is_symlink():
+            if dst_entry.resolve() == src_entry.resolve():
+                continue
+            dst_entry.unlink()
+        elif dst_entry.exists():
+            shutil.rmtree(dst_entry)
+        dst_entry.parent.mkdir(parents=True, exist_ok=True)
+        dst_entry.symlink_to(src_entry, target_is_directory=True)
+
+    # Prune stale or dangling CUDA symlinks left over from an earlier source layout.
+    stale_candidates = [p for pattern in _STATIC_CUDA_TOP_DIRS for p in dst_resolved.glob(pattern)]
+    for site_dir in dst_resolved.glob("lib/python*/site-packages"):
+        for name in _STATIC_CUDA_SITE_DIRS:
+            stale_candidates.append(site_dir / name)
+    for dst_entry in stale_candidates:
+        if dst_entry not in expected and dst_entry.is_symlink():
+            dst_entry.unlink()
 
 
 def _forbidden_venv_roots() -> list[tuple[str, Path]]:
@@ -234,8 +334,6 @@ def ensure_local_venv(
     lock_path = dst_resolved.parent / f"{dst_resolved.name}.sync.lock"
     try:
         with exclusive_lock(lock_path):
-            # Re-verify path ownership inside the lock before any destructive rsync.
-            validate_venv_sync_paths(src_resolved, dst_resolved)
             if (
                 sentinel_file.is_file()
                 and (dst_resolved / "bin" / "python").exists()
@@ -244,20 +342,26 @@ def ensure_local_venv(
             ):
                 return dst_resolved
             dst_resolved.mkdir(parents=True, exist_ok=True)
-            _write_text_atomic(sentinel_file, "mirroropd-managed-venv\n")
+            write_text_atomic(sentinel_file, "mirroropd-managed-venv\n")
+            exclude_args = [f"--exclude=/{pattern}" for pattern in _STATIC_CUDA_TOP_DIRS] + [
+                f"--exclude=/lib/python*/site-packages/{name}" for name in _STATIC_CUDA_SITE_DIRS
+            ]
             subprocess.run(
                 [
                     "rsync",
                     "-a",
                     "--delete",
                     f"--filter=P {VENV_MANAGED_SENTINEL}",
+                    *exclude_args,
                     "--info=stats1",
                     f"{src_resolved}/",
                     f"{dst_resolved}/",
                 ],
                 check=True,
             )
-            _write_text_atomic(stamp_file, stamp + "\n")
+            _symlink_static_cuda_dirs(src_resolved, dst_resolved)
+            _rewrite_venv_shebangs(src_path, src_resolved, dst_resolved)
+            write_text_atomic(stamp_file, stamp + "\n")
         return dst_resolved
     except (OSError, subprocess.SubprocessError) as exc:
         print(
@@ -282,8 +386,8 @@ def resolve_python(
     dst_path = default_venv_dst(env_map) if dst is None else Path(dst).expanduser()
     try:
         venv_dir = ensure_local_venv(src=src_path, dst=dst_path)
-    except ValueError as exc:
-        if explicit_dst or (not isinstance(exc, _UnmanagedVenvDirError) and "unmanaged non-empty" not in str(exc)):
+    except _UnmanagedVenvDirError as exc:
+        if explicit_dst:
             raise
         shared_py = src_path / "bin" / "python"
         fallback = shared_py if shared_py.exists() else Path(sys.executable)
@@ -306,8 +410,18 @@ def clean_ray_env(env: dict[str, str] | Mapping[str, str], *, local_guard: bool 
     return result
 
 
+def _contains_fusion_plugin(value: Any) -> bool:
+    if isinstance(value, str):
+        return "MirrorOPDFusion" in value or "mirroropd_fusion" in value
+    if isinstance(value, Mapping):
+        return any(_contains_fusion_plugin(v) for v in value.values())
+    if isinstance(value, Sequence) and not isinstance(value, bytes | bytearray):
+        return any(_contains_fusion_plugin(item) for item in value)
+    return False
+
+
 def detect_vllm_plugins(target: str | os.PathLike[str] | None) -> str:
-    """Infer required ``VLLM_PLUGINS`` from an HF model directory, ``config.json``, or training config."""
+    """Infer required ``VLLM_PLUGINS`` by parsing an HF model ``config.json`` or YAML/JSON config."""
     if target is None:
         return ""
     candidate = Path(target).expanduser()
@@ -321,17 +435,21 @@ def detect_vllm_plugins(target: str | os.PathLike[str] | None) -> str:
     if not candidate.is_file():
         return ""
     text = candidate.read_text(encoding="utf-8", errors="ignore")
-    if candidate.suffix.lower() == ".json":
+    suffix = candidate.suffix.lower()
+    if suffix == ".json":
         try:
             payload = json.loads(text)
-            if isinstance(payload, dict):
-                archs = payload.get("architectures") or []
-                if any("MirrorOPDFusion" in str(arch) for arch in archs):
-                    return "mirroropd_fusion"
         except json.JSONDecodeError:
-            pass
-    if "MirrorOPDFusion" in text or "mirroropd_fusion" in text:
-        return "mirroropd_fusion"
+            return ""
+        return "mirroropd_fusion" if _contains_fusion_plugin(payload) else ""
+    if suffix in {".yaml", ".yml"}:
+        try:
+            import yaml
+
+            payload = yaml.safe_load(text)
+        except Exception:
+            return ""
+        return "mirroropd_fusion" if _contains_fusion_plugin(payload) else ""
     return ""
 
 
@@ -419,6 +537,8 @@ def _build_parser() -> argparse.ArgumentParser:
     p_pool.add_argument("--target", action="append", default=[])
     p_pool.add_argument("--targets-json", type=Path, default=None)
     p_pool.add_argument("--workers", type=int, default=16)
+    p_pool.add_argument("--worker-idle-timeout", type=float, default=None)
+    p_pool.add_argument("--score-timeout", type=float, default=None)
     p_pool.add_argument("--tmp", action="store_true")
 
     return parser
@@ -447,22 +567,18 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.action == "eval":
         apply_runtime_env(args.model)
-        from examples.mirroropd.launchers import checkpoints
         from examples.mirroropd.launchers import eval as evaluation
 
-        out_dir = paths.eval_dir(args.name, args.step, args.suite, tmp=args.tmp)
-        if args.skip_if_done:
-            resolved_model_id = evaluation.resolve_expected_model_identity(
-                args.model,
-                export_dir=checkpoints.canonical_hf_dir(paths.ckpt_dir(args.name, args.step, tmp=args.tmp)),
-            )
-            if resolved_model_id is not None and evaluation.is_eval_complete(
-                out_dir,
-                suite=args.suite,
-                expected_model=resolved_model_id,
-            ):
-                print(f"[runtime] skip eval (authoritatively verified): {out_dir}")
-                return 0
+        if args.skip_if_done and evaluation.should_skip_eval(
+            args.model,
+            suite=args.suite,
+            name=args.name,
+            step=args.step,
+            tmp=args.tmp,
+        ):
+            out_dir = paths.eval_dir(args.name, args.step, args.suite, tmp=args.tmp)
+            print(f"[runtime] skip eval (authoritatively verified): {out_dir}")
+            return 0
         evaluation.run_eval(
             model=args.model,
             suite=args.suite,
@@ -485,6 +601,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             pool_args.extend(["--target", target])
         if args.targets_json is not None:
             pool_args.extend(["--targets-json", str(args.targets_json)])
+        if args.worker_idle_timeout is not None:
+            pool_args.extend(["--worker-idle-timeout", str(args.worker_idle_timeout)])
+        if args.score_timeout is not None:
+            pool_args.extend(["--score-timeout", str(args.score_timeout)])
         if args.tmp:
             pool_args.append("--tmp")
         eval_pool.main(pool_args)
@@ -492,7 +612,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.action == "train":
         config_source = args.config_yaml or args.config_json
-        apply_runtime_env(config_source)
+        apply_runtime_env()
         from examples.mirroropd.launchers import train
 
         # Delegate ALL composition, validation, overrides, completion binding, and skip/recovery

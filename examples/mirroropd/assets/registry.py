@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import re
 import warnings
@@ -30,7 +31,7 @@ __all__ = [
 
 
 def _resolve_root(root: str | Path | None) -> Path:
-    return Path(root).expanduser() if root is not None else paths.model_root()
+    return Path(root).expanduser() if root is not None else paths.pretrained_model_root()
 
 
 def _load_registry(registry_path: str | Path | None = None) -> dict[str, Any]:
@@ -80,9 +81,24 @@ def hub_directory(
     return path
 
 
+_REGISTRY_CACHE: dict[Path, tuple[tuple[int, int, int, int], dict[str, Any]]] = {}
+
+
+def _cached_registry(path: str | Path | None = None) -> dict[str, Any]:
+    resolved = Path(path or REGISTRY).expanduser().resolve()
+    st = resolved.stat()
+    stat_key = (st.st_mtime_ns, st.st_ctime_ns, st.st_size, st.st_ino)
+    cached = _REGISTRY_CACHE.get(resolved)
+    if cached is not None and cached[0] == stat_key:
+        return cached[1]
+    data = json.loads(resolved.read_text(encoding="utf-8"))
+    _REGISTRY_CACHE[resolved] = (stat_key, data)
+    return data
+
+
 def registry(*, path: str | Path | None = None) -> dict[str, Any]:
-    """Load the model registry JSON document."""
-    return json.loads(Path(path or REGISTRY).read_text(encoding="utf-8"))
+    """Load the model registry JSON document (stat-cached; returns an isolated copy)."""
+    return copy.deepcopy(_cached_registry(path))
 
 
 def model_entry(alias: str, *, registry_path: str | Path | None = None) -> dict[str, Any]:

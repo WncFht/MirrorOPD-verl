@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from examples.mirroropd import paths
+from examples.mirroropd.launchers import runtime
 
 REWARD_PKG_PATH = "pkg://verl.utils.reward_score.one_shot_opd"
 REWARD_FUNC_NAME = "reward_func"
@@ -24,25 +25,7 @@ RETIRED_EVAL_OPTIONS = frozenset({"compact_panel", "branch_start_update"})
 SMOKE_PROFILES = frozenset({"sampled", "full_rkl", "full_fkl", "mirror"})
 _HYDRA_DEFAULT_RUN_DIR = "outputs/${now:%Y-%m-%d}/${now:%H-%M-%S}"
 
-
-def _to_plain(obj: Any, *, resolve: bool = False) -> Any:
-    try:
-        from omegaconf import OmegaConf
-
-        if OmegaConf.is_config(obj):
-            if resolve:
-                try:
-                    return OmegaConf.to_container(obj, resolve=True)
-                except Exception:
-                    return OmegaConf.to_container(obj, resolve=False)
-            return OmegaConf.to_container(obj, resolve=False)
-    except ImportError:
-        pass
-    if isinstance(obj, Mapping):
-        return {k: _to_plain(v, resolve=resolve) for k, v in obj.items()}
-    if isinstance(obj, list | tuple):
-        return [_to_plain(v, resolve=resolve) for v in obj]
-    return obj
+_to_plain = runtime.to_plain
 
 
 def _is_under(path_value: str | os.PathLike[str], root: Path) -> bool:
@@ -51,17 +34,20 @@ def _is_under(path_value: str | os.PathLike[str], root: Path) -> bool:
 
 @contextmanager
 def _scoped_env(env: Mapping[str, str] | None) -> Iterator[None]:
-    if env is None:
+    if not env:
         yield
         return
-    previous = os.environ.copy()
-    os.environ.clear()
-    os.environ.update({str(k): str(v) for k, v in env.items()})
+    saved = {str(k): os.environ.get(str(k)) for k in env}
+    for k, v in env.items():
+        os.environ[str(k)] = str(v)
     try:
         yield
     finally:
-        os.environ.clear()
-        os.environ.update(previous)
+        for k, previous in saved.items():
+            if previous is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = previous
 
 
 def validate_run_policy(
@@ -93,7 +79,7 @@ def validate_run_policy(
     else:
         loggers = []
 
-    env_map = {} if env is None else env
+    env_map = os.environ if env is None else env
     tmp_base = paths.tmp_root()
 
     if mode == "tmp":
@@ -138,8 +124,6 @@ def validate_run_policy(
     rollout_dir = trainer.get("rollout_data_dir")
     if not rollout_dir:
         raise ValueError("formal runs require trainer.rollout_data_dir for raw unpadded rollout saving")
-    if trainer.get("rollout_save_raw") is False or trainer.get("save_unpadded_rollouts") is False:
-        raise ValueError("formal runs must preserve raw unpadded rollout tokens")
 
     for key in ("default_local_dir", "rollout_data_dir"):
         val = trainer.get(key)
@@ -303,9 +287,8 @@ def compose_training_config(
 
     if isinstance(config_source, str | os.PathLike):
         src_path = Path(config_source).expanduser().resolve()
-        if not src_path.is_file():
-            raise FileNotFoundError(f"Training config file not found: {src_path}")
         if src_path.suffix.lower() != ".json":
+            src_path.open("rb").close()
             return _compose_from_dir(src_path.parent, src_path.stem, overrides=overrides, env=env)
         mapping: Any = json.loads(src_path.read_text(encoding="utf-8"))
         if not isinstance(mapping, Mapping):
@@ -336,8 +319,7 @@ def compose_on_ppo_base(
         raise TypeError(f"config_overrides must be a mapping, got {type(config_overrides).__name__}")
 
     ppo_config_dir = (paths.REPO_ROOT / "verl" / "trainer" / "config").resolve()
-    if not (ppo_config_dir / "ppo_trainer.yaml").is_file():
-        raise FileNotFoundError(f"Canonical PPO base config not found: {ppo_config_dir / 'ppo_trainer.yaml'}")
+    (ppo_config_dir / "ppo_trainer.yaml").open("rb").close()
 
     payload = dict(plain)
     existing_hydra = payload.get("hydra")

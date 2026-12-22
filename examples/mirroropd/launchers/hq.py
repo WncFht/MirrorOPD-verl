@@ -5,19 +5,21 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import importlib
 import importlib.util
 import json
 import os
 import subprocess
 import sys
+import uuid
 from collections.abc import Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
 from examples.mirroropd import paths
-from examples.mirroropd.launchers import checkpoints
+from examples.mirroropd.launchers import checkpoints, policy, runtime
 from examples.mirroropd.launchers import eval as evaluation
 
 WORKER6_MAX_CPUS = 12
@@ -26,33 +28,34 @@ VALID_MODES = {"train_eval", "train_only", "train_export", "eval_only"}
 RUNTIME_MODULE = "examples.mirroropd.launchers.runtime"
 
 
+def _hq_python() -> str:
+    """Return the shared cross-node virtualenv Python (avoid baking node-local ``/tmp`` paths into HQ TOML)."""
+    shared = runtime.default_venv_src() / "bin" / "python"
+    return str(shared) if shared.exists() else sys.executable
+
+
+def _max_cpu_worker_cpus(max_worker_cpus: int | None = None) -> int:
+    if max_worker_cpus is not None:
+        return int(max_worker_cpus)
+    env_val = os.environ.get("MIRROROPD_HQ_MAX_CPU_WORKERS", "").strip()
+    if env_val:
+        parsed = int(env_val)
+        if parsed < 1:
+            raise ValueError(f"MIRROROPD_HQ_MAX_CPU_WORKERS must be positive, got {env_val!r}")
+        return parsed
+    return WORKER6_MAX_CPUS
+
+
+def _unique_stamp() -> str:
+    return f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}_{uuid.uuid4().hex[:8]}"
+
+
 def _load_toml(path: Path) -> dict[str, Any]:
     try:
         import tomllib
     except ImportError:
         import tomli as tomllib  # type: ignore[no-redef]
     return tomllib.loads(path.read_text(encoding="utf-8"))
-
-
-def _load_structured_config(path: Path) -> dict[str, Any]:
-    text = path.read_text(encoding="utf-8")
-    if path.suffix.lower() == ".json":
-        loaded = json.loads(text)
-        if not isinstance(loaded, dict):
-            raise ValueError(f"Expected JSON object in config: {path}")
-        return loaded
-    try:
-        import yaml  # type: ignore[import-untyped]
-    except ImportError as exc:
-        raise ImportError(
-            f"PyYAML is required to load YAML config {path}; install PyYAML to validate YAML workflows"
-        ) from exc
-    loaded = yaml.safe_load(text)
-    if loaded is None:
-        return {}
-    if not isinstance(loaded, dict):
-        raise ValueError(f"Expected YAML mapping in config: {path}")
-    return loaded
 
 
 def _toml_str(value: str) -> str:
@@ -118,6 +121,77 @@ def _load_gpu_guard_submodule(submodule: str) -> Any | None:
         return None
 
 
+def _compose_job_config(path: Path) -> dict[str, Any]:
+    """Compose YAML/JSON training config via Hydra; fail explicitly if PyYAML is missing for YAML."""
+    if path.suffix.lower() != ".json":
+        try:
+            import yaml  # noqa: F401
+        except ImportError as exc:
+            raise ImportError(
+                f"PyYAML is required to load YAML config {path}; install PyYAML to validate YAML workflows"
+            ) from exc
+    return policy.compose_training_config(path)
+
+
+def _train_gpus_from_config(
+    config_yaml: Path | None,
+    config_json: Path | None,
+    *,
+    composed_cfg: dict[str, Any] | None = None,
+) -> int:
+    cfg = composed_cfg
+    if cfg is None:
+        cfg_path = config_yaml or config_json
+        if cfg_path is None or not cfg_path.expanduser().is_file():
+            return 8
+        try:
+            cfg = _compose_job_config(cfg_path.expanduser())
+        except Exception:
+            return 8
+    trainer = cfg.get("trainer")
+    if isinstance(trainer, dict):
+        n_gpus = trainer.get("n_gpus_per_node")
+        if type(n_gpus) is int and n_gpus > 0:
+            return n_gpus
+    return 8
+
+
+def _is_training_complete(
+    exp_name: str,
+    *,
+    config_yaml: Path | None = None,
+    config_json: Path | None = None,
+    composed_cfg: dict[str, Any] | None = None,
+    tmp: bool = False,
+) -> bool:
+    exp_dir = paths.model_dir(exp_name, tmp=tmp).resolve()
+    marker = exp_dir / checkpoints.TRAIN_COMPLETE_FILENAME
+    if not marker.is_file():
+        return False
+    cfg_source = composed_cfg
+    if cfg_source is None:
+        cfg_path = config_yaml or config_json
+        if cfg_path is not None and cfg_path.expanduser().is_file():
+            try:
+                cfg_source = _compose_job_config(cfg_path.expanduser())
+            except Exception:
+                return False
+    if cfg_source is not None:
+        from examples.mirroropd.launchers import train
+
+        try:
+            normalized = train.normalize_effective_config(copy.deepcopy(cfg_source), exp_dir, tmp=tmp)
+            if not train.is_train_complete(exp_dir, exp_name=exp_name, config=normalized):
+                return False
+            trainer = normalized["trainer"]
+            ckpts_dir = Path(str(trainer["default_local_dir"])).expanduser().resolve()
+            checkpoints.verify_train_complete_artifacts(exp_dir, trainer, ckpts_dir)
+            return True
+        except Exception:
+            return False
+    return True
+
+
 def validate_job_spec(
     *,
     exp_name: str,
@@ -126,23 +200,26 @@ def validate_job_spec(
     eval_gpus: int = 8,
     export_cpus: int = 12,
     score_cpus: int = 12,
+    max_worker_cpus: int | None = None,
     config_json: Path | None = None,
     config_yaml: Path | None = None,
+    composed_cfg: dict[str, Any] | None = None,
     tmp: bool = False,
     check_paths: bool = False,
 ) -> list[str]:
     """Pure, side-effect-free pre-flight validator. Returns a list of error strings."""
     errors: list[str] = []
+    max_cpus = _max_cpu_worker_cpus(max_worker_cpus)
     if not exp_name or not str(exp_name).strip():
         errors.append("exp_name must be non-empty")
     if mode not in VALID_MODES:
         errors.append(f"Invalid mode {mode!r}; expected one of {sorted(VALID_MODES)}")
     if eval_gpus not in VALID_EVAL_GPUS:
         errors.append(f"eval_gpus must be one of {sorted(VALID_EVAL_GPUS)}, got {eval_gpus}")
-    if export_cpus > WORKER6_MAX_CPUS:
-        errors.append(f"export_cpus={export_cpus} exceeds Worker 6 capacity ({WORKER6_MAX_CPUS})")
-    if score_cpus > WORKER6_MAX_CPUS:
-        errors.append(f"score_cpus={score_cpus} exceeds Worker 6 capacity ({WORKER6_MAX_CPUS})")
+    if export_cpus > max_cpus:
+        errors.append(f"export_cpus={export_cpus} exceeds CPU worker capacity ({max_cpus})")
+    if score_cpus > max_cpus:
+        errors.append(f"score_cpus={score_cpus} exceeds CPU worker capacity ({max_cpus})")
     if config_json is not None and config_yaml is not None:
         errors.append("--config-json and --config-yaml are mutually exclusive")
 
@@ -155,41 +232,54 @@ def validate_job_spec(
     if mode != "train_only" and not parsed_steps:
         errors.append(f"mode={mode!r} requires at least one positive update step")
 
+    cfg = composed_cfg
     cfg_path = config_yaml or config_json
-    if cfg_path is not None:
+    if cfg is None and cfg_path is not None:
         resolved_cfg = cfg_path.expanduser()
         if not resolved_cfg.is_file():
             if check_paths:
                 errors.append(f"Config file not found: {resolved_cfg}")
         else:
-            cfg = _load_structured_config(resolved_cfg)
-            data_cfg = cfg.get("data", {}) if isinstance(cfg.get("data"), dict) else {}
-            actor_cfg = cfg.get("actor_rollout_ref", {}) if isinstance(cfg.get("actor_rollout_ref"), dict) else {}
-            actor_inner = actor_cfg.get("actor", {}) if isinstance(actor_cfg.get("actor"), dict) else {}
-            max_prompt = data_cfg.get("max_prompt_length")
-            max_resp = data_cfg.get("max_response_length")
-            max_tok = actor_inner.get("ppo_max_token_len_per_gpu")
-            if isinstance(max_prompt, int) and isinstance(max_resp, int) and isinstance(max_tok, int):
-                required = max_prompt + max_resp
-                if max_tok < required:
+            try:
+                cfg = _compose_job_config(resolved_cfg)
+            except ImportError:
+                raise
+            except Exception as exc:
+                errors.append(f"Failed to compose config {resolved_cfg}: {exc}")
+
+    if cfg is not None:
+        data_cfg = cfg.get("data") if isinstance(cfg.get("data"), dict) else {}
+        actor_cfg = cfg.get("actor_rollout_ref") if isinstance(cfg.get("actor_rollout_ref"), dict) else {}
+        actor_inner = actor_cfg.get("actor") if isinstance(actor_cfg.get("actor"), dict) else {}
+        max_prompt = data_cfg.get("max_prompt_length")
+        max_resp = data_cfg.get("max_response_length")
+        max_tok = actor_inner.get("ppo_max_token_len_per_gpu")
+        if isinstance(max_prompt, int) and isinstance(max_resp, int) and isinstance(max_tok, int):
+            required = max_prompt + max_resp
+            if max_tok < required:
+                errors.append(
+                    f"ppo_max_token_len_per_gpu={max_tok} < max_prompt_length + max_response_length ({required})"
+                )
+        trainer_cfg = cfg.get("trainer") if isinstance(cfg.get("trainer"), dict) else {}
+        resume_path = trainer_cfg.get("resume_from_path")
+        budget_cfg = trainer_cfg.get("update_budget")
+        if isinstance(resume_path, str) and resume_path:
+            rp = Path(resume_path)
+            if check_paths and not rp.exists():
+                errors.append(f"resume_from_path does not exist: {rp}")
+            rc_path = rp / "reuse_control.json"
+            if rc_path.is_file() and isinstance(budget_cfg, dict) and isinstance(budget_cfg.get("total"), int):
+                saved = json.loads(rc_path.read_text(encoding="utf-8"))
+                saved_total = saved.get("budget", {}).get("total")
+                if isinstance(saved_total, int) and budget_cfg["total"] < saved_total:
                     errors.append(
-                        f"ppo_max_token_len_per_gpu={max_tok} < max_prompt_length + max_response_length ({required})"
+                        f"trainer.update_budget.total={budget_cfg['total']} < saved checkpoint total={saved_total}"
                     )
-            trainer_cfg = cfg.get("trainer", {}) if isinstance(cfg.get("trainer"), dict) else {}
-            resume_path = trainer_cfg.get("resume_from_path")
-            budget_cfg = trainer_cfg.get("update_budget")
-            if isinstance(resume_path, str) and resume_path:
-                rp = Path(resume_path)
-                if check_paths and not rp.exists():
-                    errors.append(f"resume_from_path does not exist: {rp}")
-                rc_path = rp / "reuse_control.json"
-                if rc_path.is_file() and isinstance(budget_cfg, dict) and isinstance(budget_cfg.get("total"), int):
-                    saved = json.loads(rc_path.read_text(encoding="utf-8"))
-                    saved_total = saved.get("budget", {}).get("total")
-                    if isinstance(saved_total, int) and budget_cfg["total"] < saved_total:
-                        errors.append(
-                            f"trainer.update_budget.total={budget_cfg['total']} < saved checkpoint total={saved_total}"
-                        )
+        if mode != "eval_only":
+            try:
+                policy.validate_run_policy(cfg, mode="tmp" if tmp else "formal")
+            except ValueError as exc:
+                errors.append(f"Run policy violation: {exc}")
 
     if check_paths and mode == "eval_only" and parsed_steps:
         missing = [s for s in parsed_steps if not _step_dir(exp_name, s, tmp=tmp).exists()]
@@ -202,7 +292,7 @@ def validate_job_spec(
 def _wrap_gpu_guard(cmd: list[str], *, log_path: Path, use_gpu_guard: bool) -> list[str]:
     if not use_gpu_guard:
         return cmd
-    return [sys.executable, "-m", "gpu_guard", "run", "--log", str(log_path), "--", *cmd]
+    return [_hq_python(), "-m", "gpu_guard", "run", "--log", str(log_path), "--", *cmd]
 
 
 def _task_block(
@@ -218,7 +308,7 @@ def _task_block(
     log_path: str | Path | None = None,
     priority: int = 0,
 ) -> str:
-    # Align fallback stdout/stderr paths identically with gpu_guard.scheduler (.log / .log.err).
+    # Match gpu_guard.scheduler TOML semantics (.log/.log.err, crash_limit, pin).
     stdout_path = str(log_path) if log_path is not None else str(log_dir / f"{name}.log")
     stderr_path = f"{stdout_path}.err"
     lines = [
@@ -228,12 +318,12 @@ def _task_block(
         f"command = [{', '.join(_toml_str(c) for c in command)}]",
         f"stdout = {_toml_str(stdout_path)}",
         f"stderr = {_toml_str(stderr_path)}",
+        'crash_limit = "never-restart"',
+        'pin = "taskset"',
+        f"priority = {priority}",
+        f"deps = [{', '.join(str(d) for d in deps)}]",
+        "[[task.request]]",
     ]
-    if priority != 0:
-        lines.append(f"priority = {priority}")
-    if deps:
-        lines.append(f"deps = [{', '.join(str(d) for d in deps)}]")
-    lines.append("[[task.request]]")
     resources = f'"cpus" = {cpus}'
     if gpus > 0:
         resources += f', "gpus/nvidia" = {gpus}'
@@ -256,7 +346,7 @@ def _worker_environment() -> dict[str, str]:
         "OPENBLAS_NUM_THREADS": "1",
         "TOKENIZERS_PARALLELISM": "false",
         "MIRROROPD_WORKSPACE": str(paths.workspace_root()),
-        "MODEL_ROOT": str(paths.model_root()),
+        "MODEL_ROOT": str(paths.pretrained_model_root()),
     }
     for key in ("LD_LIBRARY_PATH", "GPU_GUARD_STATE", "MIRROROPD_STORE", "DATA_ROOT"):
         if os.environ.get(key):
@@ -272,11 +362,14 @@ def build_workflow_tasks(
     suite: str = "all",
     config_json: Path | None = None,
     config_yaml: Path | None = None,
+    composed_cfg: dict[str, Any] | None = None,
     tmp: bool = False,
     train_cpus: int = 64,
+    train_gpus: int | None = None,
     export_cpus: int = 12,
     eval_cpus: int = 64,
     score_cpus: int = 12,
+    max_worker_cpus: int | None = None,
     eval_gpus: int = 8,
     priority: int = 0,
     use_gpu_guard: bool = False,
@@ -285,6 +378,16 @@ def build_workflow_tasks(
 ) -> list[dict[str, Any]]:
     """Build per-checkpoint independent DAG tasks using the late-bound ``launchers.runtime`` entrypoint."""
     parsed_steps = _normalize_steps(steps)
+    resolved_cfg = composed_cfg
+    if resolved_cfg is None:
+        cfg_path = config_yaml or config_json
+        if cfg_path is not None and cfg_path.expanduser().is_file():
+            try:
+                resolved_cfg = _compose_job_config(cfg_path.expanduser())
+            except ImportError:
+                raise
+            except Exception:
+                resolved_cfg = None
     errors = validate_job_spec(
         exp_name=exp_name,
         steps=parsed_steps,
@@ -292,8 +395,10 @@ def build_workflow_tasks(
         eval_gpus=eval_gpus,
         export_cpus=export_cpus,
         score_cpus=score_cpus,
+        max_worker_cpus=max_worker_cpus,
         config_json=config_json,
         config_yaml=config_yaml,
+        composed_cfg=resolved_cfg,
         tmp=tmp,
         check_paths=False,
     )
@@ -302,7 +407,12 @@ def build_workflow_tasks(
 
     exp_dir = paths.model_dir(exp_name, tmp=tmp)
     log_dir = exp_dir / "logs" / "hq"
-    py = sys.executable
+    py = _hq_python()
+    resolved_train_gpus = (
+        int(train_gpus)
+        if train_gpus is not None
+        else _train_gpus_from_config(config_yaml, config_json, composed_cfg=resolved_cfg)
+    )
 
     common_env = _worker_environment()
     cpu_env = {**common_env, "CUDA_VISIBLE_DEVICES": ""}
@@ -312,7 +422,17 @@ def build_workflow_tasks(
     next_id = 0
     train_task_id: int | None = None
 
-    if mode in {"train_eval", "train_only", "train_export"} and include_train:
+    should_schedule_train = mode in {"train_eval", "train_only", "train_export"} and include_train
+    if (
+        should_schedule_train
+        and skip_completed
+        and _is_training_complete(
+            exp_name, config_yaml=config_yaml, config_json=config_json, composed_cfg=resolved_cfg, tmp=tmp
+        )
+    ):
+        should_schedule_train = False
+
+    if should_schedule_train:
         train_cmd = [py, "-m", RUNTIME_MODULE, "train", "--name", exp_name]
         if config_yaml is not None:
             train_cmd.extend(["--config-yaml", str(config_yaml.expanduser().resolve())])
@@ -330,12 +450,12 @@ def build_workflow_tasks(
                     train_cmd, log_path=log_dir / "train.guard.log", use_gpu_guard=use_gpu_guard
                 ),
                 "cpus": train_cpus,
-                "gpus": 8,
+                "gpus": resolved_train_gpus,
                 "deps": [],
                 "env": common_env,
                 "log": str(log_dir / "train.log"),
                 "priority": priority,
-                "resources": {"cpus": train_cpus, "gpus/nvidia": 8},
+                "resources": {"cpus": train_cpus, "gpus/nvidia": resolved_train_gpus},
             }
         )
 
@@ -388,7 +508,7 @@ def build_workflow_tasks(
         # Only skip evaluation when the current HF export is already complete and its content
         # identity matches the authoritatively verified evaluation directory!
         eval_done = False
-        if skip_export:
+        if skip_export and evaluation.has_eval_completion_markers(eval_dir):
             current_model_id = evaluation.resolve_expected_model_identity(hf_dir)
             if current_model_id is not None:
                 eval_done = evaluation.is_eval_complete(
@@ -427,13 +547,13 @@ def build_workflow_tasks(
                 "command": _wrap_gpu_guard(
                     gen_cmd, log_path=log_dir / f"eval_generate{suffix}.guard.log", use_gpu_guard=use_gpu_guard
                 ),
-                "cpus": eval_cpus if eval_gpus > 1 else 12,
+                "cpus": eval_cpus if eval_gpus > 1 else score_cpus,
                 "gpus": eval_gpus,
                 "deps": [export_id] if export_id is not None else ([] if train_task_id is None else [train_task_id]),
                 "env": gen_env,
                 "log": str(log_dir / f"eval_generate{suffix}.log"),
                 "priority": priority,
-                "resources": {"cpus": eval_cpus if eval_gpus > 1 else 12, "gpus/nvidia": eval_gpus},
+                "resources": {"cpus": eval_cpus if eval_gpus > 1 else score_cpus, "gpus/nvidia": eval_gpus},
             }
         )
 
@@ -443,7 +563,7 @@ def build_workflow_tasks(
             {
                 "id": score_id,
                 "name": f"eval_score{suffix}",
-                "command": [*eval_base, "--phase", "score"],
+                "command": [*eval_base, "--phase", "score", "--workers", str(score_cpus)],
                 "cpus": score_cpus,
                 "gpus": 0,
                 "deps": [gen_id],
@@ -564,7 +684,7 @@ def submit_workflow(
                 list(tasks),
                 name=exp_name,
                 cwd=paths.REPO_ROOT,
-                environment={"PYTHONPATH": str(paths.REPO_ROOT), "PYTHONUNBUFFERED": "1"},
+                environment=_worker_environment(),
                 output=receipt_dir,
             )
         finally:
@@ -573,8 +693,37 @@ def submit_workflow(
                     os.environ.pop("HQ_SERVER_DIR", None)
                 else:
                     os.environ["HQ_SERVER_DIR"] = previous
+        submitted_toml = receipt_dir / "workflow.toml"
+        if submitted_toml.is_file():
+            runtime.write_text_atomic(toml_path, submitted_toml.read_text(encoding="utf-8"))
         print(f"[hq] Submitted job_id={receipt['job_id']} ({exp_name}), receipt={receipt_dir / 'hq-job.json'}")
         return cmd
+
+    if receipt_dir is not None and tasks is not None and exp_name is not None:
+        receipt_dir.mkdir(parents=True, exist_ok=True)
+        receipt_toml = receipt_dir / "workflow.toml"
+        runtime.write_text_atomic(receipt_toml, toml_path.read_text(encoding="utf-8"))
+        json_cmd = ["hq"]
+        if hq_dir is not None:
+            json_cmd.extend(["--server-dir", str(hq_dir)])
+        json_cmd.extend(["--output-mode=json", "job", "submit-file", str(receipt_toml)])
+        result = subprocess.run(json_cmd, cwd=str(paths.REPO_ROOT), capture_output=True, text=True, check=True)
+        parsed = json.loads(result.stdout) if result.stdout.strip() else {}
+        server_path = hq_dir or (Path(os.environ["HQ_SERVER_DIR"]) if os.environ.get("HQ_SERVER_DIR") else None)
+        server_uid = ""
+        if server_path is not None and (server_path / "hq-current" / "access.json").is_file():
+            server_uid = json.loads((server_path / "hq-current" / "access.json").read_text(encoding="utf-8")).get(
+                "server_uid", ""
+            )
+        metadata = [{k: v for k, v in task.items() if k != "env"} for task in tasks]
+        receipt = {
+            "job_id": parsed.get("id") if isinstance(parsed, dict) else None,
+            "server_uid": server_uid,
+            "server_dir": str(server_path.resolve()) if server_path is not None else "",
+            "tasks": metadata,
+        }
+        runtime.write_json_atomic(receipt_dir / "hq-job.json", receipt)
+        return json_cmd
 
     subprocess.run(cmd, cwd=str(paths.REPO_ROOT), check=True)
     return cmd
@@ -854,6 +1003,16 @@ def _run_submit_or_resume(args: argparse.Namespace, *, resume: bool) -> int:
         cfg_json = Path(job["config_json"]) if job.get("config_json") else args.config_json
         cfg_yaml = Path(job["config_yaml"]) if job.get("config_yaml") else args.config_yaml
 
+        composed_cfg: dict[str, Any] | None = None
+        cfg_path = cfg_yaml or cfg_json
+        if cfg_path is not None and cfg_path.expanduser().is_file() and not (cfg_yaml and cfg_json):
+            try:
+                composed_cfg = _compose_job_config(cfg_path.expanduser())
+            except ImportError:
+                raise
+            except Exception:
+                composed_cfg = None
+
         errors = validate_job_spec(
             exp_name=exp_name,
             steps=steps,
@@ -861,6 +1020,7 @@ def _run_submit_or_resume(args: argparse.Namespace, *, resume: bool) -> int:
             eval_gpus=eval_gpus,
             config_json=cfg_json,
             config_yaml=cfg_yaml,
+            composed_cfg=composed_cfg,
             tmp=tmp,
             check_paths=True,
         )
@@ -868,6 +1028,21 @@ def _run_submit_or_resume(args: argparse.Namespace, *, resume: bool) -> int:
             raise SystemExit("Pre-flight validation failed:\n  - " + "\n  - ".join(errors))
 
         include_train = not resume or bool(getattr(args, "include_train", False))
+        if resume and not include_train and mode in {"train_eval", "train_export", "train_only"}:
+            train_done = _is_training_complete(
+                exp_name, config_yaml=cfg_yaml, config_json=cfg_json, composed_cfg=composed_cfg, tmp=tmp
+            )
+            if mode == "train_only":
+                if train_done:
+                    print(f"[hq] Training for {exp_name} is already complete; skipping.")
+                    continue
+                raise SystemExit(f"Training for {exp_name} is not complete; pass --include-train to re-run training")
+            if not train_done and not any(_step_dir(exp_name, s, tmp=tmp).exists() for s in steps):
+                raise SystemExit(
+                    f"Training for {exp_name} is incomplete and no requested checkpoints ({steps}) exist; "
+                    "pass --include-train to resume training first"
+                )
+
         tasks = build_workflow_tasks(
             exp_name=exp_name,
             steps=steps,
@@ -875,6 +1050,7 @@ def _run_submit_or_resume(args: argparse.Namespace, *, resume: bool) -> int:
             suite=suite,
             config_json=cfg_json,
             config_yaml=cfg_yaml,
+            composed_cfg=composed_cfg,
             tmp=tmp,
             eval_gpus=eval_gpus,
             priority=priority,
@@ -893,12 +1069,11 @@ def _run_submit_or_resume(args: argparse.Namespace, *, resume: bool) -> int:
             print(toml_text)
             continue
 
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        stamp = _unique_stamp()
         receipt_dir = log_dir / f"submit_{stamp}"
         log_dir.mkdir(parents=True, exist_ok=True)
         out_path = args.out_toml or (paths.model_dir(exp_name, tmp=tmp) / "workflow.toml")
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        out_path.write_text(toml_text, encoding="utf-8")
+        runtime.write_text_atomic(out_path, toml_text)
         submit_workflow(
             out_path,
             hq_dir=hq_dir,
@@ -932,7 +1107,9 @@ def _submit_eval_pool(args: argparse.Namespace) -> int:
         raise SystemExit("eval-pool requires at least one --target name:step:model:suite")
     if args.workers < 1 or args.cpus < 1:
         raise SystemExit("eval-pool requires positive worker and CPU counts")
-    command = [sys.executable, "-m", RUNTIME_MODULE, "eval-pool", "--gpus", "8"]
+    if args.gpus not in VALID_EVAL_GPUS:
+        raise SystemExit(f"eval-pool --gpus must be one of {sorted(VALID_EVAL_GPUS)}, got {args.gpus}")
+    command = [_hq_python(), "-m", RUNTIME_MODULE, "eval-pool", "--gpus", str(args.gpus)]
     outputs = set()
     for target in args.target:
         if len(target.split(":")) != 4:
@@ -958,22 +1135,21 @@ def _submit_eval_pool(args: argparse.Namespace) -> int:
             command, log_path=log_dir / "eval_pool.guard.log", use_gpu_guard=not args.no_gpu_guard
         ),
         "cpus": args.cpus,
-        "gpus": 8,
+        "gpus": args.gpus,
         "deps": [],
         "env": env,
         "log": str(log_dir / "eval_pool.log"),
         "priority": args.priority,
-        "resources": {"cpus": args.cpus, "gpus/nvidia": 8},
+        "resources": {"cpus": args.cpus, "gpus/nvidia": args.gpus},
     }
     text = render_workflow_toml(args.name, [task], log_dir=log_dir)
     if args.dry_run:
         print(text)
         return 0
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    stamp = _unique_stamp()
     log_dir.mkdir(parents=True, exist_ok=True)
     out_path = args.out_toml or (log_dir / f"eval_pool_{stamp}.toml")
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    out_path.write_text(text, encoding="utf-8")
+    runtime.write_text_atomic(out_path, text)
     submit_workflow(
         out_path, hq_dir=args.hq_dir, tasks=[task], exp_name=args.name, receipt_dir=log_dir / f"submit_{stamp}"
     )
@@ -1015,10 +1191,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Keep original job and copy independent waiting export/eval tasks only. Concurrent copies can race.",
     )
 
-    p_pool = sub.add_parser("eval-pool", help="Submit several evaluations as one atomic 8-GPU job")
+    p_pool = sub.add_parser("eval-pool", help="Submit several evaluations as one atomic multi-GPU job")
     p_pool.add_argument("--name", default="eval-pool", help="HQ job and log directory name")
     p_pool.add_argument("--target", action="append", default=[], help="name:step:model:suite")
     p_pool.add_argument("--tmp", action="store_true")
+    p_pool.add_argument("--gpus", type=int, default=8)
     p_pool.add_argument("--workers", type=int, default=16)
     p_pool.add_argument("--cpus", type=int, default=64)
     p_pool.add_argument("--priority", type=int, default=0)

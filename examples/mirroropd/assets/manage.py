@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
 import shutil
 import tempfile
 import urllib.parse
@@ -117,12 +118,8 @@ def _checked_at_iso() -> str:
 
 
 def write_json(path: str | Path, value: Any) -> None:
-    """Publish manifests only after a complete JSON document is on disk."""
-    target = Path(path)
-    target.parent.mkdir(parents=True, exist_ok=True)
-    partial = target.with_suffix(target.suffix + ".part")
-    partial.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    partial.replace(target)
+    """Publish manifests only after a complete fsynced JSON document is on disk."""
+    paths.write_json_atomic(path, value)
 
 
 def canonical_type(kind: pa.DataType) -> pa.DataType:
@@ -173,13 +170,14 @@ def model_weight_files(folder: str | Path) -> list[str]:
 def check_model(folder: str | Path, name: str) -> dict[str, Any]:
     """Check required files without reading weights; generation configuration is optional."""
     root = Path(folder)
+    parsed_json: dict[str, Any] = {}
     for filename in MODEL_FILES:
         path = root / filename
         if not path.is_file() or path.stat().st_size == 0:
             raise FileNotFoundError(f"Missing or empty model file: {path}")
         if filename.endswith(".json"):
-            json.loads(path.read_text(encoding="utf-8"))
-    config = json.loads((root / "config.json").read_text(encoding="utf-8"))
+            parsed_json[filename] = json.loads(path.read_text(encoding="utf-8"))
+    config = parsed_json["config.json"]
     if not isinstance(config, dict):
         raise ValueError(f"Invalid config JSON object: {root / 'config.json'}")
     weights = [root / filename for filename in model_weight_files(root)]
@@ -290,7 +288,30 @@ def _selected_legacy_raw_files(names: set[str]) -> dict[str, tuple[str, str]]:
     return {filename: spec for filename, spec in RAW_FILES.items() if filename in wanted}
 
 
-def download_raw(raw_dir: str | Path, names: Iterable[str] | None = None) -> None:
+def _download_atomic(url: str, destination: Path, *, timeout: float = 120.0) -> None:
+    """Stream ``url`` into a unique sibling temp ``.part`` file with timeout, fsync, and cleanup."""
+    tmp_path: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="wb",
+            dir=destination.parent,
+            prefix=f".{destination.name}.",
+            suffix=".part",
+            delete=False,
+        ) as handle:
+            tmp_path = handle.name
+            with urllib.request.urlopen(url, timeout=timeout) as response:
+                shutil.copyfileobj(response, handle, length=1024 * 1024)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_path, destination)
+        tmp_path = None
+    finally:
+        if tmp_path is not None:
+            Path(tmp_path).unlink(missing_ok=True)
+
+
+def download_raw(raw_dir: str | Path, names: Iterable[str] | None = None, *, timeout: float = 120.0) -> None:
     """Download only on explicit request; publish each complete raw file atomically."""
     target_dir = Path(raw_dir)
     target_dir.mkdir(parents=True, exist_ok=True)
@@ -302,9 +323,7 @@ def download_raw(raw_dir: str | Path, names: Iterable[str] | None = None) -> Non
         query = urllib.parse.urlencode({"Revision": "master", "FilePath": member})
         url = f"https://www.modelscope.cn/api/v1/datasets/{repo}/repo?{query}"
         print(f"Downloading {url}", flush=True)
-        partial = destination.with_suffix(destination.suffix + ".part")
-        urllib.request.urlretrieve(url, partial)
-        partial.replace(destination)
+        _download_atomic(url, destination, timeout=timeout)
 
     for name in selected & AIME_FILES.keys():
         filename, repo, revision, member, *_ = AIME_FILES[name]
@@ -313,9 +332,7 @@ def download_raw(raw_dir: str | Path, names: Iterable[str] | None = None) -> Non
             continue
         url = f"https://huggingface.co/datasets/{repo}/resolve/{revision}/{member}"
         print(f"Downloading {url}", flush=True)
-        partial = destination.with_suffix(destination.suffix + ".part")
-        urllib.request.urlretrieve(url, partial)
-        partial.replace(destination)
+        _download_atomic(url, destination, timeout=timeout)
 
 
 def read_jsonl(path: str | Path) -> list[dict[str, Any]]:
@@ -423,7 +440,9 @@ def check_assets(
     registry_path: str | Path | None = None,
 ) -> dict[str, Any]:
     """Check full math assets without loading model tensors or initializing CUDA."""
-    resolved_model_root = Path(model_root).expanduser().resolve() if model_root is not None else paths.model_root()
+    resolved_model_root = (
+        Path(model_root).expanduser().resolve() if model_root is not None else paths.pretrained_model_root()
+    )
     resolved_data_root = Path(data_root).expanduser().resolve() if data_root is not None else paths.data_root()
     report: dict[str, Any] = {"checked_at": _checked_at_iso(), "models": {}, "data": {}}
     tokenizer = None
@@ -529,7 +548,7 @@ def prepare_models(
     if (source_root is not None) == bool(download):
         raise ValueError("Specify exactly one of source_root or download")
     resolved_source = Path(source_root).expanduser().resolve() if source_root is not None else None
-    root = Path(model_root).expanduser().resolve() if model_root is not None else paths.model_root()
+    root = Path(model_root).expanduser().resolve() if model_root is not None else paths.pretrained_model_root()
     pending: list[tuple[str, dict[str, Any]]] = []
     for name in selected_models(models, registry_path=registry_path):
         entry = model_entry(name, registry_path=registry_path)
@@ -580,12 +599,23 @@ def prepare_models(
                 if source_file.is_file():
                     target_file = destination / source_file.relative_to(source_folder)
                     target_file.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(source_file, target_file)
+                    resolved_src = source_file.resolve()
+                    if download and not source_file.is_symlink():
+                        shutil.move(str(source_file), str(target_file))
+                    else:
+                        try:
+                            os.link(resolved_src, target_file)
+                        except OSError:
+                            shutil.copy2(resolved_src, target_file)
             check_model(destination, name)
         for index, (name, _spec) in enumerate(pending):
             target = registered_model(name, root=root, registry_path=registry_path)
             target.parent.mkdir(parents=True, exist_ok=True)
             (staged / f"model-{index}").replace(target)
+            # Only mark freshly downloaded owned files read-only; never chmod hardlinks into source_root
+            # and keep directories writable so non-root rmtree never fails.
+            if download:
+                paths.set_readonly_tree(target, include_dirs=False)
     print(f"Prepared model directories: {root}")
     return root
 

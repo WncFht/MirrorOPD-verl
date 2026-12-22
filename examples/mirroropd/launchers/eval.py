@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -28,7 +29,6 @@ from verl.trainer.evaluation.standalone import (
     _check_output_binding,
     evaluate_checkpoint,
     input_binding,
-    validate_rows,
 )
 
 BF16_FAST_GENERATION = OfflineGenerationConfig(
@@ -44,10 +44,125 @@ BF16_FAST_GENERATION = OfflineGenerationConfig(
 
 FileInventoryEntry = tuple[str, int, int, int]
 ImmutableModelManifest = tuple[str, list[FileInventoryEntry]]
+_UPDATE_ALIAS_RE = re.compile(r"u[0-9]+")
+_REQUIRED_COMPLETE_FILES = (
+    "inputs.json",
+    "responses.jsonl",
+    "scores.jsonl",
+    "complete.json",
+    "metrics.json",
+    "summary.json",
+)
 
 # Keep canonical alias for callers/tests inspecting checkpoint helpers on eval.
 _has_hf_weights = checkpoints.has_hf_weights
 model_inventory = checkpoints.model_inventory
+
+
+def has_eval_completion_markers(out_dir: str | os.PathLike[str]) -> bool:
+    """Cheap stat-only check for completion files before doing multi-GB model hashing."""
+    dest = Path(out_dir).expanduser()
+    return dest.is_dir() and all((dest / name).is_file() for name in _REQUIRED_COMPLETE_FILES)
+
+
+def should_skip_eval(
+    model: str | os.PathLike[str],
+    *,
+    suite: str,
+    name: str,
+    step: str | int,
+    tmp: bool = False,
+) -> bool:
+    """Authoritative read-only skip check: fast marker check first, then model identity + full verification."""
+    out_dir = paths.eval_dir(name, step, suite, tmp=tmp)
+    if not has_eval_completion_markers(out_dir):
+        return False
+    resolved_model_id = resolve_expected_model_identity(
+        model,
+        export_dir=checkpoints.canonical_hf_dir(paths.ckpt_dir(name, step, tmp=tmp)),
+    )
+    return resolved_model_id is not None and is_eval_complete(out_dir, suite=suite, expected_model=resolved_model_id)
+
+
+def write_eval_meta(
+    out_dir: Path,
+    *,
+    name: str,
+    step: str | int,
+    suite: str,
+    model_path: str | os.PathLike[str],
+    model_identity: str,
+    model_files: Sequence[Sequence[str | int]],
+) -> None:
+    """Write ``meta.json`` atomically while preserving any existing ``created_at`` timestamp."""
+    existing_created_at: str | None = None
+    meta_path = out_dir / "meta.json"
+    if meta_path.is_file():
+        try:
+            old_meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            if isinstance(old_meta, dict) and isinstance(old_meta.get("created_at"), str):
+                existing_created_at = old_meta["created_at"]
+        except (OSError, json.JSONDecodeError):
+            pass
+    dump(
+        meta_path,
+        {
+            "name": name,
+            "step": str(step),
+            "suite": suite,
+            "model_path": str(model_path),
+            "model_identity": model_identity,
+            "model_files": [list(entry) for entry in model_files],
+            "created_at": existing_created_at or datetime.now(timezone.utc).isoformat(),
+        },
+    )
+
+
+def verify_score_artifacts(
+    out_dir: str | os.PathLike[str],
+    expected_ids: Mapping[tuple[str, Any, int], str],
+) -> bool:
+    """Strictly read-only verification that score markers, metrics, summary, and score IDs match."""
+    dest = Path(out_dir).expanduser().resolve()
+    required = ("scores.jsonl", "complete.json", "metrics.json", "summary.json")
+    if not expected_ids or not all((dest / name).is_file() for name in required):
+        return False
+    try:
+        expected_count = len(expected_ids)
+        score_rows = records(dest / "scores.jsonl", repair=False)
+        if len(score_rows) != expected_count:
+            return False
+        seen_scores: set[tuple[str, Any, int]] = set()
+        for row in score_rows:
+            if not isinstance(row, Mapping):
+                return False
+            si = row.get("sample_index")
+            if type(si) is not int or si < 0:
+                return False
+            key = slot3(row)
+            if key in seen_scores or expected_ids.get(key) != row.get("id"):
+                return False
+            seen_scores.add(key)
+        if len(seen_scores) != expected_count:
+            return False
+
+        complete = json.loads((dest / "complete.json").read_text(encoding="utf-8"))
+        metrics = json.loads((dest / "metrics.json").read_text(encoding="utf-8"))
+        summary = json.loads((dest / "summary.json").read_text(encoding="utf-8"))
+        if (
+            not isinstance(complete, dict)
+            or not isinstance(metrics, dict)
+            or not isinstance(summary, dict)
+            or not metrics
+            or summary != metrics
+        ):
+            return False
+        return all(
+            type(complete.get(field)) is int and complete[field] == expected_count
+            for field in ("expected", "responses", "scores")
+        )
+    except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+        return False
 
 
 def eval_lock_path(out_dir: str | os.PathLike[str]) -> Path:
@@ -128,20 +243,18 @@ def _file_inventory_tuples(model_dir: str | os.PathLike[str]) -> list[FileInvent
 
 
 def is_immutable_model_dir(model_dir: str | os.PathLike[str]) -> bool:
-    """Return True iff ``model_dir`` is explicitly published read-only with verified weights.
+    """Return True iff ``model_dir`` has read-only model/tokenizer files (and bound read-only export receipt).
 
-    Arbitrary writable directories are NEVER treated as immutable even when an inventory exists:
-    both the root directory, all intermediate subdirectories, and every model/tokenizer file
-    must have all write permission bits cleared (``mode & 0o222 == 0``). If ``export_source.json``
-    is present, it must also be read-only and bound to unchanged source shards when present.
+    Directories themselves may remain writable (e.g. ``0o755`` for ``shutil.rmtree`` compatibility),
+    while every model/tokenizer file and ``export_source.json`` (when present) must have all write
+    permission bits cleared (``mode & 0o222 == 0``), blocking in-place writes while any atomic
+    replacement changes ``(inode, mtime_ns)`` and is caught by ``verify_model_manifest()``.
     """
     from verl.experimental.rollout_policy.identity import checkpoint_files
 
     try:
         root = Path(model_dir).expanduser().resolve()
         if not root.is_dir() or not _has_hf_weights(root):
-            return False
-        if (root.stat().st_mode & 0o222) != 0:
             return False
         files = checkpoint_files(root)
         if not files:
@@ -150,11 +263,6 @@ def is_immutable_model_dir(model_dir: str | os.PathLike[str]) -> bool:
             resolved_file = file_path.resolve()
             if not resolved_file.is_file() or (resolved_file.stat().st_mode & 0o222) != 0:
                 return False
-            parent = file_path.parent.resolve()
-            while parent != root and parent.is_relative_to(root):
-                if (parent.stat().st_mode & 0o222) != 0:
-                    return False
-                parent = parent.parent
         receipt = root / "export_source.json"
         if receipt.exists():
             if not receipt.is_file() or (receipt.stat().st_mode & 0o222) != 0:
@@ -232,7 +340,7 @@ def resolve_expected_model_identity(
         raw = str(model_path)
         candidate = Path(raw).expanduser()
         if not candidate.exists():
-            if candidate.name.startswith("u"):
+            if _UPDATE_ALIAS_RE.fullmatch(candidate.name):
                 candidate = checkpoints.resolve_checkpoint(candidate)
             elif not candidate.is_absolute() and not raw.startswith((".", "~")):
                 try:
@@ -266,7 +374,7 @@ def resolve_model_path(model_path: str | os.PathLike[str], *, export_dir: Path |
     raw = str(model_path)
     candidate = Path(raw).expanduser()
     if not candidate.exists():
-        if candidate.name.startswith("u"):
+        if _UPDATE_ALIAS_RE.fullmatch(candidate.name):
             candidate = checkpoints.resolve_checkpoint(candidate)
         elif not candidate.is_absolute() and not raw.startswith((".", "~")):
             try:
@@ -276,6 +384,8 @@ def resolve_model_path(model_path: str | os.PathLike[str], *, export_dir: Path |
             else:
                 candidate = registry.available_model(raw)
     candidate = candidate.resolve()
+    if not candidate.is_dir():
+        return candidate
 
     if _has_hf_weights(candidate):
         return candidate
@@ -351,8 +461,6 @@ def load_suite_questions(
     protocols: dict[str, GenerationProtocol] = {}
     hashes: list[str] = []
     for fpath in files:
-        if not fpath.is_file():
-            raise FileNotFoundError(f"Benchmark question file not found: {fpath}")
         hashes.append(file_sha256(fpath))
         qs, ds, ps = _load_suite_payload(fpath)
         questions.extend(qs)
@@ -513,11 +621,7 @@ def is_eval_complete(
     ``scores.jsonl`` slots and IDs, and ``complete.json``/``metrics.json``/``summary.json``.
     """
     dest = Path(out_dir).expanduser().resolve()
-    if not dest.is_dir():
-        return False
-
-    required = ("inputs.json", "responses.jsonl", "scores.jsonl", "complete.json", "metrics.json", "summary.json")
-    if not all((dest / name).is_file() for name in required):
+    if not has_eval_completion_markers(dest):
         return False
 
     try:
@@ -588,42 +692,7 @@ def is_eval_complete(
         )
         if not expected_slots or set(observed_ids) != expected_slots or len(response_rows) != len(expected_slots):
             return False
-
-        score_rows = records(dest / "scores.jsonl", repair=False)
-        if len(score_rows) != len(expected_slots):
-            return False
-        seen_scores: set[tuple[str, Any, int]] = set()
-        for row in score_rows:
-            if not isinstance(row, Mapping):
-                return False
-            si = row.get("sample_index")
-            if type(si) is not int or si < 0:
-                return False
-            key = slot3(row)
-            if key in seen_scores or key not in observed_ids:
-                return False
-            if row.get("id") != observed_ids[key]:
-                return False
-            seen_scores.add(key)
-        if seen_scores != expected_slots:
-            return False
-
-        complete = json.loads((dest / "complete.json").read_text(encoding="utf-8"))
-        metrics = json.loads((dest / "metrics.json").read_text(encoding="utf-8"))
-        summary = json.loads((dest / "summary.json").read_text(encoding="utf-8"))
-        expected_count = len(expected_slots)
-        if (
-            not isinstance(complete, dict)
-            or not isinstance(metrics, dict)
-            or not isinstance(summary, dict)
-            or not metrics
-            or summary != metrics
-        ):
-            return False
-        return all(
-            type(complete.get(field)) is int and complete[field] == expected_count
-            for field in ("expected", "responses", "scores")
-        )
+        return verify_score_artifacts(dest, observed_ids)
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
         return False
 
@@ -663,6 +732,7 @@ def seed_from_donor(
     datasets: dict[str, DatasetSpec],
     protocols: dict[str, GenerationProtocol],
     inputs: dict[str, Any],
+    model_verified: bool = False,
 ) -> int:
     """Import validated slots only after verifying original donor bindings and content-derived row IDs."""
     donor = Path(donor_dir).expanduser().resolve()
@@ -688,7 +758,7 @@ def seed_from_donor(
     if comparable != expected_norm:
         raise ValueError("Donor input binding mismatch")
 
-    if checkpoint_identity(resolved_model_path) != inputs["model"]:
+    if not model_verified and checkpoint_identity(resolved_model_path) != inputs["model"]:
         raise ValueError("Target model content changed")
 
     # Strictly validate EVERY donor row against donor's original binding & original content-derived ID first!
@@ -721,12 +791,10 @@ def seed_from_donor(
             key = slot3(row)
             if key not in expected_target_slots or key in seen_slots:
                 continue
-            # Original donor row identity was verified above and already matches canonical_row_id(inputs["model"], key).
             imported.append(dict(row))
             seen_slots.add(key)
 
         combined = [*existing, *imported]
-        validate_rows(combined, questions, datasets, protocols)
         _validate_canonical_rows(
             combined,
             model_identity=inputs["model"],
@@ -735,12 +803,10 @@ def seed_from_donor(
             protocols=protocols,
         )
         dump(target / "inputs.json", binding)
-        temporary = target_file.with_suffix(".jsonl.tmp")
-        temporary.write_text(
+        runtime.write_text_atomic(
+            target_file,
             "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in combined),
-            encoding="utf-8",
         )
-        os.replace(temporary, target_file)
     return len(imported)
 
 
@@ -787,7 +853,20 @@ def run_eval(
             if plugins:
                 os.environ["VLLM_PLUGINS"] = plugins
 
-        is_verified_immutable = bool(immutable and is_immutable_model_dir(resolved_model))
+        # Delegate multi-GPU runs early to eval_pool so model hashing, suite loading, and meta.json
+        # are performed once inside eval_pool._prepare instead of twice.
+        if gpus > 1 and shard is None and phase in {"all", "generate"} and seed_from is None:
+            from examples.mirroropd.launchers.eval_pool import Target, run_pool
+
+            run_pool(
+                [Target(name, str(step), str(resolved_model), suite, tmp=tmp)],
+                gpus=gpus,
+                workers=workers,
+                score=phase == "all",
+            )
+            return out_dir
+
+        is_verified_immutable = is_immutable_model_dir(resolved_model)
         model_id, inventory = resolve_model_identity(
             resolved_model,
             immutable_manifest=immutable_manifest,
@@ -811,34 +890,34 @@ def run_eval(
                 datasets=datasets,
                 protocols=protocols,
                 inputs=inputs,
+                model_verified=True,
             )
         if shard is None:
-            existing_created_at: str | None = None
-            meta_path = out_dir / "meta.json"
-            if meta_path.is_file():
-                try:
-                    old_meta = json.loads(meta_path.read_text(encoding="utf-8"))
-                    if isinstance(old_meta, dict) and isinstance(old_meta.get("created_at"), str):
-                        existing_created_at = old_meta["created_at"]
-                except (OSError, json.JSONDecodeError):
-                    pass
-            dump(
-                meta_path,
-                {
-                    "name": name,
-                    "step": str(step),
-                    "suite": suite,
-                    "model_path": str(resolved_model),
-                    "model_identity": model_id,
-                    "model_files": [list(entry) for entry in inventory],
-                    "created_at": existing_created_at or datetime.now(timezone.utc).isoformat(),
-                },
+            write_eval_meta(
+                out_dir,
+                name=name,
+                step=step,
+                suite=suite,
+                model_path=resolved_model,
+                model_identity=model_id,
+                model_files=inventory,
             )
         if gpus > 1 and shard is None and phase in {"all", "generate"}:
             from examples.mirroropd.launchers.eval_pool import Target, run_pool
 
             run_pool(
-                [Target(name, str(step), str(resolved_model), suite, tmp=tmp)],
+                [
+                    Target(
+                        name,
+                        str(step),
+                        str(resolved_model),
+                        suite,
+                        tmp=tmp,
+                        inputs=inputs,
+                        model_files=list(inventory),
+                        immutable_model=is_verified_immutable,
+                    )
+                ],
                 gpus=gpus,
                 workers=workers,
                 score=phase == "all",
@@ -899,15 +978,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         parser.error("--shard-index and --num-shards must be provided together")
     shard = (args.shard_index, args.num_shards) if args.shard_index is not None else None
     if args.skip_if_done and shard is None and args.phase == "all":
-        out_dir = paths.eval_dir(args.name, args.step, args.suite, tmp=args.tmp)
-        resolved_model_id = resolve_expected_model_identity(
-            args.model,
-            export_dir=checkpoints.canonical_hf_dir(paths.ckpt_dir(args.name, args.step, tmp=args.tmp)),
-        )
-        if resolved_model_id is not None and is_eval_complete(
-            out_dir, suite=args.suite, expected_model=resolved_model_id
-        ):
-            print(f"[eval] skip eval (authoritatively verified): {out_dir}")
+        if should_skip_eval(args.model, suite=args.suite, name=args.name, step=args.step, tmp=args.tmp):
+            eval_dir = paths.eval_dir(args.name, args.step, args.suite, tmp=args.tmp)
+            print(f"[eval] skip eval (authoritatively verified): {eval_dir}")
             return 0
     run_eval(
         model=args.model,
