@@ -25,8 +25,12 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
+from examples.mirroropd.research.backends.params import is_blas_row_major_3d
+
 if TYPE_CHECKING:
     import torch
+
+_MAX_DS_BYTES = 512 * 1024 * 1024
 
 try:
     import torch as _torch
@@ -181,6 +185,7 @@ if _TRITON_AVAILABLE:
         sc_s,
         ss_s,
         eps_f64,
+        DY_HSKD: tl.constexpr,
         BLOCK_HALF: tl.constexpr,
     ):
         s_i = tl.program_id(0).to(tl.int64)
@@ -191,6 +196,7 @@ if _TRITON_AVAILABLE:
 
         s64 = tl.cast(S, tl.int64)
         h64 = tl.cast(H, tl.int64)
+        k64_total = tl.cast(K, tl.int64)
         d64 = tl.cast(D, tl.int64)
         half64 = tl.cast(half_d, tl.int64)
         d_f64 = tl.cast(D, tl.float64)
@@ -240,7 +246,10 @@ if _TRITON_AVAILABLE:
 
             dy_lo = dyn_lo * cos_lo - dyn_hi * sin_lo
             dy_hi = dyn_hi * cos_hi + dyn_lo * sin_hi
-            dy_base = ((ki64 * h64 + h_i) * s64 + s_i) * d64
+            if DY_HSKD:
+                dy_base = ((h_i * s64 + s_i) * k64_total + ki64) * d64
+            else:
+                dy_base = ((ki64 * h64 + h_i) * s64 + s_i) * d64
             tl.store(DY + dy_base + i, dy_lo.to(tl.float32), mask=mask)
             tl.store(DY + dy_base + half64 + i, dy_hi.to(tl.float32), mask=mask)
 
@@ -259,6 +268,7 @@ if _TRITON_AVAILABLE:
         sdv_s,
         sdv_k,
         sdv_h,
+        DVH_HSKD: tl.constexpr,
         BLOCK_D: tl.constexpr,
     ):
         s_i = tl.program_id(0).to(tl.int64)
@@ -268,6 +278,7 @@ if _TRITON_AVAILABLE:
 
         s64 = tl.cast(S, tl.int64)
         h64 = tl.cast(H, tl.int64)
+        k64_total = tl.cast(K, tl.int64)
         d64 = tl.cast(D, tl.int64)
 
         v_val = tl.load(V + s_i * sv_s + h_i * sv_h + d_off, mask=mask, other=0.0)
@@ -277,7 +288,11 @@ if _TRITON_AVAILABLE:
         for k_i in range(K):
             ki64 = tl.cast(k_i, tl.int64)
             dv_val = tl.load(DV + dv_base + ki64 * sdv_k + d_off, mask=mask, other=0.0)
-            tl.store(DVH + ((ki64 * h64 + h_i) * s64 + s_i) * d64 + d_off, dv_val, mask=mask)
+            if DVH_HSKD:
+                dst = ((h_i * s64 + s_i) * k64_total + ki64) * d64 + d_off
+            else:
+                dst = ((ki64 * h64 + h_i) * s64 + s_i) * d64 + d_off
+            tl.store(DVH + dst, dv_val, mask=mask)
 
     @triton.jit
     def _swiglu_jvp_kernel(
@@ -366,7 +381,7 @@ if _TRITON_AVAILABLE:
         for k_i in range(K):
             ki64 = tl.cast(k_i, tl.int64)
             dq_src = ((ki64 * hq_total + hq_idx) * s64 + q_pos) * d64 + d_off
-            dq_dst = ((h_64 * k64_total + ki64) * m64 + gm_64) * d64 + d_off
+            dq_dst = ((h_64 * m64 + gm_64) * k64_total + ki64) * d64 + d_off
             dq_val = tl.load(DQ + dq_src, mask=mask, other=0.0)
             tl.store(DQ_PACK + dq_dst, dq_val, mask=mask)
 
@@ -384,78 +399,109 @@ if _TRITON_AVAILABLE:
         n_valid = q0 + b_i + 1
         row_base = tl.cast(row, tl.int64) * tl.cast(q1, tl.int64)
 
-        scale32 = tl.cast(scale_f64, tl.float32)
-        m_val = tl.cast(-float("inf"), tl.float32)
+        scale64 = tl.cast(scale_f64, tl.float64)
+        m_val = tl.cast(-float("inf"), tl.float64)
         l_val = tl.cast(0.0, tl.float64)
         for j0 in range(0, n_valid, BLOCK_N):
             j = j0 + tl.arange(0, BLOCK_N)
             valid = j < n_valid
-            s = tl.load(SCORES + row_base + j, mask=valid, other=0.0) * scale32
-            s_masked = tl.where(valid, s, -float("inf"))
+            s64 = tl.load(SCORES + row_base + j, mask=valid, other=0.0).to(tl.float64) * scale64
+            s_masked = tl.where(valid, s64, -float("inf"))
             m_tile = tl.max(s_masked, axis=0)
             m_new = tl.maximum(m_val, m_tile)
             alpha = tl.where(
-                m_val == -float("inf"), 0.0, tl.exp(tl.where(m_val == -float("inf"), 0.0, m_val - m_new))
-            ).to(tl.float64)
-            p_tile = tl.where(valid, tl.exp(tl.where(valid, s - m_new, 0.0)), 0.0)
-            l_val = l_val * alpha + tl.sum(p_tile, axis=0).to(tl.float64)
+                m_val == -float("inf"), 0.0, libdevice.exp(tl.where(m_val == -float("inf"), 0.0, m_val - m_new))
+            )
+            p_tile = tl.where(valid, libdevice.exp(tl.where(valid, s64 - m_new, 0.0)), 0.0)
+            l_val = l_val * alpha + tl.sum(p_tile, axis=0)
             m_val = m_new
 
-        inv_l = tl.cast(1.0 / l_val, tl.float32)
+        inv_l = 1.0 / l_val
         for j0 in range(0, q1, BLOCK_N):
             j = j0 + tl.arange(0, BLOCK_N)
             in_bounds = j < q1
             valid = j < n_valid
-            s = tl.load(SCORES + row_base + j, mask=valid, other=0.0) * scale32
-            p = tl.where(valid, tl.exp(tl.where(valid, s - m_val, 0.0)) * inv_l, 0.0)
+            s64 = tl.load(SCORES + row_base + j, mask=valid, other=0.0).to(tl.float64) * scale64
+            p = tl.where(valid, libdevice.exp(tl.where(valid, s64 - m_val, 0.0)) * inv_l, 0.0).to(tl.float32)
             tl.store(SCORES + row_base + j, p, mask=in_bounds)
 
     @triton.jit
     def _attn_jvp_epilogue_kernel(
         DS,
+        DS2,
         PROBS,
         ROW_DOT,
         q0,
         bq,
-        q1,
-        K,
+        j_offset,
+        nj,
+        probs_stride_row,
+        K_TOTAL,
+        k_start,
+        K_CUR,
         M,
+        stride_ds_h,
+        stride_ds_k,
+        stride_ds_m,
+        stride_rd_h,
+        stride_rd_k,
+        stride_rd_m,
         scale_f64,
+        HAS_DS2: tl.constexpr,
+        ACCUM_ROW_DOT: tl.constexpr,
+        BLOCK_K: tl.constexpr,
         BLOCK_N: tl.constexpr,
     ):
-        # Grid = (K, Hkv * M): x-major launch schedules all K directions for the
-        # same (h, m) row concurrently so `PROBS[h, m, :]` stays hot in L2 cache.
-        k_i = tl.program_id(0)
-        hm_i = tl.program_id(1)
+        # Grid = (Hkv * M,): reads PROBS[h, m, j0:j1] ONCE into registers for all K_CUR directions.
+        hm_i = tl.program_id(0)
         h_i = hm_i // M
         m_i = hm_i % M
         b_i = m_i % bq
         n_valid = q0 + b_i + 1
 
-        q1_64 = tl.cast(q1, tl.int64)
-        m_64 = tl.cast(M, tl.int64)
-        k_64 = tl.cast(K, tl.int64)
-        h_64 = tl.cast(h_i, tl.int64)
-        ki_64 = tl.cast(k_i, tl.int64)
-        mi_64 = tl.cast(m_i, tl.int64)
+        h64 = tl.cast(h_i, tl.int64)
+        m64 = tl.cast(m_i, tl.int64)
+        nj64 = tl.cast(nj, tl.int64)
+        kt64 = tl.cast(K_TOTAL, tl.int64)
+        p_base = tl.cast(hm_i, tl.int64) * tl.cast(probs_stride_row, tl.int64) + tl.cast(j_offset, tl.int64)
+        ds_base = h64 * tl.cast(stride_ds_h, tl.int64) + m64 * tl.cast(stride_ds_m, tl.int64)
+        ds2_base = tl.cast(hm_i, tl.int64) * nj64 * kt64
 
-        ds_base = ((h_64 * k_64 + ki_64) * m_64 + mi_64) * q1_64
-        p_base = (h_64 * m_64 + mi_64) * q1_64
+        k_off = tl.arange(0, BLOCK_K)
+        k_valid = k_off < K_CUR
+        k_abs = tl.cast(k_start, tl.int64) + k_off.to(tl.int64)
 
-        scale32 = tl.cast(scale_f64, tl.float32)
-        acc = tl.cast(0.0, tl.float64)
-        for j0 in range(0, q1, BLOCK_N):
+        scale64 = tl.cast(scale_f64, tl.float64)
+        acc = tl.zeros((BLOCK_K,), dtype=tl.float64)
+        for j0 in range(0, nj, BLOCK_N):
             j = j0 + tl.arange(0, BLOCK_N)
-            in_bounds = j < q1
-            valid = j < n_valid
-            p = tl.load(PROBS + p_base + j, mask=valid, other=0.0)
-            ds_val = tl.load(DS + ds_base + j, mask=valid, other=0.0)
-            w_f32 = tl.where(valid, p * (ds_val * scale32), 0.0)
-            tl.store(DS + ds_base + j, w_f32, mask=in_bounds)
-            acc += tl.sum(w_f32, axis=0).to(tl.float64)
+            in_bounds = j < nj
+            valid = in_bounds & ((j_offset + j) < n_valid)
+            p64 = tl.load(PROBS + p_base + j, mask=valid, other=0.0).to(tl.float64)
 
-        rd_idx = (h_64 * k_64 + ki_64) * m_64 + mi_64
-        tl.store(ROW_DOT + rd_idx, acc)
+            j64 = j.to(tl.int64)
+            ds_ptrs = DS + ds_base + k_abs[:, None] * tl.cast(stride_ds_k, tl.int64) + j64[None, :]
+            load_mask = k_valid[:, None] & valid[None, :]
+            store_mask = k_valid[:, None] & in_bounds[None, :]
+            ds64 = tl.load(ds_ptrs, mask=load_mask, other=0.0).to(tl.float64)
+            if HAS_DS2:
+                ds2_ptrs = DS2 + ds2_base + j64[None, :] * kt64 + k_abs[:, None]
+                ds64 = ds64 + tl.load(ds2_ptrs, mask=load_mask, other=0.0).to(tl.float64)
+            w_f32 = tl.where(load_mask, (p64[None, :] * (ds64 * scale64)).to(tl.float32), 0.0)
+            tl.store(ds_ptrs, w_f32, mask=store_mask)
+            acc += tl.sum(w_f32.to(tl.float64), axis=1)
+
+        rd_ptrs = (
+            ROW_DOT
+            + h64 * tl.cast(stride_rd_h, tl.int64)
+            + m64 * tl.cast(stride_rd_m, tl.int64)
+            + k_abs * tl.cast(stride_rd_k, tl.int64)
+        )
+        if ACCUM_ROW_DOT:
+            prev = tl.load(rd_ptrs, mask=k_valid, other=0.0)
+            tl.store(rd_ptrs, prev + acc, mask=k_valid)
+        else:
+            tl.store(rd_ptrs, acc, mask=k_valid)
 
     @triton.jit
     def _attn_jvp_finalize_scatter_kernel(
@@ -503,9 +549,10 @@ if _TRITON_AVAILABLE:
         tl.store(OUT + q_pos * o_stride_s + hq_idx * d64 + d_off, o_vec, mask=mask)
 
         o_f64 = o_vec.to(tl.float64)
+        hm_base = (h_64 * m64 + gm_64) * k64_total
         for k_i in range(K):
             ki64 = tl.cast(k_i, tl.int64)
-            hm_k_idx = (h_64 * k64_total + ki64) * m64 + gm_64
+            hm_k_idx = hm_base + ki64
             do_f64 = tl.load(DO_PACK + hm_k_idx * d64 + d_off, mask=mask, other=0.0).to(tl.float64)
             rd_f64 = tl.load(ROW_DOT + hm_k_idx)
             res = (do_f64 - rd_f64 * o_f64).to(tl.float32)
@@ -536,12 +583,8 @@ def triton_rmsnorm_jvp(
     """Fused CUDA FP32 RMSNorm + JVP on `x [S, D]` and `dx [S, K, D]`."""
     _require_triton()
     assert _torch is not None
-    if not (x.is_cuda and x.dtype == _torch.float32 and x.ndim == 2):
-        raise ValueError(f"triton_rmsnorm_jvp requires 2D CUDA FP32 x, got {tuple(x.shape)} {x.dtype} {x.device}")
     seq_len, dim = int(x.shape[0]), int(x.shape[1])
     n_dirs = int(dx.shape[1]) if dx.ndim == 3 else 0
-    if tuple(dx.shape) != (seq_len, n_dirs, dim):
-        raise ValueError(f"Expected dx shape {(seq_len, n_dirs, dim)}, got {tuple(dx.shape)}")
     x_c = x.contiguous()
     w_c = w.contiguous()
     y = _torch.empty_like(x_c)
@@ -599,45 +642,37 @@ def triton_rmsnorm_rope_jvp_permute(
     cos: torch.Tensor,
     sin: torch.Tensor,
     eps: float,
+    *,
+    dy_layout: str = "khsd",
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Fused CUDA FP32 Q/K RMSNorm + RoPE + permute directly from strided QKV views.
 
-    Args:
-        x: `[S, H, D]` (arbitrary `stride(0), stride(1)`, contiguous last dim).
-        dx: `[S, K, H, D]` (`K >= 0`, arbitrary `stride(0..2)`, contiguous last dim).
-        w: `[D]`, `dw`: `[K, D]` (or `None` when `K == 0`).
-        cos, sin: `[S, D]`.
-
-    Returns:
-        `(y [H, S, D], dy [K, H, S, D])` contiguous CUDA FP32 tensors.
+    Returns ``(y [H, S, D], dy)`` where ``dy`` is ``[K, H, S, D]`` (``'khsd'``) or
+    ``[H, S, K, D]`` (``'hskd'``).
     """
     _require_triton()
     assert _torch is not None
-    if not (x.is_cuda and x.dtype == _torch.float32 and x.ndim == 3):
-        raise ValueError(f"Expected 3D CUDA FP32 x, got {tuple(x.shape)} {x.dtype}")
     seq_len, n_heads, head_dim = int(x.shape[0]), int(x.shape[1]), int(x.shape[2])
-    if head_dim % 2 != 0 or head_dim > 1024:
-        raise ValueError(f"triton_rmsnorm_rope_jvp_permute requires even head_dim <= 1024, got {head_dim}")
     n_dirs = int(dx.shape[1]) if dx.ndim == 4 else 0
-    if tuple(dx.shape) != (seq_len, n_dirs, n_heads, head_dim):
-        raise ValueError(f"Expected dx shape {(seq_len, n_dirs, n_heads, head_dim)}, got {tuple(dx.shape)}")
     if x.stride(2) != 1:
         x = x.contiguous()
     w_c = w.contiguous()
     cos_c = cos.contiguous()
     sin_c = sin.contiguous()
+    dy_hskd = dy_layout == "hskd"
 
     y = _torch.empty((n_heads, seq_len, head_dim), dtype=x.dtype, device=x.device)
+    dy_shape = (n_heads, seq_len, n_dirs, head_dim) if dy_hskd else (n_dirs, n_heads, seq_len, head_dim)
     if n_dirs > 0:
         assert dw is not None
         if dx.stride(3) != 1:
             dx = dx.contiguous()
         dw_c = dw.contiguous()
-        dy = _torch.empty((n_dirs, n_heads, seq_len, head_dim), dtype=x.dtype, device=x.device)
+        dy = _torch.empty(dy_shape, dtype=x.dtype, device=x.device)
         dx_ptr, dy_ptr, dw_ptr = dx, dy, dw_c
         sdx_s, sdx_k, sdx_h = int(dx.stride(0)), int(dx.stride(1)), int(dx.stride(2))
     else:
-        dy = _torch.empty((0, n_heads, seq_len, head_dim), dtype=x.dtype, device=x.device)
+        dy = _torch.empty(dy_shape, dtype=x.dtype, device=x.device)
         dx_ptr, dy_ptr, dw_ptr = x, y, w_c
         sdx_s = sdx_k = sdx_h = 0
 
@@ -664,6 +699,7 @@ def triton_rmsnorm_rope_jvp_permute(
         int(cos_c.stride(0)),
         int(sin_c.stride(0)),
         float(eps),
+        DY_HSKD=dy_hskd,
         BLOCK_HALF=block_half,
         num_warps=num_warps,
         enable_fp_fusion=False,
@@ -671,29 +707,30 @@ def triton_rmsnorm_rope_jvp_permute(
     return y, dy
 
 
-def triton_permute_v_jvp(v: torch.Tensor, dv: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
-    """Fused permute from strided `v [S, Hkv, D]` & `dv [S, K, Hkv, D]` to `[Hkv, S, D]` & `[K, Hkv, S, D]`."""
+def triton_permute_v_jvp(
+    v: torch.Tensor,
+    dv: torch.Tensor,
+    *,
+    dvh_layout: str = "khsd",
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Fused permute from strided ``v [S, Hkv, D]`` & ``dv [S, K, Hkv, D]`` to ``[Hkv, S, D]`` & ``dvh``."""
     _require_triton()
     assert _torch is not None
-    if not (v.is_cuda and v.dtype == _torch.float32 and v.ndim == 3):
-        raise ValueError(f"Expected 3D CUDA FP32 v, got {tuple(v.shape)} {v.dtype}")
     seq_len, hkv, head_dim = int(v.shape[0]), int(v.shape[1]), int(v.shape[2])
-    if head_dim > 1024:
-        raise ValueError(f"triton_permute_v_jvp requires head_dim <= 1024, got {head_dim}")
     n_dirs = int(dv.shape[1]) if dv.ndim == 4 else 0
-    if tuple(dv.shape) != (seq_len, n_dirs, hkv, head_dim):
-        raise ValueError(f"Expected dv shape {(seq_len, n_dirs, hkv, head_dim)}, got {tuple(dv.shape)}")
     if v.stride(2) != 1:
         v = v.contiguous()
+    dvh_hskd = dvh_layout == "hskd"
     vh = _torch.empty((hkv, seq_len, head_dim), dtype=v.dtype, device=v.device)
+    dvh_shape = (hkv, seq_len, n_dirs, head_dim) if dvh_hskd else (n_dirs, hkv, seq_len, head_dim)
     if n_dirs > 0:
         if dv.stride(3) != 1:
             dv = dv.contiguous()
-        dvh = _torch.empty((n_dirs, hkv, seq_len, head_dim), dtype=v.dtype, device=v.device)
+        dvh = _torch.empty(dvh_shape, dtype=v.dtype, device=v.device)
         dv_ptr, dvh_ptr = dv, dvh
         sdv_s, sdv_k, sdv_h = int(dv.stride(0)), int(dv.stride(1)), int(dv.stride(2))
     else:
-        dvh = _torch.empty((0, hkv, seq_len, head_dim), dtype=v.dtype, device=v.device)
+        dvh = _torch.empty(dvh_shape, dtype=v.dtype, device=v.device)
         dv_ptr, dvh_ptr = v, vh
         sdv_s = sdv_k = sdv_h = 0
 
@@ -713,6 +750,7 @@ def triton_permute_v_jvp(v: torch.Tensor, dv: torch.Tensor) -> tuple[torch.Tenso
         sdv_s,
         sdv_k,
         sdv_h,
+        DVH_HSKD=dvh_hskd,
         BLOCK_D=block_d,
         num_warps=num_warps,
         enable_fp_fusion=False,
@@ -724,13 +762,9 @@ def triton_swiglu_jvp(gu: torch.Tensor, dgu: torch.Tensor) -> tuple[torch.Tensor
     """Fused CUDA FP32 SwiGLU + JVP directly on merged `gu [S, 2*I]` & `dgu [S, K, 2*I]`."""
     _require_triton()
     assert _torch is not None
-    if not (gu.is_cuda and gu.dtype == _torch.float32 and gu.ndim == 2 and gu.shape[1] % 2 == 0):
-        raise ValueError(f"Expected 2D CUDA FP32 gu [S, 2*I], got {tuple(gu.shape)} {gu.dtype}")
     seq_len, two_i = int(gu.shape[0]), int(gu.shape[1])
     inter = two_i // 2
     n_dirs = int(dgu.shape[1]) if dgu.ndim == 3 else 0
-    if tuple(dgu.shape) != (seq_len, n_dirs, two_i):
-        raise ValueError(f"Expected dgu shape {(seq_len, n_dirs, two_i)}, got {tuple(dgu.shape)}")
     gu_c = gu.contiguous()
     mid = _torch.empty((seq_len, inter), dtype=gu_c.dtype, device=gu_c.device)
     if n_dirs > 0:
@@ -767,8 +801,6 @@ def triton_causal_scale_softmax_(
     """In-place causal scale + FP64 online softmax on `scores [Hkv, G * bq, q1]`."""
     _require_triton()
     assert _torch is not None
-    if not (scores.is_cuda and scores.dtype == _torch.float32 and scores.is_contiguous()):
-        raise ValueError("triton_causal_scale_softmax_ requires contiguous CUDA FP32 scores")
     q1 = int(scores.shape[-1])
     n_rows = int(scores.numel() // q1)
     _causal_scale_softmax_kernel[(n_rows,)](
@@ -784,6 +816,65 @@ def triton_causal_scale_softmax_(
     return scores
 
 
+def _launch_attn_jvp_epilogue(
+    ds: torch.Tensor,
+    ds2: torch.Tensor | None,
+    probs: torch.Tensor,
+    row_dot: torch.Tensor,
+    *,
+    hkv: int,
+    m_dim: int,
+    n_dirs: int,
+    q0: int,
+    bq: int,
+    j_offset: int,
+    nj: int,
+    probs_stride_row: int,
+    stride_ds_h: int,
+    stride_ds_k: int,
+    stride_ds_m: int,
+    stride_rd_h: int,
+    stride_rd_k: int,
+    stride_rd_m: int,
+    scaling: float,
+    accum_row_dot: bool,
+) -> None:
+    has_ds2 = ds2 is not None
+    ds2_ptr = ds2 if has_ds2 else ds
+    for k_start in range(0, n_dirs, 8):
+        k_cur = min(8, n_dirs - k_start)
+        block_k = triton.next_power_of_2(k_cur)
+        block_n = max(128, 1024 // block_k)
+        _attn_jvp_epilogue_kernel[(hkv * m_dim,)](
+            ds,
+            ds2_ptr,
+            probs,
+            row_dot,
+            int(q0),
+            int(bq),
+            int(j_offset),
+            int(nj),
+            int(probs_stride_row),
+            int(n_dirs),
+            int(k_start),
+            int(k_cur),
+            int(m_dim),
+            int(stride_ds_h),
+            int(stride_ds_k),
+            int(stride_ds_m),
+            int(stride_rd_h),
+            int(stride_rd_k),
+            int(stride_rd_m),
+            float(scaling),
+            HAS_DS2=has_ds2,
+            ACCUM_ROW_DOT=accum_row_dot,
+            BLOCK_K=block_k,
+            BLOCK_N=block_n,
+            num_warps=8,
+            enable_fp_fusion=False,
+        )
+
+
 def triton_attention_jvp_epilogue_(
     ds: torch.Tensor,
     probs: torch.Tensor,
@@ -793,49 +884,46 @@ def triton_attention_jvp_epilogue_(
     bq: int,
     scaling: float,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """In-place fused causal `w = probs * (ds * scaling)` + FP64 row sum `row_dot`.
-
-    Args:
-        ds: `[Hkv, K, M, q1]` contiguous CUDA FP32 (`M = G * bq`); overwritten in-place with `w`.
-        probs: `[Hkv, M, q1]` contiguous CUDA FP32.
-        row_dot: `[Hkv, K, M]` contiguous CUDA FP64; receives row sums `sum_j w_j`.
-        q0: First global query index in this tile.
-        bq: Number of queries in this tile (`1 <= bq <= block_size`).
-        scaling: Attention logit scale (`1 / sqrt(D)`).
-    """
+    """In-place K-fused causal ``w = probs * (ds * scaling)`` + FP64 row sum ``row_dot``."""
     _require_triton()
     assert _torch is not None
-    if not (ds.is_cuda and ds.dtype == _torch.float32 and ds.is_contiguous() and ds.ndim == 4):
-        raise ValueError(f"Expected contiguous 4D CUDA FP32 ds, got {tuple(ds.shape)} {ds.dtype}")
     hkv, n_dirs, m_dim, q1 = int(ds.shape[0]), int(ds.shape[1]), int(ds.shape[2]), int(ds.shape[3])
-    if tuple(probs.shape) != (hkv, m_dim, q1) or not probs.is_contiguous():
-        raise ValueError(f"Expected contiguous probs {(hkv, m_dim, q1)}, got {tuple(probs.shape)}")
-    if tuple(row_dot.shape) != (hkv, n_dirs, m_dim) or row_dot.dtype != _torch.float64 or not row_dot.is_contiguous():
-        raise ValueError(f"Expected contiguous FP64 row_dot {(hkv, n_dirs, m_dim)}, got {tuple(row_dot.shape)}")
-
-    _attn_jvp_epilogue_kernel[(n_dirs, hkv * m_dim)](
+    _launch_attn_jvp_epilogue(
         ds,
+        None,
         probs,
         row_dot,
-        int(q0),
-        int(bq),
-        q1,
-        n_dirs,
-        m_dim,
-        float(scaling),
-        BLOCK_N=1024,
-        num_warps=8,
-        enable_fp_fusion=False,
+        hkv=hkv,
+        m_dim=m_dim,
+        n_dirs=n_dirs,
+        q0=q0,
+        bq=bq,
+        j_offset=0,
+        nj=q1,
+        probs_stride_row=q1,
+        stride_ds_h=n_dirs * m_dim * q1,
+        stride_ds_k=m_dim * q1,
+        stride_ds_m=q1,
+        stride_rd_h=n_dirs * m_dim,
+        stride_rd_k=m_dim,
+        stride_rd_m=1,
+        scaling=scaling,
+        accum_row_dot=False,
     )
     return ds, row_dot
 
 
-def _is_blas_row_major_3d(t: torch.Tensor) -> bool:
-    if t.ndim != 3:
-        return False
-    rows, cols = int(t.shape[1]), int(t.shape[2])
-    s0, s1, s2 = int(t.stride(0)), int(t.stride(1)), int(t.stride(2))
-    return s2 == 1 and s1 >= max(1, cols) and s0 >= s1 * rows
+def _choose_kv_tile(seq_len: int, hkv: int, m_max: int, n_dirs: int, block_size: int) -> int:
+    """Strictly bound ``ds1 + ds2`` scratch memory to ``<= _MAX_DS_BYTES`` across large ``K`` and ``block_size``."""
+    del block_size
+    if n_dirs <= 0:
+        return seq_len
+    bytes_per_col = 8 * hkv * m_max * n_dirs
+    if bytes_per_col * seq_len <= _MAX_DS_BYTES:
+        return seq_len
+    raw_cols = max(1, _MAX_DS_BYTES // max(1, bytes_per_col))
+    aligned = (raw_cols // 256) * 256 if raw_cols >= 256 else raw_cols
+    return min(seq_len, max(1, aligned))
 
 
 def tiled_causal_attention_jvp(
@@ -849,59 +937,52 @@ def tiled_causal_attention_jvp(
     scaling: float,
     block_size: int = 256,
     dout_layout: str = "ksh",
+    dk_layout: str = "khsd",
+    dv_layout: str = "khsd",
+    max_ds_bytes: int | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Zero-KV-copy `Hkv`-outer 3D `bmm` + fused Triton causal GQA attention JVP.
+    """Zero-KV-copy `Hkv`-outer 3D `bmm` + K-fused Triton causal GQA attention JVP.
 
-    Supports both `K = 0` (primal-only, zero tangent scratch/compute) and `K >= 1`
-    with bit-for-bit identical primal `out`.
-
-    Args:
-        q: `[Hq, S, D]` CUDA FP32 query states (post-RoPE).
-        k: `[Hkv, S, D]` CUDA FP32 key states (post-RoPE).
-        v: `[Hkv, S, D]` CUDA FP32 value states.
-        dq: `[K, Hq, S, D]` CUDA FP32 query tangents (`K >= 0`).
-        dk: `[K, Hkv, S, D]` CUDA FP32 key tangents.
-        dv: `[K, Hkv, S, D]` CUDA FP32 value tangents.
-        scaling: Attention logit scale (`1 / sqrt(D)`).
-        block_size: Query tile size (default `256`; supports `512` cleanly).
-        dout_layout: `"ksh"` returns `[K, S, Hq * D]` (public default);
-            `"skh"` returns `[S, K, Hq * D]` (backbone zero-transpose path).
+    Eliminates all Python `for d_idx in range(K)` baddbmm loops by operating on
+    `[Hkv, S, K, D]` `dk`/`dv` and `[Hkv, M, K, *]` tiles, sub-tiling KV to keep
+    `ds` scratch bounded for large `K` (e.g. `K=6`, `block_size=512`), and keeping
+    primal `out` bit-for-bit identical between `K=0` and `K>0`.
     """
     _require_triton()
     assert _torch is not None
     if dout_layout not in ("ksh", "skh"):
         raise ValueError(f"dout_layout must be 'ksh' or 'skh', got {dout_layout!r}")
-    if not (q.is_cuda and q.dtype == _torch.float32):
-        raise ValueError(f"Triton tiled_causal_attention_jvp requires CUDA FP32, got {q.device} {q.dtype}")
 
     hq, seq_len, head_dim = int(q.shape[0]), int(q.shape[1]), int(q.shape[2])
     hkv = int(k.shape[0])
     n_dirs = int(dq.shape[0])
-    if head_dim > 1024:
-        raise ValueError(f"Triton tiled_causal_attention_jvp requires head_dim <= 1024, got {head_dim}")
     g = hq // hkv
     scale_f = float(scaling)
 
-    # Ensure contiguous / BLAS-compatible layouts ONCE outside the tile loop.
     q_c = q if q.is_contiguous() else q.contiguous()
-    k_c = k if _is_blas_row_major_3d(k) else k.contiguous()
-    v_c = v if _is_blas_row_major_3d(v) else v.contiguous()
+    k_c = k if is_blas_row_major_3d(k) else k.contiguous()
+    v_c = v if is_blas_row_major_3d(v) else v.contiguous()
     if n_dirs > 0:
         dq_c = dq if dq.is_contiguous() else dq.contiguous()
-        dk_c = dk if dk.is_contiguous() else dk.contiguous()
-        dv_c = dv if dv.is_contiguous() else dv.contiguous()
+        dk_hskd = (
+            (dk if dk.is_contiguous() else dk.contiguous())
+            if dk_layout == "hskd"
+            else dk.permute(1, 2, 0, 3).contiguous()
+        )
+        dv_hskd = (
+            (dv if dv.is_contiguous() else dv.contiguous())
+            if dv_layout == "hskd"
+            else dv.permute(1, 2, 0, 3).contiguous()
+        )
     else:
         dq_c = q_c
-        dk_c = k_c
-        dv_c = v_c
+        dk_hskd = k_c
+        dv_hskd = v_c
 
     out = _torch.empty((seq_len, hq * head_dim), dtype=q_c.dtype, device=q_c.device)
-    if dout_layout == "skh":
-        dout = _torch.empty((seq_len, n_dirs, hq * head_dim), dtype=q_c.dtype, device=q_c.device)
-    else:
-        dout = _torch.empty((n_dirs, seq_len, hq * head_dim), dtype=q_c.dtype, device=q_c.device)
+    dout_shape = (seq_len, n_dirs, hq * head_dim) if dout_layout == "skh" else (n_dirs, seq_len, hq * head_dim)
+    dout = _torch.empty(dout_shape, dtype=q_c.dtype, device=q_c.device)
 
-    # Preallocate fixed tile scratch buffers ONCE per attention call (zero loop churn).
     b_max = min(block_size, seq_len)
     m_max = g * b_max
     q_pack_buf = _torch.empty((hkv * m_max * head_dim,), dtype=q_c.dtype, device=q_c.device)
@@ -909,13 +990,23 @@ def tiled_causal_attention_jvp(
     o_pack_buf = _torch.empty((hkv * m_max * head_dim,), dtype=q_c.dtype, device=q_c.device)
 
     if n_dirs > 0:
-        dq_pack_buf = _torch.empty((hkv * n_dirs * m_max * head_dim,), dtype=q_c.dtype, device=q_c.device)
-        ds_buf = _torch.empty((hkv * n_dirs * m_max * seq_len,), dtype=q_c.dtype, device=q_c.device)
-        row_dot_buf = _torch.empty((hkv * n_dirs * m_max,), dtype=_torch.float64, device=q_c.device)
-        do_pack_buf = _torch.empty((hkv * n_dirs * m_max * head_dim,), dtype=q_c.dtype, device=q_c.device)
+        if max_ds_bytes is None:
+            kv_tile = _choose_kv_tile(seq_len, hkv, m_max, n_dirs, block_size)
+        else:
+            bytes_per_col = 8 * hkv * m_max * n_dirs
+            kv_tile = (
+                seq_len if bytes_per_col * seq_len <= max_ds_bytes else max(1, max_ds_bytes // max(1, bytes_per_col))
+            )
+        dq_pack_buf = _torch.empty((hkv * m_max * n_dirs * head_dim,), dtype=q_c.dtype, device=q_c.device)
+        ds1_buf = _torch.empty((hkv * m_max * n_dirs * kv_tile,), dtype=q_c.dtype, device=q_c.device)
+        ds2_buf = _torch.empty((hkv * m_max * kv_tile * n_dirs,), dtype=q_c.dtype, device=q_c.device)
+        row_dot_buf = _torch.empty((hkv * m_max * n_dirs,), dtype=_torch.float64, device=q_c.device)
+        do_pack_buf = _torch.empty((hkv * m_max * n_dirs * head_dim,), dtype=q_c.dtype, device=q_c.device)
     else:
+        kv_tile = seq_len
         dq_pack_buf = q_pack_buf
-        ds_buf = scores_buf
+        ds1_buf = scores_buf
+        ds2_buf = scores_buf
         row_dot_buf = _torch.empty((1,), dtype=_torch.float64, device=q_c.device)
         do_pack_buf = o_pack_buf
 
@@ -930,7 +1021,7 @@ def tiled_causal_attention_jvp(
         m_dim = g * bq
 
         q_pack = q_pack_buf[: hkv * m_dim * head_dim].view(hkv, m_dim, head_dim)
-        dq_pack_ptr = dq_pack_buf[: hkv * n_dirs * m_dim * head_dim] if n_dirs > 0 else q_pack_buf
+        dq_pack_ptr = dq_pack_buf[: hkv * m_dim * n_dirs * head_dim] if n_dirs > 0 else q_pack_buf
         _pack_q_dq_tile_kernel[(hkv * m_dim,)](
             q_c,
             dq_c,
@@ -948,50 +1039,72 @@ def tiled_causal_attention_jvp(
             enable_fp_fusion=False,
         )
 
-        # Zero-copy KV views: BLAS column-major k_t [Hkv, D, q1] and row-major v_pref [Hkv, q1, D].
+        # Primal attention (100% identical instructions for K=0 and K>0).
         k_t = k_c[:, :q1, :].transpose(1, 2)
         v_pref = v_c[:, :q1, :]
-
-        # Primal attention (100% identical instructions for K=0 and K>0).
         scores = scores_buf[: hkv * m_dim * q1].view(hkv, m_dim, q1)
         _torch.bmm(q_pack, k_t, out=scores)
         triton_causal_scale_softmax_(scores, q0=q0, bq=bq, scaling=scale_f)
-        probs = scores  # in-place softmax output
+        probs = scores
 
         o_pack = o_pack_buf[: hkv * m_dim * head_dim].view(hkv, m_dim, head_dim)
         _torch.bmm(probs, v_pref, out=o_pack)
 
         if n_dirs > 0:
-            dq_pack = dq_pack_buf[: hkv * n_dirs * m_dim * head_dim].view(hkv, n_dirs * m_dim, head_dim)
-            ds_4d = ds_buf[: hkv * n_dirs * m_dim * q1].view(hkv, n_dirs, m_dim, q1)
+            dq_pack = dq_pack_buf[: hkv * m_dim * n_dirs * head_dim].view(hkv, m_dim * n_dirs, head_dim)
+            do_pack = do_pack_buf[: hkv * m_dim * n_dirs * head_dim].view(hkv, m_dim, n_dirs, head_dim)
+            row_dot = row_dot_buf[: hkv * m_dim * n_dirs].view(hkv, m_dim, n_dirs)
 
-            # 1) Single Hkv-outer 3D bmm for dQ @ K^T (ZERO KV copy, 4x larger M-dim).
-            _torch.bmm(dq_pack, k_t, out=ds_4d.view(hkv, n_dirs * m_dim, q1))
+            # 1) Single 3D bmm for P @ dV across ALL K directions (reads probs ONCE, initializes do_pack!).
+            dv_pref = dv_hskd[:, :q1, :, :].view(hkv, q1, n_dirs * head_dim)
+            _torch.bmm(probs, dv_pref, out=do_pack.view(hkv, m_dim, n_dirs * head_dim))
 
-            # 2) In-place strided baddbmm_ for Q @ dK^T (ZERO s2 buffer, ZERO KV copy).
-            for d_idx in range(n_dirs):
-                dk_t = dk_c[d_idx, :, :q1, :].transpose(1, 2)
-                ds_4d[:, d_idx, :, :].baddbmm_(q_pack, dk_t)
+            # 2) KV sub-tiled dQ@K^T + Q@dK^T + K-fused epilogue + W@V accumulation into do_pack.
+            do_wv_view = do_pack.view(hkv, m_dim * n_dirs, head_dim)
+            for j0 in range(0, q1, kv_tile):
+                j1 = min(q1, j0 + kv_tile)
+                nj = j1 - j0
+                ds1 = ds1_buf[: hkv * m_dim * n_dirs * nj].view(hkv, m_dim, n_dirs, nj)
+                ds2 = ds2_buf[: hkv * m_dim * nj * n_dirs].view(hkv, m_dim, nj, n_dirs)
 
-            # 3) Single-pass fused Triton epilogue: causal w = probs * (ds * scale) + FP64 row_dot.
-            row_dot = row_dot_buf[: hkv * n_dirs * m_dim].view(hkv, n_dirs, m_dim)
-            triton_attention_jvp_epilogue_(ds_4d, probs, row_dot, q0=q0, bq=bq, scaling=scale_f)
+                k_j_t = k_c[:, j0:j1, :].transpose(1, 2)
+                _torch.bmm(dq_pack, k_j_t, out=ds1.view(hkv, m_dim * n_dirs, nj))
 
-            # 4) Single Hkv-outer 3D bmm for W @ V (ZERO V copy, 4x larger M-dim).
-            do_4d = do_pack_buf[: hkv * n_dirs * m_dim * head_dim].view(hkv, n_dirs, m_dim, head_dim)
-            _torch.bmm(ds_4d.view(hkv, n_dirs * m_dim, q1), v_pref, out=do_4d.view(hkv, n_dirs * m_dim, head_dim))
+                dk_j_t = dk_hskd[:, j0:j1, :, :].view(hkv, nj * n_dirs, head_dim).transpose(1, 2)
+                _torch.bmm(q_pack, dk_j_t, out=ds2.view(hkv, m_dim, nj * n_dirs))
 
-            # 5) In-place strided baddbmm_ for P @ dV (ZERO probs broadcast, ZERO dV copy).
-            for d_idx in range(n_dirs):
-                do_4d[:, d_idx, :, :].baddbmm_(probs, dv_c[d_idx, :, :q1, :])
+                _launch_attn_jvp_epilogue(
+                    ds1,
+                    ds2,
+                    probs,
+                    row_dot,
+                    hkv=hkv,
+                    m_dim=m_dim,
+                    n_dirs=n_dirs,
+                    q0=q0,
+                    bq=bq,
+                    j_offset=j0,
+                    nj=nj,
+                    probs_stride_row=q1,
+                    stride_ds_h=m_dim * n_dirs * nj,
+                    stride_ds_k=nj,
+                    stride_ds_m=n_dirs * nj,
+                    stride_rd_h=m_dim * n_dirs,
+                    stride_rd_k=1,
+                    stride_rd_m=n_dirs,
+                    scaling=scale_f,
+                    accum_row_dot=(j0 > 0),
+                )
 
-            do_ptr: Any = do_4d
+                v_j = v_c[:, j0:j1, :]
+                do_wv_view.baddbmm_(ds1.view(hkv, m_dim * n_dirs, nj), v_j)
+
+            do_ptr: Any = do_pack
             rd_ptr: Any = row_dot
         else:
             do_ptr = o_pack
             rd_ptr = row_dot_buf
 
-        # 6) Fused finalize (do - row_dot * o in FP64) + direct scatter into out[q0:q1] & dout[q0:q1].
         _attn_jvp_finalize_scatter_kernel[(hkv * m_dim,)](
             o_pack,
             do_ptr,

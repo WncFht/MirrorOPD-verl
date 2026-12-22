@@ -21,6 +21,7 @@ Zero third-party imports or CUDA initialization occur at module import time.
 
 from __future__ import annotations
 
+import contextvars
 import json
 import math
 from collections.abc import Iterator, Mapping, Sequence
@@ -28,13 +29,22 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
+from examples.mirroropd.research.backends.params import assert_tied_head_consistent
+
 if TYPE_CHECKING:
+    import numpy as np
     import torch
 
 EFFICIENT_FP32_ATTN_NAME = "mirror_efficient_fp32"
+PACKED_FP32_ATTN_NAME = "mirror_packed_fp32"
+_PACKED_FP32_SEQLENS: contextvars.ContextVar[tuple[int, ...] | None] = contextvars.ContextVar(
+    "_mirror_packed_fp32_seqlens",
+    default=None,
+)
 
 __all__ = [
     "EFFICIENT_FP32_ATTN_NAME",
+    "PACKED_FP32_ATTN_NAME",
     "efficient_fp32_attention",
     "efficient_fp32_attention_mask",
     "hidden_batched",
@@ -42,8 +52,11 @@ __all__ = [
     "hidden_singleton",
     "load",
     "load_frozen_teacher_head",
+    "packed_fp32_attention",
+    "packed_fp32_attention_mask",
     "plan_packed_chunks",
     "register_efficient_fp32_attention",
+    "register_packed_fp32_attention",
     "rotary_base",
     "training_mode",
 ]
@@ -93,20 +106,43 @@ def _model_vocab_size(model: Any) -> int:
     return int(vocab_size)
 
 
-def _validate_token_ids(tokens: Sequence[int], vocab_size: int, *, label: str) -> list[int]:
-    if not tokens:
-        raise ValueError(f"{label} must be non-empty")
-    out: list[int] = []
-    for tok in tokens:
-        if isinstance(tok, bool) or not isinstance(tok, int):
-            raise ValueError(f"{label} contains non-integer token ID: {tok!r}")
-        if tok < 0 or tok >= vocab_size:
-            raise ValueError(f"{label} token ID {tok} out of range [0, {vocab_size})")
-        out.append(tok)
-    return out
+def _validate_token_ids(tokens: Any, vocab_size: int, *, label: str) -> np.ndarray:
+    import numpy as np
+    import torch
+
+    if isinstance(tokens, torch.Tensor):
+        if tokens.ndim != 1 or tokens.numel() == 0:
+            raise ValueError(f"{label} must be a non-empty 1D integer tensor")
+        if tokens.dtype == torch.bool or tokens.is_floating_point() or tokens.is_complex():
+            raise ValueError(f"{label} contains non-integer token dtype: {tokens.dtype}")
+        arr = tokens.detach().cpu().to(dtype=torch.int64).numpy()
+    elif isinstance(tokens, np.ndarray):
+        if tokens.ndim != 1 or tokens.size == 0:
+            raise ValueError(f"{label} must be a non-empty 1D integer array")
+        if tokens.dtype == np.bool_ or not np.issubdtype(tokens.dtype, np.integer):
+            raise ValueError(f"{label} contains non-integer token dtype: {tokens.dtype}")
+        arr = np.ascontiguousarray(tokens, dtype=np.int64)
+    else:
+        if not tokens:
+            raise ValueError(f"{label} must be non-empty")
+        elem_types = set(map(type, tokens))
+        if bool in elem_types or any(
+            not issubclass(t, int | np.integer) or issubclass(t, bool | np.bool_) for t in elem_types
+        ):
+            raise ValueError(f"{label} contains non-integer token ID")
+        arr = np.asarray(tokens, dtype=np.int64)
+        if arr.ndim != 1:
+            raise ValueError(f"{label} must be 1D, got shape {arr.shape}")
+
+    min_tok = int(arr.min())
+    max_tok = int(arr.max())
+    if min_tok < 0 or max_tok >= vocab_size:
+        bad = min_tok if min_tok < 0 else max_tok
+        raise ValueError(f"{label} token ID {bad} out of range [0, {vocab_size})")
+    return arr
 
 
-def _extract_prompt_response(row: Mapping[str, Any], vocab_size: int) -> tuple[list[int], list[int]]:
+def _extract_prompt_response(row: Mapping[str, Any], vocab_size: int) -> tuple[np.ndarray, np.ndarray]:
     if "prompt_ids" in row and "response_ids" in row:
         raw_prompt, raw_resp = row["prompt_ids"], row["response_ids"]
     elif "prompt" in row and "response" in row:
@@ -199,7 +235,7 @@ def efficient_fp32_attention(
         key = key.repeat_interleave(groups, dim=1)
         value = value.repeat_interleave(groups, dim=1)
 
-    backend = SDPBackend.EFFICIENT_ATTENTION if query.is_cuda else SDPBackend.MATH
+    backend = SDPBackend.EFFICIENT_ATTENTION if (query.is_cuda and query.dtype == torch.float32) else SDPBackend.MATH
     with sdpa_kernel(backend):
         out = torch.nn.functional.scaled_dot_product_attention(
             query,
@@ -260,6 +296,115 @@ def register_efficient_fp32_attention() -> str:
     return EFFICIENT_FP32_ATTN_NAME
 
 
+def packed_fp32_attention(
+    module: Any,
+    query: torch.Tensor,
+    key: torch.Tensor,
+    value: torch.Tensor,
+    attention_mask: torch.Tensor | None,
+    scaling: float,
+    dropout: float = 0.0,
+    **kwargs: Any,
+) -> tuple[torch.Tensor, None]:
+    """Zero-padding 1D packed FP32 attention running per-subsequence ``is_causal=True`` EFFICIENT SDPA."""
+    import torch
+    from torch.nn.attention import SDPBackend, sdpa_kernel
+
+    if attention_mask is not None:
+        raise ValueError(f"{PACKED_FP32_ATTN_NAME} requires attention_mask=None")
+    if dropout:
+        raise ValueError(f"{PACKED_FP32_ATTN_NAME} requires dropout == 0.0, got {dropout}")
+    if kwargs.get("sliding_window") is not None:
+        raise ValueError(f"{PACKED_FP32_ATTN_NAME} does not support sliding_window")
+    if query.dtype not in (torch.float32, torch.float64):
+        raise ValueError(f"{PACKED_FP32_ATTN_NAME} requires FP32/FP64 queries, got {query.dtype}")
+    if query.shape[0] != 1 or query.shape[-2] != key.shape[-2]:
+        raise ValueError(
+            f"{PACKED_FP32_ATTN_NAME} requires packed [1, H, sum(L), D] uncached inputs, got {tuple(query.shape)}"
+        )
+
+    seqlens = _PACKED_FP32_SEQLENS.get()
+    if not seqlens or sum(seqlens) != int(query.shape[-2]):
+        raise ValueError(
+            f"{PACKED_FP32_ATTN_NAME} invoked without matching active packed sequence lengths "
+            f"(seqlens={seqlens!r}, total_len={int(query.shape[-2])})"
+        )
+
+    groups = int(getattr(module, "num_key_value_groups", 1))
+    if groups > 1:
+        key = key.repeat_interleave(groups, dim=1)
+        value = value.repeat_interleave(groups, dim=1)
+
+    spans: list[tuple[int, int]] = []
+    offset = 0
+    for length in seqlens:
+        spans.append((offset, offset + length))
+        offset += length
+
+    backend = SDPBackend.EFFICIENT_ATTENTION if (query.is_cuda and query.dtype == torch.float32) else SDPBackend.MATH
+    with sdpa_kernel(backend):
+        if torch.is_grad_enabled():
+            chunks = [
+                torch.nn.functional.scaled_dot_product_attention(
+                    query[:, :, start:end, :],
+                    key[:, :, start:end, :],
+                    value[:, :, start:end, :],
+                    is_causal=True,
+                    dropout_p=0.0,
+                    scale=scaling,
+                )
+                for start, end in spans
+            ]
+            out = torch.cat(chunks, dim=2)
+        else:
+            out = torch.empty_like(query)
+            for start, end in spans:
+                out[:, :, start:end, :] = torch.nn.functional.scaled_dot_product_attention(
+                    query[:, :, start:end, :],
+                    key[:, :, start:end, :],
+                    value[:, :, start:end, :],
+                    is_causal=True,
+                    dropout_p=0.0,
+                    scale=scaling,
+                )
+    return out.transpose(1, 2).contiguous(), None
+
+
+def packed_fp32_attention_mask(
+    batch_size: int,
+    q_length: int,
+    kv_length: int,
+    q_offset: int = 0,
+    kv_offset: int = 0,
+    mask_function: Any = None,
+    attention_mask: torch.Tensor | None = None,
+    local_size: int | None = None,
+    **kwargs: Any,
+) -> None:
+    """AttentionMaskInterface validator for ``mirror_packed_fp32`` (zero 4D mask materialization)."""
+    if attention_mask is not None:
+        raise ValueError(f"{PACKED_FP32_ATTN_NAME} requires attention_mask=None")
+    if batch_size != 1 or q_length != kv_length or q_offset != 0 or kv_offset != 0 or local_size is not None:
+        raise ValueError(
+            f"{PACKED_FP32_ATTN_NAME} requires uncached packed batch_size=1 inputs "
+            f"(B={batch_size}, q={q_length}, kv={kv_length})"
+        )
+    seqlens = _PACKED_FP32_SEQLENS.get()
+    if not seqlens or sum(seqlens) != q_length:
+        raise ValueError(f"{PACKED_FP32_ATTN_NAME} requires active packed seqlens summing to {q_length}")
+    return None
+
+
+def register_packed_fp32_attention() -> str:
+    """Dual-register ``mirror_packed_fp32`` on both AttentionInterface and AttentionMaskInterface."""
+    from transformers.masking_utils import AttentionMaskInterface
+    from transformers.modeling_utils import AttentionInterface
+
+    AttentionInterface.register(PACKED_FP32_ATTN_NAME, packed_fp32_attention)
+    AttentionMaskInterface.register(PACKED_FP32_ATTN_NAME, packed_fp32_attention_mask)
+    return PACKED_FP32_ATTN_NAME
+
+
 def _validate_model_invariants(model: Any, *, target_dtype: Any, expected_theta: float | None) -> None:
     import torch
 
@@ -291,10 +436,7 @@ def _validate_model_invariants(model: Any, *, target_dtype: Any, expected_theta:
     if bad_dtypes:
         raise RuntimeError(f"Model parameter dtype mismatch (expected {target_dtype}): {bad_dtypes[:5]}")
 
-    if bool(getattr(cfg, "tie_word_embeddings", False)):
-        in_emb = model.get_input_embeddings()
-        if in_emb is None or in_emb.weight.data_ptr() != out_emb.weight.data_ptr():
-            raise RuntimeError("tie_word_embeddings=True but input and output embedding weights do not share storage")
+    assert_tied_head_consistent(model)
 
     for name, buf in model.named_buffers():
         if "inv_freq" in name and buf.dtype != torch.float32:
@@ -354,6 +496,8 @@ def load(
         resolved_attn = str(attn_implementation)
         if resolved_attn == EFFICIENT_FP32_ATTN_NAME:
             register_efficient_fp32_attention()
+        elif resolved_attn == PACKED_FP32_ATTN_NAME:
+            register_packed_fp32_attention()
 
     path_obj = Path(model_path)
     config_file = path_obj / "config.json"
@@ -450,19 +594,20 @@ def hidden_singleton(
     response_only: bool = True,
 ) -> torch.Tensor:
     """Path 1: Strictly causal unpadded ``[1, S]`` forward (compatible with ``mirror_efficient_fp32``)."""
+    import numpy as np
     import torch
 
     device, _ = _model_device_and_dtype(model)
     vocab_size = _model_vocab_size(model)
     if isinstance(row_or_ids, Mapping):
         prompt_ids, response_ids = _extract_prompt_response(row_or_ids, vocab_size)
-        seq = prompt_ids + response_ids[:-1]
+        seq = np.concatenate((prompt_ids, response_ids[:-1])) if len(response_ids) > 1 else prompt_ids
         start_idx = len(prompt_ids) - 1 if response_only else 0
     else:
-        seq = _validate_token_ids(list(row_or_ids), vocab_size, label="input_ids")
+        seq = _validate_token_ids(row_or_ids, vocab_size, label="input_ids")
         start_idx = 0
 
-    input_ids = torch.tensor([seq], dtype=torch.long, device=device)
+    input_ids = torch.from_numpy(np.ascontiguousarray(seq, dtype=np.int64)).unsqueeze(0).to(device=device)
     out = _decoder_module(model)(input_ids=input_ids, attention_mask=None, use_cache=False).last_hidden_state
     return out[0, start_idx:].contiguous()
 
@@ -502,13 +647,16 @@ def hidden_batched(
     exact_singleton: bool = False,
     concat: bool = False,
 ) -> list[torch.Tensor] | torch.Tensor:
-    """Path 2: Right-padded batched hidden extraction with explicit 4D causal+padding mask.
+    """Path 2: Multi-sequence hidden extraction (zero-pad packed FP32 or right-padded SDPA).
 
-    Never left-pads. Validates ``0 <= pad_id < vocab_size``. Uses the exact ``B=1``
-    singleton path when ``exact_singleton=True`` or ``len(rows) == 1``; switches cleanly
-    to SDPA with an explicit 4D additive float causal+padding mask when ``B > 1`` on a
-    ``mirror_efficient_fp32`` (or FA2) model, then slices strictly the real response tokens.
+    Validates ``0 <= pad_id < vocab_size``. Uses the exact ``B=1`` singleton path when
+    ``exact_singleton=True`` or ``len(rows) == 1``. For ``B > 1`` under
+    ``mirror_efficient_fp32``, packs all sequences into 1D ``[1, sum(L)]`` with zero
+    padding and runs per-subsequence ``is_causal=True`` ``EFFICIENT_ATTENTION`` via
+    ``mirror_packed_fp32`` (zero 4D mask, exact causal parity with ``B=1``). Other
+    attention backends use a single-copy right-padded batch with an explicit 4D mask.
     """
+    import numpy as np
     import torch
 
     if not rows:
@@ -518,23 +666,60 @@ def hidden_batched(
     validated_pad_id = _validate_pad_id(pad_id, vocab_size)
 
     parsed = [_extract_prompt_response(row, vocab_size) for row in rows]
+    attn_impl = getattr(model.config, "_attn_implementation", None)
+    # Activation checkpointing recomputes attention during backward after _temporary_attn_implementation
+    # and _PACKED_FP32_SEQLENS have exited; use exact singletons so recomputation never hits CheckpointError.
+    if (
+        torch.is_grad_enabled()
+        and bool(getattr(model, "is_gradient_checkpointing", False))
+        and attn_impl in (EFFICIENT_FP32_ATTN_NAME, "flash_attention_2")
+    ):
+        exact_singleton = True
+
     if exact_singleton or len(parsed) == 1:
         results = [hidden_singleton(model, {"prompt_ids": p, "response_ids": r}, response_only=True) for p, r in parsed]
         return torch.cat(results, dim=0) if concat else results
 
-    seqs = [p + r[:-1] for p, r in parsed]
-    lengths = [len(s) for s in seqs]
+    seqs = [np.concatenate((p, r[:-1])) if len(r) > 1 else p for p, r in parsed]
+    lengths = tuple(int(len(s)) for s in seqs)
+
+    if attn_impl == EFFICIENT_FP32_ATTN_NAME:
+        register_packed_fp32_attention()
+        flat_ids = np.concatenate(seqs)
+        flat_pos = np.concatenate([np.arange(seq_len, dtype=np.int64) for seq_len in lengths])
+        input_ids = torch.from_numpy(np.ascontiguousarray(flat_ids, dtype=np.int64)).unsqueeze(0).to(device=device)
+        position_ids = torch.from_numpy(np.ascontiguousarray(flat_pos, dtype=np.int64)).unsqueeze(0).to(device=device)
+
+        token = _PACKED_FP32_SEQLENS.set(lengths)
+        try:
+            with _temporary_attn_implementation(model, PACKED_FP32_ATTN_NAME):
+                hidden_out = _decoder_module(model)(
+                    input_ids=input_ids,
+                    attention_mask=None,
+                    position_ids=position_ids,
+                    use_cache=False,
+                ).last_hidden_state
+        finally:
+            _PACKED_FP32_SEQLENS.reset(token)
+
+        results = []
+        offset = 0
+        for (p, r), seq_len in zip(parsed, lengths, strict=True):
+            start = offset + len(p) - 1
+            results.append(hidden_out[0, start : start + len(r)].contiguous())
+            offset += seq_len
+        return torch.cat(results, dim=0) if concat else results
+
     max_len = max(lengths)
     bsz = len(seqs)
-
-    input_ids = torch.full((bsz, max_len), validated_pad_id, dtype=torch.long, device=device)
+    ids_np = np.full((bsz, max_len), validated_pad_id, dtype=np.int64)
     for row_idx, seq in enumerate(seqs):
-        input_ids[row_idx, : len(seq)] = torch.tensor(seq, dtype=torch.long, device=device)
+        ids_np[row_idx, : len(seq)] = seq
+    input_ids = torch.from_numpy(ids_np).to(device=device)
     position_ids = torch.arange(max_len, dtype=torch.long, device=device).unsqueeze(0).expand(bsz, max_len)
     mask_4d = _build_right_padded_causal_mask(lengths, max_len, dtype=param_dtype, device=device)
 
-    attn_impl = getattr(model.config, "_attn_implementation", None)
-    target_attn = "sdpa" if attn_impl in (EFFICIENT_FP32_ATTN_NAME, "flash_attention_2") else (attn_impl or "sdpa")
+    target_attn = "sdpa" if attn_impl == "flash_attention_2" else (attn_impl or "sdpa")
     with _temporary_attn_implementation(model, target_attn):
         hidden_out = _decoder_module(model)(
             input_ids=input_ids,
@@ -613,6 +798,7 @@ def hidden_packed(
     Any single sequence with ``S > pack_cap`` is passed through as a complete singleton ``[1, S]``
     without truncation or splitting.
     """
+    import numpy as np
     import torch
 
     if not rows:
@@ -620,7 +806,7 @@ def hidden_packed(
     device, param_dtype = _model_device_and_dtype(model)
     vocab_size = _model_vocab_size(model)
     parsed = [_extract_prompt_response(row, vocab_size) for row in rows]
-    seqs = [p + r[:-1] for p, r in parsed]
+    seqs = [np.concatenate((p, r[:-1])) if len(r) > 1 else p for p, r in parsed]
     lengths = [len(s) for s in seqs]
     chunks = plan_packed_chunks(lengths, pack_cap)
 
@@ -640,8 +826,8 @@ def hidden_packed(
                 "use flash_attention_2, sdpa, or eager"
             )
 
-        flat_ids: list[int] = []
-        flat_pos: list[int] = []
+        chunk_seqs: list[np.ndarray] = []
+        chunk_pos: list[np.ndarray] = []
         cu_seqlens_list: list[int] = [0]
         spans: list[tuple[int, int, int]] = []
         offset = 0
@@ -649,14 +835,14 @@ def hidden_packed(
             p, r = parsed[row_idx]
             seq = seqs[row_idx]
             seq_len = len(seq)
-            flat_ids.extend(seq)
-            flat_pos.extend(range(seq_len))
+            chunk_seqs.append(seq)
+            chunk_pos.append(np.arange(seq_len, dtype=np.int64))
             spans.append((row_idx, offset + len(p) - 1, offset + len(p) - 1 + len(r)))
             offset += seq_len
             cu_seqlens_list.append(offset)
 
-        input_ids = torch.tensor([flat_ids], dtype=torch.long, device=device)
-        position_ids = torch.tensor([flat_pos], dtype=torch.long, device=device)
+        input_ids = torch.from_numpy(np.concatenate(chunk_seqs)).unsqueeze(0).to(device=device)
+        position_ids = torch.from_numpy(np.concatenate(chunk_pos)).unsqueeze(0).to(device=device)
 
         if attn_impl == "flash_attention_2":
             cu_seqlens = torch.tensor(cu_seqlens_list, dtype=torch.int32, device=device)

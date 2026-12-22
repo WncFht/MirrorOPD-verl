@@ -18,6 +18,13 @@ from pathlib import Path
 from typing import Any
 
 from examples.mirroropd import paths
+from examples.mirroropd.benchmarks._common import (
+    build_ld_library_path as _build_ld_library_path,
+)
+from examples.mirroropd.benchmarks._common import (
+    extra_metrics,
+    safe_output,
+)
 from examples.mirroropd.launchers.runtime import resolve_python
 from verl.trainer.evaluation.artifacts import file_sha256
 from verl.trainer.evaluation.config import DatasetSpec, GenerationProtocol, strict_record
@@ -74,42 +81,6 @@ VARIANTS: dict[str, OfflineGenerationConfig] = {
 }
 
 VARIANTS["bf16_grouped_094_s256"] = replace(VARIANTS["fp8_grouped_094_s256"], kv_cache_dtype="auto")
-
-
-def safe_output(
-    path: str | os.PathLike[str],
-    *,
-    allowed_root: str | os.PathLike[str] | None = None,
-) -> Path:
-    """Validate benchmark output directory; rejects ``/tmp`` unless explicitly scoped via ``allowed_root``."""
-    resolved = Path(path).expanduser().resolve()
-    if allowed_root is not None:
-        root = Path(allowed_root).expanduser().resolve()
-        if not resolved.is_relative_to(root):
-            raise ValueError(f"Output {resolved} must be inside allowed_root {root}")
-        return resolved
-    if resolved.is_relative_to(Path("/tmp").resolve()):
-        raise ValueError("Output must be outside the system temporary directory")
-    return resolved
-
-
-def extra_metrics(
-    scored: Sequence[Mapping[str, Any]],
-    datasets: Mapping[str, DatasetSpec],
-    *,
-    canonical: bool = True,
-    primary_sample0: Sequence[str] = (),
-) -> dict[str, float]:
-    """Preserve exact original offline benchmark canonical math and primary sample-0 metrics."""
-    metrics: dict[str, float] = {}
-    for name, spec in datasets.items():
-        rows = [s for s in scored if s["dataset"] == name]
-        if canonical and spec.verifier == "math":
-            metrics[f"canonical/{name}/avg_at_n"] = sum(r["canonical_score"] for r in rows) / len(rows)
-        if name in primary_sample0:
-            first = [r for r in rows if r["sample_index"] == 0]
-            metrics[f"four_domain_primary/{name}/avg_at_1"] = sum(r["score"] for r in first) / len(first)
-    return metrics
 
 
 def model_inventory(path: str | os.PathLike[str]) -> dict[str, list[int]]:
@@ -229,17 +200,6 @@ def _short_tmpdir(output: Path) -> Path:
         tag = hashlib.sha1(str(output.resolve()).encode()).hexdigest()[:10]
         return Path(f"/dev/shm/m-eval-{tag}")
     return output / "temporary"
-
-
-def _build_ld_library_path(python_exe: Path, existing: str) -> str:
-    entries: list[str] = []
-    compat_dir = python_exe.parent.parent / "cuda-compat/usr/local/cuda-13.0/compat"
-    if compat_dir.is_dir():
-        entries.append(str(compat_dir))
-    entries.extend(["/usr/local/nvidia/lib", "/usr/local/nvidia/lib64"])
-    if existing:
-        entries.append(existing)
-    return ":".join(part for part in entries if part)
 
 
 def child_environment(

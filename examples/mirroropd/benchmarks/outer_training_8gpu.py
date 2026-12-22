@@ -19,6 +19,10 @@ from typing import Any
 
 from examples.mirroropd import paths
 from examples.mirroropd.assets.registry import available_model
+from examples.mirroropd.benchmarks._common import (
+    build_ld_library_path as _build_ld_library_path,
+)
+from examples.mirroropd.benchmarks._common import safe_output
 from examples.mirroropd.launchers.policy import REWARD_FUNC_NAME, REWARD_PKG_PATH
 from examples.mirroropd.launchers.runtime import resolve_python
 
@@ -48,23 +52,6 @@ def default_train_file() -> Path:
 def default_val_file() -> Path:
     """Resolve the default validation dataset under ``paths.data_root()``."""
     return paths.data_root() / "math/MATH-500/test.parquet"
-
-
-def safe_output(
-    path: str | os.PathLike[str],
-    *,
-    allowed_root: str | os.PathLike[str] | None = None,
-) -> Path:
-    """Validate benchmark output directory; rejects ``/tmp`` unless explicitly scoped via ``allowed_root``."""
-    resolved = Path(path).expanduser().resolve()
-    if allowed_root is not None:
-        root = Path(allowed_root).expanduser().resolve()
-        if not resolved.is_relative_to(root):
-            raise ValueError(f"Output {resolved} must be inside allowed_root {root}")
-        return resolved
-    if resolved.is_relative_to(Path("/tmp").resolve()):
-        raise ValueError("Output must be outside the system temporary directory")
-    return resolved
 
 
 def parser() -> argparse.ArgumentParser:
@@ -102,18 +89,6 @@ def hydra_value(value: Any) -> str:
     if isinstance(value, dict):
         return "{" + ",".join(f"{k}:{hydra_value(v)}" for k, v in value.items()) + "}"
     return json.dumps(value, separators=(",", ":"))
-
-
-def _build_ld_library_path(python_exe: Path) -> str:
-    entries: list[str] = []
-    compat_dir = python_exe.parent.parent / "cuda-compat/usr/local/cuda-13.0/compat"
-    if compat_dir.is_dir():
-        entries.append(str(compat_dir))
-    entries.extend(["/usr/local/nvidia/lib", "/usr/local/nvidia/lib64"])
-    existing = os.environ.get("LD_LIBRARY_PATH", "")
-    if existing:
-        entries.append(existing)
-    return ":".join(part for part in entries if part)
 
 
 def build_plan(
@@ -414,13 +389,15 @@ def parse_trainer_log(text: str) -> dict[str, Any]:
         outer = values.get("step/outer", values.get("training/global_step", values.get("step")))
         if outer is not None and outer >= 1:
             rows[int(outer)] = dict(outer=int(outer), metrics=timers)
-    first, second = (rows.get(i, {}).get("metrics", {}) for i in (1, 2))
+    ordered_keys = sorted(rows)
+    first = rows[ordered_keys[0]]["metrics"] if len(ordered_keys) >= 1 else {}
+    second = rows[ordered_keys[1]]["metrics"] if len(ordered_keys) >= 2 else {}
     comparison = {
         k: dict(outer_1_seconds=first[k], outer_2_seconds=second[k], outer_2_over_outer_1=second[k] / first[k])
         for k in sorted(first.keys() & second.keys())
         if first[k] > 0
     }
-    return dict(outers=[rows[i] for i in sorted(rows)], outer_1_vs_outer_2=comparison)
+    return dict(outers=[rows[i] for i in ordered_keys], outer_1_vs_outer_2=comparison)
 
 
 def main(

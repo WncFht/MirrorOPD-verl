@@ -14,6 +14,8 @@ import os
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from examples.mirroropd.research.backends.params import assert_tied_head_consistent
+
 ARITHMETIC_MODES: dict[str, dict[str, Any]] = {
     "ieee": {
         "allow_tf32": False,
@@ -32,7 +34,8 @@ ARITHMETIC_MODES: dict[str, dict[str, Any]] = {
 _LARGE_TENSOR_NUMEL = 16_000_000
 
 
-def _normalize_arithmetic(arithmetic: str) -> str:
+def normalize_arithmetic(arithmetic: str) -> str:
+    """Validate and normalize an arithmetic mode name (``'ieee'`` or ``'tf32'``)."""
     if not isinstance(arithmetic, str):
         raise ValueError(f"Expected arithmetic mode in {sorted(ARITHMETIC_MODES)}, got {arithmetic!r}")
     mode = arithmetic.strip().lower()
@@ -84,9 +87,32 @@ def select_weight_sample_keys(keys: Sequence[str]) -> list[str]:
     return chosen if chosen else ([keys[0]] if keys else [])
 
 
-def extract_model_weight_sample(model: Any, hf_key: str, *, n: int = 8) -> Any:
+def read_safetensors_head_slice(fh: Any, key: str, *, n: int = 8) -> Any:
+    """Read only the first ``n`` flattened elements of ``key`` via ``safe_open.get_slice``."""
+    sl = fh.get_slice(key)
+    shape = tuple(sl.get_shape())
+    if len(shape) == 0:
+        return fh.get_tensor(key).reshape(-1)[:n]
+    if len(shape) == 1:
+        return sl[: min(n, shape[0])].reshape(-1)
+    row_elems = math.prod(shape[1:])
+    if row_elems == 0:
+        return sl[:0].reshape(-1)
+    n_rows = min(shape[0], (n + row_elems - 1) // row_elems)
+    if n_rows == 1 and len(shape) == 2:
+        return sl[0, : min(n, shape[1])].reshape(-1)
+    return sl[:n_rows].reshape(-1)[:n]
+
+
+def extract_model_weight_sample(
+    model: Any,
+    hf_key: str,
+    *,
+    n: int = 8,
+    params_map: Mapping[str, Any] | None = None,
+) -> Any:
     """Locate the first ``n`` flattened elements of an HF weight key inside a vLLM model."""
-    params = dict(model.named_parameters(remove_duplicate=False))
+    params = params_map if params_map is not None else dict(model.named_parameters(remove_duplicate=False))
     if hf_key in params:
         return params[hf_key].detach().reshape(-1)[:n].cpu()
 
@@ -149,60 +175,50 @@ def _row_chunked_linear_combine(
     row_chunk_size: int = 8192,
     compute_device: Any = None,
 ) -> Any:
-    """Compute ``base + scale * delta`` in FP64 with bounded row-chunked transient memory."""
+    """Compute ``base + scale * delta`` in FP64 on ``compute_device`` with VRAM-safe CPU fallback."""
     import torch
 
+    dev = compute_device if compute_device is not None else torch.device("cpu")
     s = float(scale)
+    elem_bytes = torch.empty((), dtype=target_dtype).element_size()
+    out_bytes = int(base_tensor.numel()) * elem_bytes
+    vram_headroom = 512 * 1024 * 1024
+
     if delta_tensor is None or s == 0.0:
-        return base_tensor.to(device="cpu", dtype=target_dtype).contiguous()
+        if dev.type == "cuda" and base_tensor.numel() > _LARGE_TENSOR_NUMEL:
+            if int(torch.cuda.mem_get_info(dev)[0]) < out_bytes + vram_headroom:
+                dev = torch.device("cpu")
+        return base_tensor.to(device=dev, dtype=target_dtype).contiguous()
 
     if base_tensor.shape != delta_tensor.shape:
         raise ValueError(f"Base/delta shape mismatch: {tuple(base_tensor.shape)} vs {tuple(delta_tensor.shape)}")
 
-    dev = compute_device if compute_device is not None else torch.device("cpu")
     with torch.no_grad():
         if base_tensor.ndim >= 2 and base_tensor.numel() > _LARGE_TENSOR_NUMEL and row_chunk_size > 0:
-            out = torch.empty(base_tensor.shape, dtype=target_dtype, device="cpu")
             rows = int(base_tensor.shape[0])
             step = max(1, int(row_chunk_size))
+            if dev.type == "cuda":
+                chunk_rows = min(rows, step)
+                row_cols = int(base_tensor.numel()) // max(1, rows)
+                chunk_bytes = chunk_rows * row_cols * 8
+                if int(torch.cuda.mem_get_info(dev)[0]) < out_bytes + 3 * chunk_bytes + vram_headroom:
+                    dev = torch.device("cpu")
+            out = torch.empty(base_tensor.shape, dtype=target_dtype, device=dev)
             for r0 in range(0, rows, step):
                 r1 = min(rows, r0 + step)
                 b_chunk = base_tensor[r0:r1].to(device=dev, dtype=torch.float64)
                 d_chunk = delta_tensor[r0:r1].to(device=dev, dtype=torch.float64)
-                out[r0:r1].copy_((b_chunk + s * d_chunk).to(dtype=target_dtype), non_blocking=False)
+                out[r0:r1].copy_((b_chunk + s * d_chunk).to(dtype=target_dtype))
                 del b_chunk, d_chunk
             return out
         b_f64 = base_tensor.to(device=dev, dtype=torch.float64)
         d_f64 = delta_tensor.to(device=dev, dtype=torch.float64)
-        return (b_f64 + s * d_f64).to(dtype=target_dtype).detach().cpu().contiguous()
+        return (b_f64 + s * d_f64).to(dtype=target_dtype).contiguous()
 
 
 def _check_tied_pointers(model: Any) -> tuple[bool, bool]:
     """Return ``(tie_word_embeddings, tied_ptr_equal)`` for a model."""
-    tie_enabled = bool(getattr(getattr(model, "config", None), "tie_word_embeddings", False))
-    if not tie_enabled:
-        return False, True
-
-    emb_weight = None
-    inner = getattr(model, "model", None)
-    if inner is not None and hasattr(inner, "embed_tokens") and hasattr(inner.embed_tokens, "weight"):
-        emb_weight = inner.embed_tokens.weight
-    elif hasattr(model, "get_input_embeddings"):
-        in_emb = model.get_input_embeddings()
-        if in_emb is not None and hasattr(in_emb, "weight"):
-            emb_weight = in_emb.weight
-
-    head_weight = None
-    if hasattr(model, "lm_head") and hasattr(model.lm_head, "weight"):
-        head_weight = model.lm_head.weight
-    elif hasattr(model, "get_output_embeddings"):
-        out_emb = model.get_output_embeddings()
-        if out_emb is not None and hasattr(out_emb, "weight"):
-            head_weight = out_emb.weight
-
-    if emb_weight is None or head_weight is None:
-        return True, True
-    return True, bool(int(head_weight.data_ptr()) == int(emb_weight.data_ptr()))
+    return assert_tied_head_consistent(model, raise_on_mismatch=False, allow_missing=True)
 
 
 def derive_expected_hf_keys_from_model(
@@ -307,7 +323,7 @@ class ResearchVLLMWorkerExtension:
         """Enforce IEEE FP32 (default) or explicit TF32 ablation flags and verify active state."""
         import torch
 
-        mode = _normalize_arithmetic(arithmetic)
+        mode = normalize_arithmetic(arithmetic)
         spec = ARITHMETIC_MODES[mode]
         allow_tf32 = bool(spec["allow_tf32"])
         matmul_precision = str(spec["matmul_precision"])
@@ -348,10 +364,11 @@ class ResearchVLLMWorkerExtension:
     ) -> dict[str, list[float] | None]:
         """Extract first ``n`` float values for each HF parameter name (including packed QKV/gate_up)."""
         model = self._target_model()
+        params_map = dict(model.named_parameters(remove_duplicate=False))
         names = [param_names] if isinstance(param_names, str) else list(param_names)
         samples: dict[str, list[float] | None] = {}
         for name in names:
-            tensor = extract_model_weight_sample(model, name, n=n)
+            tensor = extract_model_weight_sample(model, name, n=n, params_map=params_map)
             samples[name] = [float(x) for x in tensor.float().tolist()] if tensor is not None else None
         return samples
 
@@ -378,9 +395,10 @@ class ResearchVLLMWorkerExtension:
 
         model = self._target_model()
         expected_dtype = _parse_torch_dtype(expected_dtype_str)
+        params_map = dict(model.named_parameters(remove_duplicate=False))
         wrong_dtypes = [
             f"{name}:{param.dtype}"
-            for name, param in model.named_parameters(remove_duplicate=False)
+            for name, param in params_map.items()
             if param.is_floating_point() and param.dtype != expected_dtype
         ]
         _, tied_ok = _check_tied_pointers(model)
@@ -407,7 +425,7 @@ class ResearchVLLMWorkerExtension:
                 mismatches.append(f"{hf_key}:empty_sample")
                 failed_samples.append(hf_key)
                 continue
-            got = extract_model_weight_sample(model, hf_key, n=len(vals_list))
+            got = extract_model_weight_sample(model, hf_key, n=len(vals_list), params_map=params_map)
             if got is None:
                 mismatches.append(f"{hf_key}:not_found")
                 failed_samples.append(hf_key)
@@ -457,6 +475,7 @@ class ResearchVLLMWorkerExtension:
         row_chunk_size: int = 8192,
     ) -> dict[str, Any]:
         """Reload ``base + scale * delta`` weights in-place with full key, pointer, tied, and sample verification."""
+        import torch
         from safetensors import safe_open
 
         base_path = base_safetensors_path if base_safetensors_path is not None else safetensors_path
@@ -465,8 +484,9 @@ class ResearchVLLMWorkerExtension:
 
         model = self._target_model()
         target_dtype = _parse_torch_dtype(expected_dtype_str)
-        ptrs_before = {name: int(p.data_ptr()) for name, p in model.named_parameters(remove_duplicate=False)}
-        dtypes_before = {name: p.dtype for name, p in model.named_parameters(remove_duplicate=False)}
+        params_before = dict(model.named_parameters(remove_duplicate=False))
+        ptrs_before = {name: int(p.data_ptr()) for name, p in params_before.items()}
+        dtypes_before = {name: p.dtype for name, p in params_before.items()}
         tied_info_before = self.inspect_tied_aliases()
         tied_aliases = set(tied_info_before["aliases"])
 
@@ -522,14 +542,13 @@ class ResearchVLLMWorkerExtension:
                     ref_samples = {k: [float(v) for v in vals] for k, vals in expected_samples.items()}
                 else:
                     for sk in select_weight_sample_keys(deliverable_keys):
-                        base_t = base_fh.get_tensor(sk)
-                        delta_t = delta_fh.get_tensor(sk) if delta_fh is not None else None
+                        base_t = read_safetensors_head_slice(base_fh, sk, n=8)
+                        delta_t = read_safetensors_head_slice(delta_fh, sk, n=8) if delta_fh is not None else None
                         # Non-circular reference: compute independently on CPU FP64 from source files.
                         ref_t = linear_combine_cast_cpu(base_t, delta_t, s, target_dtype)
-                        ref_samples[sk] = [float(x) for x in ref_t.reshape(-1)[:8].float().tolist()]
+                        ref_samples[sk] = [float(x) for x in ref_t.float().tolist()]
 
-                # P1-5: Verify every packed QKV / GateUp subprojection slice independently,
-                # unless the caller explicitly passed an invalid empty expected_samples={}.
+                # Verify every packed QKV / GateUp subprojection slice independently via fast get_slice.
                 if expected_samples is None or len(expected_samples) > 0:
                     deliverable_set = set(deliverable_keys)
                     for sub_keys in packed_subprojections.values():
@@ -537,12 +556,19 @@ class ResearchVLLMWorkerExtension:
                             if (
                                 sub_key in deliverable_set
                                 and sub_key not in ref_samples
-                                and extract_model_weight_sample(model, sub_key, n=8) is not None
+                                and extract_model_weight_sample(model, sub_key, n=8, params_map=params_before)
+                                is not None
                             ):
-                                base_t = base_fh.get_tensor(sub_key).reshape(-1)[:8]
-                                delta_t = delta_fh.get_tensor(sub_key).reshape(-1)[:8] if delta_fh is not None else None
+                                base_t = read_safetensors_head_slice(base_fh, sub_key, n=8)
+                                delta_t = (
+                                    read_safetensors_head_slice(delta_fh, sub_key, n=8)
+                                    if delta_fh is not None
+                                    else None
+                                )
                                 ref_t = linear_combine_cast_cpu(base_t, delta_t, s, target_dtype)
                                 ref_samples[sub_key] = [float(x) for x in ref_t.float().tolist()]
+
+                finite_checks: dict[Any, Any] = {}
 
                 def _iter_weights():
                     for key in deliverable_keys:
@@ -556,10 +582,17 @@ class ResearchVLLMWorkerExtension:
                             row_chunk_size=row_chunk_size,
                             compute_device=compute_device,
                         )
+                        del base_t, delta_t
+                        w_dev = weight.device
+                        is_fin = torch.isfinite(weight).all()
+                        prev_fin = finite_checks.get(w_dev)
+                        finite_checks[w_dev] = is_fin if prev_fin is None else (prev_fin & is_fin)
                         yield key, weight
+                        del weight
                         delivered_hf_keys.add(key)
 
                 loaded = model.load_weights(_iter_weights())
+                weights_finite = all(bool(ok_t.item()) for ok_t in finite_checks.values())
             finally:
                 if delta_fh is not None and hasattr(delta_fh, "__exit__"):
                     delta_fh.__exit__(None, None, None)
@@ -602,10 +635,12 @@ class ResearchVLLMWorkerExtension:
         ver["missing_hf_keys"] = missing_hf_keys
         ver["unexpected_hf_keys"] = unexpected_hf_keys
         ver["missing_vllm_params"] = missing_vllm_params
+        ver["weights_finite"] = weights_finite
         ver["n_loaded_vllm_params"] = len(loaded_set)
         ver["n_expected_vllm_params"] = len(expected_vllm_params)
         ver["ok"] = bool(
             ver["ok"]
+            and weights_finite
             and not ptr_changed
             and not dtype_changed
             and not missing_subprojections

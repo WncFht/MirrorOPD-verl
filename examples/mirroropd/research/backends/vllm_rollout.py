@@ -15,28 +15,29 @@ import json
 import math
 import multiprocessing
 import os
+import queue
 import shutil
 import statistics
 import struct
 import tempfile
 import time
+import traceback
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from examples.mirroropd.research.backends._vllm_worker import ARITHMETIC_MODES, normalize_arithmetic
+
 DEFAULT_ARITHMETIC = "ieee"
 WORKER_EXTENSION_CLS = "examples.mirroropd.research.backends._vllm_worker.ResearchVLLMWorkerExtension"
 
 ARITHMETIC_ENV: dict[str, dict[str, str]] = {
-    "ieee": {
-        "TRITON_F32_DEFAULT": "ieee",
-        "VLLM_FLOAT32_MATMUL_PRECISION": "highest",
-    },
-    "tf32": {
-        "TRITON_F32_DEFAULT": "tf32",
-        "VLLM_FLOAT32_MATMUL_PRECISION": "high",
-    },
+    mode: {
+        "TRITON_F32_DEFAULT": str(spec["triton_f32_default"]),
+        "VLLM_FLOAT32_MATMUL_PRECISION": str(spec["vllm_matmul_precision"]),
+    }
+    for mode, spec in ARITHMETIC_MODES.items()
 }
 
 DEFAULT_NESTED_HORIZONS: tuple[int, ...] = (1024, 2048, 4096, 8192, 16384)
@@ -47,16 +48,6 @@ _BOOTSTRAP_RECEIPT = "bootstrap_source.json"
 # ---------------------------------------------------------------------------
 # Arithmetic Lock & vLLM Engine Configuration
 # ---------------------------------------------------------------------------
-
-
-def normalize_arithmetic(arithmetic: str) -> str:
-    """Validate and normalize an arithmetic mode name (``'ieee'`` or ``'tf32'``)."""
-    if not isinstance(arithmetic, str):
-        raise ValueError(f"Arithmetic mode must be 'ieee' or 'tf32', got {arithmetic!r}")
-    mode = arithmetic.strip().lower()
-    if mode not in ARITHMETIC_ENV:
-        raise ValueError(f"Unsupported arithmetic mode {arithmetic!r}; expected one of {sorted(ARITHMETIC_ENV)}")
-    return mode
 
 
 def assert_matching_arithmetic(bank_arithmetic: str | None, scorer_arithmetic: str) -> str:
@@ -85,6 +76,7 @@ def build_vllm_env(
     env = dict(base_env) if base_env is not None else {}
     env["VLLM_WORKER_MULTIPROC_METHOD"] = "spawn"
     env["VLLM_USE_V2_MODEL_RUNNER"] = "1"
+    env["OMP_NUM_THREADS"] = "1"
     env.update(ARITHMETIC_ENV[mode])
     return env
 
@@ -285,88 +277,6 @@ def _bootstrap_source_manifest(source: Path) -> dict[str, Any]:
     return {"source": str(resolved), "files": files}
 
 
-def _gather_fsdp2_tensor(shards: Sequence[Any], param_name: str) -> Any:
-    import torch
-
-    first = shards[0]
-    if hasattr(first, "to_local") and hasattr(first, "placements"):
-        placements = tuple(first.placements)
-        if len(placements) == 1:
-            pl = placements[0]
-            if pl.is_shard():
-                dim = int(pl.dim)
-                locals_list = [s.to_local().detach().cpu() for s in shards]
-                return torch.cat(locals_list, dim=dim).contiguous()
-            if pl.is_replicate():
-                ref = first.to_local().detach().cpu()
-                for rank, shard in enumerate(shards[1:], start=1):
-                    if not torch.equal(ref, shard.to_local().detach().cpu()):
-                        raise RuntimeError(f"Replicated shard mismatch on rank {rank} for {param_name}")
-                return ref
-        raise RuntimeError(f"Unsupported DTensor placements {placements!r} for {param_name}")
-    if len(shards) == 1:
-        return first.detach().cpu()
-    raise RuntimeError(f"Multi-rank FSDP2 shards for {param_name} lack DTensor placements metadata")
-
-
-def _load_source_state_dict_fp32(source: Path) -> dict[str, Any]:
-    import torch
-    from safetensors import safe_open
-
-    if _is_fsdp_checkpoint_dir(source) and not (
-        (source / "model.safetensors").is_file() or (source / "model.safetensors.index.json").is_file()
-    ):
-        actor_dir = source / "actor" if (source / "actor").is_dir() else source
-        shard_paths = sorted(
-            actor_dir.glob("model_world_size_*_rank_*.pt"),
-            key=lambda fp: int(fp.stem.split("_rank_")[1]),
-        )
-        worlds = {int(fp.stem.split("model_world_size_")[1].split("_rank_")[0]) for fp in shard_paths}
-        if len(worlds) != 1:
-            raise RuntimeError(f"Ambiguous FSDP2 world sizes under {actor_dir}: {worlds}")
-        world = worlds.pop()
-        ranks = [int(fp.stem.split("_rank_")[1]) for fp in shard_paths]
-        if ranks != list(range(world)):
-            raise RuntimeError(f"Incomplete FSDP2 ranks under {actor_dir}: expected 0..{world - 1}, got {ranks}")
-        loaded = [torch.load(fp, map_location="cpu", weights_only=False) for fp in shard_paths]
-        raw_keys = list(loaded[0].keys())
-        for rank, sd in enumerate(loaded[1:], start=1):
-            if list(sd.keys()) != raw_keys:
-                raise RuntimeError(f"FSDP2 shard key mismatch on rank {rank} under {actor_dir}")
-        state: dict[str, Any] = {}
-        for raw_key in raw_keys:
-            clean_key = raw_key.removeprefix("_fsdp_wrapped_module.").removeprefix("module.")
-            state[clean_key] = _gather_fsdp2_tensor([sd[raw_key] for sd in loaded], clean_key).float().contiguous()
-        if (
-            "lm_head.weight" in state
-            and "model.embed_tokens.weight" in state
-            and torch.equal(state["lm_head.weight"], state["model.embed_tokens.weight"])
-        ):
-            del state["lm_head.weight"]
-        return state
-
-    index_path = source / "model.safetensors.index.json"
-    state = {}
-    if index_path.is_file():
-        weight_map = json.loads(index_path.read_text(encoding="utf-8"))["weight_map"]
-        by_file: dict[str, list[str]] = {}
-        for key, fname in weight_map.items():
-            by_file.setdefault(str(fname), []).append(str(key))
-        for fname, keys in by_file.items():
-            with safe_open(str(source / fname), framework="pt", device="cpu") as fh:
-                for key in keys:
-                    state[key] = fh.get_tensor(key).float().contiguous()
-        return state
-
-    single_path = source / "model.safetensors"
-    if not single_path.is_file():
-        raise FileNotFoundError(f"No safetensors or FSDP2 model shards found under {source}")
-    with safe_open(str(single_path), framework="pt", device="cpu") as fh:
-        for key in fh.keys():
-            state[key] = fh.get_tensor(key).float().contiguous()
-    return state
-
-
 def _resolve_config_template(source: Path, template_dir: str | os.PathLike[str] | None) -> Path:
     if template_dir is not None:
         tmpl = Path(template_dir).expanduser().resolve()
@@ -425,8 +335,10 @@ def prepare_fp32_bootstrap_dir(
 
     from safetensors.torch import save_file
 
+    from examples.mirroropd.research.backends import params
+
     tmpl = _resolve_config_template(src_path, template_dir)
-    state_fp32 = _load_source_state_dict_fp32(src_path)
+    state_fp32 = params.load_state_dict_f32_cpu(src_path, config=tmpl / "config.json")
     if not state_fp32:
         raise ValueError(f"Loaded empty state dict from {src_path}")
 
@@ -852,11 +764,14 @@ def compute_safetensors_weight_samples(
 
         delta_fh = safe_open(str(delta_safetensors_path), framework="pt", device="cpu") if use_delta else None
         try:
+            n_slice = int(n)
             for sk in probe_keys:
-                base_t = base_fh.get_tensor(sk)
-                delta_t = delta_fh.get_tensor(sk) if delta_fh is not None else None
+                base_t = _vllm_worker.read_safetensors_head_slice(base_fh, sk, n=n_slice)
+                delta_t = (
+                    _vllm_worker.read_safetensors_head_slice(delta_fh, sk, n=n_slice) if delta_fh is not None else None
+                )
                 ref_t = _vllm_worker.linear_combine_cast_cpu(base_t, delta_t, s, target_dtype)
-                samples[sk] = [float(x) for x in ref_t.reshape(-1)[: int(n)].float().tolist()]
+                samples[sk] = [float(x) for x in ref_t.float().tolist()]
         finally:
             if delta_fh is not None and hasattr(delta_fh, "__exit__"):
                 delta_fh.__exit__(None, None, None)
@@ -885,22 +800,70 @@ class RolloutSpec:
             raise ValueError(f"Unsupported generator_role={self.generator_role!r}; expected 'student' or 'teacher'")
 
 
+_FileStatKey = tuple[str, int, int, int]
+_WeightKey = tuple[_FileStatKey, _FileStatKey | None, float]
+
+
+def _file_stat_key(path: str | os.PathLike[str]) -> _FileStatKey | None:
+    """Return ``(resolved_path, size, mtime_ns, inode)`` or ``None`` on stat error to force reload."""
+    try:
+        resolved = Path(path).expanduser().resolve()
+        st = os.stat(resolved)
+        return (str(resolved), int(st.st_size), int(st.st_mtime_ns), int(st.st_ino))
+    except OSError:
+        return None
+
+
+def _resolved_stage_safetensors(stage_dir: str) -> _FileStatKey | None:
+    """Return stat key for single-file ``stage_dir/model.safetensors`` if unambiguous, else ``None``."""
+    root = Path(stage_dir).expanduser()
+    single = root / "model.safetensors"
+    index = root / "model.safetensors.index.json"
+    if single.is_file() and not index.is_file():
+        return _file_stat_key(single)
+    return None
+
+
+def _canonical_weight_key(spec: RolloutSpec) -> _WeightKey | None:
+    base_key = _file_stat_key(spec.safetensors_path)
+    if base_key is None:
+        return None
+    scale = float(spec.scale)
+    if spec.delta_safetensors_path is not None and scale != 0.0:
+        delta_key = _file_stat_key(spec.delta_safetensors_path)
+        if delta_key is None:
+            return None
+        return (base_key, delta_key, scale)
+    return (base_key, None, 0.0)
+
+
 def _ensure_worker_weights_loaded(
     llm: Any,
     spec: RolloutSpec,
     *,
-    loaded_key: tuple[str, str | None, float] | None,
+    loaded_key: _WeightKey | None,
     dtype_str: str,
-) -> tuple[tuple[str, str | None, float], dict[str, Any] | None]:
+    verify_if_matched: bool = False,
+) -> tuple[_WeightKey | None, dict[str, Any] | None]:
     """Ensure the vLLM worker holds the exact weights requested by ``spec``.
 
-    NEVER skips loading on a cold or restarted worker (``loaded_key is None``), even
-    when ``spec.scale == 0.0``, because ``spec.stage_dir`` may be a shared bootstrap
-    template whose weights differ from ``spec.safetensors_path``.
+    Compares resolved path + ``(size, mtime_ns, inode)`` so cold boot skips a redundant
+    6.9 GB reload ONLY when ``stage_dir/model.safetensors`` matches the exact same unchanged
+    file with ``scale == 0.0`` AND explicit ``spec.weight_samples`` pass ``verify_loaded_weights``.
+    Any distinct file, overwritten file, non-zero scale, or missing cold-start samples ALWAYS reloads.
     """
-    weight_key = (str(spec.safetensors_path), spec.delta_safetensors_path, float(spec.scale))
-    if loaded_key == weight_key:
-        return loaded_key, None
+    weight_key = _canonical_weight_key(spec)
+    if weight_key is not None and loaded_key == weight_key:
+        if not verify_if_matched:
+            return loaded_key, None
+        if spec.weight_samples:
+            ver = llm.collective_rpc(
+                "verify_loaded_weights",
+                kwargs={"expected_samples": spec.weight_samples, "expected_dtype_str": dtype_str},
+            )[0]
+            if ver.get("ok", False):
+                return loaded_key, ver
+
     rpc_out = llm.collective_rpc(
         "reload_linear_weights",
         kwargs={
@@ -915,6 +878,149 @@ def _ensure_worker_weights_loaded(
     if not rpc_out.get("ok", False):
         raise RuntimeError(f"Weight reload verification failed on {spec.job_id}: {rpc_out}")
     return weight_key, rpc_out
+
+
+def _execute_vllm_shard_item(
+    llm: Any,
+    loaded_key: _WeightKey | None,
+    need_initial_verify: bool,
+    spec: RolloutSpec,
+    shard_idx: int,
+    shard_prompts: Sequence[Mapping[str, Any]],
+    shard_out_dir: Path,
+    spec_sha: str,
+    *,
+    legal_ids: list[int],
+    legal_set: set[int],
+    dtype_str: str,
+    arithmetic: str,
+    stop_token_ids: tuple[int, ...],
+    max_new_tokens: int,
+    max_num_seqs: int,
+    seed: int,
+    rep_min_pattern: int,
+    rep_max_pattern: int,
+    rep_min_count: int,
+    llm_cls: Any,
+    sampling_params_cls: Any,
+    tokens_prompt_cls: Any,
+    rep_params_cls: Any,
+) -> tuple[Any, _WeightKey | None, bool]:
+    shard_path = shard_out_dir / f"{spec.job_id}__s{shard_idx:02d}.json.gz"
+    if load_rollouts_gz(shard_path, spec_sha, expected_arithmetic=arithmetic) is not None:
+        return llm, loaded_key, need_initial_verify
+
+    t0 = time.monotonic()
+    if llm is None:
+        engine_kwargs = build_vllm_engine_kwargs(
+            spec.stage_dir,
+            dtype_str=dtype_str,
+            max_new_tokens=max_new_tokens,
+            max_num_seqs=max_num_seqs,
+            arithmetic=arithmetic,
+        )
+        llm = llm_cls(**engine_kwargs)
+        llm.collective_rpc("configure_arithmetic", kwargs={"arithmetic": arithmetic})
+        llm.collective_rpc("apply_legal_vocab_mask", kwargs={"legal_token_ids": legal_ids})
+        boot_st = _resolved_stage_safetensors(spec.stage_dir)
+        loaded_key = (boot_st, None, 0.0) if boot_st is not None else None
+        need_initial_verify = loaded_key is not None
+
+    loaded_key, _ = _ensure_worker_weights_loaded(
+        llm,
+        spec,
+        loaded_key=loaded_key,
+        dtype_str=dtype_str,
+        verify_if_matched=need_initial_verify,
+    )
+    need_initial_verify = False
+
+    base_sp = sampling_params_cls(
+        temperature=1.0,
+        top_p=1.0,
+        top_k=-1,
+        max_tokens=max_new_tokens,
+        seed=seed,
+        stop_token_ids=list(stop_token_ids),
+        logprobs=1 if spec.capture_logprobs else None,
+        repetition_detection=rep_params_cls(
+            min_pattern_size=rep_min_pattern,
+            max_pattern_size=rep_max_pattern,
+            min_count=rep_min_count,
+        ),
+    )
+    per_q_params = []
+    per_q_seeds = []
+    for p_item in shard_prompts:
+        q_seed = derive_question_seed(seed, p_item["q"], rep_idx=spec.rep_idx)
+        p_sp = base_sp.clone()
+        p_sp.seed = q_seed
+        per_q_params.append(p_sp)
+        per_q_seeds.append(q_seed)
+    vllm_prompts = [tokens_prompt_cls(prompt_token_ids=p_item["prompt"]) for p_item in shard_prompts]
+    outputs = llm.generate(vllm_prompts, per_q_params, use_tqdm=False)
+
+    records: list[dict[str, Any]] = []
+    for p_item, q_seed, req_out in zip(shard_prompts, per_q_seeds, outputs, strict=True):
+        comp = req_out.outputs[0]
+        resp_ids, finish_reason, stop_reason = normalize_vllm_completion(
+            comp.token_ids,
+            comp.finish_reason,
+            comp.stop_reason,
+            stop_token_ids=stop_token_ids,
+            max_new_tokens=max_new_tokens,
+        )
+        bad_toks = [t for t in resp_ids if t not in legal_set]
+        if bad_toks:
+            raise RuntimeError(f"Illegal token(s) sampled despite GPU vocab mask: {bad_toks[:5]}")
+        rec: dict[str, Any] = {
+            "q": p_item["q"],
+            "seed": q_seed,
+            "rep_idx": spec.rep_idx,
+            "prompt_ids": list(p_item["prompt"]),
+            "response_ids": resp_ids,
+            "finish_reason": finish_reason,
+            "stop_reason": stop_reason,
+        }
+        if spec.capture_logprobs:
+            if comp.logprobs is None or len(comp.logprobs) != len(resp_ids):
+                raise RuntimeError(f"Missing or mismatched vLLM response logprobs for {spec.job_id} q={p_item['q']}")
+            resp_lp: list[float] = []
+            for tid, lp_dict in zip(resp_ids, comp.logprobs, strict=True):
+                if lp_dict is None or tid not in lp_dict:
+                    raise RuntimeError(f"Missing sampled token logprob for tid={tid} in {spec.job_id}")
+                lp_val = float(lp_dict[tid].logprob)
+                if not math.isfinite(lp_val):
+                    raise RuntimeError(f"Non-finite sampled token logprob ({lp_val}) for tid={tid} in {spec.job_id}")
+                resp_lp.append(lp_val)
+            rec["response_logprobs"] = resp_lp
+        records.append(rec)
+
+    dt = max(1e-3, time.monotonic() - t0)
+    save_rollouts_gz(
+        shard_path,
+        records,
+        spec_sha,
+        {
+            "shard_idx": shard_idx,
+            "gen_elapsed_s": round(dt, 1),
+            "rollout_arithmetic": arithmetic,
+            "enable_prefix_caching": False,
+        },
+    )
+    return llm, loaded_key, need_initial_verify
+
+
+def _shutdown_vllm_engine(llm: Any, torch_mod: Any) -> None:
+    if llm is not None:
+        try:
+            llm.llm_engine.engine_core.shutdown()
+        except Exception:
+            pass
+        del llm
+    gc.collect()
+    if torch_mod.cuda.is_available():
+        torch_mod.cuda.empty_cache()
 
 
 def _persistent_vllm_rollout_worker(payload: dict[str, Any]) -> dict[str, Any]:
@@ -955,7 +1061,8 @@ def _persistent_vllm_rollout_worker(payload: dict[str, Any]) -> dict[str, Any]:
     legal_set = set(legal_ids)
 
     llm = None
-    loaded_key: tuple[str, str | None, float] | None = None
+    loaded_key: _WeightKey | None = None
+    need_initial_verify = False
     completed_shards = 0
     try:
         while True:
@@ -965,124 +1072,384 @@ def _persistent_vllm_rollout_worker(payload: dict[str, Any]) -> dict[str, Any]:
             items = bundle if isinstance(bundle, list) else [bundle]
             for job_id, shard_idx in items:
                 spec = specs_by_id[job_id]
-                spec_sha = spec.manifest_sha or manifest_sha
-                shard_prompts = prompt_shards[shard_idx]
-                shard_path = shard_out_dir / f"{job_id}__s{shard_idx:02d}.json.gz"
-                if load_rollouts_gz(shard_path, spec_sha, expected_arithmetic=arithmetic) is not None:
-                    completed_shards += 1
-                    continue
-
-                t0 = time.monotonic()
-                if llm is None:
-                    engine_kwargs = build_vllm_engine_kwargs(
-                        spec.stage_dir,
-                        dtype_str=dtype_str,
-                        max_new_tokens=max_new_tokens,
-                        max_num_seqs=max_num_seqs,
-                        arithmetic=arithmetic,
-                    )
-                    llm = LLM(**engine_kwargs)
-                    llm.collective_rpc("configure_arithmetic", kwargs={"arithmetic": arithmetic})
-                    llm.collective_rpc("apply_legal_vocab_mask", kwargs={"legal_token_ids": legal_ids})
-                    loaded_key = None
-
-                loaded_key, _ = _ensure_worker_weights_loaded(
+                llm, loaded_key, need_initial_verify = _execute_vllm_shard_item(
                     llm,
+                    loaded_key,
+                    need_initial_verify,
                     spec,
-                    loaded_key=loaded_key,
+                    shard_idx,
+                    prompt_shards[shard_idx],
+                    shard_out_dir,
+                    spec.manifest_sha or manifest_sha,
+                    legal_ids=legal_ids,
+                    legal_set=legal_set,
                     dtype_str=dtype_str,
-                )
-
-                base_sp = SamplingParams(
-                    temperature=1.0,
-                    top_p=1.0,
-                    top_k=-1,
-                    max_tokens=max_new_tokens,
+                    arithmetic=arithmetic,
+                    stop_token_ids=stop_token_ids,
+                    max_new_tokens=max_new_tokens,
+                    max_num_seqs=max_num_seqs,
                     seed=seed,
-                    stop_token_ids=list(stop_token_ids),
-                    logprobs=1 if spec.capture_logprobs else None,
-                    repetition_detection=RepetitionDetectionParams(
-                        min_pattern_size=rep_min_pattern,
-                        max_pattern_size=rep_max_pattern,
-                        min_count=rep_min_count,
-                    ),
-                )
-                per_q_params = []
-                per_q_seeds = []
-                for p_item in shard_prompts:
-                    q_seed = derive_question_seed(seed, p_item["q"], rep_idx=spec.rep_idx)
-                    p_sp = base_sp.clone()
-                    p_sp.seed = q_seed
-                    per_q_params.append(p_sp)
-                    per_q_seeds.append(q_seed)
-                vllm_prompts = [TokensPrompt(prompt_token_ids=p_item["prompt"]) for p_item in shard_prompts]
-                outputs = llm.generate(vllm_prompts, per_q_params, use_tqdm=False)
-
-                records: list[dict[str, Any]] = []
-                for p_item, q_seed, req_out in zip(shard_prompts, per_q_seeds, outputs, strict=True):
-                    comp = req_out.outputs[0]
-                    resp_ids, finish_reason, stop_reason = normalize_vllm_completion(
-                        comp.token_ids,
-                        comp.finish_reason,
-                        comp.stop_reason,
-                        stop_token_ids=stop_token_ids,
-                        max_new_tokens=max_new_tokens,
-                    )
-                    bad_toks = [t for t in resp_ids if t not in legal_set]
-                    if bad_toks:
-                        raise RuntimeError(f"Illegal token(s) sampled despite GPU vocab mask: {bad_toks[:5]}")
-                    rec: dict[str, Any] = {
-                        "q": p_item["q"],
-                        "seed": q_seed,
-                        "rep_idx": spec.rep_idx,
-                        "prompt_ids": list(p_item["prompt"]),
-                        "response_ids": resp_ids,
-                        "finish_reason": finish_reason,
-                        "stop_reason": stop_reason,
-                    }
-                    if spec.capture_logprobs:
-                        if comp.logprobs is None or len(comp.logprobs) != len(resp_ids):
-                            raise RuntimeError(
-                                f"Missing or mismatched vLLM response logprobs for {job_id} q={p_item['q']}"
-                            )
-                        resp_lp: list[float] = []
-                        for tid, lp_dict in zip(resp_ids, comp.logprobs, strict=True):
-                            if lp_dict is None or tid not in lp_dict:
-                                raise RuntimeError(f"Missing sampled token logprob for tid={tid} in {job_id}")
-                            lp_val = float(lp_dict[tid].logprob)
-                            if not math.isfinite(lp_val):
-                                raise RuntimeError(
-                                    f"Non-finite sampled token logprob ({lp_val}) for tid={tid} in {job_id}"
-                                )
-                            resp_lp.append(lp_val)
-                        rec["response_logprobs"] = resp_lp
-                    records.append(rec)
-
-                dt = max(1e-3, time.monotonic() - t0)
-                save_rollouts_gz(
-                    shard_path,
-                    records,
-                    spec_sha,
-                    {
-                        "shard_idx": shard_idx,
-                        "gen_elapsed_s": round(dt, 1),
-                        "rollout_arithmetic": arithmetic,
-                        "enable_prefix_caching": False,
-                    },
+                    rep_min_pattern=rep_min_pattern,
+                    rep_max_pattern=rep_max_pattern,
+                    rep_min_count=rep_min_count,
+                    llm_cls=LLM,
+                    sampling_params_cls=SamplingParams,
+                    tokens_prompt_cls=TokensPrompt,
+                    rep_params_cls=RepetitionDetectionParams,
                 )
                 completed_shards += 1
     finally:
-        if llm is not None:
-            try:
-                llm.llm_engine.engine_core.shutdown()
-            except Exception:
-                pass
-            del llm
-        gc.collect()
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
+        _shutdown_vllm_engine(llm, torch)
 
     return {"rank": rank, "gpu_token": gpu_token, "completed_shards": completed_shards}
+
+
+def _persistent_pool_worker_main(cfg: dict[str, Any]) -> None:
+    rank = int(cfg["rank"])
+    gpu_token = str(cfg["gpu_token"])
+    task_queue = cfg["task_queue"]
+    result_queue = cfg["result_queue"]
+    arithmetic = normalize_arithmetic(str(cfg["arithmetic"]))
+
+    os.environ.update(build_vllm_env(arithmetic))
+
+    import torch
+    from transformers import AutoTokenizer
+    from vllm import LLM, SamplingParams
+    from vllm.inputs import TokensPrompt
+    from vllm.sampling_params import RepetitionDetectionParams
+
+    from examples.mirroropd.research.runtime.worker_pool import configure_worker_device
+
+    llm = None
+    loaded_key: _WeightKey | None = None
+    need_initial_verify = False
+    try:
+        configure_worker_device(allow_tf32=(arithmetic == "tf32"))
+        if torch.cuda.device_count() != 1:
+            raise RuntimeError(f"[vllm-gpu{rank}] Expected 1 isolated GPU via CUDA_VISIBLE_DEVICES={gpu_token}")
+
+        tok = AutoTokenizer.from_pretrained(str(cfg["tokenizer_path"]), trust_remote_code=True, local_files_only=True)
+        legal_ids = sorted({int(v) for v in tok.get_vocab().values()})
+        legal_set = set(legal_ids)
+
+        while True:
+            bundle = task_queue.get()
+            if bundle is None:
+                break
+            round_id = bundle["round_id"]
+            shard_out_dir = Path(bundle["shard_out_dir"])
+            for item in bundle["items"]:
+                llm, loaded_key, need_initial_verify = _execute_vllm_shard_item(
+                    llm,
+                    loaded_key,
+                    need_initial_verify,
+                    item["spec"],
+                    int(item["shard_idx"]),
+                    item["shard_prompts"],
+                    shard_out_dir,
+                    str(item["spec_sha"]),
+                    legal_ids=legal_ids,
+                    legal_set=legal_set,
+                    dtype_str=str(cfg["dtype_str"]),
+                    arithmetic=arithmetic,
+                    stop_token_ids=tuple(int(t) for t in cfg["stop_token_ids"]),
+                    max_new_tokens=int(cfg["max_new_tokens"]),
+                    max_num_seqs=int(cfg["max_num_seqs"]),
+                    seed=int(item["seed"]),
+                    rep_min_pattern=int(cfg["rep_min_pattern"]),
+                    rep_max_pattern=int(cfg["rep_max_pattern"]),
+                    rep_min_count=int(cfg["rep_min_count"]),
+                    llm_cls=LLM,
+                    sampling_params_cls=SamplingParams,
+                    tokens_prompt_cls=TokensPrompt,
+                    rep_params_cls=RepetitionDetectionParams,
+                )
+            result_queue.put(("ok", round_id, rank, len(bundle["items"])))
+    except BaseException:
+        result_queue.put(("error", -1, rank, traceback.format_exc()))
+        raise
+    finally:
+        _shutdown_vllm_engine(llm, torch)
+
+
+class PersistentVLLMPool:
+    """Reusable multi-GPU vLLM worker pool keeping warm engines alive across rollout rounds."""
+
+    def __init__(
+        self,
+        gpu_tokens: Sequence[str],
+        tokenizer_path: str,
+        *,
+        stop_token_ids: Sequence[int] = (),
+        dtype_str: str = "fp32",
+        arithmetic: str = DEFAULT_ARITHMETIC,
+        max_new_tokens: int = 16384,
+        max_num_seqs: int = 64,
+        rep_min_pattern: int = 16,
+        rep_max_pattern: int = 128,
+        rep_min_count: int = 8,
+        poll_interval: float = 0.05,
+        term_timeout: float = 10.0,
+    ) -> None:
+        self.gpu_tokens = [str(g) for g in gpu_tokens]
+        if not self.gpu_tokens:
+            raise ValueError("PersistentVLLMPool requires at least one GPU token")
+        self.tokenizer_path = str(tokenizer_path)
+        self.stop_token_ids = tuple(int(t) for t in stop_token_ids)
+        self.dtype_str = str(dtype_str)
+        self.arithmetic = normalize_arithmetic(arithmetic)
+        self.max_new_tokens = int(max_new_tokens)
+        self.max_num_seqs = int(max_num_seqs)
+        self.rep_min_pattern = int(rep_min_pattern)
+        self.rep_max_pattern = int(rep_max_pattern)
+        self.rep_min_count = int(rep_min_count)
+        self.poll_interval = float(poll_interval)
+        self.term_timeout = float(term_timeout)
+
+        self._ctx: Any = None
+        self._task_queue: Any = None
+        self._result_queue: Any = None
+        self._procs: list[Any] = []
+        self._round_id: int = 0
+        self._closed: bool = False
+
+    def __enter__(self) -> PersistentVLLMPool:
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        self.close()
+
+    def _ensure_started(self, n_workers: int) -> None:
+        if self._closed:
+            raise RuntimeError("PersistentVLLMPool is closed")
+        worker_count = min(max(1, int(n_workers)), len(self.gpu_tokens))
+        if len(self._procs) >= worker_count:
+            return
+        if self._ctx is None:
+            self._ctx = multiprocessing.get_context("spawn")
+            self._task_queue = self._ctx.Queue()
+            self._result_queue = self._ctx.Queue()
+        base_env = build_vllm_env(self.arithmetic)
+        try:
+            for rank in range(len(self._procs), worker_count):
+                overrides = {**base_env, "CUDA_VISIBLE_DEVICES": self.gpu_tokens[rank]}
+                saved_env = {k: os.environ.get(k) for k in overrides}
+                os.environ.update(overrides)
+                try:
+                    proc = self._ctx.Process(
+                        target=_persistent_pool_worker_main,
+                        args=(
+                            {
+                                "rank": rank,
+                                "gpu_token": self.gpu_tokens[rank],
+                                "task_queue": self._task_queue,
+                                "result_queue": self._result_queue,
+                                "tokenizer_path": self.tokenizer_path,
+                                "dtype_str": self.dtype_str,
+                                "arithmetic": self.arithmetic,
+                                "stop_token_ids": self.stop_token_ids,
+                                "max_new_tokens": self.max_new_tokens,
+                                "max_num_seqs": self.max_num_seqs,
+                                "rep_min_pattern": self.rep_min_pattern,
+                                "rep_max_pattern": self.rep_max_pattern,
+                                "rep_min_count": self.rep_min_count,
+                            },
+                        ),
+                    )
+                    proc.start()
+                    self._procs.append(proc)
+                finally:
+                    for k, prev in saved_env.items():
+                        if prev is None:
+                            os.environ.pop(k, None)
+                        else:
+                            os.environ[k] = prev
+        except BaseException:
+            self.close()
+            raise
+
+    def close(self) -> None:
+        if self._closed:
+            return
+        self._closed = True
+        procs = list(self._procs)
+        self._procs.clear()
+        if self._task_queue is not None:
+            for _ in procs:
+                try:
+                    self._task_queue.put_nowait(None)
+                except Exception:
+                    pass
+        deadline = time.monotonic() + self.term_timeout
+        for proc in procs:
+            remaining = max(0.0, deadline - time.monotonic())
+            proc.join(timeout=remaining)
+        for proc in procs:
+            if proc.is_alive():
+                proc.terminate()
+        for proc in procs:
+            proc.join(timeout=2.0)
+            if proc.is_alive():
+                proc.kill()
+                proc.join(timeout=2.0)
+        for q in (self._task_queue, self._result_queue):
+            if q is not None:
+                try:
+                    q.close()
+                except Exception:
+                    pass
+        self._task_queue = None
+        self._result_queue = None
+
+    def run(
+        self,
+        specs: Sequence[RolloutSpec],
+        prompts: Sequence[Mapping[str, Any]],
+        prompt_shards: Sequence[Sequence[Mapping[str, Any]]],
+        run_shm_dir: str | os.PathLike[str],
+        manifest_sha: str,
+        *,
+        seed: int = 42,
+        horizons: Sequence[int] = DEFAULT_NESTED_HORIZONS,
+        extra_stats_by_id: Mapping[str, Mapping[str, Any]] | None = None,
+    ) -> list[Path]:
+        spec_list = list(specs)
+        if not spec_list:
+            return []
+
+        from examples.mirroropd.research.runtime.worker_pool import compute_shard_count
+
+        shard_root = Path(run_shm_dir)
+        shard_out_dir = Path(tempfile.mkdtemp(prefix="vllm_shards_", dir=str(shard_root)))
+        prompt_list = [dict(p) for p in prompts]
+        shards_list = [[dict(p) for p in shard] for shard in prompt_shards]
+        prompt_order = {r["q"]: idx for idx, r in enumerate(prompt_list)}
+
+        by_weight_shard: dict[tuple[Any, int], list[dict[str, Any]]] = {}
+        for spec in spec_list:
+            w_key: Any = _canonical_weight_key(spec) or (
+                spec.safetensors_path,
+                spec.delta_safetensors_path,
+                float(spec.scale),
+            )
+            for si in range(len(shards_list)):
+                by_weight_shard.setdefault((w_key, si), []).append(
+                    {
+                        "spec": spec,
+                        "shard_idx": si,
+                        "shard_prompts": shards_list[si],
+                        "spec_sha": spec.manifest_sha or manifest_sha,
+                        "seed": int(seed),
+                    }
+                )
+
+        work_bundles = sorted(by_weight_shard.values(), key=len, reverse=True)
+        n_workers = compute_shard_count(len(work_bundles), len(self.gpu_tokens))
+        self._ensure_started(n_workers)
+
+        self._round_id += 1
+        round_id = self._round_id
+        for bundle_items in work_bundles:
+            self._task_queue.put({"round_id": round_id, "shard_out_dir": str(shard_out_dir), "items": bundle_items})
+
+        outputs: list[Path] = []
+        try:
+            remaining = len(work_bundles)
+            while remaining > 0:
+                try:
+                    status, rid, rank, payload = self._result_queue.get(timeout=self.poll_interval)
+                except queue.Empty:
+                    dead = [p for p in self._procs if not p.is_alive()]
+                    if dead:
+                        codes = [(i, p.exitcode) for i, p in enumerate(self._procs) if not p.is_alive()]
+                        self.close()
+                        raise RuntimeError(f"PersistentVLLMPool worker exited unexpectedly: {codes}") from None
+                    continue
+                if status == "error":
+                    self.close()
+                    raise RuntimeError(f"PersistentVLLMPool worker rank {rank} failed:\n{payload}")
+                if rid == round_id:
+                    remaining -= 1
+
+            for spec in spec_list:
+                spec_sha = spec.manifest_sha or manifest_sha
+                merged: list[dict[str, Any]] = []
+                shard_times: list[float] = []
+                for si in range(len(shards_list)):
+                    sp = shard_out_dir / f"{spec.job_id}__s{si:02d}.json.gz"
+                    loaded = load_rollouts_gz(sp, spec_sha, expected_arithmetic=self.arithmetic)
+                    if loaded is None:
+                        raise RuntimeError(f"Missing rollout shard {sp}")
+                    merged.extend(loaded[0])
+                    shard_times.append(float(loaded[1].get("gen_elapsed_s", 0.0)))
+                merged.sort(key=lambda r: prompt_order[r["q"]])
+                if [r["q"] for r in merged] != [p["q"] for p in prompt_list]:
+                    raise RuntimeError(f"Merged shard question order mismatch for {spec.job_id}")
+
+                nested = compute_nested_horizon_rollout_stats(
+                    merged, horizons=horizons, stop_token_ids=self.stop_token_ids
+                )
+                top_stats = (
+                    dict(nested[str(self.max_new_tokens)])
+                    if str(self.max_new_tokens) in nested
+                    else dict(
+                        compute_nested_horizon_rollout_stats(
+                            merged, [self.max_new_tokens], stop_token_ids=self.stop_token_ids
+                        )[str(self.max_new_tokens)]
+                    )
+                )
+                top_stats["nested_horizons"] = nested
+                top_stats["rollout_engine"] = "vllm"
+                top_stats["rollout_arithmetic"] = self.arithmetic
+                top_stats["enable_prefix_caching"] = False
+                top_stats["job_id"] = spec.job_id
+                top_stats["rep_idx"] = spec.rep_idx
+                top_stats["n_shards"] = len(shards_list)
+                top_stats["max_shard_elapsed_s"] = round(max(shard_times) if shard_times else 0.0, 1)
+                gen_model_id = spec.generator_model_identity
+                if not gen_model_id:
+                    from examples.mirroropd.research.core.artifacts import file_hash, fingerprint
+
+                    st_p = Path(spec.safetensors_path)
+                    base_id = file_hash(st_p) if st_p.is_file() else str(spec.safetensors_path)
+                    if spec.delta_safetensors_path and float(spec.scale) != 0.0:
+                        dt_p = Path(spec.delta_safetensors_path)
+                        delta_id = file_hash(dt_p) if dt_p.is_file() else str(spec.delta_safetensors_path)
+                        gen_model_id = fingerprint({"base": base_id, "delta": delta_id, "scale": float(spec.scale)})
+                    else:
+                        gen_model_id = base_id
+                generation_protocol = {
+                    "engine": "vllm",
+                    "dtype": self.dtype_str,
+                    "arithmetic": self.arithmetic,
+                    "max_new_tokens": self.max_new_tokens,
+                    "stop_token_ids": list(self.stop_token_ids),
+                    "seed": int(seed),
+                    "temperature": 1.0,
+                    "top_p": 1.0,
+                    "top_k": -1,
+                    "enable_prefix_caching": False,
+                    "rep_min_pattern": self.rep_min_pattern,
+                    "rep_max_pattern": self.rep_max_pattern,
+                    "rep_min_count": self.rep_min_count,
+                }
+                if extra_stats_by_id and spec.job_id in extra_stats_by_id:
+                    top_stats.update(extra_stats_by_id[spec.job_id])
+                outputs.append(
+                    save_rollouts_gz(
+                        Path(spec.out_path),
+                        merged,
+                        spec_sha,
+                        top_stats,
+                        generator_role=spec.generator_role,
+                        generator_model_identity=gen_model_id,
+                        generation_protocol=generation_protocol,
+                    )
+                )
+        finally:
+            shutil.rmtree(shard_out_dir, ignore_errors=True)
+        return outputs
 
 
 def run_sharded_vllm_rollouts(
@@ -1105,144 +1472,44 @@ def run_sharded_vllm_rollouts(
     rep_min_count: int = 8,
     horizons: Sequence[int] = DEFAULT_NESTED_HORIZONS,
     extra_stats_by_id: Mapping[str, Mapping[str, Any]] | None = None,
+    pool: PersistentVLLMPool | None = None,
 ) -> list[Path]:
-    """Execute ``RolloutSpec`` jobs across GPUs via ``research.runtime.worker_pool`` with IEEE lock."""
+    """Execute ``RolloutSpec`` jobs across GPUs via ``PersistentVLLMPool`` with IEEE lock."""
     spec_list = list(specs)
     if not spec_list:
         return []
 
-    mode = normalize_arithmetic(arithmetic)
-    from examples.mirroropd.research.runtime.worker_pool import compute_shard_count, run_pool_fail_fast
-
-    shard_root = Path(run_shm_dir)
-    shard_out_dir = Path(tempfile.mkdtemp(prefix="vllm_shards_", dir=str(shard_root)))
-    prompt_list = [dict(p) for p in prompts]
-    shards_list = [[dict(p) for p in shard] for shard in prompt_shards]
-    prompt_order = {r["q"]: idx for idx, r in enumerate(prompt_list)}
-    specs_by_id = {s.job_id: s for s in spec_list}
-
-    by_weight_shard: dict[tuple[str, str | None, float, int], list[tuple[str, int]]] = {}
-    for spec in spec_list:
-        for si in range(len(shards_list)):
-            key = (spec.safetensors_path, spec.delta_safetensors_path, float(spec.scale), si)
-            by_weight_shard.setdefault(key, []).append((spec.job_id, si))
-
-    work_bundles = sorted(by_weight_shard.values(), key=len, reverse=True)
-    n_workers = compute_shard_count(len(work_bundles), len(gpu_tokens))
-    ctx = multiprocessing.get_context("spawn")
-    task_queue = ctx.Queue()
-    for bundle in work_bundles:
-        task_queue.put(bundle)
-    for _ in range(n_workers):
-        task_queue.put(None)
-
-    base_vllm_env = build_vllm_env(mode)
-    env_overrides = [{**base_vllm_env, "CUDA_VISIBLE_DEVICES": str(gpu_tokens[rank])} for rank in range(n_workers)]
-    payloads = [
-        {
-            "rank": rank,
-            "gpu_token": str(gpu_tokens[rank]),
-            "task_queue": task_queue,
-            "specs_by_id": specs_by_id,
-            "prompt_shards": shards_list,
-            "shard_out_dir": str(shard_out_dir),
-            "tokenizer_path": tokenizer_path,
-            "manifest_sha": manifest_sha,
-            "dtype_str": dtype_str,
-            "arithmetic": mode,
-            "stop_token_ids": tuple(int(t) for t in stop_token_ids),
-            "max_new_tokens": int(max_new_tokens),
-            "max_num_seqs": int(max_num_seqs),
-            "seed": int(seed),
-            "rep_min_pattern": int(rep_min_pattern),
-            "rep_max_pattern": int(rep_max_pattern),
-            "rep_min_count": int(rep_min_count),
-        }
-        for rank in range(n_workers)
-    ]
-
-    outputs: list[Path] = []
-    try:
-        run_pool_fail_fast(
-            _persistent_vllm_rollout_worker,
-            payloads,
-            env_overrides=env_overrides,
-            start_method="spawn",
-            task_queue=task_queue,
+    if pool is not None:
+        return pool.run(
+            spec_list,
+            prompts,
+            prompt_shards,
+            run_shm_dir,
+            manifest_sha,
+            seed=seed,
+            horizons=horizons,
+            extra_stats_by_id=extra_stats_by_id,
         )
-        for spec in spec_list:
-            spec_sha = spec.manifest_sha or manifest_sha
-            merged: list[dict[str, Any]] = []
-            shard_times: list[float] = []
-            for si in range(len(shards_list)):
-                sp = shard_out_dir / f"{spec.job_id}__s{si:02d}.json.gz"
-                loaded = load_rollouts_gz(sp, spec_sha, expected_arithmetic=mode)
-                if loaded is None:
-                    raise RuntimeError(f"Missing rollout shard {sp}")
-                merged.extend(loaded[0])
-                shard_times.append(float(loaded[1].get("gen_elapsed_s", 0.0)))
-            merged.sort(key=lambda r: prompt_order[r["q"]])
-            if [r["q"] for r in merged] != [p["q"] for p in prompt_list]:
-                raise RuntimeError(f"Merged shard question order mismatch for {spec.job_id}")
 
-            nested = compute_nested_horizon_rollout_stats(merged, horizons=horizons, stop_token_ids=stop_token_ids)
-            top_stats = (
-                dict(nested[str(max_new_tokens)])
-                if str(max_new_tokens) in nested
-                else dict(
-                    compute_nested_horizon_rollout_stats(merged, [max_new_tokens], stop_token_ids=stop_token_ids)[
-                        str(max_new_tokens)
-                    ]
-                )
-            )
-            top_stats["nested_horizons"] = nested
-            top_stats["rollout_engine"] = "vllm"
-            top_stats["rollout_arithmetic"] = mode
-            top_stats["enable_prefix_caching"] = False
-            top_stats["job_id"] = spec.job_id
-            top_stats["rep_idx"] = spec.rep_idx
-            top_stats["n_shards"] = len(shards_list)
-            top_stats["max_shard_elapsed_s"] = round(max(shard_times) if shard_times else 0.0, 1)
-            gen_model_id = spec.generator_model_identity
-            if not gen_model_id:
-                from examples.mirroropd.research.core.artifacts import file_hash, fingerprint
-
-                st_p = Path(spec.safetensors_path)
-                base_id = file_hash(st_p) if st_p.is_file() else str(spec.safetensors_path)
-                if spec.delta_safetensors_path and float(spec.scale) != 0.0:
-                    dt_p = Path(spec.delta_safetensors_path)
-                    delta_id = file_hash(dt_p) if dt_p.is_file() else str(spec.delta_safetensors_path)
-                    gen_model_id = fingerprint({"base": base_id, "delta": delta_id, "scale": float(spec.scale)})
-                else:
-                    gen_model_id = base_id
-            generation_protocol = {
-                "engine": "vllm",
-                "dtype": str(dtype_str),
-                "arithmetic": mode,
-                "max_new_tokens": int(max_new_tokens),
-                "stop_token_ids": [int(t) for t in stop_token_ids],
-                "seed": int(seed),
-                "temperature": 1.0,
-                "top_p": 1.0,
-                "top_k": -1,
-                "enable_prefix_caching": False,
-                "rep_min_pattern": int(rep_min_pattern),
-                "rep_max_pattern": int(rep_max_pattern),
-                "rep_min_count": int(rep_min_count),
-            }
-            if extra_stats_by_id and spec.job_id in extra_stats_by_id:
-                top_stats.update(extra_stats_by_id[spec.job_id])
-            outputs.append(
-                save_rollouts_gz(
-                    Path(spec.out_path),
-                    merged,
-                    spec_sha,
-                    top_stats,
-                    generator_role=spec.generator_role,
-                    generator_model_identity=gen_model_id,
-                    generation_protocol=generation_protocol,
-                )
-            )
-    finally:
-        shutil.rmtree(shard_out_dir, ignore_errors=True)
-    return outputs
+    with PersistentVLLMPool(
+        gpu_tokens,
+        tokenizer_path,
+        stop_token_ids=stop_token_ids,
+        dtype_str=dtype_str,
+        arithmetic=arithmetic,
+        max_new_tokens=max_new_tokens,
+        max_num_seqs=max_num_seqs,
+        rep_min_pattern=rep_min_pattern,
+        rep_max_pattern=rep_max_pattern,
+        rep_min_count=rep_min_count,
+    ) as owned_pool:
+        return owned_pool.run(
+            spec_list,
+            prompts,
+            prompt_shards,
+            run_shm_dir,
+            manifest_sha,
+            seed=seed,
+            horizons=horizons,
+            extra_stats_by_id=extra_stats_by_id,
+        )

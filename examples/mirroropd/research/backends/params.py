@@ -39,18 +39,22 @@ if TYPE_CHECKING:
 
 EMBED_KEY = "model.embed_tokens.weight"
 LM_HEAD_KEY = "lm_head.weight"
+_LARGE_TENSOR_NUMEL = 16_000_000
+_DEFAULT_ROW_CHUNK = 8192
 
 __all__ = [
     "OptimizerMoments",
     "Metric",
     "TensorCheckpoint",
     "apply_linear_weights_inplace",
+    "assert_tied_head_consistent",
     "checkpoint_fingerprint",
     "classify_param_group",
     "dtensor_local",
     "export_frozen_adam_diag_from_fsdp",
     "gather_fsdp2_dtensor",
     "hash_state_dict",
+    "is_blas_row_major_3d",
     "linear_combine_cast",
     "load_fsdp_optimizer_moments",
     "load_state_dict_f32_cpu",
@@ -59,7 +63,68 @@ __all__ = [
     "snapshot_weights_cpu",
     "tensor_digest",
     "thin_svd",
+    "validate_positive_int",
 ]
+
+
+def validate_positive_int(val: Any, name: str) -> int:
+    """Validate that ``val`` is a strict positive Python integer (rejecting bool/float)."""
+    if type(val) is not int or val <= 0:
+        raise ValueError(f"{name} must be a positive integer, got {val!r}")
+    return val
+
+
+def is_blas_row_major_3d(t: torch.Tensor) -> bool:
+    """Return True iff 3D tensor ``t`` has a zero-copy BLAS row-major batched layout."""
+    if t.ndim != 3:
+        return False
+    rows, cols = int(t.shape[1]), int(t.shape[2])
+    s0, s1, s2 = int(t.stride(0)), int(t.stride(1)), int(t.stride(2))
+    return s2 == 1 and s1 >= max(1, cols) and s0 >= s1 * rows
+
+
+def assert_tied_head_consistent(
+    model: Any,
+    *,
+    raise_on_mismatch: bool = True,
+    allow_missing: bool = False,
+) -> tuple[bool, bool]:
+    """Check tied-embedding storage sharing; returns ``(tie_enabled, ptrs_equal)``."""
+    tie_enabled = bool(getattr(getattr(model, "config", None), "tie_word_embeddings", False))
+    if not tie_enabled:
+        return False, True
+
+    emb_weight = None
+    in_emb_fn = getattr(model, "get_input_embeddings", None)
+    if callable(in_emb_fn):
+        in_emb = in_emb_fn()
+        if in_emb is not None and hasattr(in_emb, "weight"):
+            emb_weight = in_emb.weight
+    if emb_weight is None:
+        inner = getattr(model, "model", None)
+        if inner is not None and hasattr(inner, "embed_tokens") and hasattr(inner.embed_tokens, "weight"):
+            emb_weight = inner.embed_tokens.weight
+
+    head_weight = None
+    out_emb_fn = getattr(model, "get_output_embeddings", None)
+    if callable(out_emb_fn):
+        out_emb = out_emb_fn()
+        if out_emb is not None and hasattr(out_emb, "weight"):
+            head_weight = out_emb.weight
+    if head_weight is None and hasattr(model, "lm_head") and hasattr(model.lm_head, "weight"):
+        head_weight = model.lm_head.weight
+
+    if emb_weight is None or head_weight is None:
+        if allow_missing:
+            return True, True
+        if raise_on_mismatch:
+            raise RuntimeError("tie_word_embeddings=True but input/output embedding weights do not share storage")
+        return True, False
+
+    equal = int(emb_weight.data_ptr()) == int(head_weight.data_ptr())
+    if not equal and raise_on_mismatch:
+        raise RuntimeError("tie_word_embeddings=True but input/output embedding weights do not share storage")
+    return True, equal
 
 
 def classify_param_group(pname: str) -> tuple[str, str]:
@@ -273,10 +338,25 @@ def load_state_dict_f32_cpu(
             if rel.is_absolute() or ".." in rel.parts:
                 raise ValueError(f"Safetensors shard escapes checkpoint directory: {filename!r}")
             by_file.setdefault(filename, []).append(key)
-        for filename in sorted(by_file):
+        shard_items = sorted(by_file.items())
+        if len(shard_items) == 1:
+            filename, keys = shard_items[0]
             with safe_open(str(path / filename), framework="pt", device="cpu") as stream:
-                for key in by_file[filename]:
+                for key in keys:
                     raw[key] = stream.get_tensor(key)
+        else:
+
+            def _read_shard(item: tuple[str, list[str]]) -> dict[str, torch.Tensor]:
+                fname, shard_keys = item
+                out_shard: dict[str, torch.Tensor] = {}
+                with safe_open(str(path / fname), framework="pt", device="cpu") as stream:
+                    for k in shard_keys:
+                        out_shard[k] = stream.get_tensor(k)
+                return out_shard
+
+            with ThreadPoolExecutor(max_workers=min(len(shard_items), 8)) as executor:
+                for shard_dict in executor.map(_read_shard, shard_items):
+                    raw.update(shard_dict)
     elif single_st.is_file():
         with safe_open(str(single_st), framework="pt", device="cpu") as stream:
             for key in stream.keys():
@@ -301,8 +381,11 @@ def tensor_digest(tensor: torch.Tensor) -> str:
     """Compute canonical SHA-256 digest of a tensor's raw bytes (supports bfloat16 and 0-D tensors)."""
     import torch
 
-    flat_bytes = tensor.detach().cpu().contiguous().reshape(-1).view(torch.uint8).numpy().tobytes()
-    return hashlib.sha256(flat_bytes).hexdigest()
+    t = tensor.detach().cpu().contiguous()
+    digest = hashlib.sha256()
+    if t.numel() > 0:
+        digest.update(memoryview(t.reshape(-1).view(torch.uint8).numpy()))
+    return digest.hexdigest()
 
 
 def hash_state_dict(state: Mapping[str, torch.Tensor]) -> str:
@@ -318,15 +401,18 @@ def hash_state_dict(state: Mapping[str, torch.Tensor]) -> str:
         digest.update(b"\0")
         digest.update(str(tensor.dtype).encode("utf-8"))
         digest.update(b"\0")
-        digest.update(tensor.reshape(-1).view(torch.uint8).numpy().tobytes())
+        if tensor.numel() > 0:
+            digest.update(memoryview(tensor.reshape(-1).view(torch.uint8).numpy()))
     return digest.hexdigest()
 
 
 def save_state_dict_safetensors_atomic(
     state: Mapping[str, torch.Tensor],
     path: str | Path,
-) -> str:
-    """Atomically write a CPU state_dict to ``.safetensors`` (temp + ``os.replace``) and return SHA-256."""
+    *,
+    compute_hash: bool = True,
+) -> str | None:
+    """Atomically write a CPU state_dict to ``.safetensors`` (temp + ``os.replace``)."""
     from safetensors.torch import save_file
 
     out = Path(path)
@@ -337,7 +423,7 @@ def save_state_dict_safetensors_atomic(
         with NamedTemporaryFile(dir=out.parent, prefix=out.name + ".", suffix=".tmp", delete=False) as fh:
             tmp_path = Path(fh.name)
         save_file(payload, str(tmp_path))
-        digest = file_hash(tmp_path)
+        digest = file_hash(tmp_path) if compute_hash else None
         os.replace(tmp_path, out)
         tmp_path = None
         return digest
@@ -354,15 +440,25 @@ def _stat_inventory(root: Path, files: Sequence[Path]) -> tuple[tuple[str, int, 
     return tuple(entries)
 
 
-def _hash_files_checked(root: Path, files: Sequence[Path]) -> str:
+def _hash_one_checked(root: Path, file_path: Path) -> tuple[str, str]:
+    before = file_path.stat()
+    content_sha = file_hash(file_path)
+    after = file_path.stat()
+    if (before.st_ino, before.st_size, before.st_mtime_ns) != (after.st_ino, after.st_size, after.st_mtime_ns):
+        raise ValueError(f"Checkpoint file changed while fingerprinting: {file_path}")
+    return str(file_path.relative_to(root)), content_sha
+
+
+def _hash_files_checked(root: Path, files: Sequence[Path], *, max_workers: int = 8) -> str:
+    sorted_files = sorted(files)
+    if len(sorted_files) <= 1:
+        hashed = [_hash_one_checked(root, p) for p in sorted_files]
+    else:
+        with ThreadPoolExecutor(max_workers=min(len(sorted_files), max(1, int(max_workers)))) as executor:
+            hashed = list(executor.map(lambda p: _hash_one_checked(root, p), sorted_files))
     digest = hashlib.sha256()
-    for file_path in sorted(files):
-        before = file_path.stat()
-        content_sha = file_hash(file_path)
-        after = file_path.stat()
-        if (before.st_ino, before.st_size, before.st_mtime_ns) != (after.st_ino, after.st_size, after.st_mtime_ns):
-            raise ValueError(f"Checkpoint file changed while fingerprinting: {file_path}")
-        digest.update(json.dumps([str(file_path.relative_to(root)), content_sha]).encode("utf-8"))
+    for rel, content_sha in hashed:
+        digest.update(json.dumps([rel, content_sha]).encode("utf-8"))
     return digest.hexdigest()
 
 
@@ -1419,6 +1515,58 @@ class Metric:
         return vec_norm, out
 
 
+def _linear_combine_into(
+    dst: torch.Tensor,
+    base: torch.Tensor,
+    direction: torch.Tensor | None,
+    scale: float,
+    *,
+    target_dtype: torch.dtype,
+    dev: torch.device,
+    ok_scalar: torch.Tensor,
+    row_chunk_size: int = _DEFAULT_ROW_CHUNK,
+) -> torch.Tensor:
+    """Compute FP64 ``base + scale * direction`` cast to ``target_dtype`` into ``dst``, updating ``ok_scalar``."""
+    import torch
+
+    use_dir = direction is not None and scale != 0.0
+    if use_dir:
+        assert direction is not None
+        if tuple(direction.shape) != tuple(base.shape):
+            raise ValueError("direction tensor must match base tensor shape")
+
+    if base.ndim >= 2 and base.numel() > _LARGE_TENSOR_NUMEL and row_chunk_size > 0:
+        rows = int(base.shape[0])
+        step = max(1, int(row_chunk_size))
+        for r0 in range(0, rows, step):
+            r1 = min(rows, r0 + step)
+            if use_dir:
+                assert direction is not None
+                b64 = base[r0:r1].detach().to(device=dev, dtype=torch.float64)
+                d64 = direction[r0:r1].detach().to(device=dev, dtype=torch.float64)
+                chunk = (b64 + scale * d64).to(dtype=target_dtype)
+                del b64, d64
+            else:
+                chunk = base[r0:r1].detach().to(device=dev, dtype=target_dtype)
+            ok_scalar = ok_scalar & torch.isfinite(chunk).all()
+            dst[r0:r1].copy_(chunk)
+            del chunk
+        return ok_scalar
+
+    if use_dir:
+        assert direction is not None
+        b64 = base.detach().to(device=dev, dtype=torch.float64)
+        d64 = direction.detach().to(device=dev, dtype=torch.float64)
+        combined = (b64 + scale * d64).to(dtype=target_dtype)
+        del b64, d64
+    else:
+        combined = base.detach().to(device=dev, dtype=target_dtype)
+    ok_scalar = ok_scalar & torch.isfinite(combined).all()
+    dst.copy_(combined)
+    del combined
+    return ok_scalar
+
+
 def linear_combine_cast(
     base: torch.Tensor | Mapping[str, torch.Tensor],
     direction: torch.Tensor | Mapping[str, torch.Tensor] | None,
@@ -1426,6 +1574,7 @@ def linear_combine_cast(
     *,
     dtype: torch.dtype | None = None,
     device: str | torch.device | None = None,
+    row_chunk_size: int = _DEFAULT_ROW_CHUNK,
 ) -> torch.Tensor | dict[str, torch.Tensor]:
     """Compute exact IEEE-754 FP64 ``base + scale * direction`` before casting to ``dtype``."""
     import torch
@@ -1437,18 +1586,24 @@ def linear_combine_cast(
         raise ValueError(f"scale must be finite, got {scale!r}")
 
     if isinstance(base, torch.Tensor):
+        if direction is not None and not isinstance(direction, torch.Tensor):
+            raise ValueError("direction must be a Tensor when base is a Tensor")
         dev = torch.device(device) if device is not None else base.device
         target_dtype = base.dtype if dtype is None else dtype
         with torch.no_grad():
-            if direction is not None and sf != 0.0:
-                if not isinstance(direction, torch.Tensor) or tuple(direction.shape) != tuple(base.shape):
-                    raise ValueError("direction tensor must match base tensor shape")
-                b64 = base.detach().to(device=dev, dtype=torch.float64)
-                d64 = direction.detach().to(device=dev, dtype=torch.float64)
-                out = (b64 + sf * d64).to(dtype=target_dtype)
-            else:
-                out = base.detach().to(device=dev, dtype=target_dtype)
-            if not bool(torch.isfinite(out).all().item()):
+            out = torch.empty(base.shape, dtype=target_dtype, device=dev)
+            ok = torch.ones((), dtype=torch.bool, device=dev)
+            ok = _linear_combine_into(
+                out,
+                base,
+                direction,
+                sf,
+                target_dtype=target_dtype,
+                dev=dev,
+                ok_scalar=ok,
+                row_chunk_size=row_chunk_size,
+            )
+            if not bool(ok.item()):
                 raise FloatingPointError("Non-finite output in linear_combine_cast")
             return out
 
@@ -1458,20 +1613,34 @@ def linear_combine_cast(
     if direction is not None:
         if not isinstance(direction, Mapping) or set(direction.keys()) != set(keys):
             raise KeyError("direction keys must match base keys")
+
     combined: dict[str, torch.Tensor] = {}
-    for key in keys:
-        dir_t = direction[key] if direction is not None else None
-        combined[key] = linear_combine_cast(base[key], dir_t, sf, dtype=dtype, device=device)  # type: ignore[assignment]
+    ok_by_dev: dict[torch.device, torch.Tensor] = {}
+    with torch.no_grad():
+        for key in keys:
+            b_t = base[key]
+            dir_t = direction[key] if direction is not None else None
+            dev = torch.device(device) if device is not None else b_t.device
+            target_dtype = b_t.dtype if dtype is None else dtype
+            out = torch.empty(b_t.shape, dtype=target_dtype, device=dev)
+            ok_dev = ok_by_dev.get(dev)
+            if ok_dev is None:
+                ok_dev = torch.ones((), dtype=torch.bool, device=dev)
+            ok_by_dev[dev] = _linear_combine_into(
+                out,
+                b_t,
+                dir_t,
+                sf,
+                target_dtype=target_dtype,
+                dev=dev,
+                ok_scalar=ok_dev,
+                row_chunk_size=row_chunk_size,
+            )
+            combined[key] = out
+        for ok_t in ok_by_dev.values():
+            if not bool(ok_t.item()):
+                raise FloatingPointError("Non-finite output in linear_combine_cast")
     return combined
-
-
-def _verify_tied_pointers(model: Any) -> None:
-    cfg = getattr(model, "config", None)
-    if bool(getattr(cfg, "tie_word_embeddings", False)):
-        in_emb = model.get_input_embeddings()
-        out_emb = model.get_output_embeddings()
-        if in_emb is None or out_emb is None or in_emb.weight.data_ptr() != out_emb.weight.data_ptr():
-            raise RuntimeError("tie_word_embeddings=True but input/output embedding weights do not share storage")
 
 
 def apply_linear_weights_inplace(
@@ -1481,11 +1650,18 @@ def apply_linear_weights_inplace(
     scale: float,
     *,
     dtype: torch.dtype | None = None,
+    row_chunk_size: int = _DEFAULT_ROW_CHUNK,
 ) -> None:
     """In-place copy ``linear_combine_cast(base, direction, scale)`` into ``model`` preserving pointers."""
     import torch
 
-    _verify_tied_pointers(model)
+    if isinstance(scale, bool) or not isinstance(scale, int | float):
+        raise ValueError(f"scale must be a finite real scalar, got {scale!r}")
+    sf = float(scale)
+    if not math.isfinite(sf):
+        raise ValueError(f"scale must be finite, got {scale!r}")
+
+    assert_tied_head_consistent(model)
     named = dict(model.named_parameters())
     expected_keys = set(named.keys())
     if set(base.keys()) != expected_keys:
@@ -1501,18 +1677,36 @@ def apply_linear_weights_inplace(
                 f"direction shape mismatch on {pname!r}: {tuple(direction[pname].shape)} vs {tuple(param.shape)}"
             )
 
-    with torch.no_grad():
-        for pname, param in named.items():
-            target_dtype = param.dtype if dtype is None else dtype
-            combined = linear_combine_cast(
-                base[pname],
-                direction[pname] if direction is not None else None,
-                scale,
-                dtype=target_dtype,
-                device=param.device,
-            )
-            param.copy_(combined)
-    _verify_tied_pointers(model)
+    ok_by_dev: dict[torch.device, torch.Tensor] = {}
+    try:
+        with torch.no_grad():
+            for pname, param in named.items():
+                target_dtype = param.dtype if dtype is None else dtype
+                dev = param.device
+                ok_dev = ok_by_dev.get(dev)
+                if ok_dev is None:
+                    ok_dev = torch.ones((), dtype=torch.bool, device=dev)
+                ok_by_dev[dev] = _linear_combine_into(
+                    param.data,
+                    base[pname],
+                    direction[pname] if direction is not None else None,
+                    sf,
+                    target_dtype=target_dtype,
+                    dev=dev,
+                    ok_scalar=ok_dev,
+                    row_chunk_size=row_chunk_size,
+                )
+            for ok_t in ok_by_dev.values():
+                if not bool(ok_t.item()):
+                    raise FloatingPointError("Non-finite output in apply_linear_weights_inplace")
+    finally:
+        # Always mark in-memory weights dirty and invalidate primal caches even on mid-loop failure.
+        model._mirroropd_weight_dirty = True
+        model._mirroropd_weight_digest = None
+        model._mirroropd_weight_version = int(getattr(model, "_mirroropd_weight_version", 0)) + 1
+        if hasattr(model, "_mirroropd_primal_cache"):
+            model._mirroropd_primal_cache = None
+    assert_tied_head_consistent(model)
 
 
 def snapshot_weights_cpu(model: Any) -> dict[str, torch.Tensor]:

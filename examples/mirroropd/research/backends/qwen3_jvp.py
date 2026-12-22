@@ -34,6 +34,12 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from examples.mirroropd.research.backends.params import (
+    assert_tied_head_consistent,
+    is_blas_row_major_3d,
+    validate_positive_int,
+)
+
 if TYPE_CHECKING:
     import torch
 
@@ -76,12 +82,6 @@ def reset_triton_backend_cache() -> None:
     _TRITON_BACKEND = _TRITON_UNSET
 
 
-def _validate_positive_int(val: Any, name: str) -> int:
-    if type(val) is not int or val <= 0:
-        raise ValueError(f"{name} must be a positive integer, got {val!r}")
-    return val
-
-
 # ---------------------------------------------------------------------------
 # Qwen3 Boundary Validation & Immutable Packed Prepared Directions
 # ---------------------------------------------------------------------------
@@ -113,10 +113,69 @@ def validate_qwen3_model(model: torch.nn.Module) -> None:
     if any(p.dtype not in (torch.float32, torch.float64) for p in params):
         raise TypeError("qwen3_jvp requires FP32 (production) or FP64 (reference) model weights")
 
-    if bool(getattr(cfg, "tie_word_embeddings", False)):
-        in_emb, out_emb = model.get_input_embeddings(), model.get_output_embeddings()
-        if in_emb is None or out_emb is None or in_emb.weight.data_ptr() != out_emb.weight.data_ptr():
-            raise RuntimeError("tie_word_embeddings=True but input/output embedding pointers differ")
+    assert_tied_head_consistent(model)
+
+
+def invalidate_primal_cache(model: torch.nn.Module) -> None:
+    """Clear any cached concatenated primal QKV/GateUp weights attached to ``model``."""
+    model._mirroropd_primal_cache = None  # type: ignore[attr-defined]
+
+
+def _primal_tensor_stamps(model: torch.nn.Module) -> tuple[tuple[int, int], ...]:
+    stamps: list[tuple[int, int]] = []
+    for layer in model.model.layers:
+        attn, mlp = layer.self_attn, layer.mlp
+        for proj in (attn.q_proj, attn.k_proj, attn.v_proj, mlp.gate_proj, mlp.up_proj):
+            w = proj.weight
+            stamps.append((int(w.data_ptr()), int(w._version)))
+            b = proj.bias
+            stamps.append((-1, -1) if b is None else (int(b.data_ptr()), int(b._version)))
+    return tuple(stamps)
+
+
+def cache_primal_weights(model: torch.nn.Module) -> tuple[tuple[Any, ...], ...]:
+    """Pre-concatenate per-layer primal QKV & GateUp projections on ``model`` (invalidated on any weight mutation)."""
+    import torch
+
+    backbone = model.model
+    layers_cache: list[tuple[torch.Tensor, torch.Tensor | None, torch.Tensor, torch.Tensor | None]] = []
+    with torch.no_grad():
+        for layer in backbone.layers:
+            attn, mlp = layer.self_attn, layer.mlp
+            q_w, k_w, v_w = attn.q_proj.weight, attn.k_proj.weight, attn.v_proj.weight
+            g_w, u_w = mlp.gate_proj.weight, mlp.up_proj.weight
+            w_qkv = torch.cat((q_w, k_w, v_w), dim=0)
+            b_qkv = _cat_optional_biases(
+                (attn.q_proj.bias, attn.k_proj.bias, attn.v_proj.bias),
+                (int(q_w.shape[0]), int(k_w.shape[0]), int(v_w.shape[0])),
+                dtype=q_w.dtype,
+                device=q_w.device,
+            )
+            w_gu = torch.cat((g_w, u_w), dim=0)
+            b_gu = _cat_optional_biases(
+                (mlp.gate_proj.bias, mlp.up_proj.bias),
+                (int(g_w.shape[0]), int(u_w.shape[0])),
+                dtype=g_w.dtype,
+                device=g_w.device,
+            )
+            layers_cache.append((w_qkv, b_qkv, w_gu, b_gu))
+    if not getattr(model, "_mirroropd_primal_hook_registered", False):
+        model.register_load_state_dict_post_hook(lambda mod, _incompatible: invalidate_primal_cache(mod))
+        model._mirroropd_primal_hook_registered = True  # type: ignore[attr-defined]
+    entry = (int(getattr(model, "_mirroropd_weight_version", 0)), _primal_tensor_stamps(model), tuple(layers_cache))
+    model._mirroropd_primal_cache = entry  # type: ignore[attr-defined]
+    return entry[2]
+
+
+def _get_cached_primal_weights(model: torch.nn.Module) -> tuple[Any, ...] | None:
+    cached = getattr(model, "_mirroropd_primal_cache", None)
+    if cached is None:
+        return None
+    ver, stamps, layers_cache = cached
+    if ver != int(getattr(model, "_mirroropd_weight_version", 0)) or _primal_tensor_stamps(model) != stamps:
+        model._mirroropd_primal_cache = None  # type: ignore[attr-defined]
+        return None
+    return layers_cache
 
 
 def hash_direction_dict(state: Mapping[str, torch.Tensor]) -> str:
@@ -338,11 +397,7 @@ def prepare_directions(
     if not u_dirs and not allow_empty:
         raise ValueError("u_dirs must be non-empty (pass allow_empty=True for K=0 PreparedDirections)")
 
-    tied = bool(getattr(model.config, "tie_word_embeddings", False))
-    if tied:
-        in_emb, out_emb = model.get_input_embeddings(), model.get_output_embeddings()
-        if in_emb is None or out_emb is None or in_emb.weight.data_ptr() != out_emb.weight.data_ptr():
-            raise RuntimeError("tie_word_embeddings=True but input/output embedding pointers differ")
+    tied, _ = assert_tied_head_consistent(model)
 
     expected_params = {n: p for n, p in model.named_parameters()}
     expected_keys = set(expected_params.keys())
@@ -354,17 +409,21 @@ def prepare_directions(
 
     names = tuple(u_dirs.keys())
     resolved_raw_list: list[dict[str, torch.Tensor]] = []
+    ok_by_dev: dict[torch.device, torch.Tensor] = {}
 
-    # 1. Validate every direction completely BEFORE allocating packed GPU storage.
+    def _record_finite(t: torch.Tensor) -> None:
+        dev = t.device
+        acc = ok_by_dev.get(dev)
+        ok_by_dev[dev] = torch.isfinite(t).all() if acc is None else (acc & torch.isfinite(t).all())
+
+    # 1. Validate every direction completely BEFORE allocating packed GPU storage (single batched sync!).
     for dn in names:
         raw = u_dirs[dn]
         if tied and "model.embed_tokens.weight" in raw and "lm_head.weight" in raw:
             t_in, t_out = raw["model.embed_tokens.weight"], raw["lm_head.weight"]
             if check_finite:
-                if not bool(torch.isfinite(t_in).all().item()):
-                    raise FloatingPointError(f"Non-finite entries in direction {dn!r} on model.embed_tokens.weight")
-                if not bool(torch.isfinite(t_out).all().item()):
-                    raise FloatingPointError(f"Non-finite entries in direction {dn!r} on lm_head.weight")
+                _record_finite(t_in)
+                _record_finite(t_out)
             cmp_dtype = (
                 torch.float64 if (t_in.dtype == torch.float64 or t_out.dtype == torch.float64) else torch.float32
             )
@@ -390,10 +449,17 @@ def prepare_directions(
 
             if tuple(t.shape) != tuple(ref_p.shape):
                 raise ValueError(f"Direction {dn!r} shape mismatch on {key}: {tuple(t.shape)} vs {tuple(ref_p.shape)}")
-            if check_finite and not bool(torch.isfinite(t).all().item()):
-                raise FloatingPointError(f"Non-finite entries in direction {dn!r} on {key}")
+            if check_finite:
+                _record_finite(t)
             resolved_raw[key] = t
         resolved_raw_list.append(resolved_raw)
+
+    if check_finite and any(not bool(ok_t.item()) for ok_t in ok_by_dev.values()):
+        for dn, resolved_raw in zip(names, resolved_raw_list, strict=True):
+            for key, t in resolved_raw.items():
+                if not bool(torch.isfinite(t).all().item()):
+                    raise FloatingPointError(f"Non-finite entries in direction {dn!r} on {key}")
+        raise FloatingPointError("Non-finite entries detected in directions")
 
     # 2. Pack layer tangents directly into `[direction, projection, output]` storage
     #    and expose zero-copy contiguous views inside `tensors_list[k]`.
@@ -599,14 +665,6 @@ def _linear_jvp_residual_add_skh(
     return h_out, dh
 
 
-def _is_blas_row_major_3d(t: torch.Tensor) -> bool:
-    if t.ndim != 3:
-        return False
-    rows, cols = int(t.shape[1]), int(t.shape[2])
-    s0, s1, s2 = int(t.stride(0)), int(t.stride(1)), int(t.stride(2))
-    return s2 == 1 and s1 >= max(1, cols) and s0 >= s1 * rows
-
-
 def _tiled_causal_attention_jvp_torch(
     q: torch.Tensor,
     k: torch.Tensor,
@@ -618,6 +676,8 @@ def _tiled_causal_attention_jvp_torch(
     scaling: float,
     block_size: int,
     dout_layout: str,
+    dk_layout: str = "khsd",
+    dv_layout: str = "khsd",
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Zero-KV-copy `Hkv`-outer 3D `bmm` + preallocated tile scratch PyTorch attention JVP."""
     import torch
@@ -631,8 +691,8 @@ def _tiled_causal_attention_jvp_torch(
 
     # Ensure contiguous / BLAS-compatible views ONCE before the tile loop (zero-op when already contiguous).
     q_c = q if q.is_contiguous() else q.contiguous()
-    k_c = k if _is_blas_row_major_3d(k) else k.contiguous()
-    v_c = v if _is_blas_row_major_3d(v) else v.contiguous()
+    k_c = k if is_blas_row_major_3d(k) else k.contiguous()
+    v_c = v if is_blas_row_major_3d(v) else v.contiguous()
     q_g = q_c.view(hkv, g, seq_len, head_dim)
 
     if n_dirs > 0:
@@ -707,10 +767,14 @@ def _tiled_causal_attention_jvp_torch(
             # 1) Single Hkv-outer 3D bmm for dQ @ K^T (ZERO KV copy).
             torch.bmm(dq_pack, k_t, out=ds.view(hkv, n_dirs * m_dim, q1))
 
-            # 2) In-place strided baddbmm_ for Q @ dK^T (ZERO s2 buffer, ZERO KV copy).
-            for d_idx in range(n_dirs):
-                dk_t = dk_c[d_idx, :, :q1, :].transpose(1, 2)
-                ds[:, d_idx, :, :].baddbmm_(q_pack, dk_t)
+            # 2) Q @ dK^T (single 3D bmm when dk_layout=='hskd', else zero-copy strided baddbmm_).
+            if dk_layout == "hskd":
+                dk_t = dk_c[:, :q1, :, :].view(hkv, q1 * n_dirs, head_dim).transpose(1, 2)
+                ds.add_(torch.bmm(q_pack, dk_t).view(hkv, m_dim, q1, n_dirs).permute(0, 3, 1, 2))
+            else:
+                for d_idx in range(n_dirs):
+                    dk_t = dk_c[d_idx, :, :q1, :].transpose(1, 2)
+                    ds[:, d_idx, :, :].baddbmm_(q_pack, dk_t)
 
             # 3) In-place causal epilogue on ds + row sum.
             ds.mul_(scale_f)
@@ -723,9 +787,13 @@ def _tiled_causal_attention_jvp_torch(
             do_pack = do_pack_buf[: hkv * n_dirs * m_dim * head_dim].view(hkv, n_dirs, m_dim, head_dim)
             torch.bmm(ds.view(hkv, n_dirs * m_dim, q1), v_pref, out=do_pack.view(hkv, n_dirs * m_dim, head_dim))
 
-            # 5) In-place strided baddbmm_ for P @ dV (ZERO probs broadcast, ZERO dV copy).
-            for d_idx in range(n_dirs):
-                do_pack[:, d_idx, :, :].baddbmm_(probs, dv_c[d_idx, :, :q1, :])
+            # 5) P @ dV (single 3D bmm when dv_layout=='hskd', else zero-copy strided baddbmm_).
+            if dv_layout == "hskd":
+                dv_pref = dv_c[:, :q1, :, :].view(hkv, q1, n_dirs * head_dim)
+                do_pack.add_(torch.bmm(probs, dv_pref).view(hkv, m_dim, n_dirs, head_dim).transpose(1, 2))
+            else:
+                for d_idx in range(n_dirs):
+                    do_pack[:, d_idx, :, :].baddbmm_(probs, dv_c[d_idx, :, :q1, :])
 
             # 6) Subtract row_dot * o_pack in-place and scatter directly into target layout.
             do_pack.addcmul_(o_pack.unsqueeze(1), row_dot, value=-1.0)
@@ -749,6 +817,8 @@ def tiled_causal_attention_jvp(
     scaling: float,
     block_size: int = 256,
     dout_layout: str = "ksh",
+    dk_layout: str = "khsd",
+    dv_layout: str = "khsd",
 ) -> tuple[torch.Tensor, torch.Tensor]:
     """Zero-KV-copy `Hkv`-outer 3D `bmm` causal GQA attention + exact analytical JVP.
 
@@ -757,21 +827,20 @@ def tiled_causal_attention_jvp(
         k: `[Hkv, S, D]` key states (post-RoPE).
         v: `[Hkv, S, D]` value states.
         dq: `[K, Hq, S, D]` query tangents (`K >= 0`).
-        dk: `[K, Hkv, S, D]` key tangents.
-        dv: `[K, Hkv, S, D]` value tangents.
+        dk: `[K, Hkv, S, D]` (``dk_layout='khsd'``) or `[Hkv, S, K, D]` (``'hskd'``).
+        dv: `[K, Hkv, S, D]` (``dv_layout='khsd'``) or `[Hkv, S, K, D]` (``'hskd'``).
         scaling: Attention logit scale factor (`1 / sqrt(D)`).
         block_size: Query tile size (default `256`; supports `512` cleanly).
         dout_layout: `"ksh"` returns `[K, S, Hq * D]` (public default);
             `"skh"` returns `[S, K, Hq * D]` (backbone zero-transpose path).
-
-    Returns:
-        `(out [S, Hq * D], dout)` where `dout` is `[K, S, Hq * D]` or `[S, K, Hq * D]`.
     """
     import torch
 
-    _validate_positive_int(block_size, "block_size")
+    validate_positive_int(block_size, "block_size")
     if dout_layout not in ("ksh", "skh"):
         raise ValueError(f"dout_layout must be 'ksh' or 'skh', got {dout_layout!r}")
+    if dk_layout not in ("khsd", "hskd") or dv_layout not in ("khsd", "hskd"):
+        raise ValueError(f"dk_layout/dv_layout must be 'khsd' or 'hskd', got {dk_layout!r}/{dv_layout!r}")
     if q.ndim != 3 or k.ndim != 3 or v.ndim != 3:
         raise ValueError(f"Expected 3D q/k/v, got {tuple(q.shape)}, {tuple(k.shape)}, {tuple(v.shape)}")
     if dq.ndim != 4 or dk.ndim != 4 or dv.ndim != 4:
@@ -784,22 +853,16 @@ def tiled_causal_attention_jvp(
         raise ValueError(f"Hq ({hq}) must be a positive multiple of Hkv ({hkv})")
     if tuple(k.shape) != (hkv, seq_len, head_dim) or tuple(v.shape) != (hkv, seq_len, head_dim):
         raise ValueError(f"Incompatible k/v shapes {tuple(k.shape)} / {tuple(v.shape)} for q={tuple(q.shape)}")
-    if (
-        tuple(dq.shape) != (n_dirs, hq, seq_len, head_dim)
-        or tuple(dk.shape) != (n_dirs, hkv, seq_len, head_dim)
-        or tuple(dv.shape) != (n_dirs, hkv, seq_len, head_dim)
-    ):
+    exp_dk = (hkv, seq_len, n_dirs, head_dim) if dk_layout == "hskd" else (n_dirs, hkv, seq_len, head_dim)
+    exp_dv = (hkv, seq_len, n_dirs, head_dim) if dv_layout == "hskd" else (n_dirs, hkv, seq_len, head_dim)
+    if tuple(dq.shape) != (n_dirs, hq, seq_len, head_dim) or tuple(dk.shape) != exp_dk or tuple(dv.shape) != exp_dv:
         raise ValueError("Incompatible tangent shapes for tiled_causal_attention_jvp")
 
     # Dispatch BOTH K=0 and K>0 through `_jvp_triton` on CUDA FP32 so primal `out`
     # executes the exact same kernels and stays bit-for-bit `torch.equal`.
     if q.is_cuda and q.dtype == torch.float32 and head_dim <= 1024:
         triton_mod = _load_triton_backend()
-        if (
-            triton_mod is not None
-            and bool(getattr(triton_mod, "is_triton_available", lambda: True)())
-            and hasattr(triton_mod, "tiled_causal_attention_jvp")
-        ):
+        if triton_mod is not None and bool(triton_mod.is_triton_available()):
             return triton_mod.tiled_causal_attention_jvp(
                 q,
                 k,
@@ -810,6 +873,8 @@ def tiled_causal_attention_jvp(
                 scaling=scaling,
                 block_size=block_size,
                 dout_layout=dout_layout,
+                dk_layout=dk_layout,
+                dv_layout=dv_layout,
             )
 
     return _tiled_causal_attention_jvp_torch(
@@ -822,6 +887,8 @@ def tiled_causal_attention_jvp(
         scaling=scaling,
         block_size=block_size,
         dout_layout=dout_layout,
+        dk_layout=dk_layout,
+        dv_layout=dv_layout,
     )
 
 
@@ -832,24 +899,18 @@ def forward_qwen3_hidden_and_tangents(
     *,
     block_size: int = 256,
     validate_model: bool = True,
+    return_skh: bool = False,
 ) -> tuple[torch.Tensor, torch.Tensor]:
-    """Compute final Qwen3 hidden states `h [S, H]` and tangents `dh [K, S, H]` in one pass.
+    """Compute final Qwen3 hidden states `h [S, H]` and tangents (`[K, S, H]` or `[S, K, H]`) in one pass.
 
     Supports `K=0` (`prepared=None`, empty `PreparedDirections`, or `[]`) with zero
     tangent overhead and bit-for-bit identical primal `h` compared to `K >= 1`.
-
-    Args:
-        model: Qwen3 causal LM in FP32 or FP64.
-        input_ids: 1D `[S]` or 2D `[1, S]` integer token IDs.
-        prepared: `PreparedDirections`, sequence of direction dicts, or `None` (`K=0`).
-        block_size: Query tile size for causal GQA attention JVP.
-        validate_model: Validate Qwen3 architecture & `PreparedDirections` compatibility
-            (callers that validated once at load/prepare time may pass `False` on hot loops).
+    Set `return_skh=True` to return zero-copy `[S, K, H]` without transposing.
     """
     import torch
     import torch.nn.functional as F
 
-    _validate_positive_int(block_size, "block_size")
+    validate_positive_int(block_size, "block_size")
     if validate_model:
         validate_qwen3_model(model)
 
@@ -925,6 +986,8 @@ def forward_qwen3_hidden_and_tangents(
         sin_2d = sin[0].contiguous()
         cos4, sin4 = (cos.unsqueeze(0), sin.unsqueeze(0)) if n_dirs > 0 else (None, None)
 
+        primal_cache = _get_cached_primal_weights(model)
+
         for li, layer in enumerate(backbone.layers):
             attn, mlp = layer.self_attn, layer.mlp
             pl = packed_layers[li] if n_dirs > 0 else None
@@ -939,17 +1002,20 @@ def forward_qwen3_hidden_and_tangents(
                 triton_mod,
             )
 
-            # 2. Merged QKV linear JVP (1 primal GEMM + 2 large tangent GEMMs; primal weights never cached).
+            # 2. Merged QKV linear JVP (reuses cached concatenated primal weights if opt-in cached).
             oq = int(attn.q_proj.weight.shape[0])
             ok = int(attn.k_proj.weight.shape[0])
             ov = int(attn.v_proj.weight.shape[0])
-            w_qkv = torch.cat((attn.q_proj.weight, attn.k_proj.weight, attn.v_proj.weight), dim=0)
-            b_qkv = _cat_optional_biases(
-                (attn.q_proj.bias, attn.k_proj.bias, attn.v_proj.bias),
-                (oq, ok, ov),
-                dtype=h.dtype,
-                device=device,
-            )
+            if primal_cache is not None:
+                w_qkv, b_qkv = primal_cache[li][0], primal_cache[li][1]
+            else:
+                w_qkv = torch.cat((attn.q_proj.weight, attn.k_proj.weight, attn.v_proj.weight), dim=0)
+                b_qkv = _cat_optional_biases(
+                    (attn.q_proj.bias, attn.k_proj.bias, attn.v_proj.bias),
+                    (oq, ok, ov),
+                    dtype=h.dtype,
+                    device=device,
+                )
             qkv, dqkv = _merged_linear_jvp_skh(
                 xn,
                 dxn,
@@ -958,9 +1024,11 @@ def forward_qwen3_hidden_and_tangents(
                 b_qkv,
                 None if pl is None else pl.db_qkv,
             )
-            del w_qkv, b_qkv, xn, dxn
+            if primal_cache is None:
+                del w_qkv, b_qkv
+            del xn, dxn
 
-            # 3. Q-Norm + K-Norm + RoPE + Permute into `[H, S, D]` / `[K, H, S, D]`.
+            # 3. Q-Norm + K-Norm + RoPE + Permute (`dk`/`dv` emitted in `[Hkv, S, K, D]` on Triton fast path).
             hd = int(attn.head_dim)
             hq, hkv = oq // hd, ok // hd
             ql_v = qkv[:, :oq].view(seq_len, hq, hd)
@@ -979,6 +1047,7 @@ def forward_qwen3_hidden_and_tangents(
                     cos_2d,
                     sin_2d,
                     float(attn.q_norm.variance_epsilon),
+                    dy_layout="khsd",
                 )
                 k_rope, dk_rope = triton_mod.triton_rmsnorm_rope_jvp_permute(
                     kl_v,
@@ -988,8 +1057,10 @@ def forward_qwen3_hidden_and_tangents(
                     cos_2d,
                     sin_2d,
                     float(attn.k_norm.variance_epsilon),
+                    dy_layout="hskd",
                 )
-                vh, dvh = triton_mod.triton_permute_v_jvp(vl_v, dvl_v)
+                vh, dvh = triton_mod.triton_permute_v_jvp(vl_v, dvl_v, dvh_layout="hskd")
+                kv_tang_layout = "hskd"
             else:
                 qn, dqn = _rmsnorm_jvp_skh_torch(
                     ql_v,
@@ -1023,6 +1094,7 @@ def forward_qwen3_hidden_and_tangents(
                     dk_rope = torch.empty((0, hkv, seq_len, hd), dtype=h.dtype, device=device)
                     dvh = torch.empty((0, hkv, seq_len, hd), dtype=h.dtype, device=device)
                 del qn, dqn, kn, dkn, qh, kh
+                kv_tang_layout = "khsd"
             del qkv, dqkv, ql_v, kl_v, vl_v, dql_v, dkl_v, dvl_v
 
             # 4. Zero-KV-copy causal GQA attention JVP emitting `ao [S, Oq]` & `dao [S, K, Oq]` directly.
@@ -1036,6 +1108,8 @@ def forward_qwen3_hidden_and_tangents(
                 scaling=float(attn.scaling),
                 block_size=block_size,
                 dout_layout="skh",
+                dk_layout=kv_tang_layout,
+                dv_layout=kv_tang_layout,
             )
             del q_rope, k_rope, vh, dq_rope, dk_rope, dvh
 
@@ -1062,16 +1136,19 @@ def forward_qwen3_hidden_and_tangents(
                 triton_mod,
             )
 
-            # 7. Merged GateUp linear JVP (1 primal GEMM + 2 large tangent GEMMs; primal weights never cached).
+            # 7. Merged GateUp linear JVP (reuses cached concatenated primal weights if opt-in cached).
             o_gate = int(mlp.gate_proj.weight.shape[0])
             o_up = int(mlp.up_proj.weight.shape[0])
-            w_gu = torch.cat((mlp.gate_proj.weight, mlp.up_proj.weight), dim=0)
-            b_gu = _cat_optional_biases(
-                (mlp.gate_proj.bias, mlp.up_proj.bias),
-                (o_gate, o_up),
-                dtype=h.dtype,
-                device=device,
-            )
+            if primal_cache is not None:
+                w_gu, b_gu = primal_cache[li][2], primal_cache[li][3]
+            else:
+                w_gu = torch.cat((mlp.gate_proj.weight, mlp.up_proj.weight), dim=0)
+                b_gu = _cat_optional_biases(
+                    (mlp.gate_proj.bias, mlp.up_proj.bias),
+                    (o_gate, o_up),
+                    dtype=h.dtype,
+                    device=device,
+                )
             gu, dgu = _merged_linear_jvp_skh(
                 mi,
                 dmi,
@@ -1080,7 +1157,9 @@ def forward_qwen3_hidden_and_tangents(
                 b_gu,
                 None if pl is None else pl.db_gate_up,
             )
-            del w_gu, b_gu, mi, dmi
+            if primal_cache is None:
+                del w_gu, b_gu
+            del mi, dmi
 
             # 8. SwiGLU JVP directly on merged `gu [S, 2*I]` & `dgu [S, K, 2*I]`.
             if triton_mod is not None and o_gate == o_up:
@@ -1115,7 +1194,7 @@ def forward_qwen3_hidden_and_tangents(
             )
             del mid, dmid
 
-        # 10. Final RMSNorm JVP + single `[S, K, H] -> [K, S, H]` layout return.
+        # 10. Final RMSNorm JVP + `[S, K, H]` (zero-copy when return_skh=True) or `[K, S, H]`.
         h_final, dh_skh = _rmsnorm_jvp_2d(
             h,
             dh,
@@ -1124,6 +1203,10 @@ def forward_qwen3_hidden_and_tangents(
             float(backbone.norm.variance_epsilon),
             triton_mod,
         )
+        if return_skh:
+            if n_dirs > 0:
+                return h_final, dh_skh
+            return h_final, torch.empty((seq_len, 0, h_final.shape[-1]), dtype=h_final.dtype, device=device)
         if n_dirs > 0:
             return h_final, dh_skh.transpose(0, 1).contiguous()
         return h_final, torch.empty((0, seq_len, h_final.shape[-1]), dtype=h_final.dtype, device=device)
@@ -1132,10 +1215,12 @@ def forward_qwen3_hidden_and_tangents(
 __all__ = [
     "PackedLayerTangents",
     "PreparedDirections",
+    "cache_primal_weights",
     "check_prepared_compatible",
     "forward_qwen3_hidden_and_tangents",
     "has_triton_jvp_kernels",
     "hash_direction_dict",
+    "invalidate_primal_cache",
     "prepare_directions",
     "reset_triton_backend_cache",
     "tiled_causal_attention_jvp",

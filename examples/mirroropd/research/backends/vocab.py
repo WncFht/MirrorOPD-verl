@@ -38,9 +38,11 @@ from __future__ import annotations
 
 import importlib
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
+
+from examples.mirroropd.research.backends.params import validate_positive_int
 
 if TYPE_CHECKING:
     import torch
@@ -96,18 +98,45 @@ def reset_triton_backend_cache() -> None:
 # ---------------------------------------------------------------------------
 
 
-def validate_positive_int(val: Any, name: str) -> int:
-    """Validate that `val` is a strict positive Python integer (rejecting bool/float)."""
-    if type(val) is not int or val <= 0:
-        raise ValueError(f"{name} must be a positive integer, got {val!r}")
-    return val
-
-
 def validate_precision(precision: str) -> str:
     """Validate vocabulary precision mode (`fp32_fast` or `fp64_ref`)."""
     if precision not in _VALID_PRECISIONS:
         raise ValueError(f"Unknown precision={precision!r}; expected one of {_VALID_PRECISIONS}")
     return precision
+
+
+def _validate_illegal_mask(is_illegal: torch.Tensor | None, vocab: int, device: Any) -> torch.Tensor | None:
+    import torch
+
+    if is_illegal is None:
+        return None
+    if is_illegal.ndim != 1 or int(is_illegal.shape[0]) != vocab or is_illegal.dtype != torch.bool:
+        raise ValueError(
+            f"is_illegal must be 1D torch.bool of shape ({vocab},), got {tuple(is_illegal.shape)}/{is_illegal.dtype}"
+        )
+    mask = is_illegal.to(device=device)
+    if bool(mask.all().item()):
+        raise ValueError("All vocabulary tokens are marked illegal")
+    return mask
+
+
+def _validate_act_ids(
+    act_ids: torch.Tensor | Sequence[int] | None,
+    n_rows: int,
+    vocab: int,
+    device: Any,
+    is_illegal: torch.Tensor | None = None,
+) -> torch.Tensor | None:
+    if act_ids is None:
+        return None
+    act_t = _coerce_int_ids_1d(act_ids, "act_ids", allow_empty=(n_rows == 0), device=device)
+    if int(act_t.numel()) != n_rows:
+        raise ValueError(f"act_ids length {int(act_t.numel())} != rows {n_rows}")
+    if n_rows > 0 and (int(act_t.min().item()) < 0 or int(act_t.max().item()) >= vocab):
+        raise ValueError(f"act_ids out of range [0, {vocab})")
+    if is_illegal is not None and n_rows > 0 and bool(is_illegal[act_t].any().item()):
+        raise ValueError("Sampled action token ID is marked illegal in is_illegal mask")
+    return act_t
 
 
 def _coerce_int_ids_1d(
@@ -370,11 +399,13 @@ def stable_fkl_rows(
     *,
     precision: str = "fp32_fast",
     need_grad: bool = False,
+    normalizer_s: ShiftedNormalizer | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor | None]:
     """Exact stable forward KL `KL(q(.|V_s) || p)` and optional `expm1` gradient via `verl`.
 
     Preserves `verl.trainer.distillation.forward_vocab.forward_rows` `expm1`
-    compensated gradient and zero-sum pivot reconstruction.
+    compensated gradient and zero-sum pivot reconstruction. Reuses `normalizer_s`
+    when supplied on the CUDA Triton path to avoid rescanning `zs`.
     Returns `(values_fp64 [N], grad [N, V_s] | None)`.
     """
     import torch
@@ -384,13 +415,15 @@ def stable_fkl_rows(
 
     validate_precision(precision)
     v_s, v_t = _validate_logit_pair(zs, zt)
+    if normalizer_s is not None and normalizer_s.shape != (int(zs.shape[0]), v_s):
+        raise ValueError(f"normalizer_s shape {normalizer_s.shape} != zs shape {(int(zs.shape[0]), v_s)}")
     zt_shared = zt[:, :v_s]
     extra = zt[:, v_s:] if v_t > v_s else None
 
     if precision == "fp32_fast" and zs.is_cuda and zs.dtype == torch.float32 and zt.dtype == torch.float32:
         triton_mod = _get_triton_backend()
-        if triton_mod is not None and hasattr(triton_mod, "fused_stable_fkl_rows"):
-            return triton_mod.fused_stable_fkl_rows(zs, zt, need_grad=need_grad)
+        if triton_mod is not None:
+            return triton_mod.fused_stable_fkl_rows(zs, zt, need_grad=need_grad, normalizer_s=normalizer_s)
         if need_grad:
             val, grad, _ = verl_forward_rows(
                 zs.contiguous(),
@@ -496,20 +529,11 @@ def shifted_entropy_rows(
     n_rows, vocab = int(logits.shape[0]), int(logits.shape[1])
     if n_rows == 0:
         return torch.empty(0, dtype=torch.float64, device=logits.device)
-
-    if is_illegal is not None:
-        if is_illegal.ndim != 1 or int(is_illegal.shape[0]) != vocab or is_illegal.dtype != torch.bool:
-            raise ValueError(
-                f"is_illegal must be 1D torch.bool of shape ({vocab},), "
-                f"got {tuple(is_illegal.shape)}/{is_illegal.dtype}"
-            )
-        is_illegal = is_illegal.to(device=logits.device)
-        if bool(is_illegal.all().item()):
-            raise ValueError("All vocabulary tokens are marked illegal")
+    is_illegal = _validate_illegal_mask(is_illegal, vocab, logits.device)
 
     if logits.is_cuda and logits.dtype in (torch.float32, torch.float64):
         triton_mod = _get_triton_backend()
-        if triton_mod is not None and hasattr(triton_mod, "fused_shifted_entropy_rows"):
+        if triton_mod is not None:
             return triton_mod.fused_shifted_entropy_rows(logits, is_illegal=is_illegal)
 
     # First pass over tiles to find exact row max/pivot and detect invalid NaN/+inf entries.
@@ -1041,7 +1065,7 @@ def prepare_shifted_normalizer(
 
     if logits.is_cuda and not fp64_w and logits.dtype == torch.float32:
         triton_mod = _get_triton_backend()
-        if triton_mod is not None and hasattr(triton_mod, "triton_prepare_behavior_and_entropy"):
+        if triton_mod is not None:
             res = triton_mod.triton_prepare_behavior_and_entropy(
                 logits,
                 is_illegal=None,
@@ -1107,33 +1131,15 @@ def prepare_behavior_normalizer(
     if logits.ndim != 2 or logits.shape[1] <= 0:
         raise ValueError(f"Expected 2D non-empty logits, got {tuple(logits.shape)}")
     n_rows, vocab = int(logits.shape[0]), int(logits.shape[1])
-
-    if is_illegal is not None:
-        if is_illegal.ndim != 1 or int(is_illegal.shape[0]) != vocab or is_illegal.dtype != torch.bool:
-            raise ValueError(
-                f"is_illegal must be 1D torch.bool of shape ({vocab},), "
-                f"got {tuple(is_illegal.shape)}/{is_illegal.dtype}"
-            )
-        is_illegal = is_illegal.to(device=logits.device)
-        if bool(is_illegal.all().item()):
-            raise ValueError("All vocabulary tokens are marked illegal")
-
-    act_t: torch.Tensor | None = None
-    if act_ids is not None:
-        act_t = _coerce_int_ids_1d(act_ids, "act_ids", allow_empty=(n_rows == 0), device=logits.device)
-        if int(act_t.numel()) != n_rows:
-            raise ValueError(f"act_ids length {int(act_t.numel())} != batch rows {n_rows}")
-        if n_rows > 0 and (int(act_t.min().item()) < 0 or int(act_t.max().item()) >= vocab):
-            raise ValueError(f"act_ids out of range [0, {vocab})")
-        if is_illegal is not None and n_rows > 0 and bool(is_illegal[act_t].any().item()):
-            raise ValueError("Sampled action token ID is marked illegal in is_illegal mask")
+    is_illegal = _validate_illegal_mask(is_illegal, vocab, logits.device)
+    act_t = _validate_act_ids(act_ids, n_rows, vocab, logits.device, is_illegal)
 
     fp64_w = (logits.dtype == torch.float64) if use_fp64_weights is None else bool(use_fp64_weights)
     has_illegal = is_illegal is not None and bool(is_illegal.any().item())
 
     if logits.is_cuda and not fp64_w and logits.dtype == torch.float32:
         triton_mod = _get_triton_backend()
-        if triton_mod is not None and hasattr(triton_mod, "triton_prepare_behavior_and_entropy"):
+        if triton_mod is not None:
             if not has_illegal and full_normalizer is not None:
                 rlp: torch.Tensor | None = None
                 if act_t is not None:
@@ -1261,31 +1267,13 @@ def prepare_behavior_and_entropy(
     if logits.ndim != 2 or logits.shape[1] <= 0:
         raise ValueError(f"Expected 2D non-empty logits, got {tuple(logits.shape)}")
     n_rows, vocab = int(logits.shape[0]), int(logits.shape[1])
-
-    if is_illegal is not None:
-        if is_illegal.ndim != 1 or int(is_illegal.shape[0]) != vocab or is_illegal.dtype != torch.bool:
-            raise ValueError(
-                f"is_illegal must be 1D torch.bool of shape ({vocab},), "
-                f"got {tuple(is_illegal.shape)}/{is_illegal.dtype}"
-            )
-        is_illegal = is_illegal.to(device=logits.device)
-        if bool(is_illegal.all().item()):
-            raise ValueError("All vocabulary tokens are marked illegal")
-
-    act_t: torch.Tensor | None = None
-    if act_ids is not None:
-        act_t = _coerce_int_ids_1d(act_ids, "act_ids", allow_empty=(n_rows == 0), device=logits.device)
-        if int(act_t.numel()) != n_rows:
-            raise ValueError(f"act_ids length {int(act_t.numel())} != batch rows {n_rows}")
-        if n_rows > 0 and (int(act_t.min().item()) < 0 or int(act_t.max().item()) >= vocab):
-            raise ValueError(f"act_ids out of range [0, {vocab})")
-        if is_illegal is not None and n_rows > 0 and bool(is_illegal[act_t].any().item()):
-            raise ValueError("Sampled action token ID is marked illegal in is_illegal mask")
+    is_illegal = _validate_illegal_mask(is_illegal, vocab, logits.device)
+    act_t = _validate_act_ids(act_ids, n_rows, vocab, logits.device, is_illegal)
 
     fp64_w = (precision == "fp64_ref") or (logits.dtype == torch.float64)
     if logits.is_cuda and not fp64_w and logits.dtype == torch.float32:
         triton_mod = _get_triton_backend()
-        if triton_mod is not None and hasattr(triton_mod, "triton_prepare_behavior_and_entropy"):
+        if triton_mod is not None:
             res = triton_mod.triton_prepare_behavior_and_entropy(
                 logits,
                 is_illegal=is_illegal,
@@ -1357,13 +1345,8 @@ def replay_log_probs(
     if logits.ndim != 2 or tuple(logits.shape) != normalizer.shape:
         raise ValueError(f"logits shape {tuple(logits.shape)} != normalizer shape {normalizer.shape}")
     n_rows, vocab = int(logits.shape[0]), int(logits.shape[1])
-    act_t = _coerce_int_ids_1d(act_ids, "act_ids", allow_empty=(n_rows == 0), device=logits.device)
-    if int(act_t.numel()) != n_rows:
-        raise ValueError(f"act_ids length {int(act_t.numel())} != rows {n_rows}")
-    if n_rows > 0 and (int(act_t.min().item()) < 0 or int(act_t.max().item()) >= vocab):
-        raise ValueError(f"act_ids out of range [0, {vocab})")
-    if normalizer.is_illegal is not None and n_rows > 0 and bool(normalizer.is_illegal[act_t].any().item()):
-        raise ValueError("Sampled action token ID is marked illegal in normalizer.is_illegal")
+    act_t = _validate_act_ids(act_ids, n_rows, vocab, logits.device, normalizer.is_illegal)
+    assert act_t is not None
 
     z_act = logits.gather(1, act_t.unsqueeze(1)).squeeze(1).double()
     if normalizer.tail is not None:
@@ -1396,7 +1379,7 @@ def shifted_pivot_mean_rel(
         and not normalizer.use_fp64_weights
     ):
         triton_mod = _get_triton_backend()
-        if triton_mod is not None and hasattr(triton_mod, "fused_shifted_pivot_mean_rel"):
+        if triton_mod is not None:
             return triton_mod.fused_shifted_pivot_mean_rel(normalizer.logits, dz_k, normalizer)
 
     dz_piv64 = dz_k.gather(1, normalizer.pivot).double()
@@ -1432,13 +1415,8 @@ def compute_shifted_pivot_xi(
     if dz_k.ndim != 2 or tuple(dz_k.shape) != normalizer.shape:
         raise ValueError(f"dz_k shape {tuple(dz_k.shape)} != normalizer shape {normalizer.shape}")
     n_rows, vocab = int(dz_k.shape[0]), int(dz_k.shape[1])
-    act_t = _coerce_int_ids_1d(act_ids, "act_ids", allow_empty=(n_rows == 0), device=dz_k.device)
-    if int(act_t.numel()) != n_rows:
-        raise ValueError(f"act_ids length {int(act_t.numel())} != rows {n_rows}")
-    if n_rows > 0 and (int(act_t.min().item()) < 0 or int(act_t.max().item()) >= vocab):
-        raise ValueError(f"act_ids out of range [0, {vocab})")
-    if normalizer.is_illegal is not None and n_rows > 0 and bool(normalizer.is_illegal[act_t].any().item()):
-        raise ValueError("Sampled action token ID is marked illegal in normalizer.is_illegal")
+    act_t = _validate_act_ids(act_ids, n_rows, vocab, dz_k.device, normalizer.is_illegal)
+    assert act_t is not None
 
     if (
         dz_k.is_cuda
@@ -1449,7 +1427,7 @@ def compute_shifted_pivot_xi(
         and not normalizer.use_fp64_weights
     ):
         triton_mod = _get_triton_backend()
-        if triton_mod is not None and hasattr(triton_mod, "fused_shifted_pivot_xi"):
+        if triton_mod is not None:
             return triton_mod.fused_shifted_pivot_xi(dz_k, normalizer, act_t, logits=normalizer.logits), None
 
     dz_piv64, mean_rel = shifted_pivot_mean_rel(dz_k, normalizer, tile_vocab=tile_vocab)
@@ -1542,6 +1520,257 @@ def _stop_disagreement_terms(
     return d_stop, p_s, alpha_s, alpha_t, w_s, stop_ids_t
 
 
+def stop_eos_grad_weights(
+    zs: torch.Tensor,
+    zt: torch.Tensor,
+    stop_ids: Sequence[int] | torch.Tensor | TerminationActionMap,
+    normalizer_s: ShiftedNormalizer,
+    d_stop: torch.Tensor,
+) -> torch.Tensor:
+    """Exact FP64 ``g_dis[:, stop_ids] = w_{S,s} - p_s * D_stop`` WITHOUT materializing ``w_shift``."""
+    import torch
+
+    d_stop_chk, _, _, _, w_s, stop_ids_t = _stop_disagreement_terms(zs, zt, stop_ids, normalizer_s=normalizer_s)
+    s_stop = zs.index_select(1, stop_ids_t).double()
+    w_stop = (s_stop - normalizer_s.z_max.unsqueeze(-1)).exp()
+    if normalizer_s.is_illegal is not None and bool(normalizer_s.is_illegal.any().item()):
+        w_stop = torch.where(normalizer_s.is_illegal[stop_ids_t].unsqueeze(0), torch.zeros_like(w_stop), w_stop)
+    p_on_stop = w_stop / normalizer_s.z_sum.unsqueeze(-1)
+    d_use = d_stop.double() if d_stop is not None else d_stop_chk
+    return w_s - p_on_stop * d_use.unsqueeze(-1)
+
+
+def algebraic_term_rkl_from_rkl(
+    zs: torch.Tensor,
+    zt: torch.Tensor,
+    stop_ids: Sequence[int] | torch.Tensor | TerminationActionMap,
+    rkl_vals: torch.Tensor,
+    d_stop: torch.Tensor,
+    *,
+    normalizer_s: ShiftedNormalizer | None = None,
+    normalizer_t: ShiftedNormalizer | None = None,
+    precision: str = "fp32_fast",
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Algebraically compute ``(term_rkl_vals [C], g_term_stop [C, |S|])`` without ``[C, V]`` materialization."""
+    import torch
+
+    v_s, _ = _validate_logit_pair(zs, zt)
+    _, stop_ids_t = _resolve_stop_ids(stop_ids, v_s, zs.device)
+    rkl64 = rkl_vals.double()
+    dstop64 = d_stop.double()
+
+    term_rkl = torch.clamp(rkl64 - dstop64, min=0.0)
+    cancel_rows = (dstop64 > 0.5 * rkl64) & (rkl64 > 0.0)
+    if bool(cancel_rows.any().item()):
+        idx = torch.nonzero(cancel_rows, as_tuple=False).squeeze(-1)
+        exact_vals, _ = stable_term_rkl_rows(
+            zs.index_select(0, idx),
+            zt.index_select(0, idx),
+            stop_ids_t,
+            precision=precision,
+            need_grad=False,
+        )
+        term_rkl = term_rkl.clone()
+        term_rkl.index_copy_(0, idx, exact_vals)
+
+    s_stop = zs.index_select(1, stop_ids_t).double()
+    t_stop = zt.index_select(1, stop_ids_t).double()
+
+    m_s = normalizer_s.z_max if normalizer_s is not None else zs.max(dim=-1).values.double()
+    s_shift = s_stop - m_s.unsqueeze(-1)
+    if normalizer_s is not None and normalizer_s.is_illegal is not None and bool(normalizer_s.is_illegal.any().item()):
+        s_shift = torch.where(
+            normalizer_s.is_illegal[stop_ids_t].unsqueeze(0),
+            torch.full_like(s_shift, float("-inf")),
+            s_shift,
+        )
+    if normalizer_s is not None:
+        w_stop = s_shift.exp()
+        p_on_stop = w_stop / normalizer_s.z_sum.unsqueeze(-1)
+        tail_s = normalizer_s.tail if normalizer_s.tail is not None else (normalizer_s.z_sum - 1.0)
+        log_ps = s_shift.logsumexp(dim=-1) - torch.log1p(tail_s)
+    else:
+        lse_s_shift = (zs.double() - m_s.unsqueeze(-1)).logsumexp(dim=-1)
+        p_on_stop = (s_shift - lse_s_shift.unsqueeze(-1)).exp()
+        log_ps = s_shift.logsumexp(dim=-1) - lse_s_shift
+
+    m_t = normalizer_t.z_max if normalizer_t is not None else zt.max(dim=-1).values.double()
+    t_shift = t_stop - m_t.unsqueeze(-1)
+    if normalizer_t is not None:
+        tail_t = normalizer_t.tail if normalizer_t.tail is not None else (normalizer_t.z_sum - 1.0)
+        log_qs = t_shift.logsumexp(dim=-1) - torch.log1p(tail_t)
+    else:
+        log_qs = t_shift.logsumexp(dim=-1) - (zt.double() - m_t.unsqueeze(-1)).logsumexp(dim=-1)
+
+    g_term_stop = torch.where(
+        p_on_stop > 0.0,
+        p_on_stop * ((log_ps - log_qs) - term_rkl).unsqueeze(-1),
+        torch.zeros_like(p_on_stop),
+    )
+    return term_rkl, g_term_stop
+
+
+@dataclass(frozen=True)
+class PairLossesAndNormalizers:
+    """Outputs of fused joint ``(zs, zt)`` normalizer, entropy, and loss/gradient evaluation."""
+
+    student: BehaviorEntropyResult
+    teacher_normalizer: ShiftedNormalizer
+    teacher_entropy: torch.Tensor
+    rkl: torch.Tensor | None = None
+    g_rkl: torch.Tensor | None = None
+    fkl: torch.Tensor | None = None
+    g_fkl: torch.Tensor | None = None
+    term_rkl: torch.Tensor | None = None
+    g_term_stop: torch.Tensor | None = None
+    disagreement: torch.Tensor | None = None
+    p_stop: torch.Tensor | None = None
+    q_stop: torch.Tensor | None = None
+
+
+def prepare_pair_losses_and_normalizers(
+    zs: torch.Tensor,
+    zt: torch.Tensor,
+    *,
+    is_illegal: torch.Tensor | None = None,
+    act_ids: torch.Tensor | Sequence[int] | None = None,
+    stop_ids: Sequence[int] | torch.Tensor | TerminationActionMap | None = None,
+    modes: Sequence[str] = ("rkl", "fkl", "term_rkl", "disagreement"),
+    need_grads: bool = True,
+    precision: str = "fp32_fast",
+    compute_beh_entropy: bool = False,
+) -> PairLossesAndNormalizers:
+    """Fused joint ``(zs, zt)`` normalizers, entropies, losses & grads with algebraic ``term_rkl``."""
+    import torch
+
+    validate_precision(precision)
+    v_s, _ = _validate_logit_pair(zs, zt)
+    n_rows = int(zs.shape[0])
+    modes_set = set(modes)
+    is_illegal_v = _validate_illegal_mask(is_illegal, v_s, zs.device)
+    act_t = _validate_act_ids(act_ids, n_rows, v_s, zs.device, is_illegal_v)
+
+    need_rkl = ("rkl" in modes_set) or ("term_rkl" in modes_set)
+    need_fkl = "fkl" in modes_set
+    need_stop = stop_ids is not None and (("term_rkl" in modes_set) or ("disagreement" in modes_set))
+    if ("term_rkl" in modes_set or "disagreement" in modes_set) and stop_ids is None:
+        raise ValueError("term_rkl/disagreement modes require explicit stop_ids")
+
+    use_triton = (
+        precision == "fp32_fast"
+        and zs.is_cuda
+        and zt.is_cuda
+        and zs.dtype == torch.float32
+        and zt.dtype == torch.float32
+    )
+    triton_mod = _get_triton_backend() if use_triton else None
+
+    if triton_mod is not None:
+        res = triton_mod.triton_fused_pair_stats_and_grads(
+            zs,
+            zt,
+            is_illegal=is_illegal_v,
+            act_ids=act_t,
+            need_rkl=need_rkl,
+            need_fkl=need_fkl,
+            need_rkl_grad=bool(need_grads and need_rkl),
+            need_fkl_grad=bool(need_grads and need_fkl),
+            compute_beh_entropy=compute_beh_entropy,
+        )
+        sr, tr = res["student"], res["teacher"]
+        norm_s = ShiftedNormalizer(
+            w_shift=None,
+            z_sum=sr["mass_full"],
+            z_max=sr["z_max_full"],
+            pivot=sr["pivot_full"],
+            log_z=sr["log_z_full"],
+            logits=zs,
+            tail=sr["tail_full"],
+            entropy=sr["ent_full"],
+            use_fp64_weights=False,
+        )
+        norm_beh = ShiftedNormalizer(
+            w_shift=None,
+            z_sum=sr["mass_beh"],
+            z_max=sr["z_max_beh"],
+            pivot=sr["pivot_beh"],
+            log_z=sr["log_z_beh"],
+            is_illegal=is_illegal_v,
+            fallback_rows=sr["fallback_rows"],
+            logits=zs,
+            tail=sr["tail_beh"],
+            entropy=sr["ent_beh"],
+            replay_lp=sr["replay_lp"],
+            mass_ill=sr["mass_ill"],
+            use_fp64_weights=False,
+        )
+        beh_s = BehaviorEntropyResult(
+            full_normalizer=norm_s,
+            behavior_normalizer=norm_beh,
+            ent_full=sr["ent_full"],
+            ent_beh=sr["ent_beh"],
+            replay_lp=sr["replay_lp"],
+        )
+        norm_t = ShiftedNormalizer(
+            w_shift=None,
+            z_sum=tr["mass_full"],
+            z_max=tr["z_max_full"],
+            pivot=tr["pivot_full"],
+            log_z=tr["log_z_full"],
+            logits=zt,
+            tail=tr["tail_full"],
+            entropy=tr["ent_full"],
+            use_fp64_weights=False,
+        )
+        ent_t = tr["ent_full"]
+        rkl_v, g_rkl = res["rkl"], res["g_rkl"]
+        fkl_v, g_fkl = res["fkl"], res["g_fkl"]
+    else:
+        beh_s = prepare_behavior_and_entropy(
+            zs, is_illegal_v, act_ids=act_t, precision=precision, compute_beh_entropy=compute_beh_entropy
+        )
+        beh_t = prepare_behavior_and_entropy(zt, None, precision=precision, compute_beh_entropy=False)
+        norm_s = beh_s.full_normalizer
+        norm_t = beh_t.full_normalizer
+        ent_t = beh_t.ent_full
+        rkl_v, g_rkl = stable_rkl_rows(zs, zt, precision=precision, need_grad=need_grads) if need_rkl else (None, None)
+        fkl_v, g_fkl = (
+            stable_fkl_rows(zs, zt, precision=precision, need_grad=need_grads, normalizer_s=norm_s)
+            if need_fkl
+            else (None, None)
+        )
+
+    d_stop = p_stop = q_stop = term_rkl = g_term_stop = None
+    if need_stop:
+        assert stop_ids is not None
+        _, stop_ids_t = _resolve_stop_ids(stop_ids, v_s, zs.device)
+        d_stop, p_stop, _, _ = direct_conditional_stop_disagreement(
+            zs, zt, stop_ids_t, normalizer_s=norm_s, normalizer_t=norm_t
+        )
+        t_stop = zt.index_select(1, stop_ids_t).double()
+        q_stop = (t_stop.logsumexp(dim=-1) - norm_t.log_z).exp()
+        if "term_rkl" in modes_set:
+            assert rkl_v is not None
+            term_rkl, g_term_stop = algebraic_term_rkl_from_rkl(
+                zs, zt, stop_ids_t, rkl_v, d_stop, normalizer_s=norm_s, normalizer_t=norm_t, precision=precision
+            )
+
+    return PairLossesAndNormalizers(
+        student=beh_s,
+        teacher_normalizer=norm_t,
+        teacher_entropy=ent_t,
+        rkl=rkl_v if "rkl" in modes_set else None,
+        g_rkl=g_rkl if ("rkl" in modes_set or "term_rkl" in modes_set) else None,
+        fkl=fkl_v if "fkl" in modes_set else None,
+        g_fkl=g_fkl if "fkl" in modes_set else None,
+        term_rkl=term_rkl,
+        g_term_stop=g_term_stop,
+        disagreement=d_stop if "disagreement" in modes_set else None,
+        p_stop=p_stop,
+        q_stop=q_stop,
+    )
+
+
 def direct_conditional_stop_disagreement(
     zs: torch.Tensor,
     zt: torch.Tensor,
@@ -1610,7 +1839,7 @@ def disagreement_directional_derivative(
             and norm_s.is_illegal is None
         ):
             triton_mod = _get_triton_backend()
-            if triton_mod is not None and hasattr(triton_mod, "triton_fused_tangent_contractions"):
+            if triton_mod is not None:
                 c_res = triton_mod.triton_fused_tangent_contractions(
                     zs,
                     dz_k,
@@ -1658,11 +1887,12 @@ def _normalize_dz_collection(
     return dz_list
 
 
-def rkl_gn_hessian_chunk(
+def _gn_hessian_chunk_impl(
     zs: torch.Tensor,
-    zt: torch.Tensor,
     dz_k: torch.Tensor | Sequence[torch.Tensor],
     *,
+    mode: str,
+    zt: torch.Tensor | None = None,
     normalizer_s: ShiftedNormalizer | None = None,
     rkl_grad: torch.Tensor | None = None,
     precision: str = "fp32_fast",
@@ -1670,23 +1900,6 @@ def rkl_gn_hessian_chunk(
     tile_vocab: int = 16384,
     mean_rel: torch.Tensor | None = None,
 ) -> torch.Tensor:
-    """Signed FP64 RKL logit-pullback Hessian `H_{ij} = sum_v (p_v + g_{rkl,v}) u_i u_j`.
-
-    Uses the exact signed weight `w_rkl / Z_full = p + g_rkl` directly in tiled FP64
-    accumulation (NEVER `sqrt` weighted Gram, because `p + g_rkl` can be negative
-    and RKL is non-convex in logit space).
-
-    Args:
-        zs: Student logits `[C, V_s]`.
-        zt: Teacher logits `[C, V_t]` with `V_t >= V_s`.
-        dz_k: Tangent logits `[K, C, V_s]` or sequence of `K` `[C, V_s]` tensors.
-        normalizer_s: Optional precomputed student `ShiftedNormalizer`.
-        rkl_grad: Optional precomputed RKL logit gradient `[C, V_s]`.
-        precision: `'fp32_fast'` or `'fp64_ref'`.
-        reduce: `'none'` returns `[C, K, K]`, `'sum'` returns `[K, K]`.
-        tile_vocab: Vocabulary tile width for bounded-memory FP64 accumulation.
-        mean_rel: Optional precomputed `[C, K]` FP64 `E_p[dz_k - dz_piv]`.
-    """
     import torch
 
     validate_precision(precision)
@@ -1694,11 +1907,17 @@ def rkl_gn_hessian_chunk(
     if reduce not in ("none", "sum"):
         raise ValueError(f"reduce must be 'none' or 'sum', got {reduce!r}")
 
-    v_s, _ = _validate_logit_pair(zs, zt)
+    if mode == "rkl":
+        assert zt is not None
+        v_s, _ = _validate_logit_pair(zs, zt)
+    else:
+        if zs.ndim != 2 or zs.shape[1] <= 0:
+            raise ValueError(f"Expected 2D non-empty logits, got {tuple(zs.shape)}")
+        v_s = int(zs.shape[1])
+
     chunk_len = int(zs.shape[0])
     dz_list = _normalize_dz_collection(dz_k, (chunk_len, v_s))
     k_count = len(dz_list)
-
     if k_count == 0:
         shape = (0, 0) if reduce == "sum" else (chunk_len, 0, 0)
         return torch.empty(shape, dtype=torch.float64, device=zs.device)
@@ -1708,18 +1927,21 @@ def rkl_gn_hessian_chunk(
     if norm_s.shape != tuple(zs.shape):
         raise ValueError(f"normalizer_s shape {norm_s.shape} != zs shape {tuple(zs.shape)}")
 
-    if rkl_grad is None:
-        _, g_rkl = stable_rkl_rows(zs, zt, precision=precision, need_grad=True)
-        assert g_rkl is not None
-    else:
-        if rkl_grad.shape != zs.shape:
-            raise ValueError(f"rkl_grad shape {tuple(rkl_grad.shape)} != zs shape {tuple(zs.shape)}")
-        g_rkl = rkl_grad
+    g_rkl: torch.Tensor | None = None
+    if mode == "rkl":
+        if rkl_grad is None:
+            assert zt is not None
+            _, g_rkl = stable_rkl_rows(zs, zt, precision=precision, need_grad=True)
+        else:
+            if rkl_grad.shape != zs.shape:
+                raise ValueError(f"rkl_grad shape {tuple(rkl_grad.shape)} != zs shape {tuple(zs.shape)}")
+            g_rkl = rkl_grad
 
     if zs.is_cuda and zs.dtype == torch.float32 and precision == "fp32_fast":
         triton_mod = _get_triton_backend()
-        if triton_mod is not None and hasattr(triton_mod, "fused_rkl_gn_hessian_chunk"):
-            h_tok = triton_mod.fused_rkl_gn_hessian_chunk(zs, g_rkl, dz_list, norm_s, mean_rel=mean_rel)
+        if triton_mod is not None:
+            h_tok = triton_mod.triton_signed_gn_hessian(zs, dz_list, norm_s, g_rkl=g_rkl, mode=mode, mean_rel=mean_rel)
+            assert isinstance(h_tok, torch.Tensor)
             return h_tok.sum(dim=0) if reduce == "sum" else h_tok
 
     dz_pivs: list[torch.Tensor] = []
@@ -1741,7 +1963,7 @@ def rkl_gn_hessian_chunk(
     for v0 in range(0, v_s, tile_vocab):
         v1 = min(v_s, v0 + tile_vocab)
         p_tile = norm_s.w_shift[:, v0:v1].double() * inv_z_sum
-        w_tile = p_tile + g_rkl[:, v0:v1].double()
+        w_tile = (p_tile + g_rkl[:, v0:v1].double()) if (mode == "rkl" and g_rkl is not None) else p_tile
         u_tiles = [(dz_list[k][:, v0:v1].double() - dz_pivs[k]) - mean_rels[k] for k in range(k_count)]
         for i in range(k_count):
             wi = w_tile * u_tiles[i]
@@ -1752,6 +1974,33 @@ def rkl_gn_hessian_chunk(
         for j in range(i + 1, k_count):
             out[:, j, i] = out[:, i, j]
     return out.sum(dim=0) if reduce == "sum" else out
+
+
+def rkl_gn_hessian_chunk(
+    zs: torch.Tensor,
+    zt: torch.Tensor,
+    dz_k: torch.Tensor | Sequence[torch.Tensor],
+    *,
+    normalizer_s: ShiftedNormalizer | None = None,
+    rkl_grad: torch.Tensor | None = None,
+    precision: str = "fp32_fast",
+    reduce: str = "none",
+    tile_vocab: int = 16384,
+    mean_rel: torch.Tensor | None = None,
+) -> torch.Tensor:
+    """Signed FP64 RKL logit-pullback Hessian `H_{ij} = sum_v (p_v + g_{rkl,v}) u_i u_j`."""
+    return _gn_hessian_chunk_impl(
+        zs,
+        dz_k,
+        mode="rkl",
+        zt=zt,
+        normalizer_s=normalizer_s,
+        rkl_grad=rkl_grad,
+        precision=precision,
+        reduce=reduce,
+        tile_vocab=tile_vocab,
+        mean_rel=mean_rel,
+    )
 
 
 def fkl_gn_hessian_chunk(
@@ -1765,62 +2014,94 @@ def fkl_gn_hessian_chunk(
     mean_rel: torch.Tensor | None = None,
 ) -> torch.Tensor:
     """Exact FP64 FKL Fisher/Gauss-Newton Hessian `H_{ij} = sum_v p_v u_i u_j`."""
+    return _gn_hessian_chunk_impl(
+        zs,
+        dz_k,
+        mode="fkl",
+        normalizer_s=normalizer_s,
+        precision=precision,
+        reduce=reduce,
+        tile_vocab=tile_vocab,
+        mean_rel=mean_rel,
+    )
+
+
+def adjoint_directional_projections(
+    hs: torch.Tensor,
+    dhs: torch.Tensor,
+    s_head: torch.Tensor,
+    head_tangents: Sequence[torch.Tensor],
+    mode_grads: Mapping[str, torch.Tensor],
+    *,
+    dhs_skh: bool = False,
+    reduce: str = "sum",
+    row_weights: torch.Tensor | None = None,
+    vocab_chunk: int = 4096,
+) -> dict[str, torch.Tensor]:
+    """FD-only / ``compute_gn=False`` exact adjoint directional contraction avoiding ``[K, C, V]`` ``dz``.
+
+    Chunks head-tangent contractions over ``V`` (default 4096 rows/chunk) in FP64 so peak extra
+    VRAM stays ``< 150 MiB`` for both ``reduce='sum'`` and ``reduce='none'``.
+    """
     import torch
 
-    validate_precision(precision)
-    validate_positive_int(tile_vocab, "tile_vocab")
-    if reduce not in ("none", "sum"):
-        raise ValueError(f"reduce must be 'none' or 'sum', got {reduce!r}")
-    if zs.ndim != 2 or zs.shape[1] <= 0:
-        raise ValueError(f"Expected 2D non-empty logits, got {tuple(zs.shape)}")
+    if reduce not in ("sum", "none"):
+        raise ValueError(f"reduce must be 'sum' or 'none', got {reduce!r}")
+    c_len = int(hs.shape[0])
+    k_count = int(dhs.shape[1] if dhs_skh else dhs.shape[0])
+    if len(head_tangents) != k_count:
+        raise ValueError(f"head_tangents length ({len(head_tangents)}) must match direction count ({k_count})")
+    dev = hs.device
+    if k_count == 0 or c_len == 0:
+        shape = (k_count,) if reduce == "sum" else (c_len, k_count)
+        return {m: torch.zeros(shape, dtype=torch.float64, device=dev) for m in mode_grads}
 
-    chunk_len, v_s = int(zs.shape[0]), int(zs.shape[1])
-    dz_list = _normalize_dz_collection(dz_k, (chunk_len, v_s))
-    k_count = len(dz_list)
-    if k_count == 0:
-        shape = (0, 0) if reduce == "sum" else (chunk_len, 0, 0)
-        return torch.empty(shape, dtype=torch.float64, device=zs.device)
+    v_dim = int(s_head.shape[0])
+    step = max(1, int(vocab_chunk))
+    work_dtype = torch.float64 if (hs.dtype == torch.float64 or s_head.dtype == torch.float64) else torch.float32
+    hs_w = hs.to(dtype=work_dtype)
+    w_head = s_head.to(dtype=work_dtype)
+    dhs_kch = (dhs.transpose(0, 1) if dhs_skh else dhs).double()
+    rw64 = None if row_weights is None else row_weights.to(device=dev, dtype=torch.float64)
 
-    use_fp64 = (precision == "fp64_ref") or (zs.dtype == torch.float64)
-    norm_s = normalizer_s if normalizer_s is not None else prepare_shifted_normalizer(zs, use_fp64_weights=use_fp64)
-    if norm_s.shape != tuple(zs.shape):
-        raise ValueError(f"normalizer_s shape {norm_s.shape} != zs shape {tuple(zs.shape)}")
+    out: dict[str, torch.Tensor] = {}
+    if reduce == "sum":
+        for mode_name, g_m in mode_grads.items():
+            g_w = (
+                (g_m.double() * rw64.unsqueeze(-1)).to(dtype=work_dtype)
+                if rw64 is not None
+                else g_m.to(dtype=work_dtype)
+            )
+            a_m = torch.matmul(g_w, w_head).double()
+            bb_dots = torch.einsum("ch,kch->k", a_m, dhs_kch)
+            head_dots = torch.zeros(k_count, dtype=torch.float64, device=dev)
+            for v0 in range(0, v_dim, step):
+                v1 = min(v_dim, v0 + step)
+                g_head_chunk = torch.matmul(g_w[:, v0:v1].transpose(0, 1), hs_w).double()
+                for k in range(k_count):
+                    head_dots[k] = (
+                        head_dots[k]
+                        + (g_head_chunk * head_tangents[k][v0:v1].to(device=dev, dtype=torch.float64)).sum()
+                    )
+            out[mode_name] = bb_dots + head_dots
+        return out
 
-    if zs.is_cuda and zs.dtype == torch.float32 and precision == "fp32_fast":
-        triton_mod = _get_triton_backend()
-        if triton_mod is not None and hasattr(triton_mod, "fused_fkl_gn_hessian_chunk"):
-            h_tok = triton_mod.fused_fkl_gn_hessian_chunk(zs, dz_list, norm_s, mean_rel=mean_rel)
-            return h_tok.sum(dim=0) if reduce == "sum" else h_tok
+    for mode_name, g_m in mode_grads.items():
+        a_m = torch.matmul(g_m.to(dtype=work_dtype), w_head).double()
+        out[mode_name] = torch.einsum("ch,kch->ck", a_m, dhs_kch)
 
-    dz_pivs: list[torch.Tensor] = []
-    mean_rels: list[torch.Tensor] = []
-    if mean_rel is not None:
-        if tuple(mean_rel.shape) != (chunk_len, k_count):
-            raise ValueError(f"mean_rel shape {tuple(mean_rel.shape)} != {(chunk_len, k_count)}")
+    for v0 in range(0, v_dim, step):
+        v1 = min(v_dim, v0 + step)
         for k in range(k_count):
-            dz_pivs.append(dz_list[k].gather(1, norm_s.pivot).double())
-            mean_rels.append(mean_rel[:, k : k + 1].to(device=zs.device, dtype=torch.float64))
-    else:
-        for k in range(k_count):
-            piv64, mr = shifted_pivot_mean_rel(dz_list[k], norm_s, tile_vocab=tile_vocab)
-            dz_pivs.append(piv64)
-            mean_rels.append(mr.unsqueeze(-1))
+            dw_chunk = head_tangents[k][v0:v1].to(device=dev, dtype=work_dtype)
+            dz_head_chunk = torch.matmul(hs_w, dw_chunk.transpose(0, 1)).double()
+            for mode_name, g_m in mode_grads.items():
+                out[mode_name][:, k] = out[mode_name][:, k] + (g_m[:, v0:v1].double() * dz_head_chunk).sum(dim=-1)
 
-    out = torch.zeros((chunk_len, k_count, k_count), dtype=torch.float64, device=zs.device)
-    inv_z_sum = (1.0 / norm_s.z_sum).unsqueeze(-1)
-    for v0 in range(0, v_s, tile_vocab):
-        v1 = min(v_s, v0 + tile_vocab)
-        p_tile = norm_s.w_shift[:, v0:v1].double() * inv_z_sum
-        u_tiles = [(dz_list[k][:, v0:v1].double() - dz_pivs[k]) - mean_rels[k] for k in range(k_count)]
-        for i in range(k_count):
-            wi = p_tile * u_tiles[i]
-            for j in range(i, k_count):
-                out[:, i, j].add_((wi * u_tiles[j]).sum(dim=-1))
-
-    for i in range(k_count):
-        for j in range(i + 1, k_count):
-            out[:, j, i] = out[:, i, j]
-    return out.sum(dim=0) if reduce == "sum" else out
+    if rw64 is not None:
+        for mode_name in out:
+            out[mode_name] = out[mode_name] * rw64.unsqueeze(-1)
+    return out
 
 
 def fused_vocab_directional_pass(
@@ -1837,6 +2118,7 @@ def fused_vocab_directional_pass(
     g_term: torch.Tensor | None = None,
     stop_ids: Sequence[int] | torch.Tensor | TerminationActionMap | None = None,
     compute_disagreement: bool | None = None,
+    compute_term_rkl_algebraic: bool = False,
     compute_rkl_gn: bool = False,
     compute_fkl_gn: bool = False,
     precision: str = "fp32_fast",
@@ -1870,6 +2152,10 @@ def fused_vocab_directional_pass(
     do_disagreement = (
         (stop_ids is not None and zt is not None) if compute_disagreement is None else bool(compute_disagreement)
     )
+    if compute_term_rkl_algebraic and g_term is None:
+        do_disagreement = True
+        if g_rkl is None:
+            raise ValueError("compute_term_rkl_algebraic=True requires g_rkl")
     if do_disagreement and (stop_ids is None or zt is None):
         raise ValueError("compute_disagreement=True requires both zt and stop_ids")
     if compute_rkl_gn and g_rkl is None and zt is None:
@@ -1880,13 +2166,7 @@ def fused_vocab_directional_pass(
         if g_val is not None and tuple(g_val.shape) != (n_rows, v_s):
             raise ValueError(f"{g_name} shape {tuple(g_val.shape)} != zs shape {(n_rows, v_s)}")
 
-    act_t: torch.Tensor | None = None
-    if act_ids is not None:
-        act_t = _coerce_int_ids_1d(act_ids, "act_ids", allow_empty=(n_rows == 0), device=zs.device)
-        if int(act_t.numel()) != n_rows:
-            raise ValueError(f"act_ids length {int(act_t.numel())} != rows {n_rows}")
-        if n_rows > 0 and (int(act_t.min().item()) < 0 or int(act_t.max().item()) >= v_s):
-            raise ValueError(f"act_ids out of range [0, {v_s})")
+    act_t = _validate_act_ids(act_ids, n_rows, v_s, zs.device)
 
     use_fp64 = (precision == "fp64_ref") or (zs.dtype == torch.float64)
     need_full = do_disagreement or compute_rkl_gn or compute_fkl_gn
@@ -1918,7 +2198,7 @@ def fused_vocab_directional_pass(
             c_res=empty_ck if (act_t is not None and audit_c_res) else None,
             dir_rkl=empty_ck if g_rkl is not None else None,
             dir_fkl=empty_ck if g_fkl is not None else None,
-            dir_term=empty_ck if g_term is not None else None,
+            dir_term=empty_ck if (g_term is not None or compute_term_rkl_algebraic) else None,
             dir_disagreement=empty_ck if do_disagreement else None,
             mean_rel_full=empty_ck if need_full else None,
             rkl_gn=empty_ckk if compute_rkl_gn else None,
@@ -1942,7 +2222,7 @@ def fused_vocab_directional_pass(
     )
     triton_mod = _get_triton_backend() if can_use_triton else None
 
-    if triton_mod is not None and hasattr(triton_mod, "triton_fused_tangent_contractions"):
+    if triton_mod is not None:
         c_out = triton_mod.triton_fused_tangent_contractions(
             zs,
             dz_list,
@@ -2000,12 +2280,17 @@ def fused_vocab_directional_pass(
                 zs, dz_list, norm_full, mean_rel=mean_rel_full, dz_piv=dz_piv_full
             )
 
+        dir_term_t = c_out["dir_term"]
+        if dir_term_t is None and compute_term_rkl_algebraic:
+            assert c_out["dir_rkl"] is not None and dir_disagreement is not None
+            dir_term_t = c_out["dir_rkl"] - dir_disagreement
+
         return FusedDirectionalPassResult(
             xi=c_out["xi"],
             c_res=None,
             dir_rkl=c_out["dir_rkl"],
             dir_fkl=c_out["dir_fkl"],
-            dir_term=c_out["dir_term"],
+            dir_term=dir_term_t,
             dir_disagreement=dir_disagreement,
             mean_rel_full=mean_rel_full,
             rkl_gn=rkl_gn,
@@ -2073,6 +2358,10 @@ def fused_vocab_directional_pass(
             dis_cols.append(sparse_term - dense_term)
         dir_dis_out = torch.stack(dis_cols, dim=1)
 
+    if dir_term_out is None and compute_term_rkl_algebraic:
+        assert dir_rkl_out is not None and dir_dis_out is not None
+        dir_term_out = dir_rkl_out - dir_dis_out
+
     rkl_gn_out: torch.Tensor | None = None
     if compute_rkl_gn:
         assert norm_full is not None and rkl_grad_use is not None
@@ -2118,7 +2407,10 @@ def fused_vocab_directional_pass(
 __all__ = [
     "BehaviorEntropyResult",
     "FusedDirectionalPassResult",
+    "PairLossesAndNormalizers",
     "ShiftedNormalizer",
+    "adjoint_directional_projections",
+    "algebraic_term_rkl_from_rkl",
     "build_illegal_mask",
     "chunked_rkl_backward",
     "compute_shifted_pivot_xi",
@@ -2131,6 +2423,7 @@ __all__ = [
     "masked_policy_kl_rows",
     "prepare_behavior_and_entropy",
     "prepare_behavior_normalizer",
+    "prepare_pair_losses_and_normalizers",
     "prepare_shifted_normalizer",
     "project_pair_logits",
     "project_student_logits",
@@ -2142,6 +2435,7 @@ __all__ = [
     "stable_fkl_rows",
     "stable_rkl_rows",
     "stable_term_rkl_rows",
+    "stop_eos_grad_weights",
     "validate_positive_int",
     "validate_precision",
     "validate_trajectory_tensors",

@@ -11,6 +11,7 @@ checkpoint must use that checkpoint's path.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -29,10 +30,49 @@ _HF_WEIGHT_MARKERS = (
     "pytorch_model.bin",
     "pytorch_model.bin.index.json",
 )
+_DTYPE_ALIASES = {
+    "bf16": ("torch.bfloat16", "bf16"),
+    "bfloat16": ("torch.bfloat16", "bf16"),
+    "torch.bfloat16": ("torch.bfloat16", "bf16"),
+    "fp32": ("torch.float32", "fp32"),
+    "float32": ("torch.float32", "fp32"),
+    "torch.float32": ("torch.float32", "fp32"),
+    "fp64": ("torch.float64", "fp64"),
+    "float64": ("torch.float64", "fp64"),
+    "torch.float64": ("torch.float64", "fp64"),
+    "fp16": ("torch.float16", "fp16"),
+    "float16": ("torch.float16", "fp16"),
+    "torch.float16": ("torch.float16", "fp16"),
+}
+_ATTN_TAGS = {
+    "flash_attention_2": "fa2",
+    "mirror_efficient_fp32": "efficient-fp32",
+    "mirror_packed_fp32": "packed-fp32",
+    "sdpa": "sdpa",
+    "eager": "eager",
+}
 
 
-def _compute_model_weight_digest(model: Any, resolved_path: Path) -> str:
-    """Compute a content-derived weight digest for disk checkpoints or synthetic in-memory models."""
+def _normalize_parameter_dtype(parameter_dtype: Any) -> tuple[str, str]:
+    raw = str(parameter_dtype).strip()
+    mapped = _DTYPE_ALIASES.get(raw.lower())
+    if mapped is not None:
+        return mapped
+    short = raw.removeprefix("torch.").lower() or "unknown"
+    return raw, short
+
+
+def _derive_hidden_protocol(parameter_dtype: Any, attention: str | None) -> str:
+    _, dtype_tag = _normalize_parameter_dtype(parameter_dtype)
+    attn_raw = "" if attention is None else str(attention).strip().lower()
+    if not attn_raw:
+        return f"native-{dtype_tag}-backbone-v1"
+    attn_tag = _ATTN_TAGS.get(attn_raw, attn_raw.replace("_", "-"))
+    return f"native-{dtype_tag}-{attn_tag}-backbone-v1"
+
+
+def _compute_disk_weight_digest(resolved_path: Path) -> str | None:
+    """Compute a content-derived weight digest for an on-disk checkpoint, or ``None`` if absent."""
     if resolved_path.is_dir():
         has_hf_weights = (resolved_path / "config.json").is_file() and any(
             (resolved_path / marker).is_file() for marker in _HF_WEIGHT_MARKERS
@@ -53,8 +93,10 @@ def _compute_model_weight_digest(model: Any, resolved_path: Path) -> str:
 
     if resolved_path.is_file():
         return str(file_hash(resolved_path))
+    return None
 
-    # Synthetic/in-memory test model without disk weight files: hash live parameter tensors directly.
+
+def _hash_live_model_parameters(model: Any, resolved_path: Path) -> str:
     import torch
 
     live_params = sorted(model.named_parameters(), key=lambda kv: kv[0])
@@ -71,8 +113,60 @@ def _compute_model_weight_digest(model: Any, resolved_path: Path) -> str:
         digest.update(b"\0")
         digest.update(str(tensor.dtype).encode("utf-8"))
         digest.update(b"\0")
-        digest.update(tensor.reshape(-1).view(torch.uint8).numpy().tobytes())
+        if tensor.numel() > 0:
+            digest.update(memoryview(tensor.reshape(-1).view(torch.uint8).numpy()))
     return digest.hexdigest()
+
+
+def _compute_model_weight_digest(model: Any, resolved_path: Path) -> str:
+    """Compute a content-derived weight digest for disk checkpoints, mutated models, or synthetic models."""
+    if bool(getattr(model, "_mirroropd_weight_dirty", False)):
+        override = getattr(model, "_mirroropd_weight_digest", None)
+        if isinstance(override, str) and override:
+            return override
+        return _hash_live_model_parameters(model, resolved_path)
+
+    disk_digest = _compute_disk_weight_digest(resolved_path)
+    if disk_digest is not None:
+        return disk_digest
+    return _hash_live_model_parameters(model, resolved_path)
+
+
+def model_identity_from_path(
+    path: str | os.PathLike[str],
+    *,
+    parameter_dtype: Any = "torch.bfloat16",
+    attention: str | None = None,
+    hidden_protocol: str | None = None,
+    model_type: str | None = None,
+) -> dict[str, Any]:
+    """Compute model identity strictly on CPU/disk without instantiating weights on CUDA."""
+    raw_path = str(path)
+    if not raw_path:
+        raise ValueError("Cached models require an explicit immutable model/checkpoint path")
+    resolved_path = Path(raw_path).expanduser().resolve()
+    weight_digest = _compute_disk_weight_digest(resolved_path)
+    if weight_digest is None:
+        raise FileNotFoundError(f"No weight files found at checkpoint path: {resolved_path}")
+
+    resolved_model_type = model_type
+    if resolved_model_type is None:
+        cfg_file = resolved_path / "config.json" if resolved_path.is_dir() else resolved_path.parent / "config.json"
+        if cfg_file.is_file():
+            cfg_data = json.loads(cfg_file.read_text(encoding="utf-8"))
+            if isinstance(cfg_data, Mapping):
+                resolved_model_type = cfg_data.get("model_type")
+
+    dtype_str, _ = _normalize_parameter_dtype(parameter_dtype)
+    protocol = _derive_hidden_protocol(dtype_str, attention) if hidden_protocol is None else str(hidden_protocol)
+    return {
+        "path": str(resolved_path),
+        "weight_digest": weight_digest,
+        "model_type": resolved_model_type,
+        "parameter_dtype": dtype_str,
+        "attention": attention,
+        "hidden_protocol": protocol,
+    }
 
 
 def model_identity(model) -> dict:
@@ -80,14 +174,16 @@ def model_identity(model) -> dict:
     path = str(getattr(config, "_name_or_path", ""))
     if not path:
         raise ValueError("Cached models require an explicit immutable model/checkpoint path")
-    resolved_path = Path(path).resolve()
+    resolved_path = Path(path).expanduser().resolve()
+    param_dtype, _ = _normalize_parameter_dtype(next(model.parameters()).dtype)
+    attn = getattr(config, "_attn_implementation", None)
     return {
         "path": str(resolved_path),
         "weight_digest": _compute_model_weight_digest(model, resolved_path),
         "model_type": config.model_type,
-        "parameter_dtype": str(next(model.parameters()).dtype),
-        "attention": getattr(config, "_attn_implementation", None),
-        "hidden_protocol": "native-bf16-backbone-v1",
+        "parameter_dtype": param_dtype,
+        "attention": attn,
+        "hidden_protocol": _derive_hidden_protocol(param_dtype, attn),
     }
 
 

@@ -13,18 +13,21 @@ Kernels provided:
      Single-pass FP64 shifted-max normalizer + shifted entropy + ``torch.bool``
      additive illegal-token masking with safe-pivot fallback and consistent
      ``replay_lp``.
-  2. ``triton_fused_tangent_contractions`` / ``fused_shifted_pivot_xi`` /
+  2. ``triton_fused_pair_stats_and_grads``:
+     2-pass joint ``(zs, zt)`` kernel computing student/teacher normalizers,
+     shifted entropies, ``replay_lp``, stable RKL + ``g_rkl``, and FP64
+     ``expm1``-branched FKL + ``g_fkl`` without intermediate ``diff``/``neg_gap`` buffers.
+  3. ``triton_fused_tangent_contractions`` / ``fused_shifted_pivot_xi`` /
      ``fused_shifted_pivot_mean_rel``:
-     Single-pass multi-direction (`K <= 4` per launch) ``xi``, full-vocab
-     ``mean_rel`` (for division-free disagreement adjoint), and zero-sum pivot
-     mode contractions (``g_rkl``, ``g_fkl``, ``g_term``).
-  3. ``triton_signed_gn_hessian`` / ``fused_rkl_gn_hessian_chunk`` /
+     Single-pass multi-direction (3D ``[K, C, V]`` strided, ``K <= 8`` per launch)
+     ``xi``, full-vocab ``mean_rel``, and zero-sum pivot mode contractions.
+  4. ``triton_signed_gn_hessian`` / ``fused_rkl_gn_hessian_chunk`` /
      ``fused_fkl_gn_hessian_chunk``:
      Block-Triton FP64 signed Gauss-Newton Hessian using ``p + g_rkl`` directly
-     (never ``sqrt`` Gram factorization) with zero ``[C, K, V]`` extra VRAM.
-  4. ``fused_stable_fkl_rows``:
+     (3D ``[K, C, V]`` strided, ``K <= 8`` single-pass) with zero ``[C, K, V]`` extra VRAM.
+  5. ``fused_stable_fkl_rows``:
      Compensated ``expm1`` FKL logit gradient with FP64 zero-sum pivot
-     reconstruction, skipping redundant RKL and diagnostic passes.
+     reconstruction reusing ``normalizer_s`` when provided.
 """
 
 from __future__ import annotations
@@ -49,6 +52,7 @@ _BLOCK_V_NORM: int = 4096
 _BLOCK_V_CONTR: int = 2048
 _BLOCK_V_GN: int = 1024
 _BLOCK_V_FKL: int = 4096
+_DIR_CHUNK: int = 8
 
 
 def is_triton_available() -> bool:
@@ -57,6 +61,37 @@ def is_triton_available() -> bool:
 
 
 if _TRITON_AVAILABLE:
+    # -----------------------------------------------------------------------
+    # FP64 Cumulant Helpers (matching verl.trainer.distillation.numerics)
+    # -----------------------------------------------------------------------
+
+    @triton.jit
+    def _expm1mx_f64(x):
+        s = tl.minimum(tl.maximum(x, -0.125), 0.125)
+        p = 1.0 / 479001600.0
+        p = 1.0 / 39916800.0 + s * p
+        p = 1.0 / 3628800.0 + s * p
+        p = 1.0 / 362880.0 + s * p
+        p = 1.0 / 40320.0 + s * p
+        p = 1.0 / 5040.0 + s * p
+        p = 1.0 / 720.0 + s * p
+        p = 1.0 / 120.0 + s * p
+        p = 1.0 / 24.0 + s * p
+        p = 1.0 / 6.0 + s * p
+        p = 0.5 + s * p
+        safe = tl.minimum(tl.maximum(x, -80.0), 80.0)
+        return tl.where(tl.abs(x) < 0.125, s * s * p, libdevice.expm1(safe) - safe)
+
+    @triton.jit
+    def _log1pmx_f64(x):
+        s = tl.minimum(tl.maximum(x, -0.0625), 0.0625)
+        p = -1.0 / 14.0
+        for n in tl.static_range(13, 1, -1):
+            sign = 1.0 if n % 2 == 1 else -1.0
+            p = sign / n + s * p
+        safe = tl.maximum(x, -0.5)
+        return tl.where(tl.abs(x) < 0.0625, s * s * p, libdevice.log1p(safe) - safe)
+
     # -----------------------------------------------------------------------
     # Kernel 1: Shifted-Max FP64 Normalizer + Shifted Entropy + Bool Illegal Mask
     # -----------------------------------------------------------------------
@@ -144,7 +179,325 @@ if _TRITON_AVAILABLE:
         tl.store(PART + base + 6, bad_beh)
 
     # -----------------------------------------------------------------------
-    # Kernel 2: Unified 1-Pass Tangent Contractions (xi + dlosses + mean_rel_full)
+    # Kernel 1B: 2-Pass Joint (zs, zt) Normalizers + Entropies + RKL/FKL + Grads
+    # -----------------------------------------------------------------------
+
+    @triton.jit
+    def _pair_stats_partials_kernel(
+        ZS,
+        ZT,
+        M_S,
+        PIV_S,
+        ZT_AT_PIVS,
+        M_T,
+        PIV_T,
+        ZS_AT_PIVT,
+        ILL,
+        PART,
+        stride_zs_row,
+        stride_zt_row,
+        V: tl.constexpr,
+        NUM_BLOCKS: tl.constexpr,
+        HAS_ILLEGAL: tl.constexpr,
+        COMPUTE_BEH_ENTROPY: tl.constexpr,
+        NEED_RKL: tl.constexpr,
+        NEED_FKL: tl.constexpr,
+        BLOCK_V: tl.constexpr,
+    ):
+        row = tl.program_id(0).to(tl.int64)
+        blk = tl.program_id(1).to(tl.int64)
+        col = blk * BLOCK_V + tl.arange(0, BLOCK_V).to(tl.int64)
+        valid = col < V
+
+        zs = tl.load(ZS + row * stride_zs_row + col, mask=valid, other=-float("inf")).to(tl.float64)
+        zt = tl.load(ZT + row * stride_zt_row + col, mask=valid, other=-float("inf")).to(tl.float64)
+
+        ms = tl.load(M_S + row).to(tl.float64)
+        piv_s = tl.load(PIV_S + row).to(tl.int64)
+        mt = tl.load(M_T + row).to(tl.float64)
+        piv_t = tl.load(PIV_T + row).to(tl.int64)
+
+        ms_fin = (ms == ms) & (ms > -float("inf")) & (ms < float("inf"))
+        mt_fin = (mt == mt) & (mt > -float("inf")) & (mt < float("inf"))
+        ms_safe = tl.where(ms_fin, ms, 0.0)
+        mt_safe = tl.where(mt_fin, mt, 0.0)
+
+        zs_nan = zs != zs
+        zs_posinf = zs == float("inf")
+        zs_bad = valid & (zs_nan | zs_posinf)
+        zs_fin = valid & (~zs_nan) & (zs > -float("inf")) & (~zs_posinf)
+
+        zt_nan = zt != zt
+        zt_posinf = zt == float("inf")
+        zt_bad = valid & (zt_nan | zt_posinf)
+        zt_fin = valid & (~zt_nan) & (zt > -float("inf")) & (~zt_posinf)
+
+        if HAS_ILLEGAL:
+            ill_raw = tl.load(ILL + col, mask=valid, other=0)
+            is_ill = valid & (ill_raw != 0)
+            is_legal = valid & (~is_ill)
+        else:
+            is_ill = valid & False
+            is_legal = valid
+
+        sh_s = tl.where(zs_fin, zs - ms_safe, -1000.0)
+        ws = tl.where(zs_fin, libdevice.exp(sh_s), 0.0)
+        is_piv_s = col == piv_s
+
+        sh_t = tl.where(zt_fin, zt - mt_safe, -1000.0)
+        wt = tl.where(zt_fin, libdevice.exp(sh_t), 0.0)
+        is_piv_t = col == piv_t
+
+        tail_s = tl.sum(tl.where(valid & (~is_piv_s), ws, 0.0), axis=0)
+        if HAS_ILLEGAL:
+            tail_s_beh = tl.sum(tl.where(is_legal & (~is_piv_s), ws, 0.0), axis=0)
+            mass_ill = tl.sum(tl.where(is_ill, ws, 0.0), axis=0)
+        else:
+            tail_s_beh = tail_s
+            mass_ill = 0.0
+
+        ent_s_full = tl.sum(tl.where(zs_fin & (~is_piv_s) & (ws > 0.0), -ws * sh_s, 0.0), axis=0)
+        if COMPUTE_BEH_ENTROPY:
+            if HAS_ILLEGAL:
+                ent_s_beh = tl.sum(tl.where(zs_fin & is_legal & (~is_piv_s) & (ws > 0.0), -ws * sh_s, 0.0), axis=0)
+            else:
+                ent_s_beh = ent_s_full
+        else:
+            ent_s_beh = 0.0
+
+        tail_t = tl.sum(tl.where(valid & (~is_piv_t), wt, 0.0), axis=0)
+        ent_t = tl.sum(tl.where(zt_fin & (~is_piv_t) & (wt > 0.0), -wt * sh_t, 0.0), axis=0)
+
+        if NEED_RKL:
+            zt_ps = tl.load(ZT_AT_PIVS + row).to(tl.float64)
+            ds = tl.where(zs_fin & (~is_piv_s), (zs - ms_safe) - (zt - zt_ps), 0.0)
+            ws_ds = tl.sum(ws * ds, axis=0)
+        else:
+            ws_ds = 0.0
+
+        if NEED_FKL:
+            zs_pt = tl.load(ZS_AT_PIVT + row).to(tl.float64)
+            dt = tl.where(zt_fin & (~is_piv_t), (zt - mt_safe) - (zs - zs_pt), 0.0)
+            wt_dt = tl.sum(wt * dt, axis=0)
+        else:
+            wt_dt = 0.0
+
+        bad_s_full = tl.sum(zs_bad.to(tl.int32), axis=0).to(tl.float64)
+        bad_s_beh = tl.sum((zs_bad & is_legal).to(tl.int32), axis=0).to(tl.float64) if HAS_ILLEGAL else bad_s_full
+        bad_t = tl.sum(zt_bad.to(tl.int32), axis=0).to(tl.float64)
+
+        base = (row * NUM_BLOCKS + blk) * 12
+        tl.store(PART + base + 0, tail_s)
+        tl.store(PART + base + 1, tail_s_beh)
+        tl.store(PART + base + 2, mass_ill)
+        tl.store(PART + base + 3, ent_s_full)
+        tl.store(PART + base + 4, ent_s_beh)
+        tl.store(PART + base + 5, bad_s_full)
+        tl.store(PART + base + 6, bad_s_beh)
+        tl.store(PART + base + 7, tail_t)
+        tl.store(PART + base + 8, ent_t)
+        tl.store(PART + base + 9, ws_ds)
+        tl.store(PART + base + 10, wt_dt)
+        tl.store(PART + base + 11, bad_t)
+
+    @triton.jit
+    def _pair_losses_grads_apply_kernel(
+        ZS,
+        ZT,
+        M_S,
+        LN_S,
+        PIV_S,
+        ZT_AT_PIVS,
+        MU_P,
+        M_T,
+        LN_T,
+        PIV_T,
+        ZS_AT_PIVT,
+        MU_Q,
+        G_RKL,
+        G_FKL,
+        PART,
+        stride_zs_row,
+        stride_zt_row,
+        stride_grkl_row,
+        stride_gfkl_row,
+        V: tl.constexpr,
+        NUM_BLOCKS: tl.constexpr,
+        NEED_RKL: tl.constexpr,
+        NEED_RKL_GRAD: tl.constexpr,
+        NEED_FKL: tl.constexpr,
+        NEED_FKL_GRAD: tl.constexpr,
+        BLOCK_V: tl.constexpr,
+    ):
+        row = tl.program_id(0).to(tl.int64)
+        blk = tl.program_id(1).to(tl.int64)
+        col = blk * BLOCK_V + tl.arange(0, BLOCK_V).to(tl.int64)
+        valid = col < V
+
+        zs = tl.load(ZS + row * stride_zs_row + col, mask=valid, other=0.0).to(tl.float64)
+        zt = tl.load(ZT + row * stride_zt_row + col, mask=valid, other=0.0).to(tl.float64)
+
+        ms = tl.load(M_S + row).to(tl.float64)
+        lns = tl.load(LN_S + row).to(tl.float64)
+        piv_s = tl.load(PIV_S + row).to(tl.int64)
+        mt = tl.load(M_T + row).to(tl.float64)
+        lnt = tl.load(LN_T + row).to(tl.float64)
+        piv_t = tl.load(PIV_T + row).to(tl.int64)
+
+        zs_fin = valid & (zs == zs) & (zs > -float("inf")) & (zs < float("inf"))
+        zt_fin = valid & (zt == zt) & (zt > -float("inf")) & (zt < float("inf"))
+        lp = tl.where(zs_fin, (zs - ms) - lns, -float("inf"))
+        p = tl.where(zs_fin, libdevice.exp(tl.where(zs_fin, lp, -1000.0)), 0.0)
+        lq = tl.where(zt_fin, (zt - mt) - lnt, -float("inf"))
+        q = tl.where(zt_fin, libdevice.exp(tl.where(zt_fin, lq, -1000.0)), 0.0)
+
+        base = (row * NUM_BLOCKS + blk) * 12
+
+        if NEED_RKL:
+            zt_ps = tl.load(ZT_AT_PIVS + row).to(tl.float64)
+            mu_p = tl.load(MU_P + row).to(tl.float64)
+            ds = tl.where(zs_fin & (col != piv_s), (zs - ms) - (zt - zt_ps), 0.0)
+            c_p = tl.where(zs_fin, ds - mu_p, 0.0)
+            gr = tl.where(zs_fin & (col != piv_s), p * c_p, 0.0)
+            if NEED_RKL_GRAD:
+                tl.store(G_RKL + row * stride_grkl_row + col, gr.to(tl.float32), mask=valid)
+            xp = -c_p
+            exp_p_arg = tl.where(zs_fin, lp + xp, -float("inf"))
+            rem_p = tl.where(
+                zs_fin,
+                tl.where(
+                    tl.abs(xp) < 0.125,
+                    p * _expm1mx_f64(xp),
+                    libdevice.exp(tl.minimum(exp_p_arg, 40.0)) - p * (1.0 + xp),
+                ),
+                0.0,
+            )
+            mx_p = tl.max(exp_p_arg, axis=0)
+            mx_p_safe = tl.where(mx_p == -float("inf"), 0.0, mx_p)
+            tl.store(PART + base + 0, tl.sum(gr, axis=0))
+            tl.store(PART + base + 1, tl.sum(p, axis=0))
+            tl.store(PART + base + 2, tl.sum(tl.where(zs_fin, p * xp, 0.0), axis=0))
+            tl.store(PART + base + 3, tl.sum(rem_p, axis=0))
+            tl.store(PART + base + 4, mx_p)
+            tl.store(
+                PART + base + 5,
+                tl.sum(tl.where(zs_fin, libdevice.exp(tl.where(zs_fin, exp_p_arg - mx_p_safe, -1000.0)), 0.0), axis=0),
+            )
+
+        if NEED_FKL:
+            zs_pt = tl.load(ZS_AT_PIVT + row).to(tl.float64)
+            mu_q = tl.load(MU_Q + row).to(tl.float64)
+            dt = tl.where(zt_fin & (col != piv_t), (zt - mt) - (zs - zs_pt), 0.0)
+            c_q = tl.where(zt_fin, dt - mu_q, 0.0)
+            xq = -c_q
+            exp_q_arg = tl.where(zt_fin, lq + xq, -float("inf"))
+            rem_q = tl.where(
+                zt_fin,
+                tl.where(
+                    tl.abs(xq) < 0.125,
+                    q * _expm1mx_f64(xq),
+                    libdevice.exp(tl.minimum(exp_q_arg, 40.0)) - q * (1.0 + xq),
+                ),
+                0.0,
+            )
+            mx_q = tl.max(exp_q_arg, axis=0)
+            mx_q_safe = tl.where(mx_q == -float("inf"), 0.0, mx_q)
+            if NEED_FKL_GRAD:
+                d_fkl = ((zs - ms) - (zt - mt)) - (lns - lnt)
+                d_clamped = tl.minimum(tl.maximum(d_fkl, -0.5), 0.5)
+                gf = tl.where(
+                    valid & (col != piv_s),
+                    tl.where(zs_fin & zt_fin & (tl.abs(d_fkl) < 0.5), q * libdevice.expm1(d_clamped), p - q),
+                    0.0,
+                )
+                tl.store(G_FKL + row * stride_gfkl_row + col, gf.to(tl.float32), mask=valid)
+                gf_sum = tl.sum(gf, axis=0)
+            else:
+                gf_sum = 0.0
+            tl.store(PART + base + 6, gf_sum)
+            tl.store(PART + base + 7, tl.sum(q, axis=0))
+            tl.store(PART + base + 8, tl.sum(tl.where(zt_fin, q * xq, 0.0), axis=0))
+            tl.store(PART + base + 9, tl.sum(rem_q, axis=0))
+            tl.store(PART + base + 10, mx_q)
+            tl.store(
+                PART + base + 11,
+                tl.sum(tl.where(zt_fin, libdevice.exp(tl.where(zt_fin, exp_q_arg - mx_q_safe, -1000.0)), 0.0), axis=0),
+            )
+
+    @triton.jit
+    def _pair_losses_grads_finish_kernel(
+        PART,
+        PIV_S,
+        G_RKL,
+        G_FKL,
+        VAL_RKL,
+        VAL_FKL,
+        stride_grkl_row,
+        stride_gfkl_row,
+        NUM_BLOCKS: tl.constexpr,
+        NEED_RKL: tl.constexpr,
+        NEED_RKL_GRAD: tl.constexpr,
+        NEED_FKL: tl.constexpr,
+        NEED_FKL_GRAD: tl.constexpr,
+        BLOCK_P: tl.constexpr,
+    ):
+        row = tl.program_id(0).to(tl.int64)
+        j = tl.arange(0, BLOCK_P).to(tl.int64)
+        mask = j < NUM_BLOCKS
+        ix = (row * NUM_BLOCKS + j) * 12
+        piv_s = tl.load(PIV_S + row).to(tl.int64)
+
+        if NEED_RKL:
+            if NEED_RKL_GRAD:
+                s_gr = tl.sum(tl.load(PART + ix + 0, mask=mask, other=0.0), axis=0)
+                tl.store(G_RKL + row * stride_grkl_row + piv_s, (-s_gr).to(tl.float32))
+            mass_p = tl.sum(tl.load(PART + ix + 1, mask=mask, other=0.0), axis=0)
+            a_p = tl.sum(tl.load(PART + ix + 2, mask=mask, other=0.0), axis=0) / mass_p
+            b_p = tl.sum(tl.load(PART + ix + 3, mask=mask, other=0.0), axis=0) / mass_p
+            mx_p = tl.load(PART + ix + 4, mask=mask, other=-float("inf"))
+            max_p = tl.max(mx_p, axis=0)
+            tot_p = tl.sum(
+                tl.where(
+                    mask,
+                    libdevice.exp(tl.where(mask, mx_p - max_p, -1000.0)) * tl.load(PART + ix + 5, mask=mask, other=0.0),
+                    0.0,
+                ),
+                axis=0,
+            )
+            sa = tl.minimum(tl.maximum(a_p, -0.5), 0.5)
+            sb = tl.minimum(tl.maximum(b_p, -0.5), 0.5)
+            close_p = libdevice.log1p(sb / (1.0 + sa)) + _log1pmx_f64(sa)
+            far_p = max_p + libdevice.log(tot_p) - libdevice.log(mass_p) - a_p
+            val_p = tl.where((max_p < 40.0) & (tl.abs(a_p) < 0.5) & (tl.abs(b_p) < 0.5), close_p, far_p)
+            tl.store(VAL_RKL + row, val_p)
+
+        if NEED_FKL:
+            if NEED_FKL_GRAD:
+                s_gf = tl.sum(tl.load(PART + ix + 6, mask=mask, other=0.0), axis=0)
+                tl.store(G_FKL + row * stride_gfkl_row + piv_s, (-s_gf).to(tl.float32))
+            mass_q = tl.sum(tl.load(PART + ix + 7, mask=mask, other=0.0), axis=0)
+            a_q = tl.sum(tl.load(PART + ix + 8, mask=mask, other=0.0), axis=0) / mass_q
+            b_q = tl.sum(tl.load(PART + ix + 9, mask=mask, other=0.0), axis=0) / mass_q
+            mx_q = tl.load(PART + ix + 10, mask=mask, other=-float("inf"))
+            max_q = tl.max(mx_q, axis=0)
+            tot_q = tl.sum(
+                tl.where(
+                    mask,
+                    libdevice.exp(tl.where(mask, mx_q - max_q, -1000.0))
+                    * tl.load(PART + ix + 11, mask=mask, other=0.0),
+                    0.0,
+                ),
+                axis=0,
+            )
+            sa = tl.minimum(tl.maximum(a_q, -0.5), 0.5)
+            sb = tl.minimum(tl.maximum(b_q, -0.5), 0.5)
+            close_q = libdevice.log1p(sb / (1.0 + sa)) + _log1pmx_f64(sa)
+            far_q = max_q + libdevice.log(tot_q) - libdevice.log(mass_q) - a_q
+            val_q = tl.where((max_q < 40.0) & (tl.abs(a_q) < 0.5) & (tl.abs(b_q) < 0.5), close_q, far_q)
+            tl.store(VAL_FKL + row, val_q)
+
+    # -----------------------------------------------------------------------
+    # Kernel 2: Unified 1-Pass Tangent Contractions (3D DZ [K, C, V] strided)
     # -----------------------------------------------------------------------
 
     @triton.jit
@@ -156,10 +509,7 @@ if _TRITON_AVAILABLE:
         G_RKL,
         G_FKL,
         G_TERM,
-        DZ0,
-        DZ1,
-        DZ2,
-        DZ3,
+        DZ,
         DZ_PIV_BEH,
         DZ_PIV_FULL,
         PART,
@@ -167,10 +517,9 @@ if _TRITON_AVAILABLE:
         stride_rkl_row,
         stride_fkl_row,
         stride_term_row,
-        stride_dz0_row,
-        stride_dz1_row,
-        stride_dz2_row,
-        stride_dz3_row,
+        stride_dz_k,
+        stride_dz_row,
+        k_start,
         V: tl.constexpr,
         NUM_BLOCKS: tl.constexpr,
         K_CUR: tl.constexpr,
@@ -222,35 +571,30 @@ if _TRITON_AVAILABLE:
         else:
             w_beh = tl.zeros((BLOCK_V,), dtype=tl.float64)
 
-        if HAS_RKL:
-            g_rkl = tl.load(G_RKL + row * stride_rkl_row + col, mask=valid, other=0.0).to(tl.float64)
-        else:
-            g_rkl = tl.zeros((BLOCK_V,), dtype=tl.float64)
+        g_rkl = (
+            tl.load(G_RKL + row * stride_rkl_row + col, mask=valid, other=0.0).to(tl.float64)
+            if HAS_RKL
+            else tl.zeros((BLOCK_V,), dtype=tl.float64)
+        )
+        g_fkl = (
+            tl.load(G_FKL + row * stride_fkl_row + col, mask=valid, other=0.0).to(tl.float64)
+            if HAS_FKL
+            else tl.zeros((BLOCK_V,), dtype=tl.float64)
+        )
+        g_term = (
+            tl.load(G_TERM + row * stride_term_row + col, mask=valid, other=0.0).to(tl.float64)
+            if HAS_TERM
+            else tl.zeros((BLOCK_V,), dtype=tl.float64)
+        )
 
-        if HAS_FKL:
-            g_fkl = tl.load(G_FKL + row * stride_fkl_row + col, mask=valid, other=0.0).to(tl.float64)
-        else:
-            g_fkl = tl.zeros((BLOCK_V,), dtype=tl.float64)
-
-        if HAS_TERM:
-            g_term = tl.load(G_TERM + row * stride_term_row + col, mask=valid, other=0.0).to(tl.float64)
-        else:
-            g_term = tl.zeros((BLOCK_V,), dtype=tl.float64)
-
+        dz_row_off = row * stride_dz_row + col
         for k in tl.static_range(0, K_CUR):
-            if k == 0:
-                dz = tl.load(DZ0 + row * stride_dz0_row + col, mask=valid, other=0.0).to(tl.float64)
-            elif k == 1:
-                dz = tl.load(DZ1 + row * stride_dz1_row + col, mask=valid, other=0.0).to(tl.float64)
-            elif k == 2:
-                dz = tl.load(DZ2 + row * stride_dz2_row + col, mask=valid, other=0.0).to(tl.float64)
-            else:
-                dz = tl.load(DZ3 + row * stride_dz3_row + col, mask=valid, other=0.0).to(tl.float64)
+            k_abs = tl.cast(k_start + k, tl.int64)
+            dz = tl.load(DZ + k_abs * stride_dz_k + dz_row_off, mask=valid, other=0.0).to(tl.float64)
 
             if NEED_BEH:
                 piv_beh_v = tl.load(DZ_PIV_BEH + row * K_CUR + k).to(tl.float64)
-                dz_rel_beh = tl.where(valid, dz - piv_beh_v, 0.0)
-                acc_beh = tl.sum(w_beh * dz_rel_beh, axis=0)
+                acc_beh = tl.sum(w_beh * tl.where(valid, dz - piv_beh_v, 0.0), axis=0)
             else:
                 acc_beh = 0.0
 
@@ -273,7 +617,7 @@ if _TRITON_AVAILABLE:
             tl.store(PART + out_base + 4, acc_term)
 
     # -----------------------------------------------------------------------
-    # Kernel 3: Block-Triton FP64 Signed GN Hessian (p + g_rkl and/or p)
+    # Kernel 3: Block-Triton FP64 Signed GN Hessian (3D DZ [K, C, V] strided)
     # -----------------------------------------------------------------------
 
     @triton.jit
@@ -283,20 +627,16 @@ if _TRITON_AVAILABLE:
         ILL,
         M_FULL,
         INV_Z_SUM,
-        DZ0,
-        DZ1,
-        DZ2,
-        DZ3,
+        DZ,
         DZ_PIV,
         MEAN_REL,
         PART_RKL,
         PART_FKL,
         stride_z_row,
         stride_g_row,
-        stride_dz0_row,
-        stride_dz1_row,
-        stride_dz2_row,
-        stride_dz3_row,
+        stride_dz_k,
+        stride_dz_row,
+        k_start,
         V: tl.constexpr,
         NUM_BLOCKS: tl.constexpr,
         K_CUR: tl.constexpr,
@@ -327,96 +667,40 @@ if _TRITON_AVAILABLE:
         else:
             w_rkl = tl.zeros((BLOCK_V,), dtype=tl.float64)
 
-        # Two separate FP64 subtractions preserve shift invariance under +1e4 dz shifts.
-        piv0 = tl.load(DZ_PIV + row * K_CUR + 0).to(tl.float64)
-        mu0 = tl.load(MEAN_REL + row * K_CUR + 0).to(tl.float64)
-        u0 = tl.where(
-            valid, (tl.load(DZ0 + row * stride_dz0_row + col, mask=valid, other=0.0).to(tl.float64) - piv0) - mu0, 0.0
-        )
-
-        if K_CUR > 1:
-            piv1 = tl.load(DZ_PIV + row * K_CUR + 1).to(tl.float64)
-            mu1 = tl.load(MEAN_REL + row * K_CUR + 1).to(tl.float64)
-            u1 = tl.where(
-                valid,
-                (tl.load(DZ1 + row * stride_dz1_row + col, mask=valid, other=0.0).to(tl.float64) - piv1) - mu1,
-                0.0,
-            )
-        else:
-            u1 = tl.zeros((BLOCK_V,), dtype=tl.float64)
-
-        if K_CUR > 2:
-            piv2 = tl.load(DZ_PIV + row * K_CUR + 2).to(tl.float64)
-            mu2 = tl.load(MEAN_REL + row * K_CUR + 2).to(tl.float64)
-            u2 = tl.where(
-                valid,
-                (tl.load(DZ2 + row * stride_dz2_row + col, mask=valid, other=0.0).to(tl.float64) - piv2) - mu2,
-                0.0,
-            )
-        else:
-            u2 = tl.zeros((BLOCK_V,), dtype=tl.float64)
-
-        if K_CUR > 3:
-            piv3 = tl.load(DZ_PIV + row * K_CUR + 3).to(tl.float64)
-            mu3 = tl.load(MEAN_REL + row * K_CUR + 3).to(tl.float64)
-            u3 = tl.where(
-                valid,
-                (tl.load(DZ3 + row * stride_dz3_row + col, mask=valid, other=0.0).to(tl.float64) - piv3) - mu3,
-                0.0,
-            )
-        else:
-            u3 = tl.zeros((BLOCK_V,), dtype=tl.float64)
-
+        dz_row_off = row * stride_dz_row + col
         base = (row * NUM_BLOCKS + blk) * NUM_TRI
-        if COMPUTE_RKL:
-            w0 = w_rkl * u0
-            tl.store(PART_RKL + base + 0, tl.sum(w0 * u0, axis=0))
-            if K_CUR > 1:
-                tl.store(PART_RKL + base + 1, tl.sum(w0 * u1, axis=0))
-            if K_CUR > 2:
-                tl.store(PART_RKL + base + 2, tl.sum(w0 * u2, axis=0))
-            if K_CUR > 3:
-                tl.store(PART_RKL + base + 3, tl.sum(w0 * u3, axis=0))
-            if K_CUR > 1:
-                w1 = w_rkl * u1
-                tl.store(PART_RKL + base + K_CUR, tl.sum(w1 * u1, axis=0))
-                if K_CUR > 2:
-                    tl.store(PART_RKL + base + K_CUR + 1, tl.sum(w1 * u2, axis=0))
-                if K_CUR > 3:
-                    tl.store(PART_RKL + base + K_CUR + 2, tl.sum(w1 * u3, axis=0))
-            if K_CUR > 2:
-                w2 = w_rkl * u2
-                off2 = 2 * K_CUR - 1
-                tl.store(PART_RKL + base + off2, tl.sum(w2 * u2, axis=0))
-                if K_CUR > 3:
-                    tl.store(PART_RKL + base + off2 + 1, tl.sum(w2 * u3, axis=0))
-            if K_CUR > 3:
-                tl.store(PART_RKL + base + 9, tl.sum((w_rkl * u3) * u3, axis=0))
 
-        if COMPUTE_FKL:
-            p0 = p * u0
-            tl.store(PART_FKL + base + 0, tl.sum(p0 * u0, axis=0))
-            if K_CUR > 1:
-                tl.store(PART_FKL + base + 1, tl.sum(p0 * u1, axis=0))
-            if K_CUR > 2:
-                tl.store(PART_FKL + base + 2, tl.sum(p0 * u2, axis=0))
-            if K_CUR > 3:
-                tl.store(PART_FKL + base + 3, tl.sum(p0 * u3, axis=0))
-            if K_CUR > 1:
-                p1 = p * u1
-                tl.store(PART_FKL + base + K_CUR, tl.sum(p1 * u1, axis=0))
-                if K_CUR > 2:
-                    tl.store(PART_FKL + base + K_CUR + 1, tl.sum(p1 * u2, axis=0))
-                if K_CUR > 3:
-                    tl.store(PART_FKL + base + K_CUR + 2, tl.sum(p1 * u3, axis=0))
-            if K_CUR > 2:
-                p2 = p * u2
-                off2 = 2 * K_CUR - 1
-                tl.store(PART_FKL + base + off2, tl.sum(p2 * u2, axis=0))
-                if K_CUR > 3:
-                    tl.store(PART_FKL + base + off2 + 1, tl.sum(p2 * u3, axis=0))
-            if K_CUR > 3:
-                tl.store(PART_FKL + base + 9, tl.sum((p * u3) * u3, axis=0))
+        for i in tl.static_range(0, K_CUR):
+            ki = tl.cast(k_start + i, tl.int64)
+            piv_i = tl.load(DZ_PIV + row * K_CUR + i).to(tl.float64)
+            mu_i = tl.load(MEAN_REL + row * K_CUR + i).to(tl.float64)
+            ui = tl.where(
+                valid,
+                (tl.load(DZ + ki * stride_dz_k + dz_row_off, mask=valid, other=0.0).to(tl.float64) - piv_i) - mu_i,
+                0.0,
+            )
+            wi = w_rkl * ui if COMPUTE_RKL else tl.zeros((BLOCK_V,), dtype=tl.float64)
+            pi = p * ui if COMPUTE_FKL else tl.zeros((BLOCK_V,), dtype=tl.float64)
+            row_tri_off = i * K_CUR - (i * (i - 1)) // 2
+
+            for j in tl.static_range(i, K_CUR):
+                if j == i:
+                    uj = ui
+                else:
+                    kj = tl.cast(k_start + j, tl.int64)
+                    piv_j = tl.load(DZ_PIV + row * K_CUR + j).to(tl.float64)
+                    mu_j = tl.load(MEAN_REL + row * K_CUR + j).to(tl.float64)
+                    uj = tl.where(
+                        valid,
+                        (tl.load(DZ + kj * stride_dz_k + dz_row_off, mask=valid, other=0.0).to(tl.float64) - piv_j)
+                        - mu_j,
+                        0.0,
+                    )
+                tri_idx = row_tri_off + (j - i)
+                if COMPUTE_RKL:
+                    tl.store(PART_RKL + base + tri_idx, tl.sum(wi * uj, axis=0))
+                if COMPUTE_FKL:
+                    tl.store(PART_FKL + base + tri_idx, tl.sum(pi * uj, axis=0))
 
     @triton.jit
     def _signed_gn_offdiag_block_kernel(
@@ -425,14 +709,7 @@ if _TRITON_AVAILABLE:
         ILL,
         M_FULL,
         INV_Z_SUM,
-        DZA0,
-        DZA1,
-        DZA2,
-        DZA3,
-        DZB0,
-        DZB1,
-        DZB2,
-        DZB3,
+        DZ,
         DZ_PIV_A,
         MEAN_REL_A,
         DZ_PIV_B,
@@ -441,14 +718,10 @@ if _TRITON_AVAILABLE:
         PART_FKL,
         stride_z_row,
         stride_g_row,
-        stride_dza0,
-        stride_dza1,
-        stride_dza2,
-        stride_dza3,
-        stride_dzb0,
-        stride_dzb1,
-        stride_dzb2,
-        stride_dzb3,
+        stride_dz_k,
+        stride_dz_row,
+        ka_start,
+        kb_start,
         V: tl.constexpr,
         NUM_BLOCKS: tl.constexpr,
         K_A: tl.constexpr,
@@ -478,78 +751,33 @@ if _TRITON_AVAILABLE:
         else:
             w_rkl = tl.zeros((BLOCK_V,), dtype=tl.float64)
 
-        pa0 = tl.load(DZ_PIV_A + row * K_A + 0).to(tl.float64)
-        ma0 = tl.load(MEAN_REL_A + row * K_A + 0).to(tl.float64)
-        ua0 = tl.where(
-            valid, (tl.load(DZA0 + row * stride_dza0 + col, mask=valid, other=0.0).to(tl.float64) - pa0) - ma0, 0.0
-        )
-
-        if K_A > 1:
-            pa1 = tl.load(DZ_PIV_A + row * K_A + 1).to(tl.float64)
-            ma1 = tl.load(MEAN_REL_A + row * K_A + 1).to(tl.float64)
-            ua1 = tl.where(
-                valid,
-                (tl.load(DZA1 + row * stride_dza1 + col, mask=valid, other=0.0).to(tl.float64) - pa1) - ma1,
-                0.0,
-            )
-        else:
-            ua1 = tl.zeros((BLOCK_V,), dtype=tl.float64)
-
-        if K_A > 2:
-            pa2 = tl.load(DZ_PIV_A + row * K_A + 2).to(tl.float64)
-            ma2 = tl.load(MEAN_REL_A + row * K_A + 2).to(tl.float64)
-            ua2 = tl.where(
-                valid,
-                (tl.load(DZA2 + row * stride_dza2 + col, mask=valid, other=0.0).to(tl.float64) - pa2) - ma2,
-                0.0,
-            )
-        else:
-            ua2 = tl.zeros((BLOCK_V,), dtype=tl.float64)
-
-        if K_A > 3:
-            pa3 = tl.load(DZ_PIV_A + row * K_A + 3).to(tl.float64)
-            ma3 = tl.load(MEAN_REL_A + row * K_A + 3).to(tl.float64)
-            ua3 = tl.where(
-                valid,
-                (tl.load(DZA3 + row * stride_dza3 + col, mask=valid, other=0.0).to(tl.float64) - pa3) - ma3,
-                0.0,
-            )
-        else:
-            ua3 = tl.zeros((BLOCK_V,), dtype=tl.float64)
-
+        dz_row_off = row * stride_dz_row + col
         base = (row * NUM_BLOCKS + blk) * (K_A * K_B)
-        for jb in tl.static_range(0, K_B):
-            pb = tl.load(DZ_PIV_B + row * K_B + jb).to(tl.float64)
-            mb = tl.load(MEAN_REL_B + row * K_B + jb).to(tl.float64)
-            if jb == 0:
-                dzb = tl.load(DZB0 + row * stride_dzb0 + col, mask=valid, other=0.0).to(tl.float64)
-            elif jb == 1:
-                dzb = tl.load(DZB1 + row * stride_dzb1 + col, mask=valid, other=0.0).to(tl.float64)
-            elif jb == 2:
-                dzb = tl.load(DZB2 + row * stride_dzb2 + col, mask=valid, other=0.0).to(tl.float64)
-            else:
-                dzb = tl.load(DZB3 + row * stride_dzb3 + col, mask=valid, other=0.0).to(tl.float64)
-            ub = tl.where(valid, (dzb - pb) - mb, 0.0)
 
-            if COMPUTE_RKL:
-                wb = w_rkl * ub
-                tl.store(PART_RKL + base + 0 * K_B + jb, tl.sum(wb * ua0, axis=0))
-                if K_A > 1:
-                    tl.store(PART_RKL + base + 1 * K_B + jb, tl.sum(wb * ua1, axis=0))
-                if K_A > 2:
-                    tl.store(PART_RKL + base + 2 * K_B + jb, tl.sum(wb * ua2, axis=0))
-                if K_A > 3:
-                    tl.store(PART_RKL + base + 3 * K_B + jb, tl.sum(wb * ua3, axis=0))
-
-            if COMPUTE_FKL:
-                pb_w = p * ub
-                tl.store(PART_FKL + base + 0 * K_B + jb, tl.sum(pb_w * ua0, axis=0))
-                if K_A > 1:
-                    tl.store(PART_FKL + base + 1 * K_B + jb, tl.sum(pb_w * ua1, axis=0))
-                if K_A > 2:
-                    tl.store(PART_FKL + base + 2 * K_B + jb, tl.sum(pb_w * ua2, axis=0))
-                if K_A > 3:
-                    tl.store(PART_FKL + base + 3 * K_B + jb, tl.sum(pb_w * ua3, axis=0))
+        for ia in tl.static_range(0, K_A):
+            ka = tl.cast(ka_start + ia, tl.int64)
+            pa = tl.load(DZ_PIV_A + row * K_A + ia).to(tl.float64)
+            ma = tl.load(MEAN_REL_A + row * K_A + ia).to(tl.float64)
+            ua = tl.where(
+                valid,
+                (tl.load(DZ + ka * stride_dz_k + dz_row_off, mask=valid, other=0.0).to(tl.float64) - pa) - ma,
+                0.0,
+            )
+            wa = w_rkl * ua if COMPUTE_RKL else tl.zeros((BLOCK_V,), dtype=tl.float64)
+            pa_w = p * ua if COMPUTE_FKL else tl.zeros((BLOCK_V,), dtype=tl.float64)
+            for jb in tl.static_range(0, K_B):
+                kb = tl.cast(kb_start + jb, tl.int64)
+                pb = tl.load(DZ_PIV_B + row * K_B + jb).to(tl.float64)
+                mb = tl.load(MEAN_REL_B + row * K_B + jb).to(tl.float64)
+                ub = tl.where(
+                    valid,
+                    (tl.load(DZ + kb * stride_dz_k + dz_row_off, mask=valid, other=0.0).to(tl.float64) - pb) - mb,
+                    0.0,
+                )
+                if COMPUTE_RKL:
+                    tl.store(PART_RKL + base + ia * K_B + jb, tl.sum(wa * ub, axis=0))
+                if COMPUTE_FKL:
+                    tl.store(PART_FKL + base + ia * K_B + jb, tl.sum(pa_w * ub, axis=0))
 
     # -----------------------------------------------------------------------
     # Kernel 4: Compensated expm1 FKL Logit Gradient + FP64 Zero-Sum Pivot
@@ -597,8 +825,6 @@ if _TRITON_AVAILABLE:
         p = tl.where(valid, libdevice.exp(tl.where(valid, lp, -1000.0)), 0.0)
         q = tl.where(valid, libdevice.exp(tl.where(valid, lq, -1000.0)), 0.0)
 
-        # neg_gap = (t - t_piv_t) - (z - z_piv_t), center_q = E_q[neg_gap] = KL(q||p) + C
-        # => log(p_j / q_j) = (-neg_gap_j + center_q) - KL(q||p)
         d = (-neg_gap + center_q) - fkl_val
         d_clamped = tl.minimum(tl.maximum(d, -0.5), 0.5)
         g = tl.where(tl.abs(d) < 0.5, q * libdevice.expm1(d_clamped), p - q)
@@ -639,6 +865,44 @@ def _ensure_2d_inner_contiguous(t: torch.Tensor, name: str) -> torch.Tensor:
     return t if t.stride(1) == 1 else t.contiguous()
 
 
+def _as_3d_dz(
+    dz_k: torch.Tensor | Sequence[torch.Tensor],
+    expected_shape: tuple[int, int],
+    *,
+    device: Any,
+    dtype: Any,
+) -> torch.Tensor:
+    """Zero-copy view of ``dz_k`` as a 3D ``[K, C, V]`` tensor with inner stride 1."""
+    if isinstance(dz_k, torch.Tensor):
+        if dz_k.ndim != 3 or tuple(dz_k.shape[1:]) != expected_shape:
+            raise ValueError(
+                f"Expected 3D dz_k of shape [K, {expected_shape[0]}, {expected_shape[1]}], got {tuple(dz_k.shape)}"
+            )
+        return dz_k if dz_k.stride(2) == 1 else dz_k.contiguous()
+
+    dz_list = list(dz_k)
+    if not dz_list:
+        return torch.empty((0, expected_shape[0], expected_shape[1]), dtype=dtype, device=device)
+
+    checked = [_ensure_2d_inner_contiguous(t, f"dz_k[{i}]") for i, t in enumerate(dz_list)]
+    if len(checked) == 1:
+        return checked[0].unsqueeze(0)
+
+    # Zero-copy strided view when slices come from a single 3D buffer (e.g. scoring.py dz_all).
+    base = checked[0]
+    base_ptr = base.untyped_storage().data_ptr()
+    row_stride = int(base.stride(0))
+    if all(
+        t.untyped_storage().data_ptr() == base_ptr and int(t.stride(0)) == row_stride and t.dtype == base.dtype
+        for t in checked
+    ):
+        offsets = [int(t.storage_offset()) for t in checked]
+        step = offsets[1] - offsets[0]
+        if step >= 0 and all(offsets[i] - offsets[i - 1] == step for i in range(2, len(offsets))):
+            return torch.as_strided(base, (len(checked), expected_shape[0], expected_shape[1]), (step, row_stride, 1))
+    return torch.stack(checked, dim=0)
+
+
 def _run_behavior_entropy_partials(
     logits: torch.Tensor,
     m_full: torch.Tensor,
@@ -654,12 +918,10 @@ def _run_behavior_entropy_partials(
     part = torch.empty((n_rows, num_blocks, 7), dtype=torch.float64, device=z.device)
     has_illegal = is_illegal is not None
     ill_arg = is_illegal.contiguous() if has_illegal else z.new_empty(1, dtype=torch.bool)
-    m_c = m_full.contiguous().to(dtype=torch.float64)
-    piv_c = piv_full.contiguous().to(dtype=torch.int64)
     _behavior_entropy_partials_kernel[(n_rows, num_blocks)](
         z,
-        m_c,
-        piv_c,
+        m_full.contiguous().to(dtype=torch.float64),
+        piv_full.contiguous().to(dtype=torch.int64),
         ill_arg,
         part,
         z.stride(0),
@@ -675,6 +937,111 @@ def _run_behavior_entropy_partials(
     return part.sum(dim=1)
 
 
+def _finalize_behavior_from_reduced(
+    z: torch.Tensor,
+    m_full: torch.Tensor,
+    piv_full: torch.Tensor,
+    tail_full_raw: torch.Tensor,
+    tail_beh_raw: torch.Tensor,
+    mass_ill: torch.Tensor,
+    ent_num_full: torch.Tensor,
+    ent_num_beh: torch.Tensor,
+    bad_full: torch.Tensor,
+    bad_beh: torch.Tensor,
+    ill_arg: torch.Tensor | None,
+    act_t: torch.Tensor | None,
+    *,
+    compute_entropy: bool,
+    compute_beh_entropy: bool,
+) -> dict[str, torch.Tensor | None]:
+    n_rows = int(z.shape[0])
+    dev = z.device
+    nan_vec = torch.full_like(tail_full_raw, float("nan"))
+
+    tail_full = torch.where(bad_full, nan_vec, tail_full_raw)
+    mass_full = torch.where(bad_full, nan_vec, 1.0 + tail_full_raw)
+    log_z_full = torch.where(bad_full, nan_vec, m_full + torch.log1p(tail_full_raw))
+    if compute_entropy:
+        ent_full: torch.Tensor | None = torch.where(
+            bad_full, nan_vec, torch.log1p(tail_full_raw) + ent_num_full / (1.0 + tail_full_raw)
+        )
+    else:
+        ent_full = None
+
+    if ill_arg is None:
+        fallback_rows = torch.zeros(n_rows, dtype=torch.bool, device=dev)
+        m_beh, piv_beh, tail_beh, mass_beh, log_z_beh = m_full, piv_full, tail_full, mass_full, log_z_full
+        ent_beh = ent_full if compute_beh_entropy else None
+    else:
+        safe_t = torch.isfinite(m_full) & (~ill_arg[piv_full]) & (mass_ill <= 0.5 * (1.0 + tail_full_raw))
+        fallback_rows = ~safe_t
+
+        m_beh = m_full.clone()
+        piv_beh = piv_full.clone()
+        tail_beh = torch.where(bad_beh, nan_vec, tail_beh_raw)
+        mass_beh = torch.where(bad_beh, nan_vec, 1.0 + tail_beh_raw)
+        log_z_beh = torch.where(bad_beh, nan_vec, m_beh + torch.log1p(tail_beh_raw))
+        ent_beh = (
+            torch.where(bad_beh, nan_vec, torch.log1p(tail_beh_raw) + ent_num_beh / (1.0 + tail_beh_raw))
+            if compute_beh_entropy
+            else None
+        )
+
+        if bool(fallback_rows.any().item()):
+            fb_idx = torch.nonzero(fallback_rows, as_tuple=False).squeeze(-1)
+            z_fb = z.index_select(0, fb_idx).masked_fill(ill_arg.unsqueeze(0), float("-inf"))
+            m_fb_raw, piv_fb_raw = z_fb.max(dim=-1)
+            m_fb = m_fb_raw.double()
+            piv_fb = piv_fb_raw.to(dtype=torch.int64)
+            red_fb = _run_behavior_entropy_partials(
+                z_fb,
+                m_fb,
+                piv_fb,
+                None,
+                compute_entropy=compute_beh_entropy,
+                compute_beh_entropy=False,
+            )
+            bad_fb = (red_fb[:, 5] > 0.0) | (~torch.isfinite(m_fb))
+            nan_fb = torch.full_like(m_fb, float("nan"))
+            tail_fb = torch.where(bad_fb, nan_fb, red_fb[:, 0])
+            mass_fb = torch.where(bad_fb, nan_fb, 1.0 + red_fb[:, 0])
+            log_z_fb = torch.where(bad_fb, nan_fb, m_fb + torch.log1p(red_fb[:, 0]))
+            m_beh.index_copy_(0, fb_idx, m_fb)
+            piv_beh.index_copy_(0, fb_idx, piv_fb)
+            tail_beh.index_copy_(0, fb_idx, tail_fb)
+            mass_beh.index_copy_(0, fb_idx, mass_fb)
+            log_z_beh.index_copy_(0, fb_idx, log_z_fb)
+            if compute_beh_entropy and ent_beh is not None:
+                ent_fb = torch.where(bad_fb, nan_fb, torch.log1p(red_fb[:, 0]) + red_fb[:, 3] / (1.0 + red_fb[:, 0]))
+                ent_beh.index_copy_(0, fb_idx, ent_fb)
+
+    if act_t is not None:
+        z_act64 = z.gather(1, act_t.unsqueeze(1)).squeeze(1).double()
+        replay_lp: torch.Tensor | None = (z_act64 - m_beh) - torch.log1p(tail_beh)
+        if not bool(torch.isfinite(replay_lp).all().item()):
+            raise FloatingPointError("Non-finite replay log-probability")
+    else:
+        replay_lp = None
+
+    return {
+        "z_max_full": m_full,
+        "pivot_full": piv_full.unsqueeze(-1),
+        "tail_full": tail_full,
+        "mass_full": mass_full,
+        "log_z_full": log_z_full,
+        "ent_full": ent_full,
+        "z_max_beh": m_beh,
+        "pivot_beh": piv_beh.unsqueeze(-1),
+        "tail_beh": tail_beh,
+        "mass_beh": mass_beh,
+        "log_z_beh": log_z_beh,
+        "mass_ill": mass_ill,
+        "fallback_rows": fallback_rows,
+        "ent_beh": ent_beh,
+        "replay_lp": replay_lp,
+    }
+
+
 def triton_prepare_behavior_and_entropy(
     logits: torch.Tensor,
     is_illegal: torch.Tensor | None = None,
@@ -683,15 +1050,7 @@ def triton_prepare_behavior_and_entropy(
     compute_entropy: bool = True,
     compute_beh_entropy: bool = False,
 ) -> dict[str, torch.Tensor | None]:
-    """Single-pass FP64 shifted-max normalizer + shifted entropy + ``torch.bool`` illegal mask.
-
-    Computes ``libdevice.exp(z.to(tl.float64) - m.to(tl.float64))`` in FP64 registers
-    over a 2D ``(C, cdiv(V, 4096))`` grid. Safe rows satisfy the boolean predicate
-    ``safe_t = isfinite(m_full) & (~is_illegal[piv_full]) & (mass_ill <= 0.5 * mass_full)``
-    (never bitwise ``~`` on ``uint8``); rare ``~safe_t`` fallback rows slice and
-    recompute masked ``(m_beh, piv_beh)`` cleanly. ``replay_lp`` is produced from the
-    exact same ``(m_beh, tail_beh)`` denominator as ``xi``.
-    """
+    """Single-pass FP64 shifted-max normalizer + shifted entropy + ``torch.bool`` illegal mask."""
     _require_triton()
     z = _ensure_2d_inner_contiguous(logits, "logits")
     n_rows, vocab = int(z.shape[0]), int(z.shape[1])
@@ -699,26 +1058,16 @@ def triton_prepare_behavior_and_entropy(
 
     if is_illegal is not None:
         if is_illegal.ndim != 1 or int(is_illegal.shape[0]) != vocab or is_illegal.dtype != torch.bool:
-            raise ValueError(
-                f"is_illegal must be 1D torch.bool of shape ({vocab},), "
-                f"got {tuple(is_illegal.shape)}/{is_illegal.dtype}"
-            )
+            raise ValueError(f"is_illegal must be 1D torch.bool of shape ({vocab},)")
         is_illegal = is_illegal.to(device=dev)
         if bool(is_illegal.all().item()):
             raise ValueError("All vocabulary tokens are marked illegal")
 
+    act_t = None
     if act_ids is not None:
-        if act_ids.ndim != 1 or int(act_ids.numel()) != n_rows:
-            raise ValueError(f"act_ids must be 1D of length {n_rows}, got {tuple(act_ids.shape)}")
-        if act_ids.dtype == torch.bool or act_ids.is_floating_point() or act_ids.is_complex():
-            raise ValueError(f"act_ids must have integer dtype, got {act_ids.dtype}")
         act_t = act_ids.to(device=dev, dtype=torch.int64)
-        if n_rows > 0 and (int(act_t.min().item()) < 0 or int(act_t.max().item()) >= vocab):
-            raise ValueError(f"act_ids out of range [0, {vocab})")
         if is_illegal is not None and n_rows > 0 and bool(is_illegal[act_t].any().item()):
             raise ValueError("Sampled action token ID is marked illegal in is_illegal mask")
-    else:
-        act_t = None
 
     if n_rows == 0:
         empty_f64 = torch.empty(0, dtype=torch.float64, device=dev)
@@ -742,9 +1091,7 @@ def triton_prepare_behavior_and_entropy(
             "replay_lp": empty_f64 if act_t is not None else None,
         }
 
-    has_illegal = is_illegal is not None and bool(is_illegal.any().item())
-    ill_arg = is_illegal if has_illegal else None
-
+    ill_arg = is_illegal if (is_illegal is not None and bool(is_illegal.any().item())) else None
     z_max_raw, piv_raw = z.max(dim=-1)
     m_full = z_max_raw.double()
     piv_full = piv_raw.to(dtype=torch.int64)
@@ -757,100 +1104,295 @@ def triton_prepare_behavior_and_entropy(
         compute_entropy=compute_entropy,
         compute_beh_entropy=compute_beh_entropy,
     )
-    tail_full = reduced[:, 0]
-    tail_beh_raw = reduced[:, 1]
-    mass_ill = reduced[:, 2]
-    ent_num_full = reduced[:, 3]
-    ent_num_beh = reduced[:, 4]
     bad_full = (reduced[:, 5] > 0.0) | (~torch.isfinite(m_full))
     bad_beh = (reduced[:, 6] > 0.0) | (~torch.isfinite(m_full))
+    return _finalize_behavior_from_reduced(
+        z,
+        m_full,
+        piv_full,
+        reduced[:, 0],
+        reduced[:, 1],
+        reduced[:, 2],
+        reduced[:, 3],
+        reduced[:, 4],
+        bad_full,
+        bad_beh,
+        ill_arg,
+        act_t,
+        compute_entropy=compute_entropy,
+        compute_beh_entropy=compute_beh_entropy,
+    )
 
-    mass_full = 1.0 + tail_full
-    log_z_full = m_full + torch.log1p(tail_full)
-    if compute_entropy:
-        ent_full: torch.Tensor | None = torch.log1p(tail_full) + ent_num_full / mass_full
-        ent_full = torch.where(bad_full, torch.full_like(ent_full, float("nan")), ent_full)
+
+def triton_fused_pair_stats_and_grads(
+    zs: torch.Tensor,
+    zt: torch.Tensor,
+    *,
+    is_illegal: torch.Tensor | None = None,
+    act_ids: torch.Tensor | None = None,
+    need_rkl: bool = True,
+    need_fkl: bool = True,
+    need_rkl_grad: bool = True,
+    need_fkl_grad: bool = True,
+    compute_beh_entropy: bool = False,
+) -> dict[str, Any]:
+    """2-pass joint ``(zs, zt)`` kernel for student/teacher normalizers, entropies, RKL/FKL & grads."""
+    _require_triton()
+    from verl.trainer.distillation.numerics import support_correction
+
+    z_s = _ensure_2d_inner_contiguous(zs, "zs")
+    z_t_full = _ensure_2d_inner_contiguous(zt, "zt")
+    n_rows, v_s = int(z_s.shape[0]), int(z_s.shape[1])
+    v_t = int(z_t_full.shape[1])
+    dev = z_s.device
+
+    ill_arg = is_illegal.to(device=dev) if (is_illegal is not None and bool(is_illegal.any().item())) else None
+    act_t = act_ids.to(device=dev, dtype=torch.int64) if act_ids is not None else None
+    if act_t is not None and ill_arg is not None and n_rows > 0 and bool(ill_arg[act_t].any().item()):
+        raise ValueError("Sampled action token ID is marked illegal in is_illegal mask")
+
+    if n_rows == 0:
+        empty_f64 = torch.empty(0, dtype=torch.float64, device=dev)
+        empty_piv = torch.empty((0, 1), dtype=torch.int64, device=dev)
+        empty_bool = torch.empty(0, dtype=torch.bool, device=dev)
+        empty_g = torch.empty_like(z_s, dtype=torch.float32)
+        return {
+            "student": {
+                "z_max_full": empty_f64,
+                "pivot_full": empty_piv,
+                "tail_full": empty_f64,
+                "mass_full": empty_f64,
+                "log_z_full": empty_f64,
+                "ent_full": empty_f64,
+                "z_max_beh": empty_f64,
+                "pivot_beh": empty_piv,
+                "tail_beh": empty_f64,
+                "mass_beh": empty_f64,
+                "log_z_beh": empty_f64,
+                "mass_ill": empty_f64,
+                "fallback_rows": empty_bool,
+                "ent_beh": empty_f64 if compute_beh_entropy else None,
+                "replay_lp": empty_f64 if act_t is not None else None,
+            },
+            "teacher": {
+                "z_max_full": empty_f64,
+                "pivot_full": empty_piv,
+                "tail_full": empty_f64,
+                "mass_full": empty_f64,
+                "log_z_full": empty_f64,
+                "ent_full": empty_f64,
+            },
+            "rkl": empty_f64 if need_rkl else None,
+            "g_rkl": empty_g if (need_rkl and need_rkl_grad) else None,
+            "fkl": empty_f64 if need_fkl else None,
+            "g_fkl": empty_g.clone() if (need_fkl and need_fkl_grad) else None,
+        }
+
+    z_t_shared = z_t_full[:, :v_s]
+    ms_raw, piv_s_raw = z_s.max(dim=-1)
+    mt_raw, piv_t_raw = z_t_shared.max(dim=-1)
+    m_s = ms_raw.double().contiguous()
+    piv_s = piv_s_raw.to(dtype=torch.int64).contiguous()
+    m_t = mt_raw.double().contiguous()
+    piv_t = piv_t_raw.to(dtype=torch.int64).contiguous()
+
+    zt_at_pivs = z_t_shared.gather(1, piv_s.unsqueeze(1)).squeeze(1).double().contiguous()
+    zs_at_pivt = z_s.gather(1, piv_t.unsqueeze(1)).squeeze(1).double().contiguous()
+
+    num_blocks = triton.cdiv(v_s, _BLOCK_V_NORM)
+    part1 = torch.empty((n_rows, num_blocks, 12), dtype=torch.float64, device=dev)
+    ill_ptr = ill_arg.contiguous() if ill_arg is not None else z_s.new_empty(1, dtype=torch.bool)
+
+    _pair_stats_partials_kernel[(n_rows, num_blocks)](
+        z_s,
+        z_t_shared,
+        m_s,
+        piv_s,
+        zt_at_pivs,
+        m_t,
+        piv_t,
+        zs_at_pivt,
+        ill_ptr,
+        part1,
+        z_s.stride(0),
+        z_t_shared.stride(0),
+        V=v_s,
+        NUM_BLOCKS=num_blocks,
+        HAS_ILLEGAL=(ill_arg is not None),
+        COMPUTE_BEH_ENTROPY=compute_beh_entropy,
+        NEED_RKL=need_rkl,
+        NEED_FKL=need_fkl,
+        BLOCK_V=_BLOCK_V_NORM,
+        num_warps=8,
+        enable_fp_fusion=False,
+    )
+    red1 = part1.sum(dim=1)
+    bad_s_full = (red1[:, 5] > 0.0) | (~torch.isfinite(m_s))
+    bad_s_beh = (red1[:, 6] > 0.0) | (~torch.isfinite(m_s))
+    student_res = _finalize_behavior_from_reduced(
+        z_s,
+        m_s,
+        piv_s,
+        red1[:, 0],
+        red1[:, 1],
+        red1[:, 2],
+        red1[:, 3],
+        red1[:, 4],
+        bad_s_full,
+        bad_s_beh,
+        ill_arg,
+        act_t,
+        compute_entropy=True,
+        compute_beh_entropy=compute_beh_entropy,
+    )
+
+    tail_t_sh = red1[:, 7]
+    ent_num_t_sh = red1[:, 8]
+    bad_t_sh = (red1[:, 11] > 0.0) | (~torch.isfinite(m_t))
+    mass_t_sh = 1.0 + tail_t_sh
+    ln_t_sh = torch.log1p(tail_t_sh)
+    log_z_t_sh = m_t + ln_t_sh
+
+    if v_t == v_s:
+        nan_t = torch.full_like(m_t, float("nan"))
+        m_t_full = m_t
+        piv_t_full = piv_t
+        tail_t_full = torch.where(bad_t_sh, nan_t, tail_t_sh)
+        mass_t_full = torch.where(bad_t_sh, nan_t, mass_t_sh)
+        log_z_t_full = torch.where(bad_t_sh, nan_t, log_z_t_sh)
+        ent_t_full = torch.where(bad_t_sh, nan_t, ln_t_sh + ent_num_t_sh / mass_t_sh)
+        supp_corr = None
     else:
-        ent_full = None
+        # Combine exact shared teacher stats with the small extra teacher tail (V_t - V_s).
+        z_ex = z_t_full[:, v_s:].double()
+        ex_bad = torch.isnan(z_ex).any(dim=-1) | torch.isposinf(z_ex).any(dim=-1)
+        m_ex, piv_ex_rel = z_ex.max(dim=-1)
+        ex_wins = m_ex > m_t
+        m_t_full = torch.where(ex_wins, m_ex, m_t)
+        piv_t_full = torch.where(ex_wins, piv_ex_rel + v_s, piv_t)
+        sh_has_bad = red1[:, 11] > 0.0
+        sh_fin = torch.isfinite(m_t)
+        bad_t_full = sh_has_bad | ex_bad | (~torch.isfinite(m_t_full))
+        # Re-scale shared and extra parts cleanly around m_t_full without (+inf) * 0.0 = NaN.
+        m_t_safe = torch.where(sh_fin, m_t, m_t_full)
+        scale_sh = torch.where(
+            sh_fin,
+            torch.where(ex_wins, torch.exp(m_t_safe - m_t_full), torch.ones_like(m_t)),
+            torch.zeros_like(m_t),
+        )
+        sh_mass_scaled = torch.where(sh_fin, mass_t_sh * scale_sh, torch.zeros_like(m_t))
+        sh_ent_scaled = torch.where(
+            sh_fin,
+            (ent_num_t_sh + mass_t_sh * (m_t_full - m_t_safe)) * scale_sh,
+            torch.zeros_like(m_t),
+        )
+        ex_shift = z_ex - m_t_full.unsqueeze(-1)
+        w_ex = ex_shift.exp()
+        # Explicitly mask out the winning extra pivot so tiny extra tails preserve full 53-bit precision.
+        ex_cols = torch.arange(v_t - v_s, device=dev).unsqueeze(0)
+        is_ex_piv = ex_wins.unsqueeze(-1) & (ex_cols == piv_ex_rel.unsqueeze(-1))
+        ex_tail = torch.where(is_ex_piv, torch.zeros_like(w_ex), w_ex).sum(dim=-1)
+        ex_ent_num = torch.where((w_ex > 0.0) & torch.isfinite(ex_shift), -w_ex * ex_shift, torch.zeros_like(w_ex)).sum(
+            dim=-1
+        )
+        tail_t_raw = torch.where(ex_wins, sh_mass_scaled + ex_tail, tail_t_sh + ex_tail)
+        nan_t = torch.full_like(m_t_full, float("nan"))
+        tail_t_full = torch.where(bad_t_full, nan_t, tail_t_raw)
+        mass_t_full = torch.where(bad_t_full, nan_t, 1.0 + tail_t_raw)
+        log_z_t_full = torch.where(bad_t_full, nan_t, m_t_full + torch.log1p(tail_t_raw))
+        ent_t_full = torch.where(
+            bad_t_full, nan_t, torch.log1p(tail_t_raw) + (sh_ent_scaled + ex_ent_num) / (1.0 + tail_t_raw)
+        )
+        supp_corr = support_correction(z_t_full.double(), v_s)
 
-    if not has_illegal:
-        fallback_rows = torch.zeros(n_rows, dtype=torch.bool, device=dev)
-        m_beh = m_full
-        piv_beh = piv_full
-        tail_beh = tail_full
-        mass_beh = mass_full
-        log_z_beh = log_z_full
-        ent_beh = ent_full if compute_beh_entropy else None
-    else:
-        assert ill_arg is not None
-        # Boolean negation only (never bitwise ~ on uint8!).
-        safe_t = torch.isfinite(m_full) & (~ill_arg[piv_full]) & (mass_ill <= 0.5 * mass_full)
-        fallback_rows = ~safe_t
+    teacher_res = {
+        "z_max_full": m_t_full,
+        "pivot_full": piv_t_full.unsqueeze(-1),
+        "tail_full": tail_t_full,
+        "mass_full": mass_t_full,
+        "log_z_full": log_z_t_full,
+        "ent_full": ent_t_full,
+    }
 
-        m_beh = m_full.clone()
-        piv_beh = piv_full.clone()
-        tail_beh = tail_beh_raw.clone()
-        mass_beh = 1.0 + tail_beh
-        log_z_beh = m_beh + torch.log1p(tail_beh)
-        if compute_beh_entropy:
-            ent_beh = torch.log1p(tail_beh) + ent_num_beh / mass_beh
-            ent_beh = torch.where(bad_beh, torch.full_like(ent_beh, float("nan")), ent_beh)
-        else:
-            ent_beh = None
+    rkl_val = None
+    g_rkl = None
+    fkl_val = None
+    g_fkl = None
+    if need_rkl or need_fkl:
+        mass_s = 1.0 + red1[:, 0]
+        ln_s = torch.log1p(red1[:, 0]).contiguous()
+        mu_p = (red1[:, 9] / mass_s).contiguous()
+        mu_q = (red1[:, 10] / mass_t_sh).contiguous()
+        do_rkl_g = bool(need_rkl and need_rkl_grad)
+        do_fkl_g = bool(need_fkl and need_fkl_grad)
+        g_rkl = torch.empty_like(z_s, dtype=torch.float32) if do_rkl_g else None
+        g_fkl = torch.empty_like(z_s, dtype=torch.float32) if do_fkl_g else None
+        rkl_val = torch.empty(n_rows, dtype=torch.float64, device=dev) if need_rkl else None
+        fkl_val = torch.empty(n_rows, dtype=torch.float64, device=dev) if need_fkl else None
+        part2 = torch.empty((n_rows, num_blocks, 12), dtype=torch.float64, device=dev)
 
-        if bool(fallback_rows.any().item()):
-            fb_idx = torch.nonzero(fallback_rows, as_tuple=False).squeeze(-1)
-            z_fb = z.index_select(0, fb_idx).masked_fill(ill_arg.unsqueeze(0), float("-inf"))
-            m_fb_raw, piv_fb_raw = z_fb.max(dim=-1)
-            m_fb = m_fb_raw.double()
-            piv_fb = piv_fb_raw.to(dtype=torch.int64)
-            red_fb = _run_behavior_entropy_partials(
-                z_fb,
-                m_fb,
-                piv_fb,
-                None,
-                compute_entropy=compute_beh_entropy,
-                compute_beh_entropy=False,
-            )
-            tail_fb = red_fb[:, 0]
-            mass_fb = 1.0 + tail_fb
-            log_z_fb = m_fb + torch.log1p(tail_fb)
-            m_beh.index_copy_(0, fb_idx, m_fb)
-            piv_beh.index_copy_(0, fb_idx, piv_fb)
-            tail_beh.index_copy_(0, fb_idx, tail_fb)
-            mass_beh.index_copy_(0, fb_idx, mass_fb)
-            log_z_beh.index_copy_(0, fb_idx, log_z_fb)
-            if compute_beh_entropy and ent_beh is not None:
-                bad_fb = (red_fb[:, 5] > 0.0) | (~torch.isfinite(m_fb))
-                ent_fb = torch.log1p(tail_fb) + red_fb[:, 3] / mass_fb
-                ent_fb = torch.where(bad_fb, torch.full_like(ent_fb, float("nan")), ent_fb)
-                ent_beh.index_copy_(0, fb_idx, ent_fb)
+        grkl_ptr = g_rkl if do_rkl_g else z_s
+        gfkl_ptr = g_fkl if do_fkl_g else z_s
+        vrkl_ptr = rkl_val if need_rkl else m_s
+        vfkl_ptr = fkl_val if need_fkl else m_t
 
-    if act_t is not None:
-        z_act64 = z.gather(1, act_t.unsqueeze(1)).squeeze(1).double()
-        # Shift-invariant replay log-prob from exact same (m_beh, tail_beh) as xi denominator:
-        replay_lp: torch.Tensor | None = (z_act64 - m_beh) - torch.log1p(tail_beh)
-        if not bool(torch.isfinite(replay_lp).all().item()):
-            raise FloatingPointError("Non-finite replay log-probability")
-    else:
-        replay_lp = None
+        _pair_losses_grads_apply_kernel[(n_rows, num_blocks)](
+            z_s,
+            z_t_shared,
+            m_s,
+            ln_s,
+            piv_s,
+            zt_at_pivs,
+            mu_p,
+            m_t,
+            ln_t_sh.contiguous(),
+            piv_t,
+            zs_at_pivt,
+            mu_q,
+            grkl_ptr,
+            gfkl_ptr,
+            part2,
+            z_s.stride(0),
+            z_t_shared.stride(0),
+            grkl_ptr.stride(0),
+            gfkl_ptr.stride(0),
+            V=v_s,
+            NUM_BLOCKS=num_blocks,
+            NEED_RKL=need_rkl,
+            NEED_RKL_GRAD=do_rkl_g,
+            NEED_FKL=need_fkl,
+            NEED_FKL_GRAD=do_fkl_g,
+            BLOCK_V=_BLOCK_V_NORM,
+            num_warps=8,
+            enable_fp_fusion=False,
+        )
+        _pair_losses_grads_finish_kernel[(n_rows,)](
+            part2,
+            piv_s,
+            grkl_ptr,
+            gfkl_ptr,
+            vrkl_ptr,
+            vfkl_ptr,
+            grkl_ptr.stride(0),
+            gfkl_ptr.stride(0),
+            NUM_BLOCKS=num_blocks,
+            NEED_RKL=need_rkl,
+            NEED_RKL_GRAD=do_rkl_g,
+            NEED_FKL=need_fkl,
+            NEED_FKL_GRAD=do_fkl_g,
+            BLOCK_P=max(16, triton.next_power_of_2(num_blocks)),
+            enable_fp_fusion=False,
+        )
+        if need_rkl and rkl_val is not None and supp_corr is not None:
+            rkl_val = rkl_val + supp_corr
 
     return {
-        "z_max_full": m_full,
-        "pivot_full": piv_full.unsqueeze(-1),
-        "tail_full": tail_full,
-        "mass_full": mass_full,
-        "log_z_full": log_z_full,
-        "ent_full": ent_full,
-        "z_max_beh": m_beh,
-        "pivot_beh": piv_beh.unsqueeze(-1),
-        "tail_beh": tail_beh,
-        "mass_beh": mass_beh,
-        "log_z_beh": log_z_beh,
-        "mass_ill": mass_ill,
-        "fallback_rows": fallback_rows,
-        "ent_beh": ent_beh,
-        "replay_lp": replay_lp,
+        "student": student_res,
+        "teacher": teacher_res,
+        "rkl": rkl_val,
+        "g_rkl": g_rkl,
+        "fkl": fkl_val,
+        "g_fkl": g_fkl,
     }
 
 
@@ -879,24 +1421,6 @@ def fused_shifted_entropy_rows(
 # ---------------------------------------------------------------------------
 
 
-def _normalize_dz_sequence(
-    dz_k: torch.Tensor | Sequence[torch.Tensor],
-    expected_shape: tuple[int, int],
-) -> list[torch.Tensor]:
-    if isinstance(dz_k, torch.Tensor):
-        if dz_k.ndim != 3 or tuple(dz_k.shape[1:]) != expected_shape:
-            raise ValueError(
-                f"Expected 3D dz_k of shape [K, {expected_shape[0]}, {expected_shape[1]}], got {tuple(dz_k.shape)}"
-            )
-        return [_ensure_2d_inner_contiguous(dz_k[i], f"dz_k[{i}]") for i in range(int(dz_k.shape[0]))]
-    out: list[torch.Tensor] = []
-    for idx, t in enumerate(dz_k):
-        if tuple(t.shape) != expected_shape:
-            raise ValueError(f"dz_k[{idx}] shape {tuple(t.shape)} != expected {expected_shape}")
-        out.append(_ensure_2d_inner_contiguous(t, f"dz_k[{idx}]"))
-    return out
-
-
 def triton_fused_tangent_contractions(
     zs: torch.Tensor,
     dz_k: torch.Tensor | Sequence[torch.Tensor],
@@ -914,18 +1438,13 @@ def triton_fused_tangent_contractions(
     g_term: torch.Tensor | None = None,
     need_full_mean_rel: bool = False,
 ) -> dict[str, torch.Tensor | None]:
-    """Unified single-pass FP64 tangent contractions over up to 4 directions per launch.
-
-    Reads ``zs``, ``is_illegal``, ``g_rkl``, ``g_fkl``, ``g_term``, and each ``dz_k``
-    once per 4-direction group, promoting ``dz_k``, ``dz_piv``, and ``dz_act`` to FP64
-    prior to subtraction for ``<= 1e-15`` shift invariance.
-    """
+    """Unified single-pass FP64 tangent contractions over up to 8 directions per launch."""
     _require_triton()
     z = _ensure_2d_inner_contiguous(zs, "zs")
     n_rows, vocab = int(z.shape[0]), int(z.shape[1])
     dev = z.device
-    dz_list = _normalize_dz_sequence(dz_k, (n_rows, vocab))
-    k_total = len(dz_list)
+    dz_3d = _as_3d_dz(dz_k, (n_rows, vocab), device=dev, dtype=z.dtype)
+    k_total = int(dz_3d.shape[0])
 
     need_beh = m_beh is not None and piv_beh is not None and mass_beh is not None
     need_full = need_full_mean_rel
@@ -936,19 +1455,15 @@ def triton_fused_tangent_contractions(
     if need_full and (m_full is None or piv_full is None or mass_full is None):
         raise ValueError("need_full_mean_rel=True requires m_full, piv_full, and mass_full")
     if (has_rkl or has_fkl or has_term) and piv_full is None:
-        if piv_beh is not None:
-            piv_full = piv_beh
-        else:
-            piv_full = z.argmax(dim=-1, keepdim=True).to(dtype=torch.int64)
+        piv_full = piv_beh if piv_beh is not None else z.argmax(dim=-1, keepdim=True).to(dtype=torch.int64)
 
+    act_t = None
     if act_ids is not None:
         if not need_beh:
             raise ValueError("act_ids requires behavior normalizer statistics (m_beh, piv_beh, mass_beh)")
         act_t = act_ids.to(device=dev, dtype=torch.int64)
         if is_illegal is not None and n_rows > 0 and bool(is_illegal[act_t].any().item()):
             raise ValueError("Sampled action token ID is marked illegal in is_illegal mask")
-    else:
-        act_t = None
 
     if n_rows == 0 or k_total == 0:
         empty = torch.empty((n_rows, k_total), dtype=torch.float64, device=dev)
@@ -995,25 +1510,22 @@ def triton_fused_tangent_contractions(
     need_piv_full = need_full or has_rkl or has_fkl or has_term
     out_piv_full = torch.empty((n_rows, k_total), dtype=torch.float64, device=dev) if need_piv_full else None
 
-    for k0 in range(0, k_total, 4):
-        k1 = min(k_total, k0 + 4)
+    for k0 in range(0, k_total, _DIR_CHUNK):
+        k1 = min(k_total, k0 + _DIR_CHUNK)
         k_cur = k1 - k0
-        grp = dz_list[k0:k1]
-        dz0 = grp[0]
-        dz1 = grp[1] if k_cur > 1 else dz0
-        dz2 = grp[2] if k_cur > 2 else dz0
-        dz3 = grp[3] if k_cur > 3 else dz0
 
         if need_beh:
             assert piv_beh_2d is not None and out_piv_beh is not None
-            dz_piv_beh_grp = torch.cat([t.gather(1, piv_beh_2d).double() for t in grp], dim=1).contiguous()
+            idx_beh = piv_beh_2d.unsqueeze(0).expand(k_cur, n_rows, 1)
+            dz_piv_beh_grp = dz_3d[k0:k1].gather(2, idx_beh).squeeze(2).transpose(0, 1).double().contiguous()
             out_piv_beh[:, k0:k1] = dz_piv_beh_grp
         else:
             dz_piv_beh_grp = z.new_empty(1, dtype=torch.float64)
 
         if need_piv_full:
             assert piv_full_2d is not None and out_piv_full is not None
-            dz_piv_full_grp = torch.cat([t.gather(1, piv_full_2d).double() for t in grp], dim=1).contiguous()
+            idx_full = piv_full_2d.unsqueeze(0).expand(k_cur, n_rows, 1)
+            dz_piv_full_grp = dz_3d[k0:k1].gather(2, idx_full).squeeze(2).transpose(0, 1).double().contiguous()
             out_piv_full[:, k0:k1] = dz_piv_full_grp
         else:
             dz_piv_full_grp = z.new_empty(1, dtype=torch.float64)
@@ -1027,10 +1539,7 @@ def triton_fused_tangent_contractions(
             rkl_arg,
             fkl_arg,
             term_arg,
-            dz0,
-            dz1,
-            dz2,
-            dz3,
+            dz_3d,
             dz_piv_beh_grp,
             dz_piv_full_grp,
             part,
@@ -1038,10 +1547,9 @@ def triton_fused_tangent_contractions(
             rkl_arg.stride(0),
             fkl_arg.stride(0),
             term_arg.stride(0),
-            dz0.stride(0),
-            dz1.stride(0),
-            dz2.stride(0),
-            dz3.stride(0),
+            dz_3d.stride(0),
+            dz_3d.stride(1),
+            k0,
             V=vocab,
             NUM_BLOCKS=num_blocks,
             K_CUR=k_cur,
@@ -1055,13 +1563,13 @@ def triton_fused_tangent_contractions(
             num_warps=8,
             enable_fp_fusion=False,
         )
-        red = part.sum(dim=1)  # [C, k_cur, 5] FP64
+        red = part.sum(dim=1)
         if need_beh and out_mean_beh is not None and mass_beh_c is not None:
             mr_beh = red[:, :, 0] / mass_beh_c.unsqueeze(-1)
             out_mean_beh[:, k0:k1] = mr_beh
             if act_t is not None and out_xi is not None:
-                act_2d = act_t.unsqueeze(1)
-                dz_act_grp = torch.cat([t.gather(1, act_2d).double() for t in grp], dim=1)
+                idx_act = act_t.view(1, n_rows, 1).expand(k_cur, n_rows, 1)
+                dz_act_grp = dz_3d[k0:k1].gather(2, idx_act).squeeze(2).transpose(0, 1).double()
                 out_xi[:, k0:k1] = (dz_act_grp - dz_piv_beh_grp) - mr_beh
         if need_full and out_mean_full is not None and mass_full_c is not None:
             out_mean_full[:, k0:k1] = red[:, :, 1] / mass_full_c.unsqueeze(-1)
@@ -1136,13 +1644,7 @@ def fused_shifted_pivot_xi(
 # ---------------------------------------------------------------------------
 
 
-def _unpack_diag_tri(
-    tri: torch.Tensor,
-    out: torch.Tensor,
-    k0: int,
-    k_cur: int,
-) -> None:
-    """Scatter upper-triangular `[C, num_tri]` block into symmetric `[C, K, K]`."""
+def _unpack_diag_tri(tri: torch.Tensor, out: torch.Tensor, k0: int, k_cur: int) -> None:
     idx = 0
     for a in range(k_cur):
         for b in range(a, k_cur):
@@ -1163,20 +1665,7 @@ def triton_signed_gn_hessian(
     mean_rel: torch.Tensor | None = None,
     dz_piv: torch.Tensor | None = None,
 ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
-    """Block-Triton FP64 signed RKL (``p + g_rkl``) and/or FKL (``p``) GN Hessian.
-
-    Accumulates upper-triangular quadratic forms directly in FP64 registers without
-    materializing ``[C, K, V]`` buffers or using invalid ``sqrt`` Gram factorizations.
-
-    Args:
-        zs: Student logits ``[C, V]``.
-        dz_k: Tangent logits ``[K, C, V]`` or sequence of ``K`` ``[C, V]`` tensors.
-        normalizer_s: Student ``ShiftedNormalizer`` providing ``z_max``, ``pivot``, ``z_sum``.
-        g_rkl: RKL logit gradient ``[C, V]`` (required when ``mode`` is ``'rkl'`` or ``'both'``).
-        mode: ``'rkl'``, ``'fkl'``, or ``'both'``.
-        mean_rel: Optional precomputed ``[C, K]`` FP64 ``E_p[dz - dz_piv]``.
-        dz_piv: Optional precomputed ``[C, K]`` FP64 ``dz[:, piv]``.
-    """
+    """Block-Triton FP64 signed RKL (``p + g_rkl``) and/or FKL (``p``) GN Hessian."""
     _require_triton()
     if mode not in ("rkl", "fkl", "both"):
         raise ValueError(f"mode must be 'rkl', 'fkl', or 'both', got {mode!r}")
@@ -1186,23 +1675,19 @@ def triton_signed_gn_hessian(
     z = _ensure_2d_inner_contiguous(zs, "zs")
     n_rows, vocab = int(z.shape[0]), int(z.shape[1])
     dev = z.device
-    dz_list = _normalize_dz_sequence(dz_k, (n_rows, vocab))
-    k_total = len(dz_list)
+    dz_3d = _as_3d_dz(dz_k, (n_rows, vocab), device=dev, dtype=z.dtype)
+    k_total = int(dz_3d.shape[0])
 
     if compute_rkl:
         if g_rkl is None:
             raise ValueError(f"mode={mode!r} requires g_rkl")
-        if tuple(g_rkl.shape) != (n_rows, vocab):
-            raise ValueError(f"g_rkl shape {tuple(g_rkl.shape)} != zs shape {(n_rows, vocab)}")
         g_arg = _ensure_2d_inner_contiguous(g_rkl, "g_rkl")
     else:
         g_arg = z
 
     if n_rows == 0 or k_total == 0:
         empty = torch.empty((n_rows, k_total, k_total), dtype=torch.float64, device=dev)
-        if mode == "both":
-            return empty, empty.clone()
-        return empty
+        return (empty, empty.clone()) if mode == "both" else empty
 
     is_illegal = normalizer_s.is_illegal
     has_illegal = is_illegal is not None and bool(is_illegal.any().item())
@@ -1215,7 +1700,7 @@ def triton_signed_gn_hessian(
         if has_illegal:
             c_res = triton_fused_tangent_contractions(
                 z,
-                dz_list,
+                dz_3d,
                 m_beh=normalizer_s.z_max,
                 piv_beh=piv_2d,
                 mass_beh=normalizer_s.z_sum,
@@ -1226,7 +1711,7 @@ def triton_signed_gn_hessian(
         else:
             c_res = triton_fused_tangent_contractions(
                 z,
-                dz_list,
+                dz_3d,
                 m_full=normalizer_s.z_max,
                 piv_full=piv_2d,
                 mass_full=normalizer_s.z_sum,
@@ -1236,14 +1721,11 @@ def triton_signed_gn_hessian(
             dz_piv_c = c_res["dz_piv_full"]
         assert mean_rel_c is not None and dz_piv_c is not None
     else:
-        if tuple(mean_rel.shape) != (n_rows, k_total):
-            raise ValueError(f"mean_rel shape {tuple(mean_rel.shape)} != {(n_rows, k_total)}")
         mean_rel_c = mean_rel.to(device=dev, dtype=torch.float64)
         if dz_piv is None:
-            dz_piv_c = torch.cat([t.gather(1, piv_2d).double() for t in dz_list], dim=1)
+            idx_piv = piv_2d.unsqueeze(0).expand(k_total, n_rows, 1)
+            dz_piv_c = dz_3d.gather(2, idx_piv).squeeze(2).transpose(0, 1).double()
         else:
-            if tuple(dz_piv.shape) != (n_rows, k_total):
-                raise ValueError(f"dz_piv shape {tuple(dz_piv.shape)} != {(n_rows, k_total)}")
             dz_piv_c = dz_piv.to(device=dev, dtype=torch.float64)
 
     num_blocks = triton.cdiv(vocab, _BLOCK_V_GN)
@@ -1251,17 +1733,11 @@ def triton_signed_gn_hessian(
     out_fkl = torch.empty((n_rows, k_total, k_total), dtype=torch.float64, device=dev) if compute_fkl else None
     dummy_part = z.new_empty(1, dtype=torch.float64)
 
-    # Diagonal 4x4 (or smaller) direction blocks:
-    for k0 in range(0, k_total, 4):
-        k1 = min(k_total, k0 + 4)
+    # Diagonal blocks (chunk size 8 => K <= 8 runs in ONE pass reading zs & g_rkl ONCE!).
+    for k0 in range(0, k_total, _DIR_CHUNK):
+        k1 = min(k_total, k0 + _DIR_CHUNK)
         k_cur = k1 - k0
         num_tri = k_cur * (k_cur + 1) // 2
-        grp = dz_list[k0:k1]
-        dz0 = grp[0]
-        dz1 = grp[1] if k_cur > 1 else dz0
-        dz2 = grp[2] if k_cur > 2 else dz0
-        dz3 = grp[3] if k_cur > 3 else dz0
-
         piv_grp = dz_piv_c[:, k0:k1].contiguous()
         mu_grp = mean_rel_c[:, k0:k1].contiguous()
         part_rkl = (
@@ -1270,27 +1746,22 @@ def triton_signed_gn_hessian(
         part_fkl = (
             torch.empty((n_rows, num_blocks, num_tri), dtype=torch.float64, device=dev) if compute_fkl else dummy_part
         )
-
         _signed_gn_diag_block_kernel[(n_rows, num_blocks)](
             z,
             g_arg,
             ill_arg,
             m_full,
             inv_z_sum,
-            dz0,
-            dz1,
-            dz2,
-            dz3,
+            dz_3d,
             piv_grp,
             mu_grp,
             part_rkl,
             part_fkl,
             z.stride(0),
             g_arg.stride(0),
-            dz0.stride(0),
-            dz1.stride(0),
-            dz2.stride(0),
-            dz3.stride(0),
+            dz_3d.stride(0),
+            dz_3d.stride(1),
+            k0,
             V=vocab,
             NUM_BLOCKS=num_blocks,
             K_CUR=k_cur,
@@ -1307,29 +1778,17 @@ def triton_signed_gn_hessian(
         if compute_fkl and out_fkl is not None:
             _unpack_diag_tri(part_fkl.sum(dim=1), out_fkl, k0, k_cur)
 
-    # Off-diagonal direction blocks when K > 4:
-    for a0 in range(0, k_total, 4):
-        a1 = min(k_total, a0 + 4)
+    # Off-diagonal direction blocks (only triggered when K > 8):
+    for a0 in range(0, k_total, _DIR_CHUNK):
+        a1 = min(k_total, a0 + _DIR_CHUNK)
         k_a = a1 - a0
-        grp_a = dz_list[a0:a1]
-        dza0 = grp_a[0]
-        dza1 = grp_a[1] if k_a > 1 else dza0
-        dza2 = grp_a[2] if k_a > 2 else dza0
-        dza3 = grp_a[3] if k_a > 3 else dza0
         piv_a = dz_piv_c[:, a0:a1].contiguous()
         mu_a = mean_rel_c[:, a0:a1].contiguous()
-
-        for b0 in range(a1, k_total, 4):
-            b1 = min(k_total, b0 + 4)
+        for b0 in range(a1, k_total, _DIR_CHUNK):
+            b1 = min(k_total, b0 + _DIR_CHUNK)
             k_b = b1 - b0
-            grp_b = dz_list[b0:b1]
-            dzb0 = grp_b[0]
-            dzb1 = grp_b[1] if k_b > 1 else dzb0
-            dzb2 = grp_b[2] if k_b > 2 else dzb0
-            dzb3 = grp_b[3] if k_b > 3 else dzb0
             piv_b = dz_piv_c[:, b0:b1].contiguous()
             mu_b = mean_rel_c[:, b0:b1].contiguous()
-
             part_rkl = (
                 torch.empty((n_rows, num_blocks, k_a, k_b), dtype=torch.float64, device=dev)
                 if compute_rkl
@@ -1346,14 +1805,7 @@ def triton_signed_gn_hessian(
                 ill_arg,
                 m_full,
                 inv_z_sum,
-                dza0,
-                dza1,
-                dza2,
-                dza3,
-                dzb0,
-                dzb1,
-                dzb2,
-                dzb3,
+                dz_3d,
                 piv_a,
                 mu_a,
                 piv_b,
@@ -1362,14 +1814,10 @@ def triton_signed_gn_hessian(
                 part_fkl,
                 z.stride(0),
                 g_arg.stride(0),
-                dza0.stride(0),
-                dza1.stride(0),
-                dza2.stride(0),
-                dza3.stride(0),
-                dzb0.stride(0),
-                dzb1.stride(0),
-                dzb2.stride(0),
-                dzb3.stride(0),
+                dz_3d.stride(0),
+                dz_3d.stride(1),
+                a0,
+                b0,
                 V=vocab,
                 NUM_BLOCKS=num_blocks,
                 K_A=k_a,
@@ -1393,11 +1841,7 @@ def triton_signed_gn_hessian(
     if mode == "both":
         assert out_rkl is not None and out_fkl is not None
         return out_rkl, out_fkl
-    if mode == "rkl":
-        assert out_rkl is not None
-        return out_rkl
-    assert out_fkl is not None
-    return out_fkl
+    return out_rkl if mode == "rkl" else out_fkl  # type: ignore[return-value]
 
 
 def fused_rkl_gn_hessian_chunk(
@@ -1410,15 +1854,7 @@ def fused_rkl_gn_hessian_chunk(
     dz_piv: torch.Tensor | None = None,
 ) -> torch.Tensor:
     """Wrapper returning signed FP64 RKL GN Hessian ``[C, K, K]``."""
-    out = triton_signed_gn_hessian(
-        zs,
-        dz_list,
-        normalizer_s,
-        g_rkl=g_rkl,
-        mode="rkl",
-        mean_rel=mean_rel,
-        dz_piv=dz_piv,
-    )
+    out = triton_signed_gn_hessian(zs, dz_list, normalizer_s, g_rkl=g_rkl, mode="rkl", mean_rel=mean_rel, dz_piv=dz_piv)
     assert isinstance(out, torch.Tensor)
     return out
 
@@ -1432,15 +1868,7 @@ def fused_fkl_gn_hessian_chunk(
     dz_piv: torch.Tensor | None = None,
 ) -> torch.Tensor:
     """Wrapper returning FP64 FKL Fisher/GN Hessian ``[C, K, K]``."""
-    out = triton_signed_gn_hessian(
-        zs,
-        dz_list,
-        normalizer_s,
-        g_rkl=None,
-        mode="fkl",
-        mean_rel=mean_rel,
-        dz_piv=dz_piv,
-    )
+    out = triton_signed_gn_hessian(zs, dz_list, normalizer_s, g_rkl=None, mode="fkl", mean_rel=mean_rel, dz_piv=dz_piv)
     assert isinstance(out, torch.Tensor)
     return out
 
@@ -1457,26 +1885,14 @@ def fused_stable_fkl_rows(
     need_grad: bool = False,
     normalizer_s: Any = None,
 ) -> tuple[torch.Tensor, torch.Tensor | None]:
-    """Fused CUDA ``fp32_fast`` forward KL ``KL(q(.|V_s) || p)`` and optional ``expm1`` gradient.
-
-    Reuses ``verl.trainer.distillation.full_vocab_triton`` for stable FKL row values
-    and computes the ``expm1``-compensated zero-sum pivot gradient directly in FP64
-    registers without running redundant RKL/JS/TV diagnostic passes.
-    """
+    """Fused CUDA ``fp32_fast`` forward KL ``KL(q(.|V_s) || p)`` and optional ``expm1`` gradient."""
     _require_triton()
     from verl.trainer.distillation.full_vocab_triton import difference, weighted_rows
 
-    if zs.ndim != 2 or zt.ndim != 2 or zs.shape[0] != zt.shape[0]:
-        raise ValueError(f"Expected aligned 2D logits, got zs={tuple(zs.shape)}, zt={tuple(zt.shape)}")
     n_rows, v_s = int(zs.shape[0]), int(zs.shape[1])
-    v_t = int(zt.shape[1])
-    if v_s <= 0 or v_t < v_s:
-        raise ValueError(f"Teacher vocab ({v_t}) must cover non-empty student vocab ({v_s})")
-
     if n_rows == 0:
         empty_v = torch.empty(0, dtype=torch.float64, device=zs.device)
-        empty_g = torch.empty_like(zs) if need_grad else None
-        return empty_v, empty_g
+        return empty_v, (torch.empty_like(zs) if need_grad else None)
 
     zs_c = zs.contiguous()
     zt_c = zt[:, :v_s].contiguous()
@@ -1487,7 +1903,9 @@ def fused_stable_fkl_rows(
     if not need_grad:
         return fkl64, None
 
-    if normalizer_s is not None and getattr(normalizer_s, "is_illegal", None) is None:
+    norm_ill = None if normalizer_s is None else getattr(normalizer_s, "is_illegal", None)
+    can_reuse_norm = normalizer_s is not None and (norm_ill is None or not bool(norm_ill.any().item()))
+    if can_reuse_norm:
         mp = normalizer_s.z_max.to(device=zs.device, dtype=torch.float64).contiguous()
         tail_s = getattr(normalizer_s, "tail", None)
         if tail_s is not None:
@@ -1551,6 +1969,7 @@ __all__ = [
     "fused_shifted_pivot_xi",
     "fused_stable_fkl_rows",
     "is_triton_available",
+    "triton_fused_pair_stats_and_grads",
     "triton_fused_tangent_contractions",
     "triton_prepare_behavior_and_entropy",
     "triton_signed_gn_hessian",

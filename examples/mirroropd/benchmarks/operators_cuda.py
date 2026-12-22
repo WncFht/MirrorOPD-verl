@@ -568,7 +568,7 @@ def benchmark_prefix_budget(
         for path in (student, teacher):
             model = (
                 AutoModelForCausalLM.from_pretrained(
-                    path, torch_dtype=torch.bfloat16, attn_implementation="sdpa", local_files_only=True
+                    path, dtype=torch.bfloat16, attn_implementation="sdpa", local_files_only=True
                 )
                 .cuda()
                 .eval()

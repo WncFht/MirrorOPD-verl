@@ -11,28 +11,53 @@ from collections.abc import Mapping, Sequence
 from typing import Any
 
 
+def _linear_quantile(sorted_draws: Sequence[float], q: float) -> float:
+    pos = q * (len(sorted_draws) - 1)
+    lo = int(math.floor(pos))
+    hi = int(math.ceil(pos))
+    frac = pos - lo
+    return sorted_draws[lo] * (1.0 - frac) + sorted_draws[hi] * frac
+
+
+def _finite_floats(values: Sequence[Any], label: str) -> list[float]:
+    vals = [float(x) for x in values]
+    if not vals:
+        raise ValueError(f"{label} requires nonempty observations")
+    if not all(math.isfinite(v) for v in vals):
+        raise ValueError(f"{label} requires finite observations")
+    return vals
+
+
 def mean_ci(values, n=2000, *, seed=42):
-    """Historical percentile convention, preserving each study's draw count."""
-    if not values or n < 40:
-        raise ValueError("Bootstrap requires nonempty values and at least 40 draws")
+    """Symmetric linear-interpolated 95% bootstrap percentile CI for the sample mean."""
+    n = _validate_draw_count(n)
+    vals = _finite_floats(values, "Bootstrap")
     rng = random.Random(seed)
-    draws = sorted(statistics.mean(rng.choices(values, k=len(values))) for _ in range(n))
-    return [draws[int(n * 0.025) - 1], draws[int(n * 0.975) - 1]]
+    draws = sorted(statistics.mean(rng.choices(vals, k=len(vals))) for _ in range(n))
+    return [_linear_quantile(draws, 0.025), _linear_quantile(draws, 0.975)]
 
 
 def ratio_ci(before, after, n=2000, *, seed=42):
-    if len(before) != len(after) or not before or n < 40:
-        raise ValueError("Ratio bootstrap requires paired, nonempty observations and at least 40 draws")
+    """Symmetric linear-interpolated 95% bootstrap percentile CI for ``sum(after) / sum(before)``."""
+    n = _validate_draw_count(n)
+    b_vals = _finite_floats(before, "Ratio bootstrap")
+    a_vals = _finite_floats(after, "Ratio bootstrap")
+    if len(b_vals) != len(a_vals):
+        raise ValueError("Ratio bootstrap requires paired observations of equal length")
     rng = random.Random(seed)
-    draws = []
+    k = len(b_vals)
+    draws: list[float] = []
     for _ in range(n):
-        ids = rng.choices(range(len(before)), k=len(before))
-        denominator = sum(before[i] for i in ids)
-        if denominator <= 0:
+        ids = rng.choices(range(k), k=k)
+        denominator = sum(b_vals[i] for i in ids)
+        if denominator <= 0.0:
             raise ValueError("Ratio bootstrap denominator must be positive")
-        draws.append(sum(after[i] for i in ids) / denominator)
+        ratio = sum(a_vals[i] for i in ids) / denominator
+        if not math.isfinite(ratio):
+            raise ValueError("Ratio bootstrap produced non-finite ratio")
+        draws.append(ratio)
     draws.sort()
-    return [draws[int(n * 0.025) - 1], draws[int(n * 0.975) - 1]]
+    return [_linear_quantile(draws, 0.025), _linear_quantile(draws, 0.975)]
 
 
 def paired_mean_difference(before, after, n=5000, *, seed=42):

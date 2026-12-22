@@ -13,34 +13,17 @@ import shutil
 import tempfile
 import threading
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from functools import partial
 from pathlib import Path
 from typing import Any
 
+from examples.mirroropd.benchmarks._common import extra_metrics as _extra_metrics
 from examples.mirroropd.launchers import eval as evaluation
 from examples.mirroropd.launchers import eval_pool as pool
 from verl.trainer.evaluation.artifacts import identity
 from verl.trainer.evaluation.jsonl import dump, records
 from verl.trainer.evaluation.standalone import input_binding, summarize, validate_rows
-
-
-def _extra_metrics(
-    scored: Sequence[Mapping[str, Any]],
-    datasets: Mapping[str, Any],
-    *,
-    canonical: bool = True,
-    primary_sample0: Sequence[str] = (),
-) -> dict[str, float]:
-    metrics: dict[str, float] = {}
-    for name, spec in datasets.items():
-        rows = [s for s in scored if s["dataset"] == name]
-        if canonical and spec.verifier == "math":
-            metrics[f"canonical/{name}/avg_at_n"] = sum(r["canonical_score"] for r in rows) / len(rows)
-        if name in primary_sample0:
-            first = [r for r in rows if r["sample_index"] == 0]
-            metrics[f"four_domain_primary/{name}/avg_at_1"] = sum(r["score"] for r in first) / len(first)
-    return metrics
 
 
 def _replay(address: tuple[str, int], worker: int, attempt_id: int, directory: Path) -> int:
