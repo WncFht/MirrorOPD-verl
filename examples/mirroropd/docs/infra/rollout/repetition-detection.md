@@ -6,7 +6,7 @@
 
 ## 配置位置与训练调用路径
 
-默认值定义在[公共 launcher](../../../launchers/_run_single_teacher_fsdp2.sh)，不在独立验证脚本里单独设置。正常训练的调用路径是：
+默认值定义在`公共 launcher` (`ff7b2ecd0:examples/mirroropd/launchers/_run_single_teacher_fsdp2.sh`)，不在独立验证脚本里单独设置。正常训练的调用路径是：
 
 ```text
 run_math_opd_ablation_fsdp2.sh
@@ -17,13 +17,13 @@ run_math_opd_ablation_fsdp2.sh
   → vLLM SamplingParams
 ```
 
-| 层次             | 文件与职责                                                                                                                                                                                                    |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 训练入口         | [run_math_opd_ablation_fsdp2.sh](../../../run_math_opd_ablation_fsdp2.sh) 经 [math_experiment.py](../../../launchers/math_experiment.py) 选择实验预设，再进入公共 launcher                                    |
-| 默认值与参数传递 | [_run_single_teacher_fsdp2.sh](../../../launchers/_run_single_teacher_fsdp2.sh) 在验证预算附近定义环境变量，分别写入训练 `rollout.repetition_detection` 与验证 `val_kwargs.repetition_detection`              |
-| 周期性验证       | [trainer_base.py](../../../../../verl/trainer/ppo/v1/trainer_base.py) 在验证时机调用 `_validate()`，为验证 batch 设置 `validate=True`                                                                         |
-| 训练／验证采样   | [agent_loop_tq.py](../../../../../verl/trainer/ppo/v1/agent_loop_tq.py) 按 `validate` 分别选取训练或验证重复参数；[legacy agent loop](../../../../../verl/experimental/agent_loop/agent_loop.py) 采用相同约定 |
-| 引擎执行         | [vllm_async_server.py](../../../../../verl/workers/rollout/vllm_rollout/vllm_async_server.py) 将字典转换成原生 `RepetitionDetectionParams`，交给 vLLM 停止逻辑                                                |
+| 层次             | 文件与职责                                                                                                                                                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 训练入口         | `run_math_opd_ablation_fsdp2.sh` (`ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`) 经 `math_experiment.py` (`ff7b2ecd0:examples/mirroropd/launchers/math_experiment.py`) 选择实验预设，再进入公共 launcher |
+| 默认值与参数传递 | `_run_single_teacher_fsdp2.sh` (`ff7b2ecd0:examples/mirroropd/launchers/_run_single_teacher_fsdp2.sh`) 在验证预算附近定义环境变量，分别写入训练 `rollout.repetition_detection` 与验证 `val_kwargs.repetition_detection`  |
+| 周期性验证       | [trainer_base.py](../../../../../verl/trainer/ppo/v1/trainer_base.py) 在验证时机调用 `_validate()`，为验证 batch 设置 `validate=True`                                                                                    |
+| 训练／验证采样   | [agent_loop_tq.py](../../../../../verl/trainer/ppo/v1/agent_loop_tq.py) 按 `validate` 分别选取训练或验证重复参数；[legacy agent loop](../../../../../verl/experimental/agent_loop/agent_loop.py) 采用相同约定            |
+| 引擎执行         | [vllm_async_server.py](../../../../../verl/workers/rollout/vllm_rollout/vllm_async_server.py) 将字典转换成原生 `RepetitionDetectionParams`，交给 vLLM 停止逻辑                                                           |
 
 从当前源码重新启动 E55/E56/E57 等预设时，训练和周期 valid 都默认使用该规则，不需要额外调用独立验证脚本。这不描述这些编号的历史运行；复现历史自然终止协议时，应显式关闭训练和验证检测。E81/E82 与阶段链预设已去掉内置关闭覆盖。
 
@@ -128,7 +128,7 @@ DRY_RUN=1 VAL_REPETITION_MAX_PATTERN=256 \
 
 选定参数的判分损失为 1/1,280，即这批回答的 0.078 个百分点；同时有一条评分增加，不能抵消那条损失。正常推导误报、真正循环后的恢复以及 verifier 提取位置变化需要分别审计。正式统计沿用统一 verifier，不用标准答案决定在线停止，也不把出现 boxed 答案当作无风险停止证明。检测准确不等于停止安全。
 
-已有 CPU 检查覆盖实验启动后的配置解析、TQ/legacy 在训练和验证之间隔离参数、vLLM 参数转换、原始 token 保留和独立停止指标。验证测试见[launcher 配置](../../../../../tests/examples/test_mirroropd_math_launcher_on_cpu.py)与[agent loop 采样](../../../../../tests/experimental/agent_loop/test_validation_logprobs_on_cpu.py)。这些检查确认调用路径，不替代启停检测的配对 GPU 加速测量。新增训练接入的 CPU 检查为 13 项采样路由与 10 项 launcher 检查，全部通过。
+已有 CPU 检查覆盖实验启动后的配置解析、TQ/legacy 在训练和验证之间隔离参数、vLLM 参数转换、原始 token 保留和独立停止指标。验证测试见`launcher 配置` (`ff7b2ecd0:tests/examples/test_mirroropd_math_launcher_on_cpu.py`) 与[agent loop 采样](../../../../../tests/experimental/agent_loop/test_validation_logprobs_on_cpu.py)。这些检查确认调用路径，不替代启停检测的配对 GPU 加速测量。新增训练接入的 CPU 检查为 13 项采样路由与 10 项 launcher 检查，全部通过。
 
 四卡 GPU 验收中，256 题×4 条回答共 1,024 条，21 条以 `repetition` 停止，7 条触顶，996 条原生停止；随后完成 32 次有限梯度的有效更新。独立强制重复对照在第 128 个 token 触发停止，保留真实 token 且没有追加 EOS。完整设置、并发扫描和限制见[Qwen n=4 批量训练验收](../performance/full-vocab/training.md#早期与跨模型训练成本归档索引1011-月旧栈)。这批训练回答没有关闭检测的续跑对照，不能给出训练误停率或净 accuracy 收益。
 

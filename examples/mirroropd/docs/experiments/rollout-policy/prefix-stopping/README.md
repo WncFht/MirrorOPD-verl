@@ -85,7 +85,7 @@ outer10 的完整响应均长为 current 4677、teacher 3847、initial 1812 toke
 
 阈值 256 的双侧规则下，current 保留长度 P10/中位数/P90 为 530/892/1388 tokens，teacher 为 467/790/1309，均有 57/64 条越界。token 绝对值累计规则下分别为 420/708/1143（60/64 越界）与 398/617/1154（58/64 越界）。因此同一 batch 内的保留长度差异明显，P90 约为 P10 的 2.6–2.9 倍；统计包含未越界响应的实际长度，并非仅对越界时间作分位数估计。teacher 单侧规则 0/64 越界，其分散程度全部来自原始响应长度，不能作为截断差异证据。
 
-此图由 [prefix_batch_spread.py](../../../../research/studies/reuse_budget/prefix_batch_spread.py) 生成，分位数与越界计数保存于来源实验根目录的 `within-batch-spread.json`。运行 `.venv-tim/bin/python -m examples.mirroropd.research.studies.reuse_budget.prefix_batch_spread` 可刷新最新共同 outer 的同 batch 图。
+此图由 `prefix_batch_spread.py` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/prefix_batch_spread.py`) 生成，分位数与越界计数保存于来源实验根目录的 `within-batch-spread.json`。运行 `.venv-tim/bin/python -m examples.mirroropd.research.studies.reuse_budget.prefix_batch_spread` 可刷新最新共同 outer 的同 batch 图。
 
 另提供五个阶段的同 batch 分布：[outer1](figures/within-batch-spread-outer01.png)、[outer3](figures/within-batch-spread-outer03.png)、[outer5](figures/within-batch-spread-outer05.png)、[outer7](figures/within-batch-spread-outer07.png)、[outer10](figures/within-batch-spread-outer10.png)。均取新 rollout 的 inner0，分别对应更新前 0、32、64、96、144；纵轴统一，便于比较。不同 outer 使用不同 prompt/响应，横轴相同名次不代表同一条轨迹；某来源未采集到完整 batch 时明确标记缺失。
 
@@ -99,7 +99,7 @@ outer10 的完整响应均长为 current 4677、teacher 3847、initial 1812 toke
 
 数值保存为来源实验根目录的 `within-batch-spread-by-outer.json`，每组图同时导出 PNG 与 PDF。
 
-分析入口为 [teacher_student_sources.py](../../../../research/studies/reuse_budget/teacher_student_sources.py)，原始采集与完整数值仍在仓库根目录 `runs/`：
+分析入口为 `teacher_student_sources.py` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/teacher_student_sources.py`)，原始采集与完整数值仍在仓库根目录 `runs/`：
 
 - current：`teacher-behavior-unweighted-reuse16-320u-20261127-bsud-quicksilver-glrm-7/unweighted_reuse16_teacher_behavior/`。
 - teacher、initial：`teacher-student-sources-reuse16-320u-20261127-bsud-quicksilver-glrm-7/` 下相应分支目录。

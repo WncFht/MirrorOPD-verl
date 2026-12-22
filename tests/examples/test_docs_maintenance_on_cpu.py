@@ -282,7 +282,7 @@ class MaintenancePipelineTests(unittest.TestCase):
         errors, _ = contracts.check(self.root, self.root)
         self.assertTrue(any("Previously sealed" in error for error in errors))
 
-    def test_empty_test_discovery_fails_and_module_matches_script_cli(self):
+    def test_empty_test_discovery_fails_and_module_cli_lists_pages(self):
         empty_result = self.command("test")
         self.assertNotEqual(empty_result.returncode, 0, empty_result.stdout)
 
@@ -294,16 +294,8 @@ class MaintenancePipelineTests(unittest.TestCase):
 
         self.write("README.md", "# Fixture\n")
         module_list = self.command("list")
-        script_list = subprocess.run(
-            [sys.executable, str(pipeline.TOOL / "pipeline.py"), "list", "--root", str(self.root)],
-            cwd=REPO,
-            env=self._clean_git_env(),
-            text=True,
-            capture_output=True,
-        )
         self.assertEqual(module_list.returncode, 0, module_list.stderr)
-        self.assertEqual(script_list.returncode, 0, script_list.stderr)
-        self.assertEqual(module_list.stdout, script_list.stdout)
+        self.assertEqual(module_list.stdout.strip().splitlines(), ["examples/mirroropd/README.md"])
 
 
 class CheckDocsTests(unittest.TestCase):

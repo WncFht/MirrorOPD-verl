@@ -50,7 +50,7 @@ DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh custom --method
 CONFIG_ONLY=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh custom --method sampled
 ```
 
-Math、code、IF 共用 [\_run_single_teacher_fsdp2.sh](../../../launchers/_run_single_teacher_fsdp2.sh)。领域入口、数据、verifier 和训练/验证预算只在[训练配方](../../settings/训练设置.md)维护。系统切换保持所选配方的算法和工作预算不变。
+Math、code、IF 共用 `_run_single_teacher_fsdp2.sh` (`ff7b2ecd0:examples/mirroropd/launchers/_run_single_teacher_fsdp2.sh`)。领域入口、数据、verifier 和训练/验证预算只在[训练配方](../../settings/训练设置.md)维护。系统切换保持所选配方的算法和工作预算不变。
 
 代码领域直接使用 `run_code_deepseek_r1_1_5b_fsdp2.sh`，选择 DeepCoder teacher、TACO 和 LCBv6。2026-10-21 本机仅完成资产与 CONFIG_ONLY 检查：原始 TACO24701 行、LCBv6 175 行；未执行该领域的 GPU 训练。代码判分还含 CPU 程序执行成本，数学生成的测量不能代替 code 验收。
 
@@ -272,4 +272,4 @@ TQ 的 `sample_keys/sample_partition`、预测位置、response 布局及 mask �
 
 ## 性能基准的启动与输出
 
-Infra 性能基准通过仓库内独立 `torchrun`／launcher 脚本运行，使用显式分配的 GPU，输出 `console` 和本地 JSON。八卡 outer 对照入口为 [benchmark_training_outer_8gpu.py](../../../benchmarks/full_vocab/benchmark_training_outer_8gpu.py)；固定 head／attention 对照由[算子性能](../performance/full-vocab/operators.md)链接。运行前检查 profile、工作量和实际配置，生成与 CPU 判分分别计时。
+Infra 性能基准通过仓库内独立 `torchrun`／launcher 脚本运行，使用显式分配的 GPU，输出 `console` 和本地 JSON。八卡 outer 对照入口为 [outer_training_8gpu.py](../../../benchmarks/outer_training_8gpu.py)；固定 head／attention 对照由[算子性能](../performance/full-vocab/operators.md)链接。运行前检查 profile、工作量和实际配置，生成与 CPU 判分分别计时。

@@ -27,7 +27,7 @@
 
 ### 2.1 全词表 960 位置局部几何与 16 步 Reuse 基准
 
-在 `initial / rkl-u960 / fkl-u960` 的 960 个完整 151,936 词表位置（CPU FP64，[qwen_variational_loss_bench.py](../../../../research/studies/learning_signal/qwen_variational_loss_bench.py)）上，比较 10 种方法在 16 步冻结锚点 reuse 下的 TV/RKL/FKL 降幅与任意指标恶化率（`any_harm_rate`，阈值 `1e-4`）：
+在 `initial / rkl-u960 / fkl-u960` 的 960 个完整 151,936 词表位置（CPU FP64，`qwen_variational_loss_bench.py` (`ff7b2ecd0:examples/mirroropd/research/studies/learning_signal/qwen_variational_loss_bench.py`)）上，比较 10 种方法在 16 步冻结锚点 reuse 下的 TV/RKL/FKL 降幅与任意指标恶化率（`any_harm_rate`，阈值 `1e-4`）：
 
 ![全词表 960 位置变分/方向基准](figures/rq-mechanisms/variational-loss-bench.png)
 
@@ -46,7 +46,7 @@
 
 ### 2.2 真实 Qwen LM Head 护栏与单位方向基准
 
-在 800 位置真实 LM Head 梯度 Gram 矩阵上（顶部 Fig 6 Panel A，[qwen_head_guardrail_bench.py](../../../../research/studies/learning_signal/qwen_head_guardrail_bench.py)），比较标准 `pooled`、仅推难组 `hard_only`、零伤害投影 `guardrail_zero_rest`、3 组变分 QP `group_common_descent`、逐位置单位归一化 `per_pos_unit_norm` 与死区单位归一化 `deadzone_unit_norm`：
+在 800 位置真实 LM Head 梯度 Gram 矩阵上（顶部 Fig 6 Panel A，`qwen_head_guardrail_bench.py` (`ff7b2ecd0:examples/mirroropd/research/studies/learning_signal/qwen_head_guardrail_bench.py`)），比较标准 `pooled`、仅推难组 `hard_only`、零伤害投影 `guardrail_zero_rest`、3 组变分 QP `group_common_descent`、逐位置单位归一化 `per_pos_unit_norm` 与死区单位归一化 `deadzone_unit_norm`：
 
 | 方法（`rkl-u960` / `public_initial` / RKL，单位 Frobenius 步长） |      Hard 组净降幅      |    Rest 组净降幅     |   整体受损位置占比   |    已对齐组受损占比    |
 | :--------------------------------------------------------------- | :---------------------: | :------------------: | :------------------: | :--------------------: |

@@ -67,7 +67,7 @@ Parquet 保存上述八个原始标量、rollout action logprob、完整 token I
 
 ## GPU 验证与性能边界
 
-入口：[benchmark_prefix_budget.py](../../../benchmarks/full_vocab/benchmark_prefix_budget.py)。H800、Torch 2.13/cu130、256 行、词表 151936、Qwen head 宽 2048/2560；计时含 warmup，CUDA events 测量，单次小实验不代表端到端训练速度。
+入口：[operators_cuda.py (prefix-budget)](../../../benchmarks/operators_cuda.py)。H800、Torch 2.13/cu130、256 行、词表 151936、Qwen head 宽 2048/2560；计时含 warmup，CUDA events 测量，单次小实验不代表端到端训练速度。
 
 | 工作           | 原型 / 参考                  | 优化后                             |
 | -------------- | ---------------------------- | ---------------------------------- |

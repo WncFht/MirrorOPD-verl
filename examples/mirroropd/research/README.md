@@ -1,81 +1,52 @@
 # MirrorOPD 研究代码
 
-从仓库根目录运行。`studies` 按研究问题组织实验、分析和绘图；`state_analysis` 是独立的 state 分析工具包；`core` 提供公共 IO、指标、统计和证据身份；`backends` 负责 HF、FSDP2 与评测的执行；`runtime` 管理进程和运行源码；`checks` 保存独立数学核验。文档仍位于原来的 `docs` 目录。
+从仓库根目录运行。本包按两层组织：Layer 2 底座由 `core/`、`runtime/` 与 `backends/` 构成；Layer 3 研究专题收敛为 `studies/offline_fkl/`、`studies/coherence_plateau/` 与 `studies/diagnostics/` 三个活跃包。研究正文与结论仍维护在 [docs/](../docs/README.md)。
 
-## 查找与运行
+## 零后端 CLI 发现与运行
+
+`research/__main__.py` 仅通过 AST 扫描源码发现可执行研究入口，不导入 `torch`、CUDA 或模型后端，可在纯标准库环境下执行：
 
 ```bash
-# 根据源码发现全部可执行模块，不导入模型或启动任务
-python -m examples.mirroropd.research
+# 列出全部 14 个可执行研究命令
+python3 -S -m examples.mirroropd.research
 
-# 查看固定状态迁移和单遍跨批研究的参数
-python -m examples.mirroropd.research fixed_transfer --help
-python -m examples.mirroropd.research cross_batch.long_batch_transfer --help
+# 查看各专题子命令参数（纯标准库顶层）
+python3 -S -m examples.mirroropd.research offline_fkl.run_study --help
+python3 -S -m examples.mirroropd.research coherence_plateau.coherence --help
+python3 -S -m examples.mirroropd.research diagnostics.tables --help
 
-# 查看独立 state coverage 工具
-python -m examples.mirroropd.research.state_analysis.oneshot_state_coverage --help
-
-# 重算已有统计，使用明确的数据目录
-python -m examples.mirroropd.research cross_batch.analyze_long_batch_transfer \
-  --data ../wandb-logs/MirrorOPD-verl/analysis/twenty-batch-pass-20261027
-
-# 从同一次本地日志读取生成运行表和验证表
-python -m examples.mirroropd.research production.refresh_tables --logs-repo ../wandb-logs
+# 也可直接按完整模块路径调用
+python3 -S -m examples.mirroropd.research.studies.offline_fkl.p0_runs --help
 ```
 
-命令名是 `studies` 或独立工具包下的相对模块名；数学核验使用 `checks.objectives.verify_fixed_prefix` 等名称。包内含 `__main__.py` 时直接使用包名，例如 `fixed_transfer`。命令由 Python 源码发现，不维护注册表或 manifest。也可以直接运行完整模块名，例如 `python -m examples.mirroropd.research.studies.cross_batch.long_batch_transfer --help` 或 `python -m examples.mirroropd.research.state_analysis.oneshot_state_coverage --help`；分布式入口使用 `torchrun --nproc-per-node=2 --module examples.mirroropd.research.studies.cross_batch.long_batch_transfer ...`。
+执行实际 GPU 评分、训练、vLLM 采样或依赖 NumPy/PyTorch 的重算时，切换至具备项目依赖的原生 Python 解释器（如 `.venv-native/bin/python`），分布式离线 FKL 训练使用 `torchrun`。
 
-旧的 `transfer`、`precision`、`analysis`、`common`、`objectives`、`rollout_policy` 顶层包和旧的两段式 CLI 已删除，没有转发模块。活动文档使用新路径。冻结证据中的命令描述当时执行的源码，不是当前入口。
+## Layer 2：公共研究底座
 
-`audit` 表示核验目的，部分核验执行真实模型更新。运行前阅读模块说明和参数；列出命令不会调用实验。纯统计使用标准库或 NumPy；绘图通过 `core.plotting.load_style` 加载 `FIGURE_VIZ_MPL` 指定的 figure-viz `assets/mpl` 目录。
+| 目录 / 模块                                                                                                                                                                              | 职责与关键不变量                                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core/`（[io.py](core/io.py)、[artifacts.py](core/artifacts.py)、[cache.py](core/cache.py)、[statistics.py](core/statistics.py)、[plotting.py](core/plotting.py)）                       | 严格 JSON 与原子写盘、流式哈希与完整回执（`complete.json`）、内容身份绑定的 `HiddenCache`/`BankHiddenCache`、配对 bootstrap 与 `signed_ratio_ci`、显式 `FIGURE_VIZ_MPL` 绘图风格加载                                 |
+| `runtime/`（[source.py](runtime/source.py)、[worker_pool.py](runtime/worker_pool.py)）                                                                                                   | 从真实源码快照执行 worker（包含 `verl/` 与 `examples/mirroropd/paths.py`，保持外部数据与模型隔离）；纯标准库顶层多卡 `spawn` 监管、设备绑定与二次 LPT 调度                                                           |
+| `backends/`（[hf.py](backends/hf.py)、[params.py](backends/params.py)）                                                                                                                  | 统一 HF FP32/BF16 加载与三条注意力路径（单条因果 FP32、右填充批推理、1D FA2 变长打包），整合 Qwen3 `rotary_base` 与 `mirror_efficient_fp32`；规范 FP32/FSDP2 参数 IO、tied-head 去重与冲突检验、流式 SVD 与 `Metric` |
+| `backends/` 词表与 JVP（[vocab.py](backends/vocab.py)、[_vocab_triton.py](backends/_vocab_triton.py)、[qwen3_jvp.py](backends/qwen3_jvp.py)、[_jvp_triton.py](backends/_jvp_triton.py)） | 全词表分布、KL/行为分与分块 FP64 GN Hessian 算子；Qwen3 解析前向切向量引擎（JVP）；CUDA 下按需懒加载 Triton 融合内核加速 `fp32_fast`                                                                                 |
+| `backends/` vLLM 热更（[vllm_rollout.py](backends/vllm_rollout.py)、[_vllm_worker.py](backends/_vllm_worker.py)）                                                                        | 常驻 vLLM rollout 后端，锁定 IEEE FP32 算术与有效 FP32 HF 启动目录，支持行分块 GPU FP64 权重热更、采样键校验与 CUDA graph 往返一致性                                                                                 |
 
-## 研究与报告
+## Layer 3：活跃研究专题
 
-| 研究包                                   | 主要用途                                    | 文档入口                                                                                  |
-| ---------------------------------------- | ------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `state_sources`                          | S/I 来源、在线交集与固定输入控制            | [跨源泛化总览](../docs/experiments/teacher-transfer/cross-batch-transfer.md#mechanism)    |
-| `state_analysis`                         | rollout state 表示、coverage 与分布诊断     | [State 分析](../docs/experiments/state-analysis/README.md)                                |
-| `cross_batch`                            | B/N/L 跨批、覆盖、batch 与单遍训练          | [跨批结果](../docs/experiments/teacher-transfer/cross-batch-transfer.md#batches)          |
-| `capability_filter`                      | 筛选、温度、功能保持与续写控制              | [能力筛选假说](../docs/experiments/teacher-transfer/mechanisms/capability-filter.md)      |
-| `spectral`                               | 权重/函数谱、吸收干预、梯度与教师核对       | [谱分析与重构](studies/teacher_transfer/spectral/README.md)                               |
-| `polaris_transfer`                       | E48、KL 方向和教师谱系探针                  | [Polaris 迁移](../docs/experiments/teacher-transfer/appendix/polaris-long-run.md)         |
-| `boundary`                               | R1 边界与续训实验的明确协议                 | [运行说明](studies/teacher_transfer/boundary/README.md)                                   |
-| `fixed_transfer`                         | 按既有计划组织模型、冻结银行、训练和评测    | [固定状态迁移](studies/teacher_transfer/fixed_transfer/README.md)                         |
-| `absorption_dynamics`                    | 完整吸收训练、独立 SGD LR 校准和 Muon 接入  | [优化器分支](../docs/infra/training/optimizers.md)                                        |
-| `precision`、`polaris`、`rkl_optimizers` | 精度、优化器与反弹机制                      | [优化器与精度](../docs/archive/engineering/numerics-optimization/README.md)               |
-| `termination`                            | 终止动作、E54 长度和目标干预                | [E54 诊断](../docs/archive/engineering/model-compatibility/2026-10-29-E54长度膨胀诊断.md) |
-| `qwen_base`、`qwen_teachers`             | Qwen 教师与生产运行分析                     | [教师对比](../docs/experiments/teacher-transfer/failure-reproduction.md)                  |
-| `production`、`production_precision`     | 运行表、预算、生产精度与 KL 轨迹            | [实验维护说明](../docs/experiments/维护说明.md)                                           |
-| `execution_consistency`                  | 固定历史重评分、共同算子及训练/heldout 分析 | [TIM 诊断](studies/diagnostics/execution_consistency/README.md)                           |
-| `pipeline`                               | 已记录流水线、性能与旧运行证据分析          | [性能研究](../docs/infra/performance/README.md)                                           |
+| 研究专题                     | 活跃模块与命令                                                                                                                                                                         | 主要用途                                                                                                             | 文档入口                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `studies/offline_fkl/`       | `run_study`、`p0_runs`、`generate_teacher`、`train_fkl`、`tree_coverage_probe`、`opd_scaling_predictor`，以及 `dataset.py`、`operators.py`、`scoring.py`、`plotting/`（17 个绘图脚本） | 零验证器离线 Full-FKL 预热、P0 四臂配置与原始 rollout 审计、原生算子标定/交叉评估/响应与弦扫描、泛函缩放律预测与出图 | [离线 FKL 预热](../docs/experiments/offline-fkl-warmup/README.md)       |
+| `studies/coherence_plateau/` | `coherence`、`token_analysis`、`optimizer_replay`                                                                                                                                      | 相干度测量与批加权杠杆、token 级梯度/logit 解剖、单 outer 优化器动量重放探针                                         | [前缀反馈与平台](../docs/experiments/rollout-policy/prefix-feedback.md) |
+| `studies/diagnostics/`       | `pipeline_analysis`、`policy`、`tables`、`inventory`、`logs`                                                                                                                           | 训练步时与 CUDA decode trace 汇总、policy 运行对比与出图、实验清单与本地日志刷新表                                   | [实验维护说明](../docs/experiments/维护说明.md)                         |
 
-## 公共实现与实验差异
-
-IO 统一从 `core.io` 导入，包含严格 JSON、JSONL/gzip、原子替换与 CSV。产物指纹与完整回执位于 `core.artifacts`；JSONL 续写与尾部修复直接使用主线 `verl.trainer.evaluation.jsonl`，不保留研究侧转发接口。这些是自动生成的运行证据，不是人工登记目录。通用日志坐标和统计位于 `core.logs`，实验 inventory 的读取位于 `core.inventory`；运行与验证 Markdown 只由 `production.refresh_tables` 生成。
-
-`core.metrics` 计算原生支持上的分布距离，调用者决定轨迹和聚合分母。条件共享支持、原生完整支持、概率排序和 logits 排序有不同含义，协议显式保留。`core.statistics` 与 `core.transfer_metrics` 分别实现已有配对统计和 GapRecovery，不把不同实验的置信区间规则混用。
-
-固定状态迁移与边界实验共享 `backends.hf_rkl` 的原生 RKL VJP 和 teacher 概率缓存计算；完整前缀 HF 执行位于 `backends.hf_models`。稀疏来源和在线探针使用 `backends.hf_native` 的原有解码协议。FSDP2 干预使用 `backends.fsdp`，独立 FP64/自动微分参考保留独立计算。评测的请求重试与聚合在 `backends.evaluation`，判分使用主线 `verl.trainer.evaluation.math_grading`；采样数通过参数传入。
-
-L 的具体设置放在 `studies/cross_batch/protocol.py`，核对归一化和恢复身份。不同研究的预算、模型和数据选择由研究包负责，不增加统一 Trainer、任意插件或另一门配置语言。扩展已有固定状态实验使用已有计划；只有新数学或执行协议才增加实现。
-
-## 源码、缓存与恢复
-
-固定状态队列将研究代码和实际依赖的 `verl` 源码复制到执行目录，worker 和 guard 都从该目录启动。`MIRROROPD_WORKSPACE` 保持数据、模型与资源控制位于原工作区；模型执行代码的变化参与 teacher 缓存和数值检查身份。未完成训练与评测分别恢复，权重读出不被解释为包含 Adam 的连续恢复状态。
-
-GPU 归属由运行资源配置核对；科学参数不绑定某组物理卡。当前固定状态队列仍使用本机已有的 GPU4–7 分配。所有身份不匹配均报错，重算使用新的输出位置，不覆盖冻结证据。
+八个已完结的 2026-10/11 历史研究域（`teacher_transfer/`、`fixed_transfer/`、`rkl_optimizers/`、`reuse_budget/`、`rollout_sources/`、`learning_signal/`、`feature_learning/`、`weighted_targets/`）以及旧 `checks/`、`state_analysis/` 已在重构终切时退役，完整源码永久锚定于基线提交 `ff7b2ecd0`；未入 Git 的历史原始证据目录已归档并在 [evidence-manifest.json](../docs/archive/evidence-manifest.json) 登记。
 
 ## 验证
 
-使用具备项目依赖的 Python 环境。纯 CPU 回归包括：
+研究侧 CPU 回归测试集中在 `tests/examples/research/`（全部以 `_on_cpu.py` 命名，覆盖 `core`/`runtime`、`backends`、`vocab`/`jvp` Triton 契约、`offline_fkl`、`coherence_plateau` 与 `diagnostics`）：
 
 ```bash
-CUDA_VISIBLE_DEVICES='' python -m pytest -q tests/examples/research \
-  tests/trainer/distillation/test_research_common_on_cpu.py \
-  tests/trainer/distillation/test_precision_factors_on_cpu.py \
-  tests/trainer/distillation/test_opd_precision_controls_on_cpu.py \
-  tests/trainer/distillation/test_mirror_solver_controls_on_cpu.py \
-  tests/trainer/distillation/test_optimizer_counterfactual_on_cpu.py
+CUDA_VISIBLE_DEVICES='' .venv-native/bin/python -m pytest -q tests/examples/research
 ```
 
-研究测试集中放在 `tests/examples/research` 并使用 `_on_cpu.py` 命名，进入现有 CPU CI。验证覆盖源码隔离、无后端命令发现、缓存错配、评测续接、完整参数梯度与 tied-weight 保存。真实模型数值与性能检查仍由对应 GPU 核验入口执行；CPU 通过不代替 GPU 验收。
+CPU 单测覆盖零后端 CLI 发现、源码快照隔离、参数 tying 与缓存身份、算子数值等价契约与恢复逻辑；真实模型数值标定与多卡性能验收仍由对应 GPU 入口执行，CPU 通过不替代 GPU 验收。

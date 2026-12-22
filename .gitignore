@@ -305,12 +305,8 @@ outputs
 
 /examples/mirroropd/docs/experiments/teacher-transfer/checkpoint-dynamics/data/pair-expansion-30-20261112.json
 
-# Local research evidence used by published reports.
-/examples/mirroropd/research-evidence/*
-!/examples/mirroropd/research-evidence/README.md
-!/examples/mirroropd/research-evidence/prefix-s0/
-/examples/mirroropd/research-evidence/prefix-s0/*
-!/examples/mirroropd/research-evidence/prefix-s0/source/
+# Local research evidence archived externally (manifest at examples/mirroropd/docs/archive/evidence-manifest.json).
+/examples/mirroropd/research-evidence/
 
 # Output from local report reproduction examples.
 /rebuild/
@@ -362,7 +358,7 @@ outputs
 /examples/mirroropd/docs/paper/archive/01-token-transfer/data/geometry/frozen_groups.csv
 /examples/mirroropd/docs/paper/paper1-offline-warmup-opd/reports/s1-steps.csv
 
-# Frozen local live HQ scripts containing legacy credentials (verified by SHA-256 in test_architecture_on_cpu.py).
+# Retired local HQ scripts containing legacy credentials (archived externally; keep ignored for workspace safety).
 /examples/mirroropd/tools/run_math5_n32_eval.py
 /examples/mirroropd/tools/run_ood3_eval.py
 /examples/mirroropd/tools/run_remaining_queue_u160.py

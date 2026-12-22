@@ -4,7 +4,7 @@
 
 ## 当前实现与研究入口
 
-[One-Shot OPD State Coverage 复现设置](2026-11-06-One-Shot-State-Coverage复现.md)记录论文的 teacher hidden 提取、PCA、K-means、reference/held-out 切分与累计 coverage。实现位于 [`research/state_analysis`](../../../research/state_analysis/)，是独立工具包，不属于单项 study。当前已完成 CPU 合成测试与 trajectory loader 验收；真实 teacher 提取和论文数值仍待完整数据与 GPU。
+[One-Shot OPD State Coverage 复现设置](2026-11-06-One-Shot-State-Coverage复现.md)记录论文的 teacher hidden 提取、PCA、K-means、reference/held-out 切分与累计 coverage。实现位于 `research/state_analysis` (`ff7b2ecd0:examples/mirroropd/research/state_analysis/`)，是独立工具包，不属于单项 study。当前已完成 CPU 合成测试与 trajectory loader 验收；真实 teacher 提取和论文数值仍待完整数据与 GPU。
 
 专题扩展按回答的问题组织，维持一份完整的方法与设置正文：
 

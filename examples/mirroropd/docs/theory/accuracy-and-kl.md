@@ -498,7 +498,7 @@ $$
 
 ## 固定前缀收敛的数值例子
 
-以下例子来自[有限分布验算](../../../../../wandb-logs/MirrorOPD-verl/analysis/teacher-convergence-20261024/mathematical-checks.json)与[验证脚本](../../research/checks/objectives/verify_sequence_kl.py)，用于解释条件风险、序列风险和行为指标的区别。
+以下例子来自[有限分布验算](../../../../../wandb-logs/MirrorOPD-verl/analysis/teacher-convergence-20261024/mathematical-checks.json)与`验证脚本` (`ff7b2ecd0:examples/mirroropd/research/checks/objectives/verify_sequence_kl.py`)，用于解释条件风险、序列风险和行为指标的区别。
 
 同一组当前策略轨迹上，token 平均 KL 为 8×10⁻⁴、平均有效长度为 5700 时，平均序列 KL 和为 4.56 nats。这是量纲示例，条件是轨迹、mask 和停止规则一致。
 

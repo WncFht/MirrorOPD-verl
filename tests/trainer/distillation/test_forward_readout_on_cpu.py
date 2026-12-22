@@ -77,30 +77,3 @@ def test_forward_parquet_question_mean_baselines_and_legacy(tmp_path):
     assert "eval/fkl/public_initial/all/question_mean" not in partial
     unsupported = evaluation_metrics([dict(rows[0], fkl_sum=float("inf"), fkl_position_sum=None)], baselines={})
     assert "eval/fkl/public_initial/all/question_mean" not in unsupported
-
-
-def test_compact_fkl_population_weights_and_legacy_baseline():
-    from examples.mirroropd.research.studies.reuse_budget.reuse_panel import COUNTS, weighted_forward_metrics
-    from verl.utils.tracking import swanlab_metric_name
-
-    metrics, baseline = {}, {}
-    for bank in ("public_initial", "public_teacher"):
-        panel = []
-        for i, source in enumerate(COUNTS):
-            metrics[f"eval/fkl/{bank}/dataset/{source}/question_mean"] = float(i + 1)
-            panel.append(dict(dataset=source, tokens=i + 1, fkl_sum=2.0 * (i + 1) ** 2))
-        metrics[f"eval/fkl/{bank}/all/question_mean"] = 3.5
-        metrics[f"eval/fkl/{bank}/math/question_mean"] = 3.5
-        baseline[bank] = panel
-    expected = sum(n * (i + 1) for i, n in enumerate(COUNTS.values())) / sum(COUNTS.values())
-    output = weighted_forward_metrics(dict(metrics), baseline)
-    assert output["eval/fkl/public_initial/all/question_mean"] == pytest.approx(expected)
-    assert output["eval/fkl/public_initial/all/absolute_reduction"] == pytest.approx(expected)
-    assert output["eval/fkl/public_initial/all/reduction_percent"] == pytest.approx(50.0)
-    legacy = {bank: [dict(r, fkl_sum=None) for r in panel] for bank, panel in baseline.items()}
-    metrics["eval/fkl/public_initial/all/absolute_reduction"] = 123.0
-    output = weighted_forward_metrics(metrics, legacy)
-    assert "eval/fkl/public_initial/all/absolute_reduction" not in output
-    assert swanlab_metric_name("eval/fkl_256_64/public_initial/all/question_mean") == (
-        "heldout_fkl/public_initial/all/question_mean"
-    )

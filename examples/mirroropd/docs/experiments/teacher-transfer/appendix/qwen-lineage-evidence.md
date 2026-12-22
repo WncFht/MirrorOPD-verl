@@ -132,7 +132,7 @@ GRPO-KL 的 A–D 增量区间完全为正，64 题中 51 题风险升高；e3 �
 
 再看最早的 A 批，e3 的 RKL 在 step16 为 0.005680，step320 为 0.015824；GRPO-KL 分别为 0.003404、0.016392。A 批的既有拟合收益随后部分丢失，支持跨批训练中存在遗忘。这一观察尚未区分优化器历史、批次顺序和题目差异的作用，不能单独归因于 Adam。当前“同架构充分吸收”的证据仍需同时覆盖已训练状态与 held-out 状态。
 
-完整 84 行 RKL/JS 配对比较保存在原始产物的 `analysis/continuation-risk.csv`；[复算脚本](../../../../research/studies/teacher_transfer/fixed_transfer/continuation.py)同时检查题目 ID、轨迹来源与长度一致性。此项分析复用已有输出，没有新增训练或改动评测条件。
+完整 84 行 RKL/JS 配对比较保存在原始产物的 `analysis/continuation-risk.csv`；`复算脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/continuation.py`) 同时检查题目 ID、轨迹来源与长度一致性。此项分析复用已有输出，没有新增训练或改动评测条件。
 
 ## 下一批 RL 分支对照
 
@@ -155,13 +155,13 @@ GT 模型的精确父权重 revision 未公开。共享权重检查确认 GT-Bas
 
 Co-rewarding-I／II 的原训练方法、公开启动脚本差异和证据限制统一见[原训练来源](../../../settings/模型与师生配对.md#co-rewarding-的原训练证据)。本轮蒸馏继续使用冻结 S0、full-vocab RKL、batch16/reuse16、H1024 和 avg@4，不把教师公开脚本的预算代入本轮结果。
 
-[Co-rewarding 配对计划](../../../../research/studies/teacher_transfer/fixed_transfer/plans/qwen3-coreward.json)仍使用同一 student、S0 轨迹、630 题 avg@4 与 64/320 步读出。两组计划增加 640 次更新和 15120 个回答；未改动正在运行或已冻结的前两批计划。这里列的是计划预算，不能计入已完成实验量。
+`Co-rewarding 配对计划` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/plans/qwen3-coreward.json`) 仍使用同一 student、S0 轨迹、630 题 avg@4 与 64/320 步读出。两组计划增加 640 次更新和 15120 个回答；未改动正在运行或已冻结的前两批计划。这里列的是计划预算，不能计入已完成实验量。
 
 ## 实现与证据
 
-当前执行仅使用物理 GPU0–5；GPU0–3 承接训练终点评测，GPU4–5 承接合并后的原始模型基线与后续扩展。资源配置调整不改变模型版本、题目、采样参数或已保存回答。合并基线计划见[统一基线配置](../../../../research/studies/teacher_transfer/fixed_transfer/plans/qwen3-baselines-expanded.json)，原有各研究计划仍定义各自训练配对与预算。
+当前执行仅使用物理 GPU0–5；GPU0–3 承接训练终点评测，GPU4–5 承接合并后的原始模型基线与后续扩展。资源配置调整不改变模型版本、题目、采样参数或已保存回答。合并基线计划见`统一基线配置` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/plans/qwen3-baselines-expanded.json`)，原有各研究计划仍定义各自训练配对与预算。
 
-统一实现见[study 包](../../../../research/studies/teacher_transfer/fixed_transfer/README.md)；配对与预算来自[执行计划](../../../../research/studies/teacher_transfer/fixed_transfer/plans/qwen3-lineage.json)。模型 revision、词表和配置审计见[原始产物](../../../../../../../wandb-logs/MirrorOPD-verl/analysis/qwen3-teacher-lineage-20261029)，数据准备记录见[prepared receipt](../../../../../../../wandb-logs/MirrorOPD-verl/analysis/qwen3-teacher-lineage-20261029/prepared/complete.json)。
+统一实现见`study 包` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/README.md`)；配对与预算来自`执行计划` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/plans/qwen3-lineage.json`)。模型 revision、词表和配置审计见[原始产物](../../../../../../../wandb-logs/MirrorOPD-verl/analysis/qwen3-teacher-lineage-20261029)，数据准备记录见[prepared receipt](../../../../../../../wandb-logs/MirrorOPD-verl/analysis/qwen3-teacher-lineage-20261029/prepared/complete.json)。
 
 候选来源从用户给定的 Awesome-Paper 配置表出发，并补充官方 Hub 元数据和论文检索。[完整检索报告](../../../literature/teacher-transfer/sources/qwen3-lineage-20261029/完整论文检索.md)保留 17 条去重结果，没有来源诊断错误；[固定模型元数据](../../../literature/teacher-transfer/sources/qwen3-lineage-20261029/candidate-metadata.json)记录实际 revision。模型卡分数未写入本实验的准确率表。
 

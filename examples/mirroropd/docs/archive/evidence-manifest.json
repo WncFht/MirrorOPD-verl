@@ -1,0 +1,538 @@
+{
+  "version": 1,
+  "archive_root": "archive/research-evidence-20261222",
+  "entries": {
+    "examples/mirroropd/research-evidence/engineering-evidence/eval-scheduler-20261101": {
+      "archive_path": "archive/research-evidence-20261222/engineering-evidence/eval-scheduler-20261101",
+      "kind": "dir",
+      "size_bytes": null,
+      "sha256": null,
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/engineering-evidence/eval-scheduler-20261101/analysis.json": {
+      "archive_path": "archive/research-evidence-20261222/engineering-evidence/eval-scheduler-20261101/analysis.json",
+      "kind": "file",
+      "size_bytes": 11048,
+      "sha256": "77196f1ee692df390b5ea495ac93eea010236a8a865234ef24d0e05e55f53f8c",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/engineering-evidence/recovery": {
+      "archive_path": "archive/research-evidence-20261222/engineering-evidence/recovery",
+      "kind": "dir",
+      "size_bytes": null,
+      "sha256": null,
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/budget-amendment-20261102/config-check.json": {
+      "archive_path": "archive/research-evidence-20261222/mimo-stage-transfer/mimo-stage-transfer-20261101/budget-amendment-20261102/config-check.json",
+      "kind": "file",
+      "size_bytes": 4253,
+      "sha256": "6a5bbb9dbce988cf2624c87c351d1944aed81c63fea5dab181b033fe525165d3",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/budget-amendment-20261102/configs/E71.yaml": {
+      "archive_path": "archive/research-evidence-20261222/mimo-stage-transfer/mimo-stage-transfer-20261101/budget-amendment-20261102/configs/E71.yaml",
+      "kind": "file",
+      "size_bytes": 75143,
+      "sha256": "69f061d7736116a2d0aa99441f108d5c9b2c328a3c023ca9478c094d43caad39",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/budget-amendment-20261102/configs/E72.yaml": {
+      "archive_path": "archive/research-evidence-20261222/mimo-stage-transfer/mimo-stage-transfer-20261101/budget-amendment-20261102/configs/E72.yaml",
+      "kind": "file",
+      "size_bytes": 75187,
+      "sha256": "5a2ab5c5bbc4af2b87fae5a67fdb18825d9ef1fcf34e36a90432e5b8617fb8bd",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/budget-amendment-20261102/configs/E73.yaml": {
+      "archive_path": "archive/research-evidence-20261222/mimo-stage-transfer/mimo-stage-transfer-20261101/budget-amendment-20261102/configs/E73.yaml",
+      "kind": "file",
+      "size_bytes": 75183,
+      "sha256": "0b36aedbc0dd76aa906bedc1257b7a8e2d8824903530e4bb2d9ab66e3d54dc6d",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/budget-amendment-20261102/run_queue.py": {
+      "archive_path": "archive/research-evidence-20261222/mimo-stage-transfer/mimo-stage-transfer-20261101/budget-amendment-20261102/run_queue.py",
+      "kind": "file",
+      "size_bytes": 8885,
+      "sha256": "698eebb083a9599e794eb93f6525a95168870591801c974e15aeb2c7585cf329",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/budget-amendment-20261102/state.json": {
+      "archive_path": "archive/research-evidence-20261222/mimo-stage-transfer/mimo-stage-transfer-20261101/budget-amendment-20261102/state.json",
+      "kind": "file",
+      "size_bytes": 118,
+      "sha256": "43b20497af7ce62721bd907b13f09686e6500f6365ee1aca97652d146b4a84f6",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/formal-plan.json": {
+      "archive_path": "archive/research-evidence-20261222/mimo-stage-transfer/mimo-stage-transfer-20261101/formal-plan.json",
+      "kind": "file",
+      "size_bytes": 3140,
+      "sha256": "18b864a652c6dcc005d12d93b29cf425d58a2259f0643eb7f842e4e9a038ef3d",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/mimo-stage-transfer/mimo-stage-transfer-20261101/formal-queue-state.json": {
+      "archive_path": "archive/research-evidence-20261222/mimo-stage-transfer/mimo-stage-transfer-20261101/formal-queue-state.json",
+      "kind": "file",
+      "size_bytes": 312,
+      "sha256": "138720b3a946abd6800da314e0b6552021e629170cc48c75de42d7cab2828c64",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/configs/E74.yaml": {
+      "archive_path": "archive/research-evidence-20261222/olmo-stage-transfer/olmo3-stage-transfer-20261103/configs/E74.yaml",
+      "kind": "file",
+      "size_bytes": 75382,
+      "sha256": "51358269dd627cd3b0d67207d0126c932612f441a8cdfcc5131e2882044b122d",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/configs/E75.yaml": {
+      "archive_path": "archive/research-evidence-20261222/olmo-stage-transfer/olmo3-stage-transfer-20261103/configs/E75.yaml",
+      "kind": "file",
+      "size_bytes": 75381,
+      "sha256": "db167147c405a825c8786c76b5eb922047e65ee021ab73f0d616de0326faea1a",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/logs/E74-train.log": {
+      "archive_path": "archive/research-evidence-20261222/olmo-stage-transfer/olmo3-stage-transfer-20261103/logs/E74-train.log",
+      "kind": "file",
+      "size_bytes": 1271430,
+      "sha256": "1c09f206761e28d5ae9852f6764d3e3cf55b550dae1539f17622a86b1dc7e52e",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/plan.json": {
+      "archive_path": "archive/research-evidence-20261222/olmo-stage-transfer/olmo3-stage-transfer-20261103/plan.json",
+      "kind": "file",
+      "size_bytes": 1516,
+      "sha256": "975ef1b68011a5fc4180ca5e29b759105124de4711b2ec916cfb0c354908d005",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/queue-state.json": {
+      "archive_path": "archive/research-evidence-20261222/olmo-stage-transfer/olmo3-stage-transfer-20261103/queue-state.json",
+      "kind": "file",
+      "size_bytes": 291,
+      "sha256": "99387a023958309409dc6f052a239590831a3ab13b319c8ba255d139d9cab381",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/source-contract.json": {
+      "archive_path": "archive/research-evidence-20261222/olmo-stage-transfer/olmo3-stage-transfer-20261103/source-contract.json",
+      "kind": "file",
+      "size_bytes": 137673,
+      "sha256": "91147d1ef688d962ae3c03cd215c605d9c54037932ff23752031909706e09538",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/olmo-stage-transfer/olmo3-stage-transfer-20261103/submitted.json": {
+      "archive_path": "archive/research-evidence-20261222/olmo-stage-transfer/olmo3-stage-transfer-20261103/submitted.json",
+      "kind": "file",
+      "size_bytes": 765,
+      "sha256": "fd9c8eb853d08eec91022ac5a5c380b591ab046f2e428ea004d816a8e902d677",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/olmo-stage-transfer/stage-chain-adaptation-20261101/prompt-lengths.json": {
+      "archive_path": "archive/research-evidence-20261222/olmo-stage-transfer/stage-chain-adaptation-20261101/prompt-lengths.json",
+      "kind": "file",
+      "size_bytes": 2159,
+      "sha256": "aab5fc815d73df96282dc80d9d8d2d549e5d6d71021be031b51652920122b769",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/post-training-stages/opd-theory-20261101/llm-local-stages-v2/metrics.jsonl": {
+      "archive_path": "archive/research-evidence-20261222/post-training-stages/opd-theory-20261101/llm-local-stages-v2/metrics.jsonl",
+      "kind": "file",
+      "size_bytes": 33264,
+      "sha256": "e91034a5e87b803fec088b2e4cddbefe4e1a1aece29d860288412d69a3789467",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/post-training-stages/opd-theory-20261101/llm-local-stages-v3/manifest.json": {
+      "archive_path": "archive/research-evidence-20261222/post-training-stages/opd-theory-20261101/llm-local-stages-v3/manifest.json",
+      "kind": "file",
+      "size_bytes": 2738,
+      "sha256": "76de04878ee99eb69f7671f2c92290cb44bce2baf48fabd03a0b47c28264d88b",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/post-training-stages/opd-theory-20261101/llm-local-stages-v3/metrics.jsonl": {
+      "archive_path": "archive/research-evidence-20261222/post-training-stages/opd-theory-20261101/llm-local-stages-v3/metrics.jsonl",
+      "kind": "file",
+      "size_bytes": 36216,
+      "sha256": "3d0e40eb961fe69b0c85a0d1fbaa209bd6bd464d4bd135bea9ef4634fcb8494c",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/post-training-stages/opd-theory-20261101/llm-local-stages-v4/manifest.json": {
+      "archive_path": "archive/research-evidence-20261222/post-training-stages/opd-theory-20261101/llm-local-stages-v4/manifest.json",
+      "kind": "file",
+      "size_bytes": 6201,
+      "sha256": "c4f8d07a18300c57030ec93e49c6b67bf564cb9fb2ea26a76ed6f0c1e1d72679",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/post-training-stages/opd-theory-20261101/run_local_stage_probe-v2.py": {
+      "archive_path": "archive/research-evidence-20261222/post-training-stages/opd-theory-20261101/run_local_stage_probe-v2.py",
+      "kind": "file",
+      "size_bytes": 8859,
+      "sha256": "85b7b982748a3be889a4611eeb2d891261c09bd52aa4783bf737c95313b076c1",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/post-training-stages/opd-theory-20261101/summary.json": {
+      "archive_path": "archive/research-evidence-20261222/post-training-stages/opd-theory-20261101/summary.json",
+      "kind": "file",
+      "size_bytes": 5743,
+      "sha256": "90d4d948639376d7b43fda94cec9e76aeab1c11d84fd36bca647945b4df27ca7",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/banks/J/complete.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/banks/J/complete.json",
+      "kind": "file",
+      "size_bytes": 1193,
+      "sha256": "1f65716a5013235f398a264be784d28ea7b289936e357dccfe8f4d5b898705d8",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/banks/P/complete.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/banks/P/complete.json",
+      "kind": "file",
+      "size_bytes": 1192,
+      "sha256": "b92f12b98d14523f54fabbb2e17687d39a8b923bb1e7799296742d7fa7505f9e",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/banks/S0/complete.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/banks/S0/complete.json",
+      "kind": "file",
+      "size_bytes": 1153,
+      "sha256": "61fac614ae710d2f7c6dbadd5c53629ceaf5dc22e4afa7a6bfd9c6b589c02c0f",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/baseline-risk/J/long/complete.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/baseline-risk/J/long/complete.json",
+      "kind": "file",
+      "size_bytes": 911,
+      "sha256": "3e9872ab44d47f5770832bda251356f1cf00ba419ce0c6e04644512a18cead3a",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/baseline-risk/J/standard/complete.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/baseline-risk/J/standard/complete.json",
+      "kind": "file",
+      "size_bytes": 912,
+      "sha256": "27e353ab35b85df95042a4c8578124e9f407c582fd7da4173c68eea7cd3bdc40",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/baseline-risk/P/long/complete.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/baseline-risk/P/long/complete.json",
+      "kind": "file",
+      "size_bytes": 911,
+      "sha256": "00f401aed5563a1e237a0a290a7b939af8fc903d8049ed731c77a38ef8418716",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/baseline-risk/P/standard/complete.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/baseline-risk/P/standard/complete.json",
+      "kind": "file",
+      "size_bytes": 912,
+      "sha256": "27f733d1e6c395d05c283c1ae3ece2f41bebd2c3e6ae380259a2d874842f5a84",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/expansion-20261030/baseline-reuse-audit.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/expansion-20261030/baseline-reuse-audit.json",
+      "kind": "file",
+      "size_bytes": 1033,
+      "sha256": "03ac0addb17bf8ad5d08865ed95cb16775011196c069c0579f3f7c9c3f21bd5c",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/expansion-20261030/manifest.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/expansion-20261030/manifest.json",
+      "kind": "file",
+      "size_bytes": 13341,
+      "sha256": "747655ec24efb67862934b028d9ebc478100eb677cd38845ca132c924ebbff76",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/expansion-20261030/model-binding-relocation-v1.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/expansion-20261030/model-binding-relocation-v1.json",
+      "kind": "file",
+      "size_bytes": 17478,
+      "sha256": "1064df026d75aa4af5a12b64872549b277422f7806e84295bac9c999b694150f",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/expansion-20261030/pre-expansion-failures.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/expansion-20261030/pre-expansion-failures.json",
+      "kind": "file",
+      "size_bytes": 1450,
+      "sha256": "83008cac9ca3ac67a7c7bd074d8523890ccf8afb26bf1c58937f26fe5d30d66e",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/initial-J-readout-equality.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/initial-J-readout-equality.json",
+      "kind": "file",
+      "size_bytes": 430,
+      "sha256": "ac5030bd29f4042e061b2d72c80ac6fc6c99c1ad9a61ec54a6456398d1384cf7",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/initial-P-readout-equality.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/initial-P-readout-equality.json",
+      "kind": "file",
+      "size_bytes": 429,
+      "sha256": "a6dcec2de9e0cb62857a95979c77bad227fa5678306e91c906ed143d42d6ea20",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/live-status.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/live-status.json",
+      "kind": "file",
+      "size_bytes": 36237,
+      "sha256": "56f5a00bc3a664d21897ed606277d072bbc99d616cb7c220ddc142b3868cc11f",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/prepared-03/complete.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/prepared-03/complete.json",
+      "kind": "file",
+      "size_bytes": 1734,
+      "sha256": "5b57f3f770fa05bfac692d1103c65b849d2b70d74da8d6a8d46540f08a9557a9",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/prepared-03/protocol.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/prepared-03/protocol.json",
+      "kind": "file",
+      "size_bytes": 4373,
+      "sha256": "b8a4b45031955a89bac7acca66e1d96270392ceac42b5f646a2e8e5cfaad0f04",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/smoke-J-readout-v1-audit.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/smoke-J-readout-v1-audit.json",
+      "kind": "file",
+      "size_bytes": 27271,
+      "sha256": "253be0e673d33a626e034ff33524e07ab6ffcffee5d711ffd3afaba8417f8542",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/smoke-P-readout-v1-audit.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/smoke-P-readout-v1-audit.json",
+      "kind": "file",
+      "size_bytes": 27246,
+      "sha256": "cd2c833137669a836c5e1039f1cf303c6fee25547a91a325906ff994763d5919",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/smoke-task-regrade/J/complete.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/smoke-task-regrade/J/complete.json",
+      "kind": "file",
+      "size_bytes": 625,
+      "sha256": "158cfb71c4de18bdf728e849d13e08975855c38958274369b88b029e29a44934",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/prefix-fusion-scientific-v2/smoke-task-regrade/P/complete.json": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/prefix-fusion-scientific-v2/smoke-task-regrade/P/complete.json",
+      "kind": "file",
+      "size_bytes": 625,
+      "sha256": "b025d91fcf6a56d867f9dcb48982a19a579d84c99cf47dcd0a659d4d05d8ea7f",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/prefix-expanded/retired-worktrees-20261101/vllm-expanded/outputs": {
+      "archive_path": "archive/research-evidence-20261222/prefix-expanded/retired-worktrees-20261101/vllm-expanded/outputs",
+      "kind": "dir",
+      "size_bytes": null,
+      "sha256": null,
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/qwen-prefix-six/dispatch-status.json": {
+      "archive_path": "archive/research-evidence-20261222/qwen-prefix-six/dispatch-status.json",
+      "kind": "file",
+      "size_bytes": 2825,
+      "sha256": "348e3ee4abf582ef3ad6856218742251f1d575e212359ddf7c560bc46abe8837",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/qwen-prefix-six/initial-dispatch-20261101/manifest.json": {
+      "archive_path": "archive/research-evidence-20261222/qwen-prefix-six/initial-dispatch-20261101/manifest.json",
+      "kind": "file",
+      "size_bytes": 2262,
+      "sha256": "2dda3b0b454dc18523e5c8b2c199a8c20187248dc588426cb3a87c0c71b78538",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/qwen-prefix-six/qwen-ablation-20261101/configs/acceptance.json": {
+      "archive_path": "archive/research-evidence-20261222/qwen-prefix-six/qwen-ablation-20261101/configs/acceptance.json",
+      "kind": "file",
+      "size_bytes": 1868,
+      "sha256": "a3ca4b9c6a114951c4d5079e4932d0494755812ecf268ebe6adf5e33a8ddcda7",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/qwen-prefix-six/qwen-ablation-20261101/gpu-acceptance.json": {
+      "archive_path": "archive/research-evidence-20261222/qwen-prefix-six/qwen-ablation-20261101/gpu-acceptance.json",
+      "kind": "file",
+      "size_bytes": 272,
+      "sha256": "7b4744b64b0f8e3005f016a2cccf4dcc09f8ac0be024856a2e7746de47b80a2a",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/qwen-prefix-six/qwen-ablation-20261101/version-comparison.json": {
+      "archive_path": "archive/research-evidence-20261222/qwen-prefix-six/qwen-ablation-20261101/version-comparison.json",
+      "kind": "file",
+      "size_bytes": 1225,
+      "sha256": "5b2dcaf89914f8d38f35eddee9ec6cef9f053c69c6f14825a1145702e6f0efdf",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/qwen-prefix-six/recovery-20261101/stages/science-LM-audit.json": {
+      "archive_path": "archive/research-evidence-20261222/qwen-prefix-six/recovery-20261101/stages/science-LM-audit.json",
+      "kind": "file",
+      "size_bytes": 517975,
+      "sha256": "3f4d8b8372e7d3ace9480d2bec6f26d03fa3d1d48f84a2a5d40e3bac07aa5ed9",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/qwen-prefix-six/recovery-20261101/stages/science-PM-audit.json": {
+      "archive_path": "archive/research-evidence-20261222/qwen-prefix-six/recovery-20261101/stages/science-PM-audit.json",
+      "kind": "file",
+      "size_bytes": 517854,
+      "sha256": "5b78e727bf1a879d0908de9b61ab955fe15453204d104083294640574162fb1e",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/qwen-prefix-six/token-fusion-tuning-20261031/summary.json": {
+      "archive_path": "archive/research-evidence-20261222/qwen-prefix-six/token-fusion-tuning-20261031/summary.json",
+      "kind": "file",
+      "size_bytes": 11705,
+      "sha256": "b411c10e66f66075955edaff1ef8b70201a97431c83a5be7bce61916bbfc67fd",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/reuse-and-optimizers/fixed16-inner-bank-20261116/configs/reuse-fixed16-shuffle-innerbank-s42.yaml": {
+      "archive_path": "archive/research-evidence-20261222/reuse-and-optimizers/fixed16-inner-bank-20261116/configs/reuse-fixed16-shuffle-innerbank-s42.yaml",
+      "kind": "file",
+      "size_bytes": 40343,
+      "sha256": "aa35f76b3c8dd63c16bd0d52a4947f6d321c6166037447b7da52bebb674b0d7e",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/reuse-and-optimizers/fixed16-inner-bank-20261116/plan.json": {
+      "archive_path": "archive/research-evidence-20261222/reuse-and-optimizers/fixed16-inner-bank-20261116/plan.json",
+      "kind": "file",
+      "size_bytes": 13674,
+      "sha256": "119bd3eee967672163f1b62d922670ab8b90259c126e3669cd51f612aa80729b",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/reuse-and-optimizers/fixed16-inner-bank-20261116/training/reuse-fixed16-shuffle-innerbank-s42/evaluation/manifest.json": {
+      "archive_path": "archive/research-evidence-20261222/reuse-and-optimizers/fixed16-inner-bank-20261116/training/reuse-fixed16-shuffle-innerbank-s42/evaluation/manifest.json",
+      "kind": "file",
+      "size_bytes": 37751,
+      "sha256": "3b962e7530c3f9396f6aa2afc3a573478b000127826223e4c40abeac8f97b89a",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/reuse-and-optimizers/fixed16-inner-bank-20261116/training/reuse-fixed16-shuffle-innerbank-s42/metrics.jsonl": {
+      "archive_path": "archive/research-evidence-20261222/reuse-and-optimizers/fixed16-inner-bank-20261116/training/reuse-fixed16-shuffle-innerbank-s42/metrics.jsonl",
+      "kind": "file",
+      "size_bytes": 40854834,
+      "sha256": "dbb128915ec4ecb0ce7dd6c8300c70db1370fd482e5f1aad8e132118b1e6a390",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-20261115/configs/reuse-online-s42.yaml": {
+      "archive_path": "archive/research-evidence-20261222/reuse-and-optimizers/reuse-adamw-qwen3-20261115/configs/reuse-online-s42.yaml",
+      "kind": "file",
+      "size_bytes": 40235,
+      "sha256": "4a33b8bd9f750e521a89de3491afd72b926930eba68d9581cf53332538a97ee7",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-20261115/training/reuse-online-s42/metrics.jsonl": {
+      "archive_path": "archive/research-evidence-20261222/reuse-and-optimizers/reuse-adamw-qwen3-20261115/training/reuse-online-s42/metrics.jsonl",
+      "kind": "file",
+      "size_bytes": 10773873,
+      "sha256": "d6c9edb8153fee834be532cff07932f02e8245e267a3117cac779d655533c4e6",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/reuse-and-optimizers/reuse-adamw-qwen3-shuffle-20261116/questions/train.parquet": {
+      "archive_path": "archive/research-evidence-20261222/reuse-and-optimizers/reuse-adamw-qwen3-shuffle-20261116/questions/train.parquet",
+      "kind": "file",
+      "size_bytes": 2587856,
+      "sha256": "06f7d7295f70d2806df78fa73bb348727e0101dbbfe3f5611ace75a73bb5a0d2",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/capability-reeval-v2/CONTINUE.md": {
+      "archive_path": "archive/research-evidence-20261222/teacher-construction/teacher-construction-20261108/capability-reeval-v2/CONTINUE.md",
+      "kind": "file",
+      "size_bytes": 2952,
+      "sha256": "c5b5e5a1ad646ae7eb6f896314d01b959ab680823bbf1aef13d6291473b3134b",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/capability-reeval-v2/plan.json": {
+      "archive_path": "archive/research-evidence-20261222/teacher-construction/teacher-construction-20261108/capability-reeval-v2/plan.json",
+      "kind": "file",
+      "size_bytes": 17148,
+      "sha256": "5702b6bbbb7a6858f8a9d3c92b1cb61a9bdeb1a3d5813d57987913bef97af2b4",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw256-v1/risk-summary.csv": {
+      "archive_path": "archive/research-evidence-20261222/teacher-construction/teacher-construction-20261108/llm-v1/analysis-raw256-v1/risk-summary.csv",
+      "kind": "file",
+      "size_bytes": 68680,
+      "sha256": "1c8e30d99f006ddf38dc3488bbb58f86a2f15bcfeecca78c1e5d2fb50956dc4f",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/candidate-weight-expectations.json": {
+      "archive_path": "archive/research-evidence-20261222/teacher-construction/teacher-construction-20261108/llm-v1/candidate-weight-expectations.json",
+      "kind": "file",
+      "size_bytes": 2935,
+      "sha256": "b4a425e68807e367fa0a49e18ae47d240d8f2423f590b5c6bc78d0e3d1097a91",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/gpu-gate.json": {
+      "archive_path": "archive/research-evidence-20261222/teacher-construction/teacher-construction-20261108/llm-v1/gpu-gate.json",
+      "kind": "file",
+      "size_bytes": 474,
+      "sha256": "c538b48e9b36a5f54424c552f15b89f07332bcae0d6d36e074caad385a3a9886",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/length-diagnostic/summary.json": {
+      "archive_path": "archive/research-evidence-20261222/teacher-construction/teacher-construction-20261108/llm-v1/length-diagnostic/summary.json",
+      "kind": "file",
+      "size_bytes": 97,
+      "sha256": "21ef69b8ed7ab0fbcc947a489e97c4ee68c3a142ba0ce2c4137ca44f5e8a600f",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/opd/RAW/metrics.jsonl": {
+      "archive_path": "archive/research-evidence-20261222/teacher-construction/teacher-construction-20261108/llm-v1/opd/RAW/metrics.jsonl",
+      "kind": "file",
+      "size_bytes": 41065,
+      "sha256": "3b4db0b5c8e32d25647fe57cc47e44f22b2b94ddf1a5ffe1a5c1bfc99fc46ffc",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/pipeline-audit-20261108/2026-11-08-数据与SFT管线审计.md": {
+      "archive_path": "archive/research-evidence-20261222/teacher-construction/teacher-construction-20261108/llm-v1/pipeline-audit-20261108/2026-11-08-数据与SFT管线审计.md",
+      "kind": "file",
+      "size_bytes": 16133,
+      "sha256": "094e7ec98594038885e618f8defabe99f7223e4a1a69da336d31ed44beeac357",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/llm-v1/protocol.json": {
+      "archive_path": "archive/research-evidence-20261222/teacher-construction/teacher-construction-20261108/llm-v1/protocol.json",
+      "kind": "file",
+      "size_bytes": 6320,
+      "sha256": "7445399ee465bbf9f2ff0a9fe05b45d391969ad0a50b8d1d97e048ad5137d769",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/paper-sources.json": {
+      "archive_path": "archive/research-evidence-20261222/teacher-construction/teacher-construction-20261108/paper-sources.json",
+      "kind": "file",
+      "size_bytes": 734,
+      "sha256": "35dfcc92453259b12047552cf01883a2e2c16d7666d3d855bda903a292a64e8e",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/teacher-construction/teacher-construction-20261108/sft-setting-audit-20261109.json": {
+      "archive_path": "archive/research-evidence-20261222/teacher-construction/teacher-construction-20261108/sft-setting-audit-20261109.json",
+      "kind": "file",
+      "size_bytes": 1913,
+      "sha256": "07e92b811968ff20733b2266a1ce42ac4cc0111d19e031b0a38757141f62c45b",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/teacher-difference/teacher-difference-response-20261109/README.md": {
+      "archive_path": "archive/research-evidence-20261222/teacher-difference/teacher-difference-response-20261109/README.md",
+      "kind": "file",
+      "size_bytes": 4462,
+      "sha256": "78757a1747a8e97af704ebf0ee2d10db5987491c48af9788af57b9255632f3fd",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/tracking-logs/e84-results-20261110/train-console.txt": {
+      "archive_path": "archive/research-evidence-20261222/tracking-logs/e84-results-20261110/train-console.txt",
+      "kind": "file",
+      "size_bytes": 2019046,
+      "sha256": "94410f1494d1a35abcd808e8f7f846c5838286a17871df7ad7b77b0f5e0254e4",
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/tracking-logs/wandb-e84-20261110": {
+      "archive_path": "archive/research-evidence-20261222/tracking-logs/wandb-e84-20261110",
+      "kind": "dir",
+      "size_bytes": null,
+      "sha256": null,
+      "status": "archived"
+    },
+    "examples/mirroropd/research-evidence/tracking-logs/wandb-e85-e86-20261109": {
+      "archive_path": "archive/research-evidence-20261222/tracking-logs/wandb-e85-e86-20261109",
+      "kind": "dir",
+      "size_bytes": null,
+      "sha256": null,
+      "status": "archived"
+    }
+  }
+}

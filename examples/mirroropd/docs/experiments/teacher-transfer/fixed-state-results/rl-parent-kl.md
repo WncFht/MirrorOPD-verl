@@ -142,7 +142,7 @@ $$
 - [MiMo 双 bank 初始值](figures/rl-parent-kl-20261108/mimo-parent-kl.csv)：10 行，含每个 domain 和 Avg。
 - [来源、模型 revision、token ID 支持和 SHA256](figures/rl-parent-kl-20261108/provenance.json)；原始 forward 文件保留在各来源目录，不覆盖冻结数据。
 - [三篇直接相关论文的完整检索报告](figures/rl-parent-kl-20261108/literature-search.txt)保留原始检索表和摘要；上文数值另经论文正文核对。
-- [复算脚本](../../../../research/studies/teacher_transfer/fixed_transfer/measure_rl_parent_kl.py)。核验 S0、题组完整性、同 student 的 held-out 身份元数据、完整 token 支持、位置段重建及原端点一致性。
+- `复算脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/measure_rl_parent_kl.py`)。核验 S0、题组完整性、同 student 的 held-out 身份元数据、完整 token 支持、位置段重建及原端点一致性。
 
 在仓库根目录执行：
 

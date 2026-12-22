@@ -254,7 +254,7 @@ bash examples/mirroropd/run_math_validation_fsdp2.sh student \
 
 [验证汇总](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/validation-summary.json)、[压力汇总](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/stress-summary.json)、[D/E 缓存日志](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/DE-vllm-cache-stats.txt)、[C GPU 采样](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/C-gpu.jsonl)、[D/E GPU 采样](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/DE-c128-gpu.jsonl)。原始[配置 C](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/C-config.yaml)／[配置 D/E](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/DE-config.yaml)、[指标 C](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/C-metrics.jsonl)／[指标 D/E](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/DE-metrics.jsonl)、[命令 C](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/C-command.sh)／[命令 D/E](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/DE-command.sh)一并保留。完整回答在相应 `outputs/failure-*-valid31k-*/validation/records/0.jsonl`。
 
-压力测试脚本为 [probe_rollout_capacity.py](../../../benchmarks/probe_rollout_capacity.py)，原始结果为[128](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/stress-c128.json)、[12](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/stress-c12.json)、[8](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/stress-c8.json)。例如：
+压力测试脚本为 `probe_rollout_capacity.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/probe_rollout_capacity.py`)，原始结果为[128](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/stress-c128.json)、[12](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/stress-c12.json)、[8](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/stress-c8.json)。例如：
 
 ```bash
 CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=1 PYTHONPATH=. "$PYTHON_BIN" \
@@ -286,9 +286,9 @@ CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=1 PYTHONPATH=. "$PYTHON_BIN" \
 
 表内数值是已测起点，**不是吞吐最优值或完整验证的无抢占保证**。仍有 KV 余量的模型尚需继续测更高并发，并保证持续请求供给。R1 student 的 128 还参考了既有 570×16 完整验证；其他模型没有完成相同规模的完整基线。Teacher 数值适用于独立自回归验证，不控制训练中的 shared-sync FSDP 评分。
 
-[30 组汇总](../../archive/engineering/model-compatibility/probes/data/validation-concurrency-20261024/summary.json)与[候选配置及边界](../../archive/engineering/model-compatibility/probes/data/validation-concurrency-20261024/recommended.json)保存完整数值；同目录 `runs/` 保存逐次结果、命令和压缩遥测。完整回答保留在仓库根 `outputs/validation-concurrency-calibration-20261024/`。复现脚本为 [benchmark_validation_concurrency.py](../../../benchmarks/benchmark_validation_concurrency.py)。
+[30 组汇总](../../archive/engineering/model-compatibility/probes/data/validation-concurrency-20261024/summary.json)与[候选配置及边界](../../archive/engineering/model-compatibility/probes/data/validation-concurrency-20261024/recommended.json)保存完整数值；同目录 `runs/` 保存逐次结果、命令和压缩遥测。完整回答保留在仓库根 `outputs/validation-concurrency-calibration-20261024/`。复现脚本为 `benchmark_validation_concurrency.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/benchmark_validation_concurrency.py`)。
 
-后续 [benchmark_saturated_rollout.py](../../../benchmarks/benchmark_saturated_rollout.py) 改用持续补充队列、20 秒预热、60 秒计时，并在截止时终止剩余请求；用于吞吐筛选，不计算准确率，也不证明 32K 稳态稳定性。该脚本只通过 CPU 配置与 prompt 准备检查：GPU 被其他任务占用后，用户暂停了后续实验，尚无对应 GPU 结果。
+后续 `benchmark_saturated_rollout.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/benchmark_saturated_rollout.py`) 改用持续补充队列、20 秒预热、60 秒计时，并在截止时终止剩余请求；用于吞吐筛选，不计算准确率，也不证明 32K 稳态稳定性。该脚本只通过 CPU 配置与 prompt 准备检查：GPU 被其他任务占用后，用户暂停了后续实验，尚无对应 GPU 结果。
 
 ## 八卡独立 checkpoint 评估的共享盘开销
 

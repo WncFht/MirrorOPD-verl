@@ -8,7 +8,7 @@
 
 ![2026-12-07 H800 robust_prox 与 vllm_aligned 实测](figures/h800-operators-20261207.png)
 
-证据目录：`runs/infra-bench-20261207/operators/`（`robust_prox_4096.json`、`robust_prox_8192.json`、`vllm_aligned.json`、`vllm_aligned_op_breakdown.json`）。复算入口：[benchmark_robust_prox_cuda.py](../../../../benchmarks/full_vocab/benchmark_robust_prox_cuda.py) 与 [benchmark_vllm_aligned_cuda.py](../../../../benchmarks/full_vocab/benchmark_vllm_aligned_cuda.py)。
+证据目录：`runs/infra-bench-20261207/operators/`（`robust_prox_4096.json`、`robust_prox_8192.json`、`vllm_aligned.json`、`vllm_aligned_op_breakdown.json`）。复算入口：[operators_cuda.py (robust-prox)](../../../../benchmarks/operators_cuda.py) 与 [operators_cuda.py (vllm-aligned)](../../../../benchmarks/operators_cuda.py)。
 
 ### `robust_prox`：Streaming vs Triton 融合（FP32 + `B=4096`）
 

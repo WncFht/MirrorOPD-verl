@@ -91,7 +91,7 @@ S 用当前学生生成，基线训练上限 16K。S₀ 固定初始学生生成
 
 ![同一批真实回答的三种权重与不同优化器下的配对相干度差](figures/exp/weight.png)
 
-**图 4 保持学生参数和回答不变，只改训练权重。** 左图用基线 u320 的 256 条真实回答，探针最多取 8,192 token。Token 为全批 token 等权，Equal 保留全文且每题等权，Hard 施加 R512 硬预算后再按题归一化。右图为 Hard 减 Token 的配对差，前三行为 u80 的两档 AdamW ε 和关闭一阶动量的条件，末行为标准 u320。误差线为八折 jackknife 95% 区间。矢量图（`figures/exp/weight.pdf`） · [权重代码](../../research/studies/coherence_plateau/batch_weighting_probe.py)
+**图 4 保持学生参数和回答不变，只改训练权重。** 左图用基线 u320 的 256 条真实回答，探针最多取 8,192 token。Token 为全批 token 等权，Equal 保留全文且每题等权，Hard 施加 R512 硬预算后再按题归一化。右图为 Hard 减 Token 的配对差，前三行为 u80 的两档 AdamW ε 和关闭一阶动量的条件，末行为标准 u320。误差线为八折 jackknife 95% 区间。矢量图（`figures/exp/weight.pdf`） · `权重代码` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/batch_weighting_probe.py`)
 
 | u320 的同批重算 | $D_Q$ × 1,000 | 128 对 128 半批余弦 | 共享信号平方估计 | 题梯度二阶矩 |
 | --------------- | ------------: | ------------------: | ---------------: | -----------: |
@@ -133,7 +133,7 @@ $$
 
 本次扫描中 current 4K 与 S₀ 7K 没有可用于这张表的完整 Math5 结果。S₀ 4K 与 S 16K 同时改变了来源和上限。当前证据能确定两种干预在 u160 提高了 24K 数学准确率，来源、权重和测试时生成长度各自的因果贡献仍待分离。
 
-[复算与绘图脚本](../../research/studies/coherence_plateau/plot_exp.py)读取 `runs/eval-math5-n32-20261210` 的完整评分、`runs/batch-weighting-probe-256q-20261209` 与 `runs/token-coherence-probe-20261209` 的探针。图 1 左图使用原始记录第 2.1 节的四位小数。仓库根目录安装 NumPy 和 Matplotlib 后运行以下命令，活动目录新增完整评测会扩充输出表。
+`复算与绘图脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/plot_exp.py`) 读取 `runs/eval-math5-n32-20261210` 的完整评分、`runs/batch-weighting-probe-256q-20261209` 与 `runs/token-coherence-probe-20261209` 的探针。图 1 左图使用原始记录第 2.1 节的四位小数。仓库根目录安装 NumPy 和 Matplotlib 后运行以下命令，活动目录新增完整评测会扩充输出表。
 
 ```bash
 PYTHONPATH=.:../.agents/skills/figure-viz/assets/mpl python3 examples/mirroropd/research/studies/coherence_plateau/plot_exp.py

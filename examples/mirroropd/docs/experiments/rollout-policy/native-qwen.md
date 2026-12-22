@@ -6,7 +6,7 @@
 
 ## E63–E68：Qwen3 八卡前缀对照与原生评估
 
-这组六个新编号使用 Qwen3-1.7B non-thinking learner 和 Qwen3-4B-Instruct-2507 teacher，每个实验默认占用 8 张卡，分别启动。公共入口仍为 `run_math_opd_ablation_fsdp2.sh`，配置由[编号规划器](../../../launchers/math_experiment.py)及[Qwen 资源与评估配方](../../../launchers/qwen_prefix.py)生成，直接进入共享 trainer，不再经过旧六组 benchmark 封装。
+这组六个新编号使用 Qwen3-1.7B non-thinking learner 和 Qwen3-4B-Instruct-2507 teacher，每个实验默认占用 8 张卡，分别启动。公共入口仍为 `run_math_opd_ablation_fsdp2.sh`，配置由`编号规划器` (`ff7b2ecd0:examples/mirroropd/launchers/math_experiment.py`) 及`Qwen 资源与评估配方` (`ff7b2ecd0:examples/mirroropd/launchers/qwen_prefix.py`) 生成，直接进入共享 trainer，不再经过旧六组 benchmark 封装。
 
 | 编号 | 生成来源                               | 训练 rollout 拓扑                |
 | ---- | -------------------------------------- | -------------------------------- |
@@ -134,7 +134,7 @@ bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E78
 
 ### 有空闲卡就推进的队列
 
-[原生来源队列](../../../research/studies/rollout_sources/prefix_fusion/native_source_queue.py)复用公开配置入口、原生 bootstrap/main_ppo、现有 GPU broker 与 resource_guard。默认优先两张、其次一张卡；只有明确 released 且没有其他模型 owner 的卡可交接。它只停止经 PID、命令和 UUID 核验的占位程序，不停止其他模型任务，也不因显存低就认定资源空闲。
+`原生来源队列` (`ff7b2ecd0:examples/mirroropd/research/studies/rollout_sources/prefix_fusion/native_source_queue.py`) 复用公开配置入口、原生 bootstrap/main_ppo、现有 GPU broker 与 resource_guard。默认优先两张、其次一张卡；只有明确 released 且没有其他模型 owner 的卡可交接。它只停止经 PID、命令和 UUID 核验的占位程序，不停止其他模型任务，也不因显存低就认定资源空闲。
 
 队列依次执行小规模 bootstrap、三个来源的两轮真实更新/读出/最终导出检查（batch8、reuse1、cap64，不计入正式预算）、正式共用基线，再串行运行 E78/E79/E80。三组保持队列选定的卡数；新增资源可用于之后明确安排的任务，不在一次 FSDP 作业中自动扩容。阶段失败即停止后续派发，保存日志；没有自动重跑或静默降低学习预算。释放后通过已有 broker 恢复占位。
 

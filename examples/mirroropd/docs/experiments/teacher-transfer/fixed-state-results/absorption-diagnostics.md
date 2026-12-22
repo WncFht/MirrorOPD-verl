@@ -350,7 +350,7 @@ Math 上这个差异更清楚：RL/SFT 的 initial-bank 吸收量分别为 1.043
 
 ![MiMo teacher bank rollout 参照累计效率](figures/mimo-absorption-20261107/public_teacher-efficiency_proxy.png)
 
-每张图同时提供同名 PDF；[完整指标 CSV](figures/mimo-absorption-20261107/metrics.csv)含 220 行，覆盖三个 run、两套 bank、五个 domain 汇总和全部已保存检查点。[来源回执](figures/mimo-absorption-20261107/provenance.json)保留输入与生成器哈希。生成器为 [mimo_absorption.py](../../../../research/studies/teacher_transfer/fixed_transfer/mimo_absorption.py)，在仓库根目录执行：
+每张图同时提供同名 PDF；[完整指标 CSV](figures/mimo-absorption-20261107/metrics.csv)含 220 行，覆盖三个 run、两套 bank、五个 domain 汇总和全部已保存检查点。[来源回执](figures/mimo-absorption-20261107/provenance.json)保留输入与生成器哈希。生成器为 `mimo_absorption.py` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/mimo_absorption.py`)，在仓库根目录执行：
 
 ```bash
 export FIGURE_VIZ_MPL=/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/dotfiles/.agents/skills/figure-viz/assets/mpl
@@ -361,7 +361,7 @@ uv run --no-project --with matplotlib --with numpy --with plotly python -m examp
 
 来源为[已验证逐快照数据](figures/student-paths/snapshots.csv)及[run 清单](figures/student-paths/inventory.csv)，覆盖 47 条 run。派生[指标 CSV](figures/absorption-diagnostics/metrics.csv)包含 3564 行：891 个检查点×四个留出面板；[来源回执](figures/absorption-diagnostics/provenance.json)记录输入哈希、窗口与分母阈值。每个检查点保留原始增量、残差、评分题数与缺失原因。静态图与 HTML 调用同一个指标函数。
 
-源码为[quantify_absorption.py](../../../../research/studies/teacher_transfer/fixed_transfer/quantify_absorption.py)，在仓库根目录运行：
+源码为`quantify_absorption.py` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/quantify_absorption.py`)，在仓库根目录运行：
 
 ```bash
 export FIGURE_VIZ_MPL=/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/dotfiles/.agents/skills/figure-viz/assets/mpl

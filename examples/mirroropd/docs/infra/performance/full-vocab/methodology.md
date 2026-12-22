@@ -46,7 +46,7 @@ $$
 
 ## Aggregate/future 的完整 actor 配对入口
 
-[benchmark_actor_settings.py](../../../../benchmarks/profile/benchmark_actor_settings.py)使用缓存的原始 token 与对应 teacher hidden，执行生产 `distillation_loss`、FSDP2 head hooks、anchor capture、反传、clipping、AdamW 和模型／optimizer 上下卡。它不包含 teacher hidden 准备、Ray/TQ 或 rollout。目标固定为 MDPO，κ=1、η=0.1、EOS `[151643,151645]`、BF16 forward 与 FP32 参数，学习率为 0；各 rank 开始／结束的参数 hash 必须一致。
+`benchmark_actor_settings.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/benchmark_actor_settings.py`) 使用缓存的原始 token 与对应 teacher hidden，执行生产 `distillation_loss`、FSDP2 head hooks、anchor capture、反传、clipping、AdamW 和模型／optimizer 上下卡。它不包含 teacher hidden 准备、Ray/TQ 或 rollout。目标固定为 MDPO，κ=1、η=0.1、EOS `[151643,151645]`、BF16 forward 与 FP32 参数，学习率为 0；各 rank 开始／结束的参数 hash 必须一致。
 
 `--paired-cases` 接收 JSON 列表；第一项为基线，其余每项各自执行一次 A–B–B–A。每项只可覆盖 `backend`、`loss_agg_mode`、`future_mode`、`gamma`、`chunk`，并有唯一 `name`。每个 block 恢复相同 optimizer、scheduler 和 Python／NumPy／CPU／CUDA RNG 状态，执行 `--warmups` 次预热和 `--samples` 次采集；所有样本保留 block 与实际 settings。聚合声明同时传入 engine 和 loss，不单改最终标量分母。
 
@@ -77,7 +77,7 @@ Kernel duration 求和表示工作量，按设备计算时间区间并集才得�
 
 多进程 host span 需要同一时钟域。Torch 的时间基准单独对齐，先验证校准误差，再叠加 host/NVML 数据。未覆盖的阶段、缺失 first-token 字段及后台线程事件用缺失语义，不填零。
 
-已有分析工具包括 [analyze.py](../../../../benchmarks/profile/analyze.py) 的区间并集、[semantic_trace.py](../../../../benchmarks/profile/semantic_trace.py) 的 kernel 归因、[memory_timeline.py](../../../../benchmarks/profile/memory_timeline.py) 的 allocator 回放，以及 [analyze_mirror_training.py](../../../../benchmarks/profile/analyze_mirror_training.py) 的按 update 训练归因。
+已有分析工具包括 `analyze.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/analyze.py`) 的区间并集、`semantic_trace.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/semantic_trace.py`) 的 kernel 归因、`memory_timeline.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/memory_timeline.py`) 的 allocator 回放，以及 `analyze_mirror_training.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/analyze_mirror_training.py`) 的按 update 训练归因。
 
 ## 正确性门控
 
@@ -89,7 +89,7 @@ Kernel duration 求和表示工作量，按设备计算时间区间并集才得�
 
 每个实验使用独立运行目录，至少记录源码 commit；若基线来自工作区快照，明确快照位置与 import 隔离方式。保留解析配置、实际命令、输入/有效 token 数、硬件/依赖、预热与采集规则、原始样本、退出状态和数值检查结果。失败及未完成任务保留事实，不写成成功测量。
 
-小型审阅数据和图存入正文链接的 `data/`、`figures/`；大 trace、模型、完整日志留在对应运行目录。目录中的日期标识测量批次，正文按主题组织，不维护重复的日进度页。新运行摘要由 [report.py](../../../../benchmarks/profile/report.py) 写入运行目录的 `report.md`；发布时进入 `data/<run>/report.md`，不会覆盖主题正文。
+小型审阅数据和图存入正文链接的 `data/`、`figures/`；大 trace、模型、完整日志留在对应运行目录。目录中的日期标识测量批次，正文按主题组织，不维护重复的日进度页。新运行摘要由 `report.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/report.py`) 写入运行目录的 `report.md`；发布时进入 `data/<run>/report.md`，不会覆盖主题正文。
 
 ## 复算现有结果
 
@@ -115,20 +115,20 @@ mkdir -p "$RECHECK_DIR"
   --output "$RECHECK_DIR/e2e-review.json"
 ```
 
-交错复测与图表的数据接口见 [summarize_confirmation.py](../../../../benchmarks/profile/summarize_confirmation.py)、[plot_step_breakdown.py](../../../../benchmarks/profile/plot_step_breakdown.py)、[plot_review.py](../../../../benchmarks/profile/e2e_4gpu/plot_review.py)。绘图使用既有 figure-viz 样式；图中只能出现对应输入文件支持的读数。
+交错复测与图表的数据接口见 `summarize_confirmation.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/summarize_confirmation.py`)、`plot_step_breakdown.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/plot_step_breakdown.py`)、`plot_review.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/e2e_4gpu/plot_review.py`)。绘图使用既有 figure-viz 样式；图中只能出现对应输入文件支持的读数。
 
 ## 发起新测量
 
 先选择冻结源码、输入和单项变量，再建立新的运行目录。工具入口如下；实际参数以各脚本 `--help` 为准。
 
-| 工作                          | 工具                                                                                                                        |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Endpoint synthetic head-loss  | [benchmark.py](../../../../benchmarks/profile/benchmark.py)                                                                 |
-| MDPO/BPO 优化前后固定输入 A/B | [benchmark_mirror.py](../../../../benchmarks/profile/benchmark_mirror.py)                                                   |
-| 真实模型固定输入管线          | [pipeline.py](../../../../benchmarks/profile/pipeline.py)                                                                   |
-| 分层实验队列                  | [run_study.py](../../../../benchmarks/profile/run_study.py)                                                                 |
-| 完整 graph 训练计划与执行     | [prepare.py](../../../../benchmarks/profile/e2e_4gpu/prepare.py)、[run_plan.py](../../../../benchmarks/profile/run_plan.py) |
-| CPU 聚合快照刷新              | [refresh_report.py](../../../../benchmarks/profile/e2e_4gpu/refresh_report.py)                                              |
+| 工作                          | 工具                                                                                                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Endpoint synthetic head-loss  | `benchmark.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/benchmark.py`)                                                                                     |
+| MDPO/BPO 优化前后固定输入 A/B | `benchmark_mirror.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/benchmark_mirror.py`)                                                                       |
+| 真实模型固定输入管线          | `pipeline.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/pipeline.py`)                                                                                       |
+| 分层实验队列                  | `run_study.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/run_study.py`)                                                                                     |
+| 完整 graph 训练计划与执行     | `prepare.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/e2e_4gpu/prepare.py`)、`run_plan.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/run_plan.py`) |
+| CPU 聚合快照刷新              | `refresh_report.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/e2e_4gpu/refresh_report.py`)                                                                  |
 
 旧队列工具固定使用获分配的物理 GPU 0–3，沿用 `/tmp/mirroropd-gpus-0-1-2-3.lock`。启动前确认无计算进程、每卡显存低于 1 GiB、利用率低于 10%，持续 120 秒；共享锁不替代运行期间的干扰记录。队列停止使用所属运行目录的 `STOP`，不终止其他任务。
 
@@ -136,7 +136,7 @@ mkdir -p "$RECHECK_DIR"
 
 ## 当前训练合同重构后的入口
 
-[EOS actor benchmark](../../../../benchmarks/profile/benchmark_termination_training.py)继续使用原生 actor 调用，其 `--diagnostics/--no-diagnostics`、`--termination-ids`（不跟 ID 表示原词表动作）和 `--no-sync` 分别控制既有功能，输出记录实际选择。Teacher hidden 仍在 prepare 阶段独立生成，run 计时不含该准备、TQ 或 rollout。`benchmark_mirror.py` 的 κ、η 可显式选择，原默认 0.5/0.3 保留。旧运行结果按其冻结代码解释。
+`EOS actor benchmark` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/benchmark_termination_training.py`) 继续使用原生 actor 调用，其 `--diagnostics/--no-diagnostics`、`--termination-ids`（不跟 ID 表示原词表动作）和 `--no-sync` 分别控制既有功能，输出记录实际选择。Teacher hidden 仍在 prepare 阶段独立生成，run 计时不含该准备、TQ 或 rollout。`benchmark_mirror.py` 的 κ、η 可显式选择，原默认 0.5/0.3 保留。旧运行结果按其冻结代码解释。
 
 运行配置与结果统一合同、兼容清理及验收范围见[运行合同审计](../../../archive/engineering/2026-11-01-运行合同审计与重构方案.md)。新的 GPU 测量以当前资源分配为准，不能只持有旧四卡锁就推断其他双卡任务没有占用。
 

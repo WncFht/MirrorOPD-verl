@@ -19,6 +19,7 @@ import pytest
 
 from examples.mirroropd import paths as mirroropd_paths
 from examples.mirroropd.research.core import artifacts, cache, plotting, statistics
+from examples.mirroropd.research.core import io as research_io
 from examples.mirroropd.research.runtime import source, worker_pool
 
 # ---------------------------------------------------------------------------
@@ -104,6 +105,8 @@ def test_freeze_copies_paths_py_and_resolves_workspace_in_isolated_subprocess(tm
 
     snapshot = source.freeze(repo_dir, tmp_path / "snapshot")
     assert (snapshot / "examples/mirroropd/paths.py").is_file()
+    with pytest.raises(ValueError, match="Unknown source packages"):
+        source.freeze(repo_dir, tmp_path / "bad_snapshot", packages=("rewards",))
 
     # Mutate original paths.py to confirm worker imports the frozen copy.
     (repo_dir / "examples/mirroropd/paths.py").write_text("raise RuntimeError('mutated')\n", encoding="utf-8")
@@ -686,3 +689,32 @@ def test_bank_hidden_cache_atomic_roundtrip_and_corruption_rejection(tmp_path, m
     torch.save(payload, target)
     with pytest.raises(ValueError, match="non-finite"):
         bank_cache.load("bank_init", "sha_aaa", q_ids, lengths)
+
+
+# ---------------------------------------------------------------------------
+# 8. core/statistics.py: paired_mean_difference & core/io.py: write_csv
+# ---------------------------------------------------------------------------
+
+
+def test_paired_mean_difference_cancels_shared_variation_for_constant_shift():
+    result = statistics.paired_mean_difference([1, 100, -50], [3, 102, -48])
+    assert result["delta"] == result["ci_low"] == result["ci_high"] == 2
+    assert result["increased_prompts"] == 3
+    reverse = statistics.paired_mean_difference([3, 102, -48], [1, 100, -50])
+    assert reverse["delta"] == reverse["ci_low"] == reverse["ci_high"] == -2
+
+
+@pytest.mark.parametrize("before,after", [([], []), ([1], [1, 2]), ([float("nan")], [1]), ([[1]], [[2]])])
+def test_paired_mean_difference_rejects_invalid_inputs(before, after):
+    with pytest.raises(ValueError):
+        statistics.paired_mean_difference(before, after)
+
+
+def test_csv_uses_one_schema_and_rejects_empty_replacement(tmp_path):
+    path = tmp_path / "result.csv"
+    research_io.write_csv(path, [dict(step=0, risk=2), dict(step=1, gain=1)])
+    before = path.read_bytes()
+    assert before.startswith(b"step,risk,gain\r\n")
+    with pytest.raises(ValueError, match="empty"):
+        research_io.write_csv(path, [])
+    assert path.read_bytes() == before

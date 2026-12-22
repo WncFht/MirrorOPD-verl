@@ -79,7 +79,7 @@ MPLBACKEND=Agg PYTHONPATH=../../../../dotfiles/.agents/skills/figure-viz/assets/
 
 ## 复算
 
-在 examples/mirroropd/docs 运行下列命令。原始记录依赖共享工作区。源码位于[研究目录](../../../research/studies/teacher_transfer/plateau/)。绘图使用 figure-viz 的 fvstyle 模块。编译在本页目录执行 `tectonic outcome-response.tex`，使用同目录的矢量图。
+在 examples/mirroropd/docs 运行下列命令。原始记录依赖共享工作区。源码位于`研究目录` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/plateau/`)。绘图使用 figure-viz 的 fvstyle 模块。编译在本页目录执行 `tectonic outcome-response.tex`，使用同目录的矢量图。
 
 ```bash
 export OPENBLAS_NUM_THREADS=1

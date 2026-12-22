@@ -6,7 +6,7 @@
 
 ## 实验预设与运行记录
 
-训练实验统一从 [run_math_opd_ablation_fsdp2.sh](../../../run_math_opd_ablation_fsdp2.sh) 进入。E1–E47 提供模型、长度、学习率、reuse、验证和保存预算及默认方法；`--method` 只切换算法，`custom` 使用公共配方而不加载编号预算。
+训练实验统一从 `run_math_opd_ablation_fsdp2.sh` (`ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`) 进入。E1–E47 提供模型、长度、学习率、reuse、验证和保存预算及默认方法；`--method` 只切换算法，`custom` 使用公共配方而不加载编号预算。
 
 | 方法              | 配置与含义                                                                 | 可用选项                                                                            |
 | ----------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -39,7 +39,7 @@ DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E28 --method bp
 
 加 `--method` 后不再是原编号算法的原样复现；自动实验名附带方法/形状参数，最终以保存的 config 为准。`-valid-student/-valid-teacher` 仍验证原始模型，不接受方法选项，也不把融合分布 m 当成一个可直接生成的模型。
 
-Math 训练只维护一个公共入口。[math_experiment.py](../../../launchers/math_experiment.py) 用不可变的 ModelPair/Budget/Preset 数据表生成预设并合并参数；算法参数由 [\_distillation_args.sh](../../../launchers/_distillation_args.sh) 构造，资源和数据由公共 launcher 管理。E13–E43 中的编号 full 预设保持 `precompute`、IO 开启；E44–E47 默认 `precompute_fused`、chunk=128、IO 开启；`custom --method full_kl` 默认已切至 `precompute_fused`、IO 关闭。需要其他 backend 时显式设置 `FULL_KL_BACKEND`。CUDA BF16 的一般 MDPO/BPO 默认即走 `precompute_fused`，启用融合 target 与诊断归约；chunk=128/512 的时间和显存比较见[数值层优化实测](../performance/full-vocab/operators.md#mdpo-bpo-target-与诊断融合)。这里的收益不代表整轮吞吐，也不改变普通 Full-KL endpoint 的运算路径。
+Math 训练只维护一个公共入口。`math_experiment.py` (`ff7b2ecd0:examples/mirroropd/launchers/math_experiment.py`) 用不可变的 ModelPair/Budget/Preset 数据表生成预设并合并参数；算法参数由 `_distillation_args.sh` (`ff7b2ecd0:examples/mirroropd/launchers/_distillation_args.sh`) 构造，资源和数据由公共 launcher 管理。E13–E43 中的编号 full 预设保持 `precompute`、IO 开启；E44–E47 默认 `precompute_fused`、chunk=128、IO 开启；`custom --method full_kl` 默认已切至 `precompute_fused`、IO 关闭。需要其他 backend 时显式设置 `FULL_KL_BACKEND`。CUDA BF16 的一般 MDPO/BPO 默认即走 `precompute_fused`，启用融合 target 与诊断归约；chunk=128/512 的时间和显存比较见[数值层优化实测](../performance/full-vocab/operators.md#mdpo-bpo-target-与诊断融合)。这里的收益不代表整轮吞吐，也不改变普通 Full-KL endpoint 的运算路径。
 
 入口头部保留分组对齐速查表，分别展示模型/长度对照、sampled 信号和训练预算；`--overview` 显示同一份概览，`--list-presets` 列出逐编号的完整模型信息。注释表由预设数据生成，并通过测试检查同步，配置仍只在 Python 中维护一份。规划器只依赖 PATH 中的 Python 3 标准库；PYTHON_BIN 仍单独指定训练与 Ray 的原生环境。
 
@@ -143,13 +143,13 @@ E44–E47 沿用现有覆盖优先级：预设 < 环境变量 < 方法选项 < H
 
 ## Coding 与 IF 训练入口
 
-三个领域共用 [\_run_single_teacher_fsdp2.sh](../../../launchers/_run_single_teacher_fsdp2.sh)，默认均为 DeepSeek-R1-Distill-Qwen-1.5B student、共享八卡、student TP=1 和 sampled-token `k1 + PG`。训练 batch 与 loss 保持原设置。coding 与 IF 的模型、训练数据和验证方式参考 One-Shot-OPD 的 `recipe/opd.sh`。[^oneshot]
+三个领域共用 `_run_single_teacher_fsdp2.sh` (`ff7b2ecd0:examples/mirroropd/launchers/_run_single_teacher_fsdp2.sh`)，默认均为 DeepSeek-R1-Distill-Qwen-1.5B student、共享八卡、student TP=1 和 sampled-token `k1 + PG`。训练 batch 与 loss 保持原设置。coding 与 IF 的模型、训练数据和验证方式参考 One-Shot-OPD 的 `recipe/opd.sh`。[^oneshot]
 
-| 入口                                                  | Teacher                  | 训练数据                           | 训练期间验证                            |
-| ----------------------------------------------------- | ------------------------ | ---------------------------------- | --------------------------------------- |
-| [math](../../../run_math_opd_ablation_fsdp2.sh)       | `JustRL-DeepSeek-1.5B`   | `math/DAPO/train.parquet`          | MATH-500、AMC23、AIME24、AIME25、AIME26 |
-| [coding](../../../run_code_deepseek_r1_1_5b_fsdp2.sh) | `DeepCoder-1.5B-Preview` | `code/TACO/train.parquet`          | `code/LCBv6/test.parquet`               |
-| [IF](../../../run_if_deepseek_r1_1_5b_fsdp2.sh)       | `UltraData-IF-1.5B`      | `if/MultiIF/train.parquet`，第一轮 | 关闭；正式 MultiIF 需要独立三轮评测     |
+| 入口                                                                         | Teacher                  | 训练数据                           | 训练期间验证                            |
+| ---------------------------------------------------------------------------- | ------------------------ | ---------------------------------- | --------------------------------------- |
+| `math` (`ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`)       | `JustRL-DeepSeek-1.5B`   | `math/DAPO/train.parquet`          | MATH-500、AMC23、AIME24、AIME25、AIME26 |
+| `coding` (`ff7b2ecd0:examples/mirroropd/run_code_deepseek_r1_1_5b_fsdp2.sh`) | `DeepCoder-1.5B-Preview` | `code/TACO/train.parquet`          | `code/LCBv6/test.parquet`               |
+| `IF` (`ff7b2ecd0:examples/mirroropd/run_if_deepseek_r1_1_5b_fsdp2.sh`)       | `UltraData-IF-1.5B`      | `if/MultiIF/train.parquet`，第一轮 | 关闭；正式 MultiIF 需要独立三轮评测     |
 
 模型默认放在仓库同级 `model/`，数据默认放在同级 `data/`；已有目录可用 `MODEL_ROOT`、`DATA_ROOT` 指定。coding 可用 `CODE_VAL_FILE` 选择另一份单轮验证 parquet。现有 `prepare_models.py`、`prepare_math_data.py` 和 `make assets-check` 仍用于数学资产；coding / IF 的 teacher 和 parquet 需要另行准备。训练启动前会检查选中领域的数据文件。
 
@@ -178,7 +178,7 @@ Hope 仍通过 `make opd-submit` 提交，worker 直接调用带领域前缀的�
 
 ## 核对真实更新预算
 
-新增 [verify_math_update_budget.py](../../../tools/verify_math_update_budget.py)，只读现有日志导出，不重新实现 .wandb 解码。它检查最终配置、完整逐更新记录、每个 outer 的完成记录，以及验证节点的成功更新坐标。出现跳步、非有限 KL、缺失末步汇总或缺失最终验证时返回非零状态。
+新增 `verify_math_update_budget.py` (`ff7b2ecd0:examples/mirroropd/tools/verify_math_update_budget.py`)，只读现有日志导出，不重新实现 .wandb 解码。它检查最终配置、完整逐更新记录、每个 outer 的完成记录，以及验证节点的成功更新坐标。出现跳步、非有限 KL、缺失末步汇总或缺失最终验证时返回非零状态。
 
 ```bash
 # 日志先通过既有本地导出流程处理；替换 RUN_ID 和新输出目录。
@@ -199,7 +199,7 @@ python3 -m examples.mirroropd.research.studies.pipeline.analyze_run export \
 
 ## E18–E20 的预算预设
 
-入口仍为 [run_math_opd_ablation_fsdp2.sh](../../../run_math_opd_ablation_fsdp2.sh)。三组默认如下：
+入口仍为 `run_math_opd_ablation_fsdp2.sh` (`ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`)。三组默认如下：
 
 | 预设            | PPO epochs | Outer steps | 更新数 | 消费数据记录数 | TEST_FREQ | SAVE_FREQ |
 | --------------- | ---------: | ----------: | -----: | -------------: | --------: | --------: |
@@ -230,7 +230,7 @@ CONFIG_ONLY=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E20
 
 ## 原始 Student 与 Teacher 的独立验证
 
-新增 [run_math_validation_fsdp2.sh](../../../run_math_validation_fsdp2.sh)，调用既有数学公共脚本和 V1 `_validate()`。`student` 选择 `STUDENT_MODEL`，`teacher` 选择 `TEACHER_MODEL`，然后把所选模型放到 `actor_rollout_ref.model.path` 作为生成模型。默认路径分别为 `MODEL_ROOT/DeepSeek-R1-Distill-Qwen-1.5B` 和 `MODEL_ROOT/JustRL-DeepSeek-1.5B`。
+新增 `run_math_validation_fsdp2.sh` (`ff7b2ecd0:examples/mirroropd/run_math_validation_fsdp2.sh`)，调用既有数学公共脚本和 V1 `_validate()`。`student` 选择 `STUDENT_MODEL`，`teacher` 选择 `TEACHER_MODEL`，然后把所选模型放到 `actor_rollout_ref.model.path` 作为生成模型。默认路径分别为 `MODEL_ROOT/DeepSeek-R1-Distill-Qwen-1.5B` 和 `MODEL_ROOT/JustRL-DeepSeek-1.5B`。
 
 包装脚本设置 `distillation.enabled=False`、`trainer.val_only=True`、`trainer.val_before_train=True`、`trainer.resume_mode=disable`、`trainer.save_freq=-1`；没有蒸馏 teacher worker，也不执行 optimizer 更新。资源变量 `STUDENT_GPUS` 在这里表示被评测模型的共享资源池。沿用现有 trainer 初始化，不新增另一套生成或评分实现。
 

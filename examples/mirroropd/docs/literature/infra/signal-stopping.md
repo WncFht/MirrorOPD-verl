@@ -162,6 +162,6 @@ H、varentropy、实际 token 的 e/P 只需要 teacher；R 还需要完整 beha
 
 增加同 request ID 的重复 baseline 后，重复 baseline、keep、sleep 均在位置 123 首次偏离首次 baseline；三者与首次 baseline 的相同长度前缀一致。sleep/wake 合计约 2.31 s，完整请求约 4.00 s，keep 请求约 1.67 s。该对照排除了“只要与首轮输出不同就认定 pause 破坏 RNG”的推断，但尚未建立所有批次形状下的确定性。
 
-进一步用本机 vLLM 0.28 的 resumable streaming input 验证请求级等待：Qwen3-1.7B、greedy、EAGER，session 在 32-token 边界等待时，另一个请求独立完成 96 tokens，耗时约 1.27 s；等待请求随后续写至 64 tokens，32+32 拼接与单次 64-token 输出逐 token 一致。已补回未前向尾 token，关闭流的终态按 offset 去重。返回 prompt 元数据确实只含输入部分，不是完整模型上下文。入口 [probe_chunk_session.py](../../../benchmarks/full_vocab/probe_chunk_session.py)，结果 `runs/prefix-budget-infra-gpu-20261129/session-04/results.json`。这是请求级 checkpoint 可行性的单卡小验证，不含真实 teacher、随机采样一致性、KV 峰值/命中率测量或八卡吞吐验收。
+进一步用本机 vLLM 0.28 的 resumable streaming input 验证请求级等待：Qwen3-1.7B、greedy、EAGER，session 在 32-token 边界等待时，另一个请求独立完成 96 tokens，耗时约 1.27 s；等待请求随后续写至 64 tokens，32+32 拼接与单次 64-token 输出逐 token 一致。已补回未前向尾 token，关闭流的终态按 offset 去重。返回 prompt 元数据确实只含输入部分，不是完整模型上下文。入口 `probe_chunk_session.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/full_vocab/probe_chunk_session.py`)，结果 `runs/prefix-budget-infra-gpu-20261129/session-04/results.json`。这是请求级 checkpoint 可行性的单卡小验证，不含真实 teacher、随机采样一致性、KV 峰值/命中率测量或八卡吞吐验收。
 
-可复算入口为 [probe_chunk_lifecycle.py](../../../benchmarks/full_vocab/probe_chunk_lifecycle.py)，原始结果在仓库 `runs/prefix-budget-infra-gpu-20261129/`。实际 GPU 执行通过 HQ 与 guardian；请求 pause 不触发 guardian，占卡只在作业结束并清理自有进程后恢复。
+可复算入口为 `probe_chunk_lifecycle.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/full_vocab/probe_chunk_lifecycle.py`)，原始结果在仓库 `runs/prefix-budget-infra-gpu-20261129/`。实际 GPU 执行通过 HQ 与 guardian；请求 pause 不触发 guardian，占卡只在作业结束并清理自有进程后恢复。

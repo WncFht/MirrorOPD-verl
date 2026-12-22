@@ -8,8 +8,34 @@ import numpy as np
 import pytest
 from omegaconf import OmegaConf
 
-from examples.mirroropd.research.studies.diagnostics.termination.replay_repetition import first_repetitions
 from verl.workers.config.rollout import RolloutConfig, SamplingConfig, validation_repetition_detection
+
+
+def _first_repetitions(ids, profiles):
+    """Independent vectorized NumPy oracle for earliest contiguous-token repetition stop.
+
+    For period p, c identical adjacent blocks require (c - 1) * p consecutive
+    equalities ids[i] == ids[i - p]. Existing cap/EOS at the final position wins.
+    """
+    tokens = np.asarray(ids, dtype=np.int64)
+    result = {name: (len(ids), None) for name in profiles}
+    for period in range(1, max(v[1] for v in profiles.values()) + 1):
+        if period >= len(tokens):
+            break
+        equal = tokens[period:] == tokens[:-period]
+        edges = np.diff(np.concatenate(([False], equal, [False])).astype(np.int8))
+        starts, ends = np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)
+        lengths = ends - starts
+        for name, (minimum, maximum, count) in profiles.items():
+            if not minimum <= period <= maximum:
+                continue
+            needed = period * (count - 1)
+            eligible = np.flatnonzero(lengths >= needed)
+            if len(eligible):
+                stop = int(period + starts[eligible[0]] + needed)
+                if stop < result[name][0]:
+                    result[name] = (stop, period)
+    return result
 
 
 @pytest.mark.parametrize(
@@ -49,7 +75,7 @@ def test_vectorized_replay_matches_native_detector_at_every_prefix():
     cases += [[999] + list(range(p)) * c + [998] for p in (1, 3, 8, 16, 24, 33) for c in (3, 4, 8)]
     cases += [[], [1], [1, 2] * 3, [1, 2] * 3 + [9]]
     for ids in cases:
-        replay = first_repetitions(ids, profiles)
+        replay = _first_repetitions(ids, profiles)
         for name, (low, high, count) in profiles.items():
             params = RepetitionDetectionParams(min_pattern_size=low, max_pattern_size=high, min_count=count)
             expected = next((n for n in range(1, len(ids)) if check_sequence_repetition(ids[:n], params)), len(ids))

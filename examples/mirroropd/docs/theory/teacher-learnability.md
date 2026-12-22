@@ -732,7 +732,7 @@ $$
 
 如果只允许一个低成本指标，优先使用相同 optimizer 下的固定开发 bank 相对下降；若要求训练前测量，使用归一化跨题梯度内积。理论上更完整的是预算条件化的谱预测，而非一个 teacher 固有的 KL 数值。所有预测都需明确预算、optimizer、训练来源和评估 bank；分布吸收与任务能力恢复分别建模。
 
-CPU/FP64脚本 [absorption_predictor_checks.py](../../research/studies/teacher_transfer/fixed_transfer/absorption_predictor_checks.py)验证同散度反例、谱递推、RL 一步绝对风险界、相对慢收敛反例，以及 PSD 曲率下的跨分布负迁移。命令在仓库根目录执行，输出目录必须尚不存在：
+CPU/FP64脚本 `absorption_predictor_checks.py` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/absorption_predictor_checks.py`) 验证同散度反例、谱递推、RL 一步绝对风险界、相对慢收敛反例，以及 PSD 曲率下的跨分布负迁移。命令在仓库根目录执行，输出目录必须尚不存在：
 
 ```bash
 OPENBLAS_NUM_THREADS=1 python -m examples.mirroropd.research.studies.fixed_transfer.absorption_predictor_checks --output ./rebuild/absorption-predictor-recheck

@@ -83,7 +83,7 @@ GPQA-D 配对表（`../../paper/figures/opd-audit/paired.csv`）中 I 比 R 高 
 
 u80 教师前缀 RKL 为 0.33400 对 0.33286，点估计方向相反。两时点都按题及轨迹 ID 匹配，先逐题做 token 平均，再按六个来源的总体题数 500、256、40、30、30、30 加权。随机种子 20261212，配对重采样一万次，KL 在来源内按题抽，长度在所列窗口按题次抽。区间仅反映单次运行给定数据的题间差异，未覆盖训练种子、随轮次相关或多重比较。面板与正式评测题有交集，不能直接供刷新控制器调参。没有完整 EMA 任务得分和同配方 S 三方结果，不能据此排序准确率或宣布平台。
 
-第十轮采样使用版本 9，生成前完成九次刷新。按[EMA 推导](../../theory/rollout-feedback.md#ema-能不能改变平台)，0.05、0.15、0.35 在此时初始权重的显式系数分别为 63.0%、23.2%、2.1%，线性路径下走到当前学生位移的 21.9%、51.6%、79.8%。到第十五轮，0.05 仍保留 48.8% 的显式初始权重。这里只对 0.05 复算了数据，其余是理论系数。另有[小规模试验](../../../research/studies/coherence_plateau/performative_ema_rollout_pilot.py)，每轮 32 题、共六轮、生成至多 512、BF16 影子、学习率 $3\times10^{-6}$，不能验证长回答或正式 FP32 影子实现（`../../../../../verl/workers/rollout/ema.py`）的收益。
+第十轮采样使用版本 9，生成前完成九次刷新。按[EMA 推导](../../theory/rollout-feedback.md#ema-能不能改变平台)，0.05、0.15、0.35 在此时初始权重的显式系数分别为 63.0%、23.2%、2.1%，线性路径下走到当前学生位移的 21.9%、51.6%、79.8%。到第十五轮，0.05 仍保留 48.8% 的显式初始权重。这里只对 0.05 复算了数据，其余是理论系数。另有`小规模试验` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/performative_ema_rollout_pilot.py`)，每轮 32 题、共六轮、生成至多 512、BF16 影子、学习率 $3\times10^{-6}$，不能验证长回答或正式 FP32 影子实现（`../../../../../verl/workers/rollout/ema.py`）的收益。
 
 ### 真硬预算与同批量基线
 
@@ -133,9 +133,9 @@ Qwen 第 2–5 批等权，当前批 RKL 从 0.34371 降到 0.30577。按上述�
 
 **同位置的内容也变了。** 在每个绝对位置上把存活回答的权重全部换成该位置均值，保持每个位置总权重完全相同。与真实 R 相比，题目与位置联合 TV 为 0.0766。相对全文，单改位置使当前批平均 RKL 增加 0.00530，再恢复同位置差异使其下降 0.01490。保留原长时，全文、位置对照、R 的平均 RKL 分别为 0.34371、0.32172、0.30577，第一项效应改号。两个窗口都支持同位置的 R 权重偏向当前低 KL 样本。该结果不能判定高 KL 样本有没有训练价值，也不等价于实际更新后 KL 降低。上文 72.6% 按题先分，这里先按位置分，二者不可相加。
 
-**梯度旁证有限。** [权重探针](../../../research/studies/coherence_plateau/batch_weighting_probe.py)的 256 题 u320 结果中，软 R 与全文每题等权的骨干平均梯度余弦 0.994，与全文 token 平均为 0.553。探针采用每题归一化，并使用正部截在期望差外的交叉熵差，和本文逐词正部再取期望差的成本不同。三个 u80 条件的第一项余弦为 0.878、0.935、0.935。该结果只能提示题权可能重要。另一个[同题探针](../../../research/studies/coherence_plateau/performative_ema_rollout_pilot.py)在 48 题、至多 512 个 token 上固定 RKL u160 学习器，S 末四分之一的骨干相干度 0.0455 高于 S₀ 的 0.0167，整段分别为 0.01439 和 0.01445。这不能外推至数千 token 的后段，相干的方向也可能损害其他题。
+**梯度旁证有限。** `权重探针` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/batch_weighting_probe.py`) 的 256 题 u320 结果中，软 R 与全文每题等权的骨干平均梯度余弦 0.994，与全文 token 平均为 0.553。探针采用每题归一化，并使用正部截在期望差外的交叉熵差，和本文逐词正部再取期望差的成本不同。三个 u80 条件的第一项余弦为 0.878、0.935、0.935。该结果只能提示题权可能重要。另一个`同题探针` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/performative_ema_rollout_pilot.py`) 在 48 题、至多 512 个 token 上固定 RKL u160 学习器，S 末四分之一的骨干相干度 0.0455 高于 S₀ 的 0.0167，整段分别为 0.01439 和 0.01445。这不能外推至数千 token 的后段，相干的方向也可能损害其他题。
 
-从仓库根运行 [位置重算脚本](../../../research/studies/coherence_plateau/position_feedback.py) 的命令为 `OPENBLAS_NUM_THREADS=1 python3 examples/mirroropd/research/studies/coherence_plateau/position_feedback.py`。数据来自历史快照，未启动训练。下一步按[跨题检验](../../theory/rollout-feedback.md#不依赖固定开发集的方向检验)在相同母点区分位置、同位置内容和同题生成方差。
+从仓库根运行 `位置重算脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/position_feedback.py`) 的命令为 `OPENBLAS_NUM_THREADS=1 python3 examples/mirroropd/research/studies/coherence_plateau/position_feedback.py`。数据来自历史快照，未启动训练。下一步按[跨题检验](../../theory/rollout-feedback.md#不依赖固定开发集的方向检验)在相同母点区分位置、同位置内容和同题生成方差。
 
 ### 不能忽略的竞争解释
 
@@ -187,4 +187,4 @@ CUDA_VISIBLE_DEVICES="" OMP_NUM_THREADS=8 python3 examples/mirroropd/research/st
 OPENBLAS_NUM_THREADS=1 python3 examples/mirroropd/research/studies/coherence_plateau/prefix_stop.py
 ```
 
-[评分与训练日志脚本](../../../research/studies/coherence_plateau/prefix_feedback.py) · [输出秩脚本](../../../research/studies/coherence_plateau/prefix_rank.py) · [早停与题权脚本](../../../research/studies/coherence_plateau/prefix_stop.py) · [原评分与答案解析](../../../research/studies/coherence_plateau/plot_opd_audit.py)。前缀面板的序列化 SHA256 为 `fec78d82605429fb19befb4a929ad332720763447ed56792bc1aa08a5d394934`。
+`评分与训练日志脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/prefix_feedback.py`) · `输出秩脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/prefix_rank.py`) · `早停与题权脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/prefix_stop.py`) · `原评分与答案解析` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/plot_opd_audit.py`)。前缀面板的序列化 SHA256 为 `fec78d82605429fb19befb4a929ad332720763447ed56792bc1aa08a5d394934`。

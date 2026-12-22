@@ -2,7 +2,7 @@
 
 `absorption_queue.py` 准备和运行原生 Full-RKL 吸收实验。`sgd_campaign.py` 为 E94–E114 的 21 个师生对先选择 SGD 学习率，再启动两条四卡完整训练队列。完整预算为 batch64、40 outer、每批 reuse16、回答上限 7168；固定初始学生／教师 bank 沿用各 pair 的模板协议，最终面板不参与学习率选择。
 
-本地曲线可通过[自动刷新监控页](../../../tools/metrics_dashboard/README.md)查看，服务读取 JSONL，无需 W&B 联网。
+本地曲线可通过`自动刷新监控页` (`ff7b2ecd0:examples/mirroropd/tools/metrics_dashboard/README.md`) 查看，服务读取 JSONL，无需 W&B 联网。
 
 ## 编号化 SGD 平台对照
 
@@ -35,7 +35,7 @@ python -m examples.mirroropd.tools.sgd_campaign run \
 
 ## 显式优化器配置
 
-[公共 launcher](../../../launchers/absorption.py) 默认仍为 AdamW。直接使用 `run_math_opd_ablation_fsdp2.sh` 时，设置 `ABSORPTION_OPTIMIZER=sgd` 或 `muon`，并显式给出 `ABSORPTION_OPTIMIZER_LR`。Muon 还需要独立的 `ABSORPTION_AUX_LR`。分支默认写入 `training-sgd/EXX` 或 `training-muon/EXX`，拒绝覆盖对应的历史 `training/EXX`。完整训练的双 bank 必须先通过 bootstrap 生成和 finalize。
+`公共 launcher` (`ff7b2ecd0:examples/mirroropd/launchers/absorption.py`) 默认仍为 AdamW。直接使用 `run_math_opd_ablation_fsdp2.sh` 时，设置 `ABSORPTION_OPTIMIZER=sgd` 或 `muon`，并显式给出 `ABSORPTION_OPTIMIZER_LR`。Muon 还需要独立的 `ABSORPTION_AUX_LR`。分支默认写入 `training-sgd/EXX` 或 `training-muon/EXX`，拒绝覆盖对应的历史 `training/EXX`。完整训练的双 bank 必须先通过 bootstrap 生成和 finalize。
 
 手动准备已校准的分支时，`queue.py prepare --optimizer sgd --calibration selected-lrs.json --pairs E94 ...` 接受按实验 ID 索引的 JSON，每项至少含正有限 `lr`；Muon 每项另含 `aux_lr`。`--pairs` 省略时仍沿用队列原有全部 pair 范围，SGD campaign 明确限制为 E94–E114。
 

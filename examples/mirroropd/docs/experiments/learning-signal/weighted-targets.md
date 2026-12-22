@@ -227,7 +227,7 @@ E81 终点 AIME 长度 15,444、长度触顶 26.25%、重复停止 43.96%、EOS/
 
 ### 训练时钟与耗时
 
-[Outer 时钟](figures/training-clocks-20261107/reward-by-outer.png)、[update 时钟](figures/training-clocks-20261107/reward-by-optimizer-update.png)和[回答条次时钟](figures/training-clocks-20261107/reward-by-sample-update.png)使用 E57/E81/E82 同一批训练 rollout score；它们与公共 benchmark accuracy 分别解释。换算为`outer × batch × 16`，完整[CSV 与来源](figures/training-clocks-20261107)由[脚本](../../../research/studies/learning_signal/weighted_targets/plot_training_clocks.py)生成。
+[Outer 时钟](figures/training-clocks-20261107/reward-by-outer.png)、[update 时钟](figures/training-clocks-20261107/reward-by-optimizer-update.png)和[回答条次时钟](figures/training-clocks-20261107/reward-by-sample-update.png)使用 E57/E81/E82 同一批训练 rollout score；它们与公共 benchmark accuracy 分别解释。换算为`outer × batch × 16`，完整[CSV 与来源](figures/training-clocks-20261107)由`脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/learning_signal/weighted_targets/plot_training_clocks.py`) 生成。
 
 E82 训练后段约 17–18 分钟/outer，outer70–90 训练均长 8,790–9,345、训练耗时 1,005–1,055 秒；E83 outer25 为 1,070 秒。验证全量提交 10,080 回答，每副本并发上限 64、TP1，四副本并不意味着所有回答同时解码。验证是主要墙钟成本之一，[阶段耗时图](figures/validation-comparison-20261106/training-validation-runtime.png)和[每节点 CSV](figures/validation-comparison-20261106/runtime.csv)保留完整计时。并发选择依据归[性能实测](../../archive/engineering/performance/2026-10-22-训练与验证性能实测.md)，GPU 利用率本身不能判定并发最优。
 
@@ -250,7 +250,7 @@ E82/E85/E86在共同update1280的宏平均为30.78%/31.31%/31.45%，AIME平均�
 
 ![四种聚合的统一任务对照](figures/e82-e83-e85-e86-comparison-20261109/validation-accuracy.png)
 
-[优化诊断](figures/e82-e83-e85-e86-comparison-20261109/optimization.png)与[长度／停止](figures/e82-e83-e85-e86-comparison-20261109/length-stopping.png)解释各自轨迹。Raw actor loss 随聚合改变尺度，跨组比较使用任务成绩、token 均值 objective 及 teacher KL。完整输入为[统一 CSV 和审计](figures/e82-e83-e85-e86-comparison-20261109)，[脚本](../../../research/studies/learning_signal/weighted_targets/plot_e82_e83_e85_e86.py)从来源快照重建。
+[优化诊断](figures/e82-e83-e85-e86-comparison-20261109/optimization.png)与[长度／停止](figures/e82-e83-e85-e86-comparison-20261109/length-stopping.png)解释各自轨迹。Raw actor loss 随聚合改变尺度，跨组比较使用任务成绩、token 均值 objective 及 teacher KL。完整输入为[统一 CSV 和审计](figures/e82-e83-e85-e86-comparison-20261109)，`脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/learning_signal/weighted_targets/plot_e82_e83_e85_e86.py`) 从来源快照重建。
 
 <a id="e83e84future-与聚合消融"></a>
 
@@ -443,7 +443,7 @@ E57 冻结配置实际为 `trainer.val_before_train=false`，所以原日志的�
 
 [Optimizer update 次数横轴图](figures/topd-e57-step0-20261104/optimizer_updates.png)（[PDF](figures/topd-e57-step0-20261104/optimizer_updates.pdf)）使用同一批评测点，E57 和图中的 TOP-D α0.1／α0.2 均按每 outer16 次更新换算。上排展示完整预算，下排放大 E57 的前 1,600 次更新。E57 每次更新处理 64 条回答，TOP-D 每次处理 256 条；因此，相同 update 次数下，TOP-D 的累计训练回答条次为 E57 的 4 倍，不能将横坐标相同解释为样本预算或计算预算相同。
 
-生成器为 [plot_topd_e57_budget.py](../../../research/studies/learning_signal/weighted_targets/plot_topd_e57_budget.py)。在仓库根设置 `FIGURE_VIZ_MPL` 为 figure-viz 的 `assets/mpl` 目录后，可从冻结数据重画：
+生成器为 `plot_topd_e57_budget.py` (`ff7b2ecd0:examples/mirroropd/research/studies/learning_signal/weighted_targets/plot_topd_e57_budget.py`)。在仓库根设置 `FIGURE_VIZ_MPL` 为 figure-viz 的 `assets/mpl` 目录后，可从冻结数据重画：
 
 ```bash
 python -m examples.mirroropd.research.studies.weighted_targets.plot_topd_e57_budget \
@@ -591,14 +591,14 @@ python -m examples.mirroropd.research.studies.weighted_targets.analyze_e84
 
 E82/E83完整验证已按`data_source/prompt_id/sample_index`核对，行序是异步完成顺序；不能按 JSONL 行号推断题集。有效完整回答数为 E81 50,400、E82 201,600、E83 50,400，见[验证来源核验](figures/validation-comparison-20261106/source-audit.json)。E82 重复实例写入的 48 次更新和 3 条 outer 已用 SHA256 字节区间排除清单隔离，原始日志保留；有效运行有连续 1–1,600 次更新，见数据核验（原始资料缺失）。E83 的 480 次更新均应用，提前停止原因是资源收回，见停止凭据（原始资料缺失）。这些排除和状态不改变已完成节点的含义。
 
-E85/E86的W&B快照位于[W&B 快照目录](../../../research-evidence/tracking-logs/wandb-e85-e86-20261109)，run ID 分别为`sjdbuh0p`、`sh3mrf3r`；图中状态与范围截至该快照，不推断之后的进度。聚合图从[统一脚本](../../../research/studies/learning_signal/weighted_targets/plot_e82_e83_e85_e86.py)重画，全部验证图默认读取冻结 CSV；仅`--refresh`重新提取原始输入。
+E85/E86的W&B快照位于[W&B 快照目录](../../../research-evidence/tracking-logs/wandb-e85-e86-20261109)，run ID 分别为`sjdbuh0p`、`sh3mrf3r`；图中状态与范围截至该快照，不推断之后的进度。聚合图从`统一脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/learning_signal/weighted_targets/plot_e82_e83_e85_e86.py`) 重画，全部验证图默认读取冻结 CSV；仅`--refresh`重新提取原始输入。
 
 ```bash
 python -m examples.mirroropd.research.studies.weighted_targets.plot_e82_e83_e85_e86 --refresh
 python -m examples.mirroropd.research.studies.weighted_targets.plot_validation_comparison
 ```
 
-E55–E57 原始日志及实际配置的[完整绘图输入](../../../../../../wandb-logs/MirrorOPD-verl/analysis/document-evidence-20261103/experiments/learning-signal/data/e55-e57-20261103/data.json)、[来源与脚本](data/e55-e57-20261103/provenance.json)、[汇总](data/e55-e57-20261103/summary.json)由[分析脚本](../../../research/studies/diagnostics/termination/analyze_e55_e57.py)复算。三组日志分别完成于北京时间 11 月 3 日 07:29:22、11 月 2 日 03:11:30、11 月 1 日 15:40:42；[云端指标核验](data/e55-e57-20261102-1600/cloud-audit.json)和[历史阶段报告](../../archive/experiments/weighted-target/2026-10-31-E55至E57阶段快照.md)保留当时范围，未覆盖冻结输入。
+E55–E57 原始日志及实际配置的[完整绘图输入](../../../../../../wandb-logs/MirrorOPD-verl/analysis/document-evidence-20261103/experiments/learning-signal/data/e55-e57-20261103/data.json)、[来源与脚本](data/e55-e57-20261103/provenance.json)、[汇总](data/e55-e57-20261103/summary.json)由`分析脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/diagnostics/termination/analyze_e55_e57.py`) 复算。三组日志分别完成于北京时间 11 月 3 日 07:29:22、11 月 2 日 03:11:30、11 月 1 日 15:40:42；[云端指标核验](data/e55-e57-20261102-1600/cloud-audit.json)和[历史阶段报告](../../archive/experiments/weighted-target/2026-10-31-E55至E57阶段快照.md)保留当时范围，未覆盖冻结输入。
 
 论文与官方源码 SHA 见[TOP-D 核对](data/e55-e57-20261101-2259/topd-comparison.json)，官方源码快照位于`examples/mirroropd/research-evidence/topd-comparison-20261101/source/`；[原始检索报告](../../progress/data/topd-20261101/paper-search.md)及[检索诊断](../../progress/data/topd-20261101/search-stderr.log)保持冻结。性能、精度与 optimizer 依据归[工程专题](../../archive/engineering/numerics-optimization/README.md)。
 

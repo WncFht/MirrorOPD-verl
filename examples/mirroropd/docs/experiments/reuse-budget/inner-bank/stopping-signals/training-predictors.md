@@ -10,7 +10,7 @@
 
 ## 实际数据、标签与时间边界
 
-分析入口是 [reuse_predictors.py](../../../../../research/studies/reuse_budget/reuse_predictors.py)，输出 [summary.json](signal-validation/summary.json)、[逐特征配对 CSV](signal-validation/pairs.csv) 与 [PDF 图](signal-validation/predictors.pdf)。原始来源逐文件记录 SHA256；新训练的完整指标日志保存为固定快照，默认复算不会继续吸收正在写入的日志。
+分析入口是 `reuse_predictors.py` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/reuse_predictors.py`)，输出 [summary.json](signal-validation/summary.json)、[逐特征配对 CSV](signal-validation/pairs.csv) 与 [PDF 图](signal-validation/predictors.pdf)。原始来源逐文件记录 SHA256；新训练的完整指标日志保存为固定快照，默认复算不会继续吸收正在写入的日志。
 
 | 数据                   | 本次覆盖                                                 | 在线特征 / 离线标签                                                                             | 可解释范围                                                   |
 | ---------------------- | -------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |

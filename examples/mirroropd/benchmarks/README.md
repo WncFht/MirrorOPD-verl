@@ -1,42 +1,46 @@
-# MirrorOPD 执行与数值实验
+# MirrorOPD 执行与数值性能基准
 
-本目录放有界的正确性、性能和资源实验。正式训练与通用评测分别从 `examples/mirroropd/launchers/` 和 `verl/` 进入；训练方法的长程科学比较归 `research/`。已有实验、负结果和复算证据从[infra 导航](../docs/infra/performance/prefix-execution.md)进入，运行结果不写回源码目录。
+本目录维护八个活跃文件，覆盖有界 CUDA 算子验收、八卡共享池外环训练计时、离线评测 GPU/CPU 流水线基准以及纯 CPU 回放工具。正式训练与通用评测由 `examples/mirroropd/launchers/` 和 `verl/` 承担；长程科学比较归 [research/](../research/README.md)。当前有效性能基线、实测结论与归档边界见[性能总览](../docs/infra/performance/README.md)，运行产物不写回源码目录。
 
-## 按问题选择入口
+## 活跃文件清单
 
-| 问题                                     | 目录 / 入口                                                                                                                        | 主要输出与边界                                                      |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| GPU 放置、chunk、增量评分与 actor 交接   | [gpu_scheduling](gpu_scheduling/README.md)                                                                                         | 显式 plan、逐 case 产物、GPU/阶段观测；独立实验，不替代正式 trainer |
-| Full-vocab 数值、head 性能与 hidden 探针 | [full_vocab](full_vocab/README.md)                                                                                                 | 固定输入的误差、耗时、容量和 token 对齐                             |
-| 原生训练 profile、bubble、token budget   | [profile](profile/README.md)                                                                                                       | 完整计时窗口、NVML/Nsight、actor 生命周期与分析                     |
-| 双模型生成与原生融合执行                 | [fusion](fusion/README.md)                                                                                                         | 独立拓扑、生命周期、数值与吞吐矩阵                                  |
-| 评测进程隔离、传输与恢复                 | [evaluation](evaluation/README.md)                                                                                                 | 评测 infra 验收，正式 suite/评分器仍用公共入口                      |
-| Tokenizer、EOS 与输出支持                | [model_compatibility](model_compatibility/README.md)                                                                               | 模型接入条件，不能用 token ID 相同代替语义对齐                      |
-| 固定 vLLM 参数扫描                       | [vllm_sweep](vllm_sweep/README.md)                                                                                                 | 指定环境下的扫描与选参，不能覆盖其他负载                            |
-| 历史单副本 rollout 测量                  | 根目录 `benchmark_decode.py`、`benchmark_saturated_rollout.py`、`benchmark_validation_concurrency.py`、`probe_rollout_capacity.py` | 保留既有调用路径和历史报告链接；新实现归所属专题                    |
-| 多实验共用的构造、采样与证据工具         | [common](common/README.md)                                                                                                         | 被入口调用，不反向依赖某个 CLI 或启动 GPU 作业                      |
+| 文件                                               | 运行环境 | 主要用途与边界                                                                                              | 关联文档                                                                  |
+| -------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| [`__init__.py`](__init__.py)                       | CPU      | 包初始化声明                                                                                                | —                                                                         |
+| [`_cuda.py`](_cuda.py)                             | CUDA     | 公共 CUDA event 同步与计时辅助（`sync_time_ms`、`benchmark_cuda_fn`）                                       | —                                                                         |
+| [`operators_cuda.py`](operators_cuda.py)           | CUDA     | 统一 CUDA 算子基准：`robust-prox`、`vllm-aligned`、`prefix-budget` 三个子命令                               | [算子性能](../docs/infra/performance/full-vocab/operators.md)             |
+| [`outer_training_8gpu.py`](outer_training_8gpu.py) | 8×GPU    | 独立共享池 8 卡 outer 循环计时基准，覆盖 `sampled`/`full_vocab`/`rprox` profile；`--dry-run` 不启动 trainer | [训练性能](../docs/infra/performance/full-vocab/training.md)              |
+| [`offline_eval_gpu.py`](offline_eval_gpu.py)       | GPU+CPU  | 离线 checkpoint 评测的解耦 GPU 生成与多进程 CPU 判分基准                                                    | [离线评测性能](../docs/infra/performance/checkpoint-evaluation/README.md) |
+| [`replay_eval_pool.py`](replay_eval_pool.py)       | CPU      | 复用已保存回答回放 `launchers.eval_pool` 长连接 TCP 与写盘发布路径，不执行生成与判分                        | [离线评测性能](../docs/infra/performance/checkpoint-evaluation/README.md) |
+| [`replay_packing.py`](replay_packing.py)           | CPU      | 审计已保存训练 rollout 并回放 DP/microbatch 划分器；不预测 GPU 速度或峰值显存                               | [性能总览](../docs/infra/performance/README.md)                           |
+| [`README.md`](README.md)                           | —        | 本索引与使用说明                                                                                            | —                                                                         |
 
-## 代码依赖与扩展
+已退役的旧基准目录（`gpu_scheduling/`、`full_vocab/`、`profile/`、`fusion/`、`evaluation/`、`model_compatibility/`、`vllm_sweep/`、`common/`）与旧根目录 `benchmark_*.py` / `probe_rollout_capacity.py` 永久锚定在基线提交 `ff7b2ecd0`，不再保留转发壳。
 
-```mermaid
-flowchart TD
-    CLI["专题 CLI / 显式 plan"] --> CASE["实验 case 与有界生命周期"]
-    CASE --> SUPPORT["common：worker 构造、NVML、JSON、源码快照"]
-    CASE --> CORE["verl 公共数值与训练接口"]
-    CASE --> ADAPTER["专题 decoder / scorer adapter"]
-    READ["分析与绘图"] --> DATA["已保存产物与配置"]
+## 常用命令
+
+从仓库根目录运行；`--help` 与 `--dry-run` 不申请 GPU：
+
+```bash
+# 查看 CUDA 算子基准子命令（纯标准库解析 --help）
+python3 -S -m examples.mirroropd.benchmarks.operators_cuda --help
+
+# 八卡外环基准配置预览（不启动训练或申请 GPU）
+python3 -S -m examples.mirroropd.benchmarks.outer_training_8gpu \
+  --profile rkl_opt_native_fast --output /tmp/bench-dry --dry-run
+
+# CPU 回放 DP/microbatch packing
+python3 -S -m examples.mirroropd.benchmarks.replay_packing --help
 ```
 
-**读图说明。** CLI 负责参数、环境和进程边界，case 负责一次实验，adapter 持有模型或 session。共享工具不能导入实验 CLI；正式 `verl/` 不依赖本目录。报告从保存产物读取，不通过构造模型补缺失结果。小型专用 probe 可以保留一个文件，不为目录整齐增加 registry、基类或转发模块。
+运行真实 GPU 基准（`operators_cuda`、`outer_training_8gpu`、`offline_eval_gpu`）和依赖 `verl` 的 `replay_eval_pool` 时，使用已安装项目依赖的原生解释器（如 `.venv-native/bin/python`）并显式指定 `--output` 到仓外输出目录。所有性能基准仅输出 `console` 与本地 JSON，不上传 SwanLab。
 
-新增消融首先扩展现有 plan 与 case；只有资源生命周期或输入合同不同，才新增 probe。可复用能力经独立验收后进入已有主线 owner，不将整套 benchmark runtime 搬入生产。当前在线停止的接入范围见[代码地图](../docs/archive/engineering/architecture-snapshots/prefix-execution.md)。
+## 依赖边界与验证
 
-## 执行、产物与检查
+`benchmarks/` 位于 Layer 3，只向上调用 `verl/` 主线接口、Layer 0 `paths.py` 与 Layer 1 `assets/`、`launchers/`，不反向被 `verl/` 或 Layer 1 导入。CPU 契约回归集中在 [test_benchmarks_v2_on_cpu.py](../../../tests/examples/benchmarks/test_benchmarks_v2_on_cpu.py)：
 
-GPU 入口按自身资源约束、显式计划和现有 guardian 运行；`--help` 与 CPU 测试不申请 GPU。不要通过导入模块启动任务、绑定设备或修改作业队列。设备绑定属于 worker 进程入口，在 CUDA 初始化前执行。
+```bash
+CUDA_VISIBLE_DEVICES='' .venv-native/bin/python -m pytest -q tests/examples/benchmarks/test_benchmarks_v2_on_cpu.py
+```
 
-生成、评分、更新和 GPU 回收分别验收。保留 token、生成 token、scorer forward token 分开计数；NVML、allocator、CUDA elapsed 和 kernel interval union 使用各自口径。LR0 测生命周期，非零 LR 冻结批测局部学习，完整多 outer 才包含真实同步与策略更新。
-
-`gpu_scheduling.run` 复用研究运行时的 source freezer，冻结完整 `verl/` 和显式项目依赖。子进程从冻结包以 canonical 模块入口执行，PYTHONPATH 不混入 checkout；不提供 flat worker/actor 别名。模型、数据和 Python 环境仍需独立记录，源码快照不等于完整环境冻结。
-
-修改 Python 后按仓库要求依次运行 Ruff 与 Ruff-format；运行对应 CPU 合同测试。真实模型/性能验收单独记录硬件、源码、输入、数值容差与成本范围，不以重构后的 CPU 回归代替 GPU 性能结论。
+CPU 回归仅校验 CLI、配置组合、dry-run 契约与回放确定性，不替代 GPU 硬件性能与数值容差验收。

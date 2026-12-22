@@ -101,7 +101,7 @@ $$
 
 ## 4. CPU 数值核对
 
-[可复现脚本](../../../research/checks/objectives/verify_distribution_spaces.py)用独立概率公式和当前生产入口作 CPU/FP64 检查，没有加载模型或使用 GPU。修复前的结果与源码身份保留在[审查证据](../../archive/engineering/evaluation/architecture-review-data/action-space-review-20261101/oracle.json)和[来源清单](../../archive/engineering/evaluation/architecture-review-data/action-space-review-20261101/provenance.json)；当前结果见[实现后验算](../../archive/engineering/evaluation/architecture-review-data/compatibility-implementation-20261101/oracle.json)。
+`可复现脚本` (`ff7b2ecd0:examples/mirroropd/research/checks/objectives/verify_distribution_spaces.py`) 用独立概率公式和当前生产入口作 CPU/FP64 检查，没有加载模型或使用 GPU。修复前的结果与源码身份保留在[审查证据](../../archive/engineering/evaluation/architecture-review-data/action-space-review-20261101/oracle.json)和[来源清单](../../archive/engineering/evaluation/architecture-review-data/action-space-review-20261101/provenance.json)；当前结果见[实现后验算](../../archive/engineering/evaluation/architecture-review-data/compatibility-implementation-20261101/oracle.json)。
 
 | 例子                              | 实测结果                                                                            | 含义                               |
 | --------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------- |

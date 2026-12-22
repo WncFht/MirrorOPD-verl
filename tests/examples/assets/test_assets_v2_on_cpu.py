@@ -270,23 +270,29 @@ def test_asset_name_resolves_registered_identity_and_ignores_legacy_locations(
     assert registry.asset_name("/custom/weight-view", registry_path=manifest) == "weight-view"
 
 
-def test_stripped_registry_parity_and_no_legacy_migration_helpers(tmp_path: Path):
+def test_model_registry_parity_without_locations(tmp_path: Path):
     for removed in ("resolve_location", "require_current_location", "checkpoint_path", "production_checkpoints"):
         assert not hasattr(registry, removed)
 
     original = registry.registry()
-    assert "locations" in original
-    stripped_models = []
+    assert "locations" not in original
     for entry in original["models"]:
-        cleaned = dict(entry)
-        if isinstance(cleaned.get("origin"), dict):
-            origin = dict(cleaned["origin"])
-            origin.pop("identity_evidence", None)
-            cleaned["origin"] = origin
-        stripped_models.append(cleaned)
-    stripped_path = tmp_path / "stripped_registry.json"
-    stripped_path.write_text(
-        json.dumps({"schema_version": original.get("schema_version", 1), "models": stripped_models}),
+        assert "identity_evidence" not in entry
+        assert "repo_correction_evidence" not in entry
+        origin = entry.get("origin")
+        if isinstance(origin, dict):
+            assert "identity_evidence" not in origin
+            assert "repo_correction_evidence" not in origin
+
+    with_legacy_locations_path = tmp_path / "with_legacy_locations_registry.json"
+    with_legacy_locations_path.write_text(
+        json.dumps(
+            {
+                "schema_version": original.get("schema_version", 1),
+                "models": original["models"],
+                "locations": {"/legacy/model/old": "/legacy/model/new"},
+            }
+        ),
         encoding="utf-8",
     )
 
@@ -298,14 +304,16 @@ def test_stripped_registry_parity_and_no_legacy_migration_helpers(tmp_path: Path
         "step80",
     ):
         assert registry.registered_model(alias, root=root) == registry.registered_model(
-            alias, root=root, registry_path=stripped_path
+            alias, root=root, registry_path=with_legacy_locations_path
         )
         assert registry.available_model(alias, root=root) == registry.available_model(
-            alias, root=root, registry_path=stripped_path
+            alias, root=root, registry_path=with_legacy_locations_path
         )
         canonical = registry.registered_model(alias, root=root)
-        assert registry.asset_name(canonical) == registry.asset_name(canonical, registry_path=stripped_path)
-    assert manage.selected_models(["all"]) == manage.selected_models(["all"], registry_path=stripped_path)
+        assert registry.asset_name(canonical) == registry.asset_name(
+            canonical, registry_path=with_legacy_locations_path
+        )
+    assert manage.selected_models(["all"]) == manage.selected_models(["all"], registry_path=with_legacy_locations_path)
 
 
 def test_rollout_model_path_contract_and_bind_policy_integration(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):

@@ -38,6 +38,6 @@ flowchart LR
 
 以下为原批次设计记录，包含 GT-Base-MATH 与本附录模型，不作为正文当前主比较的计数。
 
-扩展配置见[RL 分支计划](../../../../research/studies/teacher_transfer/fixed_transfer/plans/qwen3-rl-extension.json)。两组各训练 320 步，保留 64/320 步任务读出，新增 640 次更新与六组评测（两个 teacher、四个 student endpoint），共 15120 个新回答；原始 student 基线与冻结 S0 银行按内容身份复用。当前批次的配对、预算与采样条件保持原记录，扩展结果单独标明批次后再与共同面板比较。
+扩展配置见`RL 分支计划` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/plans/qwen3-rl-extension.json`)。两组各训练 320 步，保留 64/320 步任务读出，新增 640 次更新与六组评测（两个 teacher、四个 student endpoint），共 15120 个新回答；原始 student 基线与冻结 S0 银行按内容身份复用。当前批次的配对、预算与采样条件保持原记录，扩展结果单独标明批次后再与共同面板比较。
 
 两条已完成输入条件均保留 320 更新，不再纳入主比较的续训安排。

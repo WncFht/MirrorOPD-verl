@@ -104,7 +104,7 @@ python3 -m examples.mirroropd.launchers.hq eval-pool \
 
 [评测池](../../launchers/eval_pool.py)对含 24,576 token 及以上回答上限的套件，默认单次最多领 32 条，每卡最多 128 条活跃序列、160 条排队及活跃请求合计。之前的 512 条窗口容易在最后几张卡的队列里积压长答。新上限限制预领量，不改变采样种子、回答上限、判题协议和 KV 精度。进度数字只在回答结束后增加，排查停滞还应核对引擎的实时生成速率、活跃请求及启动日志。
 
-恢复时先核对模型、题单和协议指纹，再核对已保存回答的题号、采样号和 ID。只有评分、完成计数、指标和摘要一致时才跳过评分。未写完的末行可备份修复，文件内部的损坏或相同槽位的冲突记录必须报错。研究用的[单词分支](../../research/studies/coherence_plateau/decision_forks.py)与[交叉续写](../../research/studies/coherence_plateau/prefix_handoff.py)另用[单写者分片恢复](../../research/studies/coherence_plateau/shard_resume.py)，按原卡、原分片最多自动重试一次，不重做已经返回的请求。
+恢复时先核对模型、题单和协议指纹，再核对已保存回答的题号、采样号和 ID。只有评分、完成计数、指标和摘要一致时才跳过评分。未写完的末行可备份修复，文件内部的损坏或相同槽位的冲突记录必须报错。研究用的`单词分支` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/decision_forks.py`) 与`交叉续写` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/prefix_handoff.py`) 另用`单写者分片恢复` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/shard_resume.py`)，按原卡、原分片最多自动重试一次，不重做已经返回的请求。
 
 **12 月 16 日八卡运行记录。** 作业 587 使用原配置，588 使用上述新配置。六份评测各 10,283 答，逐条核对样本、种子、协议及评分，合计 61,698 答。吞吐按每个检查点首次领题到发布的时间计算，单位为输出 token/s。不同检查点可并行，不能将各自用时相加估算总墙钟时间。
 

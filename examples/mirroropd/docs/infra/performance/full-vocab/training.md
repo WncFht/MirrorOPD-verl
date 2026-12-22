@@ -40,7 +40,7 @@ Qwen3-1.7B ← Qwen3-4B-Instruct-2507，8×H800。使用全词表 FKL、每轮 2
 
 ![2026-12-07 8×H800 Outer-2 阶段对比](figures/h800-outer-comparison-20261207.png)
 
-五组均在 8×H800（`shared_sync`）完成 2 outer，`batch_size=256`、`reuse=16`、`lr=1e-6`（共 32 次更新），入口为 [benchmark_training_outer_8gpu.py](../../../../benchmarks/full_vocab/benchmark_training_outer_8gpu.py)（`console` + 本地 JSON，不上传 SwanLab），证据位于 `runs/infra-bench-20261207/training-8gpu/<profile>/`。
+五组均在 8×H800（`shared_sync`）完成 2 outer，`batch_size=256`、`reuse=16`、`lr=1e-6`（共 32 次更新），入口为 [outer_training_8gpu.py](../../../../benchmarks/outer_training_8gpu.py)（`console` + 本地 JSON，不上传 SwanLab），证据位于 `runs/infra-bench-20261207/training-8gpu/<profile>/`。
 
 | Profile                 | 目标              | Backend / chunk          | 执行                | Budget | Routing          |
 | :---------------------- | :---------------- | :----------------------- | :------------------ | -----: | :--------------- |
@@ -77,7 +77,7 @@ Qwen3-1.7B ← Qwen3-4B-Instruct-2507，8×H800。使用全词表 FKL、每轮 2
 
 ## 共享八卡的阶段与生成长尾（`reuse=1`，2026-11-29）
 
-在 `bsud-quicksilver-glrm-7` 8×H800 上以 `batch=64, reuse=1, cap=16384` 运行两轮（[opd_bubbles.py](../../../../benchmarks/profile/opd_bubbles.py)、[时间线图](data/opd-bubbles/gpu-timeline-warm.png)、[汇总](data/opd-bubbles/summary.json)）：
+在 `bsud-quicksilver-glrm-7` 8×H800 上以 `batch=64, reuse=1, cap=16384` 运行两轮（`opd_bubbles.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/opd_bubbles.py`)、[时间线图](data/opd-bubbles/gpu-timeline-warm.png)、[汇总](data/opd-bubbles/summary.json)）：
 
 | 阶段/观察                         | Outer 1（含冷启动） |            Outer 2（已预热） |
 | :-------------------------------- | ------------------: | ---------------------------: |
@@ -114,7 +114,7 @@ Qwen3-1.7B ← Qwen3-4B-Instruct-2507，8×H800。使用全词表 FKL、每轮 2
 
 | 专题                                      | 核心观测与结论                                                                                                                                         | 详细来源                                                                                                                                                                            |
 | :---------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Actor 固定输入配对（11-04）**           | 短/长/混合长度下 `precompute` → `precompute_fused` 将 actor 耗时降至 `3.48s`（-6.4%）；`benchmark_actor_settings.py` 保留配对复算入口                  | [benchmark_actor_settings.py](../../../../benchmarks/profile/benchmark_actor_settings.py)、[aggregate-future](data/aggregate-future-20261104/validation.json)                       |
+| **Actor 固定输入配对（11-04）**           | 短/长/混合长度下 `precompute` → `precompute_fused` 将 actor 耗时降至 `3.48s`（-6.4%）；`benchmark_actor_settings.py` 保留配对复算入口                  | `benchmark_actor_settings.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/profile/benchmark_actor_settings.py`)、[aggregate-future](data/aggregate-future-20261104/validation.json)   |
 | **Reuse 成本对比（`reuse=1` vs `16`）**   | 4 卡 graph 基线 `reuse=1` 下 rollout 占 69.1%；`reuse=16` 下 actor 占 outer 的 74%–80%                                                                 | [budgets 数据](../../../experiments/learning-signal/sampled-full.md)                                                                                                                |
 | **Full-KL vs sampled（早期 E14/E15）**    | 8×A100 旧栈中 full actor 略慢但省去 old-log-prob/advantage 阶段后普通 outer 更短；当前原生最优 S vs F 对照见 [sampled-full](../sampled-full/README.md) | [五组 Math 实验对比](../../../experiments/learning-signal/sampled-full.md#five-7-时间成本显存和资源活动)                                                                            |
 | **无 teacher 缓存即时 RKL 评分（10-31）** | 单张 H800（128 条 × 2048 token）：Qwen3-1.7B/4B/8B teacher 下整批 16.10s / 24.4s / 37.9s                                                               | [runtime.md](../../training/runtime.md)                                                                                                                                             |

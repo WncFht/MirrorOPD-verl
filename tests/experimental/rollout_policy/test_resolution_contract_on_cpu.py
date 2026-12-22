@@ -140,11 +140,11 @@ def test_engine_configuration_does_not_mutate_the_validated_input():
 
 
 def test_application_resolver_accepts_nested_checkpoint_alias_after_parsing(tmp_path, monkeypatch):
-    from examples.mirroropd.assets import paths
+    from examples.mirroropd.assets import registry
 
     root, config = setup_model(tmp_path)
-    monkeypatch.setattr(paths, "available_model", lambda alias: root if alias == "fixture-model" else None)
-    config.rollout_model_resolver = "examples.mirroropd.assets.paths.rollout_model_path"
+    monkeypatch.setattr(registry, "available_model", lambda alias: root if alias == "fixture-model" else None)
+    config.rollout_model_resolver = "examples.mirroropd.assets.registry.rollout_model_path"
     policy = RolloutPolicyConfig.parse({"model": {"kind": "checkpoint", "ref": "fixture-model"}})
     bindings, state = bind_policy(config, policy)
     assert bindings["model"].path == str(root)
@@ -153,7 +153,7 @@ def test_application_resolver_accepts_nested_checkpoint_alias_after_parsing(tmp_
 
 @pytest.mark.parametrize("reference", ["explicit", "alias"])
 def test_application_resolver_loads_flat_layout_without_projecting_to_history(tmp_path, monkeypatch, reference):
-    from examples.mirroropd.assets import paths
+    from examples.mirroropd.assets import registry
 
     root, config = setup_model(tmp_path)
     monkeypatch.chdir(tmp_path)
@@ -167,8 +167,8 @@ def test_application_resolver_loads_flat_layout_without_projecting_to_history(tm
         revision="a" * 40,
         path="model/hub/org--model/" + "a" * 40,
     )
-    monkeypatch.setattr(paths, "registry", lambda **kwargs: dict(models=[entry], locations={str(root): str(canonical)}))
-    config.rollout_model_resolver = "examples.mirroropd.assets.paths.rollout_model_path"
+    monkeypatch.setattr(registry, "registry", lambda **kwargs: dict(models=[entry]))
+    config.rollout_model_resolver = "examples.mirroropd.assets.registry.rollout_model_path"
     # Keep the short alias distinct from a directory relative to the current cwd.
     cwd = tmp_path / "checkout"
     cwd.mkdir()
@@ -187,7 +187,7 @@ def test_application_resolver_loads_flat_layout_without_projecting_to_history(tm
 
 
 def test_application_resolver_reports_missing_explicit_directory_without_alias_lookup(tmp_path):
-    from examples.mirroropd.assets.paths import rollout_model_path
+    from examples.mirroropd.assets.registry import rollout_model_path
 
     with pytest.raises(FileNotFoundError, match="Local model directory does not exist"):
         rollout_model_path(str(tmp_path / "missing"))

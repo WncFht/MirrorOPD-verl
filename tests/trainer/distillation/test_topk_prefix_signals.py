@@ -84,21 +84,3 @@ def test_cuda_collector_matches_independent_cpu_reference():
     torch.testing.assert_close(gpu.rkl.cpu(), cpu.rkl, atol=2e-6, rtol=2e-5)
     for key, value in cpu.extra_values.items():
         torch.testing.assert_close(gpu.extra_values[key].cpu(), value, atol=0, rtol=0)
-
-
-def test_top16_strict_eta_and_budget_lengths():
-    import numpy as np
-
-    from examples.mirroropd.research.studies.reuse_budget.prefix_signal_report import cuts
-    from examples.mirroropd.research.studies.reuse_budget.topk_signal_report import length_summary
-
-    # With k=16, o<.7 means intersection <=11, while intersection=12 passes.
-    count = np.array([12, 11, 16, 0, 12, 11])
-    cumulative = np.cumsum(count / 16 < 0.7)
-    assert cumulative.tolist() == [0, 1, 1, 2, 2, 3]
-    assert cuts([cumulative], 1).tolist() == [3]
-    summary = length_summary(np.array([3, 6]), np.array([6, 6]))
-    assert summary["retained_tokens"] == 9
-    assert summary["retained_fraction"] == 0.75
-    assert summary["full_rows"] == 1
-    assert summary["length_quantiles"]["p50"] == 4.5

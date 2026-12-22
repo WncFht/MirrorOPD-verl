@@ -145,7 +145,7 @@ def test_capture_bridge_preserves_behavior_logprobs():
 def test_preparation_rebinds_ray_imports_and_preserves_external_dependencies(tmp_path):
     from omegaconf import OmegaConf
 
-    from examples.mirroropd.research.studies.rkl_optimizers.topk_matched_sweep import bind_runtime_source
+    from examples.mirroropd.research.runtime.source import bind_runtime_source
 
     old, new, external = [tmp_path / name for name in ("old", "snapshot", "cluster_tools")]
     marker = "verl/trainer/ppo/v1/trainer_base.py"

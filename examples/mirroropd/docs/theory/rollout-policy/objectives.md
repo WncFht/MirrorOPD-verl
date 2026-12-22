@@ -481,12 +481,12 @@ pyBregMan 的 `ChernoffInformation.chernoff_point` 可用 `MultinomialManifold(k
 
 Frank Nielsen 的 Bernoulli Java 示例 $p=0.1,q=0.7$ 已编译运行，原端点约定的系数为 0.46607633，中心概率为 0.36084881，两侧 KL 约为 0.24432138；Gaussian 专用实现只阅读了源码。[^java-code][^java-gaussian] 这些实现不提供双模型 KV、GPU 批量解码或训练集成。
 
-| 证据与复算                                                                                                                                    | 核验范围                                                                                                        |
-| --------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| [中心结果](../../literature/rollout-policy/data/numerical-audit.json)与[脚本](../../../research/checks/rollout_policy/audit_centers.py)       | 40 对合成分布；Hellinger 半径相对 SLSQP 最大误差约 $4.39\times10^{-13}$                                         |
-| [聚合结果](../../literature/rollout-policy/data/aggregation-audit.json)与[脚本](../../../research/checks/rollout_policy/audit_aggregation.py) | 100 对分布；$\mathrm{KL}(q_M\Vert q_S)=C_0-B_0$ 最大误差约 $2.98\times10^{-16}$；折中目标在几何族上对照稠密网格 |
-| [来源与 IS 核验脚本](../../../research/checks/rollout_policy/audit_source_weights.py)                                                         | 二元三步树、16 种来源；精确枚举局部梯度、重复更新动作比、序列中心和错误权重反例，并核对单样本归一化             |
-| [Java 输出](../../literature/rollout-policy/data/java-audit.txt)                                                                              | 作者 Bernoulli 示例，源码与启动器见理论目录 `scripts/`                                                          |
+| 证据与复算                                                                                                                                                           | 核验范围                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| [中心结果](../../literature/rollout-policy/data/numerical-audit.json)与`脚本` (`ff7b2ecd0:examples/mirroropd/research/checks/rollout_policy/audit_centers.py`)       | 40 对合成分布；Hellinger 半径相对 SLSQP 最大误差约 $4.39\times10^{-13}$                                         |
+| [聚合结果](../../literature/rollout-policy/data/aggregation-audit.json)与`脚本` (`ff7b2ecd0:examples/mirroropd/research/checks/rollout_policy/audit_aggregation.py`) | 100 对分布；$\mathrm{KL}(q_M\Vert q_S)=C_0-B_0$ 最大误差约 $2.98\times10^{-16}$；折中目标在几何族上对照稠密网格 |
+| `来源与 IS 核验脚本` (`ff7b2ecd0:examples/mirroropd/research/checks/rollout_policy/audit_source_weights.py`)                                                         | 二元三步树、16 种来源；精确枚举局部梯度、重复更新动作比、序列中心和错误权重反例，并核对单样本归一化             |
+| [Java 输出](../../literature/rollout-policy/data/java-audit.txt)                                                                                                     | 作者 Bernoulli 示例，源码与启动器见理论目录 `scripts/`                                                          |
 
 来源脚本 seed20261106 的直接梯度与精确 IS 梯度最大误差小于 $1.12\times10^{-16}$，有限差分误差约 $1.28\times10^{-11}$。误用前缀 surrogate 替代局部 fusion 时差为 $6.73\times10^{-4}$，误用 fresh 回答长度时差为 $8.31\times10^{-2}$。这是同一合成树上的恒等式与反例，不是 LLM 学习效果或 GPU 性能结果。
 

@@ -294,4 +294,4 @@ $$
 
 这只是核算关系，不是吞吐预测；实际还需计入调度、重新评分与缓存。R-prefix 物理截短输入，能同时减少 backbone 工作，所以相同 retained tokens 的非连续 mask 可能比 prefix 更慢。若它能改善质量，需要在质量—总墙钟曲线上证明值得，而不是仅展示 selected-token/s。
 
-CPU 双精度验算脚本见[verify_token_alignment.py](../../research/checks/objectives/verify_token_alignment.py)，核对 RKL logit/头梯度、JVP/中心差分、sketch 分块恒等式和排序反例；本次 10 个种子的最大绝对误差：解析/JVP/分块恒等式小于 $2\times10^{-15}$，中心差分小于 $9\times10^{-11}$。它只核验局部代数，不代表 GPU 算子支持或真实模型 proxy 质量已经通过。
+CPU 双精度验算脚本见`verify_token_alignment.py` (`ff7b2ecd0:examples/mirroropd/research/checks/objectives/verify_token_alignment.py`)，核对 RKL logit/头梯度、JVP/中心差分、sketch 分块恒等式和排序反例；本次 10 个种子的最大绝对误差：解析/JVP/分块恒等式小于 $2\times10^{-15}$，中心差分小于 $9\times10^{-11}$。它只核验局部代数，不代表 GPU 算子支持或真实模型 proxy 质量已经通过。

@@ -16,15 +16,15 @@
 
 ## 验证矩阵
 
-| 层次          | 核对内容                                                                        | 测试入口                                                                                                                                                                                                    |
-| ------------- | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Endpoint 数值 | Dense/FP64 对照、hidden/head VJP、额外 teacher 行、空局部 mask、非单位 upstream | [test_full_vocab_on_cpu.py](../../../../../../tests/trainer/distillation/test_full_vocab_on_cpu.py)                                                                                                         |
-| Mirror 数值   | Target、eta、MDPO/BPO 值与 VJP、q/T 无梯度、诊断开关                            | [test_mirror_on_cpu.py](../../../../../../tests/trainer/distillation/test_mirror_on_cpu.py)、[test_mirror_on_gpu.py](../../../../../../tests/trainer/distillation/test_mirror_on_gpu.py)                    |
-| 近目标精度    | 大行常数、小残差、实际混合精度链路                                              | [数值审计](../../../archive/engineering/numerics/2026-10-26-数值链路审计.md)                                                                                                                                |
-| 模型          | Qwen adapter、tied head、普通 forward 回退、teacher 重建                        | [test_full_vocab_adapter_on_cpu.py](../../../../../../tests/trainer/distillation/test_full_vocab_adapter_on_cpu.py)、[verify_teacher_hidden.py](../../../../benchmarks/full_vocab/verify_teacher_hidden.py) |
-| 数据与 IO     | Key 重排、预测位置、mask 空洞、同步/异步读写与异常传播                          | [test_hidden_io_on_cpu.py](../../../../../../tests/trainer/distillation/test_hidden_io_on_cpu.py)                                                                                                           |
-| 指标          | 行值复用、位置 sum/count、全局归约                                              | [test_full_vocab_position_on_cpu.py](../../../../../../tests/trainer/distillation/test_full_vocab_position_on_cpu.py)                                                                                       |
-| 分布式        | FSDP head/backbone 更新、全局 token 分母、空 rank、checkpoint 下一步一致性      | [test_full_vocab_fsdp2.py](../../../../../../tests/special_distributed/test_full_vocab_fsdp2.py)、[test_mirror_fsdp2.py](../../../../../../tests/special_distributed/test_mirror_fsdp2.py)                  |
+| 层次          | 核对内容                                                                        | 测试入口                                                                                                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Endpoint 数值 | Dense/FP64 对照、hidden/head VJP、额外 teacher 行、空局部 mask、非单位 upstream | [test_full_vocab_on_cpu.py](../../../../../../tests/trainer/distillation/test_full_vocab_on_cpu.py)                                                                                                                             |
+| Mirror 数值   | Target、eta、MDPO/BPO 值与 VJP、q/T 无梯度、诊断开关                            | [test_mirror_on_cpu.py](../../../../../../tests/trainer/distillation/test_mirror_on_cpu.py)、[test_mirror_on_gpu.py](../../../../../../tests/trainer/distillation/test_mirror_on_gpu.py)                                        |
+| 近目标精度    | 大行常数、小残差、实际混合精度链路                                              | [数值审计](../../../archive/engineering/numerics/2026-10-26-数值链路审计.md)                                                                                                                                                    |
+| 模型          | Qwen adapter、tied head、普通 forward 回退、teacher 重建                        | [test_full_vocab_adapter_on_cpu.py](../../../../../../tests/trainer/distillation/test_full_vocab_adapter_on_cpu.py)、`verify_teacher_hidden.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/full_vocab/verify_teacher_hidden.py`) |
+| 数据与 IO     | Key 重排、预测位置、mask 空洞、同步/异步读写与异常传播                          | [test_hidden_io_on_cpu.py](../../../../../../tests/trainer/distillation/test_hidden_io_on_cpu.py)                                                                                                                               |
+| 指标          | 行值复用、位置 sum/count、全局归约                                              | [test_full_vocab_position_on_cpu.py](../../../../../../tests/trainer/distillation/test_full_vocab_position_on_cpu.py)                                                                                                           |
+| 分布式        | FSDP head/backbone 更新、全局 token 分母、空 rank、checkpoint 下一步一致性      | [test_full_vocab_fsdp2.py](../../../../../../tests/special_distributed/test_full_vocab_fsdp2.py)、[test_mirror_fsdp2.py](../../../../../../tests/special_distributed/test_mirror_fsdp2.py)                                      |
 
 CPU 的 `precompute_fused` 请求现在应明确拒绝；参考数值检查使用 precompute/dense，真实 CUDA BF16 kernel 单独检查；小模型分布式恢复不替代 V1/Ray 任意故障点恢复；短训练通过不证明长期质量或目标单调下降。
 
@@ -78,7 +78,7 @@ FSDP2 使用本地随机小模型，真实包装 head、teacher capture、CPU of
 
 [离线复核摘要](../../performance/full-vocab/data/aggregate-future-20261104/evaluation-gpu-audit.json)逐事件验证 `(bank,id)` 唯一覆盖、轨迹身份、原始 response mask token 数，以及两 rank 的 `unchanged/state_digest`；从 Parquet 独立复算 source 题均、history 批均和 public 分域／域均指标，误差阈值为 $10^{-12}$。当前与初始 student 的 accuracy 样本身份唯一且与生成覆盖一致，指标由评分表复算；32-token 回答只验证执行与产物，不能解释科学质量。两条运行均未启用最终 HF export，不作为导出／重载复测。
 
-[SourceLifecycleProbe](../../../../benchmarks/evaluation/lifecycle_probe.py)在实际训练边界核对同步前 pending、重复 validate 不改写事件、同步后驻留版本正确并发布完成。在 outer1 的本地 `event.finish` 写入前注入一次发布错误，错误上抛、pending 保留，恢复后显式重试发布且不重新评分；outer2 正常完成。这覆盖本地发布失败，不模拟未完成远端 GPU RPC。原始 lifecycle JSONL、冻结源码、配置、退出状态与复核命令见[测量身份](../../performance/full-vocab/data/aggregate-future-20261104/evaluation-gpu-manifest.json)。
+`SourceLifecycleProbe` (`ff7b2ecd0:examples/mirroropd/benchmarks/evaluation/lifecycle_probe.py`) 在实际训练边界核对同步前 pending、重复 validate 不改写事件、同步后驻留版本正确并发布完成。在 outer1 的本地 `event.finish` 写入前注入一次发布错误，错误上抛、pending 保留，恢复后显式重试发布且不重新评分；outer2 正常完成。这覆盖本地发布失败，不模拟未完成远端 GPU RPC。原始 lifecycle JSONL、冻结源码、配置、退出状态与复核命令见[测量身份](../../performance/full-vocab/data/aggregate-future-20261104/evaluation-gpu-manifest.json)。
 
 GPU 路径暴露的两处缺陷分别由 `0138972f` 与 `8e173e90` 修复：生成协议预检改由各 readout owner 声明；source 初始 RKL bank 显式跳过任务奖励，空生成结果不再被空 keys 清理错误覆盖。默认验证继续使用原 reward 协议。包含新增回归的评估／rollout CPU 选择为 98 passed；两个失败运行保留在测量身份中，没有覆盖原证据。
 
@@ -96,7 +96,7 @@ $$
 
 其中学习率 $\alpha=10^{-3}$、weight decay $w_d=0.01$、$\epsilon=10^{-8}$，$\hat m_t$／$\hat v_t$ 为 bias-corrected moments。复算预测该 bias 的两路径参数差为 $1.63338947\times10^{-5}$，实测为 $1.63338846\times10^{-5}$；该 bias 单路径 FP64 复算与 FP32 实际更新的最大残差为 $1.41\times10^{-10}$。head 的微小差异经低精度主干反传后进入小 moment 的 Adam 除法，足以解释这次参数差；不需要假设 checkpoint 漏恢复或 optimizer 换算法。这里的学习率比正式实验 $10^{-6}$ 大 1000 倍，不能据此外推正式训练的漂移幅度或质量。
 
-[A/A 结果](../../performance/full-vocab/data/aggregate-future-20261104/mdpo-aa-fused.json)、[逐参数复算](../../performance/full-vocab/data/aggregate-future-20261104/mdpo-adam-replay.json)及[命令／哈希](../../performance/full-vocab/data/aggregate-future-20261104/mdpo-adam-replay-manifest.json)保存证据。[FSDP2 测试](../../../../../../tests/special_distributed/test_mirror_fsdp2.py)的 `--diagnostic-dir` 在断言前落盘；[复算入口](../../../../benchmarks/full_vocab/analyze_optimizer_drift.py)读取这组两 rank、三 update 的 weighted-MDPO fixture。原严格参数门槛仍失败且保持原值；该诊断没有修改生产 kernel、optimizer 或精度，也不宣称多步低精度轨迹逐位等价。
+[A/A 结果](../../performance/full-vocab/data/aggregate-future-20261104/mdpo-aa-fused.json)、[逐参数复算](../../performance/full-vocab/data/aggregate-future-20261104/mdpo-adam-replay.json)及[命令／哈希](../../performance/full-vocab/data/aggregate-future-20261104/mdpo-adam-replay-manifest.json)保存证据。[FSDP2 测试](../../../../../../tests/special_distributed/test_mirror_fsdp2.py)的 `--diagnostic-dir` 在断言前落盘；`复算入口` (`ff7b2ecd0:examples/mirroropd/benchmarks/full_vocab/analyze_optimizer_drift.py`) 读取这组两 rank、三 update 的 weighted-MDPO fixture。原严格参数门槛仍失败且保持原值；该诊断没有修改生产 kernel、optimizer 或精度，也不宣称多步低精度轨迹逐位等价。
 
 ## 运行检查
 
@@ -109,7 +109,7 @@ python -m pytest -q \
   tests/trainer/distillation/test_hidden_io_on_cpu.py
 ```
 
-GPU/分布式测试需要已分配的设备与匹配依赖。使用现有原生环境，按具体测试的参数指定 world size、backend 与输出目录；短 smoke 可使用 [smoke_full_reverse_kl.sh](../../../../smoke/smoke_full_reverse_kl.sh)，其短长度、验证关闭和 attention override 不能作为正式性能设置。
+GPU/分布式测试需要已分配的设备与匹配依赖。使用现有原生环境，按具体测试的参数指定 world size、backend 与输出目录；短 smoke 可使用 `smoke_full_reverse_kl.sh` (`ff7b2ecd0:examples/mirroropd/smoke/smoke_full_reverse_kl.sh`)，其短长度、验证关闭和 attention override 不能作为正式性能设置。
 
 Frozen teacher 的 SDPA 单模型重建只验证 logits/位置关系，不替代多轮 IF 模板、监督 mask 和完整任务验证。性能比较前的数值门控见[测量方法](../../performance/full-vocab/methodology.md#正确性门控)。
 

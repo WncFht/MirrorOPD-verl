@@ -45,8 +45,7 @@ def test_partial_callbacks_and_retired_configuration_fail_at_construction(monkey
         ("verl.trainer.evaluation.coordinator", "EvaluationCoordinator", True),
         ("verl.trainer.evaluation.source_history", "SourceHistoryReadout", True),
         ("verl.trainer.evaluation.reload", "HFReloadReadout", True),
-        ("examples.mirroropd.benchmarks.profile.native_evaluation", "NativeRKLProbe", True),
-        ("examples.mirroropd.research.studies.rollout_sources.prefix_fusion.callback", "ScientificReadout", False),
+        ("examples.mirroropd.launchers.callbacks", "PerInnerReadout", True),
     ],
 )
 def test_all_live_readout_consumers_declare_the_lifecycle(module, name, owns_validation):

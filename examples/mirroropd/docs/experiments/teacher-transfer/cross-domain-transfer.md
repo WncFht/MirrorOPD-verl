@@ -183,11 +183,11 @@ Accuracy 使用全部 1648 题，每模型／节点生成 6703 条回答。各 b
 
 完整日志位于仓库 `examples/mirroropd/research-evidence/evaluation-inputs/unified-evaluation-20261031/justrl-r1-1p5b-math-50outer-common-v1/`。运行清单核对到 6400 道唯一训练题、1600 条实际更新、51 个完整评估节点，RKL 无无效读数。最终只保留一个 HF 模型，不含 optimizer 或中途恢复点；native 重载和独立新进程 HF 回读均通过，原 128 条来源轨迹的逐题 RKL 最大误差为 0，见[独立回读记录](transfer-mechanism/r1/data/justrl-math-refresh-20261101/hf-reload.json)。
 
-[分析表与来源 hash](transfer-mechanism/r1/data/justrl-math-refresh-20261101/summary.json)、[图表清单](transfer-mechanism/r1/figures/justrl-math-refresh-20261101/manifest.json)记录实际产物。图表由[统一绘图入口](../../../research/studies/diagnostics/pipeline/plot_unified_evaluation.py)生成，分析表由[汇总入口](../../../research/studies/diagnostics/pipeline/summarize_unified_evaluation.py)生成；CSV、PNG、PDF 与审计记录同目录保存。
+[分析表与来源 hash](transfer-mechanism/r1/data/justrl-math-refresh-20261101/summary.json)、[图表清单](transfer-mechanism/r1/figures/justrl-math-refresh-20261101/manifest.json)记录实际产物。图表由`统一绘图入口` (`ff7b2ecd0:examples/mirroropd/research/studies/diagnostics/pipeline/plot_unified_evaluation.py`) 生成，分析表由`汇总入口` (`ff7b2ecd0:examples/mirroropd/research/studies/diagnostics/pipeline/summarize_unified_evaluation.py`) 生成；CSV、PNG、PDF 与审计记录同目录保存。
 
 图目录同时保存`plot-inputs.json`与完整数值 CSV。在相同 Python 依赖及 figure-viz 样式环境下，可以将这个图目录直接传给绘图入口的`--run`，输出到新的`--output`目录，不需要模型权重或原始 rollout 文件。12 张 PNG 的独立重绘已逐像素核对一致；图输入有 hash 校验，每个 run 必须使用独立输出目录。
 
-分 bench 与逐题审计由[审计绘图入口](../../../research/studies/diagnostics/pipeline/audit_question_rkl.py)生成，新图见[图表清单](transfer-mechanism/r1/figures/justrl-bench-audit-20261101/manifest.json)。
+分 bench 与逐题审计由`审计绘图入口` (`ff7b2ecd0:examples/mirroropd/research/studies/diagnostics/pipeline/audit_question_rkl.py`) 生成，新图见[图表清单](transfer-mechanism/r1/figures/justrl-bench-audit-20261101/manifest.json)。
 
 其余诊断包括[1600 次更新的 loss／梯度](transfer-mechanism/r1/figures/justrl-math-refresh-20261101/training-updates.png)、[逐题初末配对](transfer-mechanism/r1/figures/justrl-math-refresh-20261101/paired-question-rkl.png)、[评估阶段耗时](transfer-mechanism/r1/figures/justrl-math-refresh-20261101/evaluation-timing.png)。实际协议以冻结配置为准，后续共同支持条件 RKL 和模型适配代码不会改变本实验的原生 head 指标。
 

@@ -487,7 +487,7 @@ $$
 
 ### 5.1 生成与评分设置
 
-沿用[原文 §5.3](../NATIVE_OPERATOR_THEORY_ZH.md#audit) 的一个具体选择，学生 Qwen3-1.7B，教师 Qwen3-4B-Instruct-2507，生成上限 16,384，温度一，top-p 一，关闭 top-k，双停止 ID 151643、151645，保留实际的重复检测。原生 RoPE，按各自配置校验提示加回答的总长度。先运行无过滤版本。合法采样 ID 由实际 tokenizer 及处理器给出，不能猜测为固定连续区间。[现有探针](../../../../../research/studies/offline_fkl/basin_phase_portrait_probe.py) 的 `ProductionSamplingLogitsProcessor` 与 `evaluate_bank_with_grad_projections` 区分了生成屏蔽与输出头评分。[分布定义](../../../../../../../verl/trainer/distillation/distribution.py) 区分原生输出行和显式条件化。以下评分取完整且同序的 151,936 行。若改成共同子集，需分别选择两端行并各自重新归一化，且先核实 token 语义。
+沿用[原文 §5.3](../NATIVE_OPERATOR_THEORY_ZH.md#audit) 的一个具体选择，学生 Qwen3-1.7B，教师 Qwen3-4B-Instruct-2507，生成上限 16,384，温度一，top-p 一，关闭 top-k，双停止 ID 151643、151645，保留实际的重复检测。原生 RoPE，按各自配置校验提示加回答的总长度。先运行无过滤版本。合法采样 ID 由实际 tokenizer 及处理器给出，不能猜测为固定连续区间。`现有探针` (`ff7b2ecd0:examples/mirroropd/research/studies/offline_fkl/basin_phase_portrait_probe.py`) 的 `ProductionSamplingLogitsProcessor` 与 `evaluate_bank_with_grad_projections` 区分了生成屏蔽与输出头评分。[分布定义](../../../../../../../verl/trainer/distillation/distribution.py) 区分原生输出行和显式条件化。以下评分取完整且同序的 151,936 行。若改成共同子集，需分别选择两端行并各自重新归一化，且先核实 token 语义。
 
 每条保留无填充的 prompt 和 response ID、原 mask、生成权重及 tokenizer 版本、行为 log-prob、终止原因、题号、采样种子和处理器设置。重复停止后的强制占位 EOS 不算决策。下面代码限定无 padding、所有实际动作均计入损失、无额外动作相关筛选。非连续掩码需分开记录动作时钟和评分时钟，分数保留全部真实动作。若评分权在当次动作前已知，式 (2) 中 $I_t$ 换作评分权，$L$ 换作其总和，式 (4) 用加权运行均值的差。其他掩码回到式 (1)。
 

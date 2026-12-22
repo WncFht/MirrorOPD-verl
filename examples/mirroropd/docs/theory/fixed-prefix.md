@@ -335,7 +335,7 @@ $$
 
 ### 6. 数值验算与论文证据
 
-[原有 CPU 验算](../../research/checks/objectives/verify_fixed_prefix.py)与[保存结果](../literature/learning-signal/data/gradient-audit.json)覆盖 current IS、冻结信号加 KL、修正标量和 NoIS 平方误差。四种更新及镜像正则的新增枚举验算见[verify_offpolicy_objectives.py](../../research/checks/objectives/verify_offpolicy_objectives.py)及[结果](data/offpolicy-objectives.json)。论文实验与固定版本实现证据继续在[原审计文档](../literature/learning-signal/2026-10-21-固定前缀下的优势估计与重要性采样.md#6-论文与实现证据)维护。
+`原有 CPU 验算` (`ff7b2ecd0:examples/mirroropd/research/checks/objectives/verify_fixed_prefix.py`) 与[保存结果](../literature/learning-signal/data/gradient-audit.json)覆盖 current IS、冻结信号加 KL、修正标量和 NoIS 平方误差。四种更新及镜像正则的新增枚举验算见`verify_offpolicy_objectives.py` (`ff7b2ecd0:examples/mirroropd/research/checks/objectives/verify_offpolicy_objectives.py`) 及[结果](data/offpolicy-objectives.json)。论文实验与固定版本实现证据继续在[原审计文档](../literature/learning-signal/2026-10-21-固定前缀下的优势估计与重要性采样.md#6-论文与实现证据)维护。
 
 <a id="objectives-参考文献"></a>
 
@@ -522,7 +522,7 @@ $$
 
 ### 5. 验算
 
-[既有 full-KL 审计](../../research/checks/objectives/verify_fullkl_and_support.py)检查数值、logit 梯度与支持集；[统一四格验算](../../research/checks/objectives/verify_offpolicy_objectives.py)检查当前分布加权、行为分布加权与直接替换概率之间的差别。验算固定词表并完整枚举，不加载语言模型。
+`既有 full-KL 审计` (`ff7b2ecd0:examples/mirroropd/research/checks/objectives/verify_fullkl_and_support.py`) 检查数值、logit 梯度与支持集；`统一四格验算` (`ff7b2ecd0:examples/mirroropd/research/checks/objectives/verify_offpolicy_objectives.py`) 检查当前分布加权、行为分布加权与直接替换概率之间的差别。验算固定词表并完整枚举，不加载语言模型。
 
 <a id="graphs-参考文献"></a>
 

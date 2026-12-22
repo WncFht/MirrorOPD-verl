@@ -150,9 +150,9 @@ H800 上，256 行、词表 151936、随机 FP32 logits，预热 10 次、CUDA e
 | paired 内融合 RKL | 0.644 ms |
 | paired，不算 RKL  | 0.641 ms |
 
-融合路径在本小测中比独立计算少约 47% 时间。GPU 测试覆盖非整块词表、151936 词表、masked/teacher-only support、相同及近似相同分布、尖锐分布、logit 平移和空输入：八字段与未融合路径逐位一致，RKL 对齐独立 FP64 参考，冻结轨迹的预算停止位置不变。现有九项 prefix 主线测试通过。复算入口是 [GPU 测试](../../../../../../tests/trainer/distillation/test_prefix_statistics_on_gpu.py)及扩展后的 [prefix benchmark](../../../../benchmarks/full_vocab/benchmark_prefix_budget.py)；八卡端到端对照见下文；算子时间不直接代替完整周期收益。
+融合路径在本小测中比独立计算少约 47% 时间。GPU 测试覆盖非整块词表、151936 词表、masked/teacher-only support、相同及近似相同分布、尖锐分布、logit 平移和空输入：八字段与未融合路径逐位一致，RKL 对齐独立 FP64 参考，冻结轨迹的预算停止位置不变。现有九项 prefix 主线测试通过。复算入口是 [GPU 测试](../../../../../../tests/trainer/distillation/test_prefix_statistics_on_gpu.py)及扩展后的 [prefix benchmark](../../../../benchmarks/operators_cuda.py)；八卡端到端对照见下文；算子时间不直接代替完整周期收益。
 
-完整关键路径消融覆盖 G1–G4 与 Qwen3-1.7B-Base→30B-A3B，共 155 个 case。每个 pair 先固定真实生成轨迹，在两种 scorer 卡数、两种 chunk 下比较三条 RKL 路径，再测真实生成与 18 次 actor 更新；各组合重复两次并反转执行顺序。算法、预算和八列统计不变，冻结轨迹检查负责数值等价，真实生成负责成本；具体配置由[生成器](../../../../benchmarks/gpu_scheduling/studies/critical_path.py)写入各 run，终态读数在下方独立结果区维护。
+完整关键路径消融覆盖 G1–G4 与 Qwen3-1.7B-Base→30B-A3B，共 155 个 case。每个 pair 先固定真实生成轨迹，在两种 scorer 卡数、两种 chunk 下比较三条 RKL 路径，再测真实生成与 18 次 actor 更新；各组合重复两次并反转执行顺序。算法、预算和八列统计不变，冻结轨迹检查负责数值等价，真实生成负责成本；具体配置由`生成器` (`ff7b2ecd0:examples/mirroropd/benchmarks/gpu_scheduling/studies/critical_path.py`) 写入各 run，终态读数在下方独立结果区维护。
 
 G1 的 31 项已完成。24 项冻结评分八字段逐位相同，三个预算均无截断差异；6 个更新块的 108 次 optimizer 更新全部应用。**算子收益尚未形成稳定的端到端提速结论：** 八卡 chunk512 的独立/融合评分两次分别为 1.835/1.862s 与 2.056/1.792s，范围重叠；真实收集加激活分别为 12.073/11.042s 与 11.758/11.314s。完整 18-update 周期的首个独立路径为 34.655s，但其两次预热更新共耗 8.408s，其余配置约 3.95–4.20s，不能将这项冷启动差异归因于 RKL 融合。热更新总时长均约 10.72–10.88s。融合保留诊断的成本很低，但需要从 backbone、组批和交接继续寻找更大的收益。
 
@@ -162,7 +162,7 @@ G4 的固定 round 控制也已完成：六项八字段全部逐位相同，128 
 
 ### 复用 decoder hidden：省去重复 student backbone
 
-原型使用 opt-in vLLM worker extension，在 pre-action head 输入处写入有界 GPU 缓冲区；chunk 边界按 request ID、绝对位置和实际 action 校验后传给 scorer。只传 hidden，不传全词表 logits；scorer 保留 teacher forward 与两侧 head/联合归约，省去 student backbone 和其评分 KV。缓冲区满、重复 owner 或错位立即失败。当前 host bytes/CPU 中转是可测原型，尚未作为生产训练传输；[调度 A/B 入口](../../../../benchmarks/gpu_scheduling/studies/decoder_path.py)统一同步 TP1、FP32 head、Graph 与采样契约，再比较 HF 重算和 decoder hidden。
+原型使用 opt-in vLLM worker extension，在 pre-action head 输入处写入有界 GPU 缓冲区；chunk 边界按 request ID、绝对位置和实际 action 校验后传给 scorer。只传 hidden，不传全词表 logits；scorer 保留 teacher forward 与两侧 head/联合归约，省去 student backbone 和其评分 KV。缓冲区满、重复 owner 或错位立即失败。当前 host bytes/CPU 中转是可测原型，尚未作为生产训练传输；`调度 A/B 入口` (`ff7b2ecd0:examples/mirroropd/benchmarks/gpu_scheduling/studies/decoder_path.py`) 统一同步 TP1、FP32 head、Graph 与采样契约，再比较 HF 重算和 decoder hidden。
 
 六项 GPU 捕获探针及五个 pair 的同轨迹评分全部完成；guardian 回收已核验。捕获覆盖变长 batch8、Graph/Eager、2k/4k 与 16k 的连续 session，action/位置全部对齐。FP32 head 的采样原始 logits 与同 hidden 的训练侧投影在 probe rows 上最大误差为零；默认 BF16 head 与 FP32 投影最大差异约 0.125，因此不能只凭权重相同就把重算分布当作 behavior。捕获开关两次反序比较中，Graph 生成时间变化约 +0.1%～+2.0%，Eager 为 −0.6%；范围接近测量波动，且不含 drain/校验。部分长轨迹的输出 hash 仍不完全相同，不能宣称捕获开关保证 bitwise 生成一致。
 
@@ -285,6 +285,6 @@ $$
 
 ## 证据与复算入口
 
-配置、冻结源码及 hash、逐卡采样、失败与 guardian 回收收据保存在`runs/gpu-scheduling-20261129/`；图由[实验分析工具](../../../../benchmarks/gpu_scheduling/README.md)生成。运行完成、数值验收通过、假设得到支持是三种不同状态。失败和容量限制保留，未完成 case 不填估计值；新增结果更新所属结论，自动进度区只展示已落盘计数及完成后的比较图。
+配置、冻结源码及 hash、逐卡采样、失败与 guardian 回收收据保存在`runs/gpu-scheduling-20261129/`；图由`实验分析工具` (`ff7b2ecd0:examples/mirroropd/benchmarks/gpu_scheduling/README.md`) 生成。运行完成、数值验收通过、假设得到支持是三种不同状态。失败和容量限制保留，未完成 case 不填估计值；新增结果更新所属结论，自动进度区只展示已落盘计数及完成后的比较图。
 
 原生主线的阶段 profile 和生成长尾另见[训练性能](../../../infra/performance/full-vocab/training.md)。性能脚手架的实际 actor 墙钟保存在`actor-exit.json`，热更新及上下卡保存在`actor/summary.json`；`actor_non_update_wall_seconds`含启动、上下卡及步间记录，不全称为启动成本。

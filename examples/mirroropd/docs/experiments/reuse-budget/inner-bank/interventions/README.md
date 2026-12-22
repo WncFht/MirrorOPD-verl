@@ -372,7 +372,7 @@ ESS 控制每次 inner 选择一个全批共享的 $\gamma\in[0,1]$。同时要�
 
 条件 KL 的参考是本分支起始 checkpoint 的 learner，缓存 hidden/head，16 次更新内冻结，不是每个 inner 重新设置为当前学生。原教师 KL 的系数始终为 1，加入正则后没有再除以 $1+\lambda$。
 
-论文原式、参数与引用见[统一算法参考](../../../../literature/learning-signal/TIM与离策略校正算法参考.md)；权重、完整导数与 CLI 分别由 [state_weights.py](../../../../../research/studies/learning_signal/off_policy/state_weights.py)、[prefix_objective.py](../../../../../research/studies/learning_signal/off_policy/prefix_objective.py) 和 [off_policy 包](../../../../../research/studies/learning_signal/off_policy/README.md)维护。
+论文原式、参数与引用见[统一算法参考](../../../../literature/learning-signal/TIM与离策略校正算法参考.md)；权重、完整导数与 CLI 分别由 `state_weights.py` (`ff7b2ecd0:examples/mirroropd/research/studies/learning_signal/off_policy/state_weights.py`)、`prefix_objective.py` (`ff7b2ecd0:examples/mirroropd/research/studies/learning_signal/off_policy/prefix_objective.py`) 和 `off_policy 包` (`ff7b2ecd0:examples/mirroropd/research/studies/learning_signal/off_policy/README.md`) 维护。
 
 验收包括：
 
@@ -423,9 +423,9 @@ Weighted teacher 的 κ/η 补测已完成，未发现优于条件 KL=1 的统�
 
 ## 7. 数据、代码与复算
 
-[结构化证据](data/state-weight-branches.json)保留全部 39 分支的来源级曲线、逐题 RKL、配对区间、ESS 截面、梯度范数和 optimizer 验收。[研究代码](../../../../../research/studies/learning_signal/off_policy/README.md)维护训练、权重、汇总与绘图实现；原始运行输出在 `runs/opd-prefix-study-20261123`，冻结源码在其 `source/`。正式主组为 `deterministic/`，补充为 `supplement/`、`sequence/`、`regularizer-confirm/`；中止的 `main/` 不参与结论。
+[结构化证据](data/state-weight-branches.json)保留全部 39 分支的来源级曲线、逐题 RKL、配对区间、ESS 截面、梯度范数和 optimizer 验收。`研究代码` (`ff7b2ecd0:examples/mirroropd/research/studies/learning_signal/off_policy/README.md`) 维护训练、权重、汇总与绘图实现；原始运行输出在 `runs/opd-prefix-study-20261123`，冻结源码在其 `source/`。正式主组为 `deterministic/`，补充为 `supplement/`、`sequence/`、`regularizer-confirm/`；中止的 `main/` 不参与结论。
 
-Weighted teacher 的[结构化证据](data/weighted-teacher-branches.json)保留 24 个新分支及原 behavior KL 三分支对照；绘图由 [plot_weighted_teacher.py](../../../../../research/studies/learning_signal/off_policy/plot_weighted_teacher.py)生成。原始配置、算子核验、源码与 SwanLab 信息在 `runs/opd-prefix-study-20261123/weighted-teacher`，其中 `train/` 为正式结果，`smoke/` 仅用于短批验收。
+Weighted teacher 的[结构化证据](data/weighted-teacher-branches.json)保留 24 个新分支及原 behavior KL 三分支对照；绘图由 `plot_weighted_teacher.py` (`ff7b2ecd0:examples/mirroropd/research/studies/learning_signal/off_policy/plot_weighted_teacher.py`) 生成。原始配置、算子核验、源码与 SwanLab 信息在 `runs/opd-prefix-study-20261123/weighted-teacher`，其中 `train/` 为正式结果，`smoke/` 仅用于短批验收。
 
 本轮未保存每个分支的模型副本。原始 checkpoint、保存历史和恢复配置保持原位；三个可再生成的合并 model/Adam 文件在补测后清理，重跑训练需先执行包内 `branch_data` 恢复。
 

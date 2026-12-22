@@ -452,7 +452,7 @@ Q-RKL 相对初始学生增加的 S0 JS 风险，从 0.01009 降为 0.00197，�
 
 ## 7. 复算入口
 
-研究代码在 [transfer 包](../../../../research/studies/rollout_sources/capability_filter)，执行目录为源码仓库根目录。数据与 checkpoint 路径分离，分析命令只读取原始实验输出。
+研究代码在 `transfer 包` (`ff7b2ecd0:examples/mirroropd/research/studies/rollout_sources/capability_filter/`)，执行目录为源码仓库根目录。数据与 checkpoint 路径分离，分析命令只读取原始实验输出。
 
 ```bash
 export FILTER_DATA=../wandb-logs/MirrorOPD-verl/analysis/filter-hypothesis-20261027

@@ -33,6 +33,6 @@ AMC23 的提高与 AIME24 的平台可以由不同题型对解题路径和错误
 
 后续若要识别机制，优先固定失败与改善题目，检查完整解题轨迹及教师在相同历史上的关键步骤；训练 seed 重复和较少预定 checkpoint 的独立解码 seed 才能分开训练方差与评测噪声。本次仅重分析已保存结果，没有增加生成、训练或 inner 评分。
 
-复算代码：[qwen_benchmark_dynamics.py](../../../../research/studies/reuse_budget/qwen_benchmark_dynamics.py)；[阶段统计、配对区间、窗口敏感性与原始分数摘要](data/qwen-b256-benchmark-dynamics.json)。
+复算代码：`qwen_benchmark_dynamics.py` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/qwen_benchmark_dynamics.py`)；[阶段统计、配对区间、窗口敏感性与原始分数摘要](data/qwen-b256-benchmark-dynamics.json)。
 
 <!-- objective-context:end -->

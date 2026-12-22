@@ -16,7 +16,7 @@
 
 ## 8×H800 实测对比（`batch=256, reuse=16, lr=1e-6`）
 
-统一入口为 [benchmark_training_outer_8gpu.py](../../../../benchmarks/full_vocab/benchmark_training_outer_8gpu.py)（`console` + 本地 JSON，不上传 SwanLab），证据位于 `runs/infra-bench-20261207/training-8gpu/<profile>/`：
+统一入口为 [outer_training_8gpu.py](../../../../benchmarks/outer_training_8gpu.py)（`console` + 本地 JSON，不上传 SwanLab），证据位于 `runs/infra-bench-20261207/training-8gpu/<profile>/`：
 
 | Profile                    | 链路与配置                                           | Outer | Response tokens | `rollout_batch` | `update_actor` | `outer_step` | Actor 归一化（`s/Mtok`） |
 | :------------------------- | :--------------------------------------------------- | ----: | --------------: | --------------: | -------------: | -----------: | -----------------------: |

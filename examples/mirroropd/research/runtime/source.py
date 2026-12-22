@@ -20,10 +20,10 @@ _AF_UNIX_MAX_BYTES = 107
 _SHORT_TEMP_TARGET_BYTES = 40
 
 
-def freeze(repo, destination, *, packages=("research", "assets", "rewards", "launchers", "tools")):
+def freeze(repo, destination, *, packages=("research", "assets", "launchers", "tools")):
     """Freeze production code and explicitly selected project packages, including untracked sources."""
     repo, destination = Path(repo), Path(destination)
-    allowed = {"research", "assets", "rewards", "launchers", "tools", "benchmarks"}
+    allowed = {"research", "assets", "launchers", "tools", "benchmarks"}
     if not set(packages) <= allowed:
         raise ValueError(f"Unknown source packages: {set(packages) - allowed}")
     destination.mkdir(parents=True, exist_ok=False)

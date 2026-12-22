@@ -405,7 +405,7 @@ $$
 
 AsyncOPD 的 current/frozen 和 IS 消融提供普通 OPD 的比较背景；其固定前缀分析没有证明本篇所有正则化变体的任务效果。[^logarithmic-asyncopd] PPO 的冻结 advantage 属于局部策略改进 surrogate；它不使每一种冻结 OPD 信号自动成为原 KL 的梯度。[^logarithmic-ppo] 本篇四格正则目标、近端点换算和 NoIS 分类由明确写出的标量及计算图推导，未将其归为这些论文已经验证的算法。
 
-[verify_offpolicy_objectives.py](../../../research/checks/objectives/verify_offpolicy_objectives.py)在 CPU FP64 下枚举有限词表，核对基础四格、精确正则四格、整个残差 NoIS、几何目标、归一化修正与 baseline 的测度依赖；固定例子展示无下界方向。原始结果保存在[data/offpolicy-objectives.json](../data/offpolicy-objectives.json)。这些是数值身份与反例检查，不替代本篇证明，也不提供语言模型准确率证据。
+`verify_offpolicy_objectives.py` (`ff7b2ecd0:examples/mirroropd/research/checks/objectives/verify_offpolicy_objectives.py`) 在 CPU FP64 下枚举有限词表，核对基础四格、精确正则四格、整个残差 NoIS、几何目标、归一化修正与 baseline 的测度依赖；固定例子展示无下界方向。原始结果保存在[data/offpolicy-objectives.json](../data/offpolicy-objectives.json)。这些是数值身份与反例检查，不替代本篇证明，也不提供语言模型准确率证据。
 
 ```bash
 CUDA_VISIBLE_DEVICES='' python -m examples.mirroropd.research.checks.objectives.verify_offpolicy_objectives \
@@ -889,7 +889,7 @@ $$
 
 <a id="weighted-verification"></a>
 
-[verify_mirror_targets.py](../../../research/checks/objectives/verify_mirror_targets.py) 在 CPU FP64、7 个动作、120 组随机配置上枚举期望，包括 $\kappa=0,10^{-7},1/4,1/2,1$ 与 $\eta=0.2,0.5,0.8,1$。它检查目标归一化、MDPO 的 KL 分解、正确 action IS、current-J 与 current-NoIS 梯度、Part/BPO 的 $q/\beta$、Mean 恒等式，以及单步几何端点的 $\eta$ 不变性。$J$ 与 current-NoIS 势函数的独立数值参照使用 log-ratio 坐标的 64 点 Gauss–Legendre 积分，未放入生产算子。
+`verify_mirror_targets.py` (`ff7b2ecd0:examples/mirroropd/research/checks/objectives/verify_mirror_targets.py`) 在 CPU FP64、7 个动作、120 组随机配置上枚举期望，包括 $\kappa=0,10^{-7},1/4,1/2,1$ 与 $\eta=0.2,0.5,0.8,1$。它检查目标归一化、MDPO 的 KL 分解、正确 action IS、current-J 与 current-NoIS 梯度、Part/BPO 的 $q/\beta$、Mean 恒等式，以及单步几何端点的 $\eta$ 不变性。$J$ 与 current-NoIS 势函数的独立数值参照使用 log-ratio 坐标的 64 点 Gauss–Legendre 积分，未放入生产算子。
 
 验算同时检查 MDPO/BPO 的 logits 行归约与共享 hidden/head VJP，并给出六个反例：未归一化整个残差 NoIS 在 $m$ 处仍有非零梯度，Mean 在 $m$ 处仍有非零梯度，PPO clip 改变精确 MDPO 梯度，刷新 target 却不 detach 会改变 current-J 梯度，BPO 在 $\eta=1$ 时仍不等于 Full-KL，以及先截断归一化 teacher 再进行非线性融合会改变梯度。完整检查数、误差与反例数值见[结果 JSON](../../experiments/teacher-transfer/optimizer-precision/mechanism/data/finite-vocab-checks.json)。这些是有限词表恒等式和计算图检查，不是模型质量或吞吐证据。
 

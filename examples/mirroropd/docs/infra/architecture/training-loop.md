@@ -4,7 +4,7 @@
 
 ## 配置入口
 
-[统一实验入口](../../../run_math_opd_ablation_fsdp2.sh) 用 E 编号选择包含默认算法的完整预设，`custom` 使用公共默认；`--method` 可覆盖为 sampled、Full-KL、MDPO 或 BPO。环境、方法选项与末尾 Hydra 参数按优先级覆盖。算法设置只由 [\_distillation_args.sh](../../../launchers/_distillation_args.sh) 构造，公共 launcher 管理数据、资源、teacher、optimizer 和运行记录。Math 只保留统一训练入口，预设和参数合并由标准库 [math_experiment.py](../../../launchers/math_experiment.py) 负责。E44–E47 已登记完整 Full-KL/MDPO/BPO 对照，可直接调用编号；模型、预算、验证和保存设置见[正式对照表](../training/launch.md#launcher-mirror-comparison)。E 编号及自动名称表示预设来源，覆盖后的真实设置以 `resolved_config.yaml` 为准，当前尚未实现对所有覆盖项的自动衍生标记。
+`统一实验入口` (`ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`) 用 E 编号选择包含默认算法的完整预设，`custom` 使用公共默认；`--method` 可覆盖为 sampled、Full-KL、MDPO 或 BPO。环境、方法选项与末尾 Hydra 参数按优先级覆盖。算法设置只由 `_distillation_args.sh` (`ff7b2ecd0:examples/mirroropd/launchers/_distillation_args.sh`) 构造，公共 launcher 管理数据、资源、teacher、optimizer 和运行记录。Math 只保留统一训练入口，预设和参数合并由标准库 `math_experiment.py` (`ff7b2ecd0:examples/mirroropd/launchers/math_experiment.py`) 负责。E44–E47 已登记完整 Full-KL/MDPO/BPO 对照，可直接调用编号；模型、预算、验证和保存设置见[正式对照表](../training/launch.md#launcher-mirror-comparison)。E 编号及自动名称表示预设来源，覆盖后的真实设置以 `resolved_config.yaml` 为准，当前尚未实现对所有覆盖项的自动衍生标记。
 
 | 配置层                                                       | 决定的行为                                                                     | 核对入口                                                                                         |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |

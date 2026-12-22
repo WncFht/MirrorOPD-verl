@@ -92,18 +92,13 @@ DEFAULT_IGNORE_DIRS = (
     # MTP scripts encode async/multinode dispatch in the filename; they pre-
     # date this convention. Migrate separately rather than block this hook.
     "examples/mtp_trainer",
-    # Research evidence and smoke harnesses have their own entry/record names.
+    # Research evidence and docs have their own entry/record names.
     "examples/mirroropd/docs",
     "examples/mirroropd/research-evidence",
-    "examples/mirroropd/smoke",
-    "examples/mirroropd/launchers",  # private fragments behind the public run entry
-    "examples/mirroropd/outputs",  # local generated commands, not source entry points
 )
 
 # Individual files that are exempt. Use sparingly and document why.
 DEFAULT_IGNORE_FILES = (
-    # Teacher-only validation moved out of docs; it never starts trainer updates.
-    "examples/mirroropd/research/studies/teacher_transfer/qwen_base/run_teacher_validation.sh",
     # Inference-only entry point — no train-backend in the name.
     "examples/generation/run_deepseek_llm_7b.sh",
     # Diffusion (flow-grpo) example using the vllm_omni rollout; the ``omni``

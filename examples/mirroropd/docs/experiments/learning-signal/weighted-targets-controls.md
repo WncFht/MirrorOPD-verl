@@ -141,7 +141,7 @@ $$
 
 ![九组共同 heldout 的 teacher KL 与 anchor KL](figures/topd-fixed-blocks-20261102/fixed-block-risks.png)
 
-图中 $q$ 是固定的初始 Base，$p$ 是更新后的学生；两个 KL 都在同一批 heldout 前缀上测量。[完整输入与配对分析](figures/topd-fixed-blocks-20261102/data.json)、[PDF](figures/topd-fixed-blocks-20261102/fixed-block-risks.pdf)和[绘图源码](../../../research/studies/learning_signal/weighted_targets/plot_fixed_blocks.py)支持复算。该图通过机器审计和目检。
+图中 $q$ 是固定的初始 Base，$p$ 是更新后的学生；两个 KL 都在同一批 heldout 前缀上测量。[完整输入与配对分析](figures/topd-fixed-blocks-20261102/data.json)、[PDF](figures/topd-fixed-blocks-20261102/fixed-block-risks.pdf)和`绘图源码` (`ff7b2ecd0:examples/mirroropd/research/studies/learning_signal/weighted_targets/plot_fixed_blocks.py`) 支持复算。该图通过机器审计和目检。
 
 ### 实际前缀覆盖与长度权重
 
@@ -201,7 +201,7 @@ batch64 的访问次数从 1024 增至 4096，论文解码 AIME 点差为 −1.3
 
 ![同一初始块的 AIME 配对变化及题目重采样区间](figures/topd-initial-task-20261102/initial-task-controls.png)
 
-图中每一点相对同解码的 Base，不能用两条区间是否重叠代替 κ 之间的直接配对比较。[完整输入](figures/topd-initial-task-20261102/data.json)、[PDF](figures/topd-initial-task-20261102/initial-task-controls.pdf)与[绘图源码](../../../research/studies/learning_signal/weighted_targets/plot_task_controls.py)支持复算。
+图中每一点相对同解码的 Base，不能用两条区间是否重叠代替 κ 之间的直接配对比较。[完整输入](figures/topd-initial-task-20261102/data.json)、[PDF](figures/topd-initial-task-20261102/initial-task-controls.pdf)与`绘图源码` (`ff7b2ecd0:examples/mirroropd/research/studies/learning_signal/weighted_targets/plot_task_controls.py`) 支持复算。
 
 初始 3×3 覆盖／κ 矩阵已收齐论文解码读出：同一原生输入、T1/p0.7/cap16384、AIME90 题×4，所有训练组均为 16 次 batch64 更新。下表是原生自动判分的 AIME avg@4，三种 κ 共用同一初始轨迹库，不能视为三个独立训练重复。[完整任务矩阵](data/topd-coverage-complete-20261102/task-controls.json)保留逐题配对、来源身份及未完成的其他协议条件。
 
@@ -221,7 +221,7 @@ batch64 的访问次数从 1024 增至 4096，论文解码 AIME 点差为 −1.3
 
 ![完整初始覆盖矩阵与同题差值](figures/topd-coverage-20261102/coverage-controls.png)
 
-左图为绝对正确率，虚线是 Base；右图为覆盖安排减去同κ重复组的差值，零线代表无差异。区间按题目重采样，不包含训练 seed 变异和多重比较调整。[绘图输入](figures/topd-coverage-20261102/data.json)、[PDF](figures/topd-coverage-20261102/coverage-controls.pdf)和[绘图源码](../../../research/studies/learning_signal/weighted_targets/plot_coverage_controls.py)支持复算，图已通过机器审计和目检。
+左图为绝对正确率，虚线是 Base；右图为覆盖安排减去同κ重复组的差值，零线代表无差异。区间按题目重采样，不包含训练 seed 变异和多重比较调整。[绘图输入](figures/topd-coverage-20261102/data.json)、[PDF](figures/topd-coverage-20261102/coverage-controls.pdf)和`绘图源码` (`ff7b2ecd0:examples/mirroropd/research/studies/learning_signal/weighted_targets/plot_coverage_controls.py`) 支持复算，图已通过机器审计和目检。
 
 κ=0 的 128×8 组为 12/360 判对，重复组为 5/360；它是当前正向覆盖候选。判分协议影响区间边界：重复组有一条 AIME 回答仅被官方 wrapper 判对；按官方口径，差值变为 +1.67，区间[0.00,+3.61]，见[双判分器敏感性](data/topd-task-screen-20261102-0912/coverage-verifiers.json)。因此原生区间排除零并不等于已经得到跨判分器、跨训练 seed 的稳定收益。
 
@@ -342,7 +342,7 @@ outer7 中，κ=1 相对κ=0 的自动判对率差为−10.94 个百分点，题
 
 十二个终点共 10 条回答有原生／官方 wrapper 判分分歧；两套 AIME 点估计仅 seed43 的重复κ=1 不同，为 5.00%／4.72%。换用官方 wrapper 后，覆盖差值方向仍为正／负／正，κ=1 仍未超过κ=0.5，且三个 seed 都低于κ=0；主要方向不依赖这一处判分分歧。自动判分仍受前述 fallback 局限约束，双判分一致不等于人工验证。逐组两套成绩与分歧数见[终点 CSV](data/topd-online-final-20261103/endpoints.csv)。
 
-[来源及复算命令](data/topd-online-final-20261103/provenance.json)保留两份分析脚本快照；[绘图代码](../../../research/studies/learning_signal/weighted_targets/plot_online_endpoints.py)读取已核验的评分摘要，图内各点为独立训练 seed，不合并置信区间。图形的 PNG／PDF／SVG 与[审计及来源](figures/topd-online-final-20261103/provenance.json)一并保存。复画在仓库根目录运行，`FIGURE_VIZ_MPL` 指向 figure-viz 的 `assets/mpl`，输出使用新目录：
+[来源及复算命令](data/topd-online-final-20261103/provenance.json)保留两份分析脚本快照；`绘图代码` (`ff7b2ecd0:examples/mirroropd/research/studies/learning_signal/weighted_targets/plot_online_endpoints.py`) 读取已核验的评分摘要，图内各点为独立训练 seed，不合并置信区间。图形的 PNG／PDF／SVG 与[审计及来源](figures/topd-online-final-20261103/provenance.json)一并保存。复画在仓库根目录运行，`FIGURE_VIZ_MPL` 指向 figure-viz 的 `assets/mpl`，输出使用新目录：
 
 ```bash
 python -m examples.mirroropd.research.studies.weighted_targets.plot_online_endpoints \
@@ -451,7 +451,7 @@ $$
 
 短程采用旧空思考段与共享预热；长程采用原始 Base 和原生 assistant 前缀。短程实际设置见上文，长程见[主报告](weighted-targets.md#长程实验条件)。
 
-[独立复算脚本](../../../research/studies/diagnostics/termination/summarize_e54_mdpo.py)从[完整归档](../../../../../../wandb-logs/MirrorOPD-verl/analysis/e54-mdpo-20261029/runs)读取实际配置、逐次指标、训练题目、完整生成和判分，核对计数、EOS、重复率、配对关系并计算区间；[绘图脚本](../../../research/studies/diagnostics/termination/plot_e54_mdpo.py)只读取[聚合数据](../../archive/engineering/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/data.json)。无需加载模型即可复算本报告的表格和图。
+`独立复算脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/diagnostics/termination/summarize_e54_mdpo.py`) 从[完整归档](../../../../../../wandb-logs/MirrorOPD-verl/analysis/e54-mdpo-20261029/runs)读取实际配置、逐次指标、训练题目、完整生成和判分，核对计数、EOS、重复率、配对关系并计算区间；`绘图脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/diagnostics/termination/plot_e54_mdpo.py`) 只读取[聚合数据](../../archive/engineering/model-compatibility/qwen-e54/figures/e54-mdpo-20261029/data.json)。无需加载模型即可复算本报告的表格和图。
 
 已完成实验的中间模型、优化器分片与评测导出权重已清理。配置、tokenizer、训练状态元数据、源码和全部文本证据保留；这些目录不再支持直接续训或重新执行模型前向。权重可用性见[清理记录](../../../../../../wandb-logs/MirrorOPD-verl/analysis/e54-mdpo-20261029/checkpoint-cleanup.json)。后续 E55–E58 从原始模型开始，不依赖这些已清理权重。
 

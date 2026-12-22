@@ -275,7 +275,7 @@ u320 时，y_t 与 Top-16 的投影占比合计 99.4%–99.7%。256-token 块序
 
 ### 3.3 受控评测上限：不同方法的预算曲线
 
-这里要分清**训练 response cap**与**评测 response cap**：标准 current RKL、R512、FixedCap、FKL 这些训练臂为 `16,384`；S0 训练分别为 `4,096` 或 `7,168`；EMA 训练为 `7,168`。`R512` 的 `512` 是累计超额惊异成本预算，不是 512-token response cap。24K 主矩阵复用统一评测中最多 `24,576` tokens 的已生成回答，在 CPU 上离线截到 `2K–24K` 重计分，不重新生成。严格计分要求 `finish_reason=stop`、答案正确且回答长度 $\le L$；触顶（`length`）或重复停止都不计正确。`L=24K` 时，重建的 31 个单集原始准确率与 `metrics.json` 一致性核验通过。当前档案中没有完整的 **current RKL 训练 cap=4K** Math5 评测结果：`eval-math5-n32-20261210/rkl-current-4k-u240-u80/u160/u240` 目录为空，主评测汇总也没有相应行。已测的 S0 4K 是不同 rollout 来源，不能替代 current 4K 对照。若问题指的是**current RKL 训练 cap=16K、测试 cap=4K**，则已有离线回放分数，u160 为 `35.54%`，见表 3.4。另有两条独立的 `32,768`-token AIME24/25/26 评测，见下方单列分析；它们不属于 24K Math5 主矩阵。脚本见 [cap_controlled_score_analysis.py](../../research/studies/coherence_plateau/cap_controlled_score_analysis.py)，逐 cap 汇总写入 `mirroropd_store/analyses/cap_controlled_score_analysis/summary.json`。
+这里要分清**训练 response cap**与**评测 response cap**：标准 current RKL、R512、FixedCap、FKL 这些训练臂为 `16,384`；S0 训练分别为 `4,096` 或 `7,168`；EMA 训练为 `7,168`。`R512` 的 `512` 是累计超额惊异成本预算，不是 512-token response cap。24K 主矩阵复用统一评测中最多 `24,576` tokens 的已生成回答，在 CPU 上离线截到 `2K–24K` 重计分，不重新生成。严格计分要求 `finish_reason=stop`、答案正确且回答长度 $\le L$；触顶（`length`）或重复停止都不计正确。`L=24K` 时，重建的 31 个单集原始准确率与 `metrics.json` 一致性核验通过。当前档案中没有完整的 **current RKL 训练 cap=4K** Math5 评测结果：`eval-math5-n32-20261210/rkl-current-4k-u240-u80/u160/u240` 目录为空，主评测汇总也没有相应行。已测的 S0 4K 是不同 rollout 来源，不能替代 current 4K 对照。若问题指的是**current RKL 训练 cap=16K、测试 cap=4K**，则已有离线回放分数，u160 为 `35.54%`，见表 3.4。另有两条独立的 `32,768`-token AIME24/25/26 评测，见下方单列分析；它们不属于 24K Math5 主矩阵。脚本见 `cap_controlled_score_analysis.py` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/cap_controlled_score_analysis.py`)，逐 cap 汇总写入 `mirroropd_store/analyses/cap_controlled_score_analysis/summary.json`。
 
 表 3.3：不同评测上限下的 Math5 严格准确率（%，五集等权）
 
@@ -690,9 +690,9 @@ u240/u320/u400/u480 的 24K 严格停止正确率分别为 **47.50% / 47.85% / 4
 
 **训练首先改变了模型适应的前缀。** 继续 teacher 时，固定 teacher 前缀的 FKL 从 0.1833 降到 0.1730，Math5 却从 42.10% 到 41.90%。换成 current 后，同一指标在 u112 升至 0.2053，u160 回到 0.1975。固定初始学生前缀的 FKL 从 0.2151 降到 0.1920。续训 u176 两项分别为 0.1990 和 0.1917。teacher 可以展示正确推理的后续步骤，但学生生成时可能在更早的分叉就走向另一条路径。当前观测支持这种分布差异，尚未测出具体缺失的分叉。第 5.6 节固定混合来源的结果也降低了再做一次全轨迹混合的优先级。
 
-**主干确实移动了。** 用 [分支比较脚本](../../research/studies/coherence_plateau/teacher_branch.py) 对 309 个 BF16 主干张量做 FP32 差分、FP64 内积。后 80 步继续 teacher、切 current、常规 current 的增量范数分别为 1.485、1.590、1.628。两分支后半程增量的余弦为 0.407。切换增量与预热增量的余弦为 −0.063，继续 teacher 为 −0.071，常规 current 前后段也只有 −0.051。共享中间检查点的舍入误差会以相反符号进入两段差分。微弱负值不足以证明后半段在抹掉预热，也无法用它估算逐题相干度。
+**主干确实移动了。** 用 `分支比较脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/teacher_branch.py`) 对 309 个 BF16 主干张量做 FP32 差分、FP64 内积。后 80 步继续 teacher、切 current、常规 current 的增量范数分别为 1.485、1.590、1.628。两分支后半程增量的余弦为 0.407。切换增量与预热增量的余弦为 −0.063，继续 teacher 为 −0.071，常规 current 前后段也只有 −0.051。共享中间检查点的舍入误差会以相反符号进入两段差分。微弱负值不足以证明后半段在抹掉预热，也无法用它估算逐题相干度。
 
-**局部线性化能解释多少。** [切线检验](../../research/studies/coherence_plateau/teacher_tangent.py) 复用[此前特征学习分析](2026-12-13-OPD特征学习根因分析.md)的 16 道 Math5 题及每题前 16 个初始学生回答位置。沿实际参数增量在 teacher u80 做 FP32 中心差分，再外推到 u160。以下为从完整 u160 策略到替代策略的 KL，单位 nat/token。
+**局部线性化能解释多少。** `切线检验` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/teacher_tangent.py`) 复用[此前特征学习分析](2026-12-13-OPD特征学习根因分析.md)的 16 道 Math5 题及每题前 16 个初始学生回答位置。沿实际参数增量在 teacher u80 做 FP32 中心差分，再外推到 u160。以下为从完整 u160 策略到替代策略的 KL，单位 nat/token。
 
 | 后 80 步     | 到 u80 策略 | 到线性预测 h=0.05 | 到线性预测 h=0.01 | 后者与第一列之比 |
 | ------------ | ----------: | ----------------: | ----------------: | ---------------: |

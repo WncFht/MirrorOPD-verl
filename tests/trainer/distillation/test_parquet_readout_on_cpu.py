@@ -357,9 +357,61 @@ def test_manual_validation_does_not_bypass_task_frequency(runtime):
     assert not (callback.root / "scores/outer-001").exists()
 
 
-def test_acceptance_auditor_reads_new_artifacts_without_changing_legacy_mean(runtime, tmp_path):
-    from examples.mirroropd.benchmarks.profile.audit_fixed_rkl import audit, mean_rkl
+def _mean_rkl(rows, *, question_mean=False):
+    if question_mean:
+        return sum(r["rkl_sum"] / r["tokens"] for r in rows) / len(rows)
+    return sum(r["rkl_sum"] for r in rows) / sum(r["tokens"] for r in rows)
 
+
+def _audit_readout_artifacts(root, *, outers, reuse):
+    import hashlib
+    import math
+    from pathlib import Path
+
+    store = ArtifactStore(root)
+    bank_root = Path(store.manifest()["metadata"]["source_bank"])
+    bank_store = ArtifactStore(bank_root)
+    bank_store.manifest(complete=True)
+    bank_hash = hashlib.sha256((bank_root / "manifest.json").read_bytes()).hexdigest()
+    bank_rows = bank_store.read_rows("trajectories.parquet")
+    held_ids = {r["source_id"] for r in bank_rows}
+
+    trajectories, seen, readouts = {}, set(), []
+    for outer in range(outers + 1):
+        history = []
+        if outer:
+            train_rows = store.read_rows(f"trajectories/outer-{outer:03d}.parquet")
+            ids = {r["source_id"] for r in train_rows}
+            assert not (ids & (seen | held_ids))
+            seen.update(ids)
+            trajectories.update({r["id"]: r for r in train_rows})
+            history = store.resolve(store.read_rows(f"history/outer-{outer:03d}.parquet"))
+            for row in history:
+                original = trajectories[row["id"]]
+                for key in ("prompt_ids", "response_ids", "response_mask"):
+                    assert row[key] == original[key]
+
+        event = ArtifactStore(root / "scores" / f"outer-{outer:03d}")
+        meta = event.manifest(complete=True)["metadata"]
+        scored_rows = event.read_rows("rkl.parquet")
+        assert meta["optimizer_steps"] == outer * reuse
+        assert meta["source_bank_manifest_sha256"] == bank_hash
+        by_id = {r["id"]: r for r in [*bank_rows, *history]}
+        assert {r["id"] for r in scored_rows} == set(by_id)
+        for row in scored_rows:
+            assert row["tokens"] == sum(by_id[row["id"]]["response_mask"])
+            assert math.isfinite(row["rkl_sum"])
+        source = [r for r in scored_rows if r["bank"] == "source_heldout"]
+        readouts.append(_mean_rkl(source, question_mean=True))
+
+    return {
+        "aggregation": "question_mean",
+        "unique_training_questions": len(seen),
+        "source_rkl_reduction_percent": 100 * (1 - readouts[-1] / readouts[0]),
+    }
+
+
+def test_acceptance_auditor_reads_new_artifacts_without_changing_legacy_mean(runtime, tmp_path):
     callback, trainer, queue = runtime
     callback.on_readout(trainer, 0)
     for outer in (1, 2):
@@ -368,30 +420,13 @@ def test_acceptance_auditor_reads_new_artifacts_without_changing_legacy_mean(run
         callback.on_before_weight_sync(trainer, queue.rollout(outer, [10 * outer, 10 * outer + 1], "train"), outer)
         trainer.rollout_service.after_update()
         callback.on_readout(trainer, outer)
-    trainer.config.trainer.total_training_steps = 2
-    trainer.config.data.train_batch_size = 2
-    trainer.config.actor_rollout_ref.actor = {"ppo_epochs": 32}
-    (tmp_path / "resolved_config.yaml").write_text(OmegaConf.to_yaml(trainer.config))
-    updates = [
-        dict(
-            data={
-                "step/optimizer": i,
-                "optim/actor/update_applied": 1,
-                "optim/actor/loss": 0.5,
-                "optim/actor/grad_norm_preclip": 1.0,
-            }
-        )
-        for i in range(1, 65)
-    ]
-    updates.extend([dict(data={"perf/timing/outer_step_seconds": 1.0}) for _ in range(2)])
-    (tmp_path / "metrics.jsonl").write_text("\n".join(json.dumps(x) for x in updates))
-    summary = audit(tmp_path)
+    summary = _audit_readout_artifacts(callback.root, outers=2, reuse=32)
     assert summary["aggregation"] == "question_mean"
     assert summary["source_rkl_reduction_percent"] == pytest.approx(100 * 2 / 3)
     assert summary["unique_training_questions"] == 4
     old = [dict(rkl_sum=1, tokens=1), dict(rkl_sum=300, tokens=100)]
-    assert mean_rkl(old) == 301 / 101
-    assert mean_rkl(old, question_mean=True) == 2
+    assert _mean_rkl(old) == 301 / 101
+    assert _mean_rkl(old, question_mean=True) == 2
 
 
 def test_source_bank_reuse_rejects_changed_weights(runtime, tmp_path):

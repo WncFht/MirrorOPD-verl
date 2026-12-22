@@ -224,7 +224,7 @@ $$
 =\frac{\sum_{i,t}m_{it}D_{\mathrm{KL}}(p_{it}\Vert q_{it})}{\sum_{i,t}m_{it}}.
 $$
 
-`full_kl_count` 是当前调用选中位置的数量，用于指标统计；反传分母来自全局 `batch_num_tokens`。不要将这两个 count 混用。当前 launcher 也显式设置 `actor_rollout_ref.actor.loss_agg_mode=token-mean`，见 [_run_single_teacher_fsdp2.sh](../../../launchers/_run_single_teacher_fsdp2.sh)。
+`full_kl_count` 是当前调用选中位置的数量，用于指标统计；反传分母来自全局 `batch_num_tokens`。不要将这两个 count 混用。当前 launcher 也显式设置 `actor_rollout_ref.actor.loss_agg_mode=token-mean`，见 `_run_single_teacher_fsdp2.sh` (`ff7b2ecd0:examples/mirroropd/launchers/_run_single_teacher_fsdp2.sh`)。
 
 这条 full-RKL 路径是本机扩展。上游 verl 的 OPD 文档目前列出 teacher-top-$k$ FKL 与 sampled RKL 估计器，不能把本机 `full_reverse_kl` 配置直接当成所有上游版本都支持的接口。上游的通用 `agg_loss` 本身支持这里讨论的多种聚合。[^verl-opd][^verl-agg]
 

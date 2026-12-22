@@ -72,7 +72,7 @@ E97 的初始数学 KL 比 E96 大，终点更低。E101 从很大的初始 KL �
 
 ## 复算入口
 
-[复算脚本](../../../research/studies/coherence_plateau/neighborhood.py)从仓库根运行，依赖上述已冻结的 CSV、JSON 和近邻边文件。脚本验证状态 ID、同题排除和标记定义，输出每个域与每种来源的结果。无需加载模型。
+`复算脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/neighborhood.py`) 从仓库根运行，依赖上述已冻结的 CSV、JSON 和近邻边文件。脚本验证状态 ID、同题排除和标记定义，输出每个域与每种来源的结果。无需加载模型。
 
 ```bash
 OPENBLAS_NUM_THREADS=1 python3 examples/mirroropd/research/studies/coherence_plateau/neighborhood.py

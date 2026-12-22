@@ -1,6 +1,3 @@
-# Preserve the byte identity of relocated, immutable experiment source snapshots.
-exclude: ^examples/mirroropd/research-evidence/prefix-s0/source/
-
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
     rev: "v0.12.2"
@@ -56,7 +53,7 @@ repos:
 
       - id: check-mirroropd-docs
         name: Check MirrorOPD staged documentation and maintenance contracts
-        entry: python3 examples/mirroropd/tools/maintenance/pipeline.py check --staged
+        entry: python3 -m examples.mirroropd.tools.maintenance.pipeline check --staged
         language: python
         additional_dependencies:
           - markdown-it-py==4.0.0

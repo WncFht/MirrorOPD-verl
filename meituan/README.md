@@ -131,7 +131,7 @@ make native-install
 make native-check
 ```
 
-`native-install` 将锁定的 `fsdp`＋`vllm` extras 安装到 `.venv-native`；`native-check` 使用源码中的 `meituan/check_native_env.py` 检查版本、扩展与 FSDP 导入，不执行 GPU workload。两张卡上的 NCCL、FlashAttention backward 与真实生成由[环境探针](../examples/mirroropd/research/studies/execution_consistency/README.md#vllm-028-环境验收)验收。
+`native-install` 将锁定的 `fsdp`＋`vllm` extras 安装到 `.venv-native`；`native-check` 使用源码中的 `meituan/check_native_env.py` 检查版本、扩展与 FSDP 导入，不执行 GPU workload。CUDA 算子与 `vllm_aligned` 对齐验收见[算子基准](../examples/mirroropd/benchmarks/operators_cuda.py)（两张卡上的历史环境探针说明见 `ff7b2ecd0:examples/mirroropd/research/studies/diagnostics/execution_consistency/README.md`，`#vllm-028-环境验收`）。
 
 本机先在独立 `.venv-vllm028` 完成环境升级，保持既有占卡解释器原位。复用该环境时：
 
@@ -194,7 +194,7 @@ fanghaotian/
         └── AIME25/test.parquet
 ```
 
-原始模型按 repo、不可变 revision 与可选 subfolder 保存为实体 Hugging Face 格式目录，包含配置、tokenizer 与权重；`generation_config.json` 可选，chat template 可以包含在 tokenizer 配置中或单独保存。`examples/mirroropd/assets/prepare_models.py` 可复制已有目录并物化 HF 缓存符号链接，或在可联网机器显式下载固定版本。数据使用已预处理的 parquet；`prepare_math_data.py` 支持从旧 parquet 导入，或从原始文件重建。
+原始模型按 repo、不可变 revision 与可选 subfolder 保存为实体 Hugging Face 格式目录，包含配置、tokenizer 与权重；`generation_config.json` 可选，chat template 可以包含在 tokenizer 配置中或单独保存。`python -m examples.mirroropd.assets.manage prepare-models` 可复制已有目录并物化 HF 缓存符号链接，或在可联网机器显式下载固定版本。数据使用已预处理的 parquet；`python -m examples.mirroropd.assets.manage prepare-data` 支持从旧 parquet 导入，或从原始文件重建（历史独立脚本见 `ff7b2ecd0:examples/mirroropd/assets/prepare_models.py` 与 `ff7b2ecd0:examples/mirroropd/assets/prepare_math_data.py`）。
 
 `MODEL_ROOT`、`DATA_ROOT` 指定资产根目录；student、teacher 的普通别名优先选择 `model/hub/` 下的固定版本，缺失时允许选择唯一对应的 `model/<模型名>/`，并提示平铺目录的 revision 尚未核验。完整模型 ID 与子目录变体保持固定版本选择；选择规则见[数学资产说明](../examples/mirroropd/docs/infra/training/资产准备.md#数学资产准备与检查)。parquet 文件名按领域配置选择。默认会自动定位仓库相邻的 `model/`、`data/`；worktree 使用显式的 `MIRROROPD_WORKSPACE` 指向共享工作区。需要不同文件时分别覆盖 `STUDENT_MODEL`、`TEACHER_MODEL`、`TRAIN_FILE`、`MATH_FILE`、`AMC_FILE`、`AIME_FILE`。Hope worker 使用实际任务环境中的这些配置，开发机终端的变量需要显式传入任务。
 

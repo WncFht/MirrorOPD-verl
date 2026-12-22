@@ -105,17 +105,17 @@ help:
 	@echo '源码打包成功后清理同 TARGET 的旧自动命名 bundle；解包后删除输入包，KEEP_ARCHIVE_AFTER_UNPACK=1 可保留。'
 
 docs-check:
-	@$(PYTHON) examples/mirroropd/tools/maintenance/pipeline.py check
+	@$(PYTHON) -m examples.mirroropd.tools.maintenance.pipeline check
 
 docs-format:
-	@$(PYTHON) examples/mirroropd/tools/maintenance/pipeline.py format
+	@$(PYTHON) -m examples.mirroropd.tools.maintenance.pipeline format
 
 docs-setup:
 	@npm --prefix examples/mirroropd/tools/maintenance ci --ignore-scripts
 	@$(PYTHON) -m pip install -r examples/mirroropd/tools/maintenance/requirements.txt
 
 maintenance-check: docs-check
-	@$(PYTHON) examples/mirroropd/tools/maintenance/pipeline.py test
+	@$(PYTHON) -m examples.mirroropd.tools.maintenance.pipeline test
 
 archive archive-pack:
 	@bash meituan/archive.sh pack "$(ARCHIVE)" $(ARCHIVE_SOURCES)
@@ -179,7 +179,7 @@ wandb-check:
 	$(NATIVE_PYTHON) meituan/check_wandb.py
 
 assets-check:
-	$(NATIVE_PYTHON) examples/mirroropd/assets/check_assets.py --model-root "$(MODEL_ROOT)" --data-root "$(DATA_ROOT)" $(ASSET_CHECK_ARGS)
+	$(NATIVE_PYTHON) -m examples.mirroropd.assets.manage check --model-root "$(MODEL_ROOT)" --data-root "$(DATA_ROOT)" $(ASSET_CHECK_ARGS)
 
 opd-submit:
 	@test -f "$(HOPE_DIR)/$(HOPE_FILE)" || { echo "Hope file not found: $(HOPE_DIR)/$(HOPE_FILE)" >&2; exit 1; }

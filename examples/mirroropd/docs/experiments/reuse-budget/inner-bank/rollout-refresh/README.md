@@ -49,7 +49,7 @@ Reuse8 在 update160 的完整恢复点切换，恢复 model、optimizer、RNG�
 
 配额比较使用固定子集的 1,000 次离线抽样。Update72–96 的最近三个完整 outer 上，initial 推荐配额的单步变化绝对误差第 95 百分位约 0.000311；全量变化绝对值至少 0.0001 时，方向一致率约 97.4%。Teacher64 对应误差约 0.000755、方向一致率约 88.1%。这些是相对原 886 题面板的抽样敏感性，不是训练 seed 的置信区间，也未验证其他训练臂的排名稳定性。按回答 token 估算，新面板约保留 16% 的原评分 token，当时估计单次约 15 秒；切换前实测全量约 53.5 秒。15 秒仍是历史预测，本页未新增聚合后续面板实测计时，不能用它推断当前吞吐或 ETA。
 
-实现入口：[固定题单与历史重算](../../../../../research/studies/reuse_budget/reuse_panel.py)、[安全切换](../../../../../research/studies/reuse_budget/reuse_panel_switch.py)、[训练与逐 inner 读出](../../../../../research/studies/reuse_budget/reuse_compare.py)。
+实现入口：`固定题单与历史重算` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/reuse_panel.py`)、`安全切换` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/reuse_panel_switch.py`)、`训练与逐 inner 读出` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/reuse_compare.py`)。
 
 ### 共同 checkpoint 的续训设计
 
@@ -81,7 +81,7 @@ flowchart LR
 
 共同 checkpoint 固定保留，通过硬链接共享 model、optimizer、RNG 与 sampler 实体；每个分支独立写入预算和 reuse 控制元数据，不改动原恢复点，也不复制四份大权重。每臂每新增 160 更新保存完整终点，滚动保留最近两份；主干 update480 的共享入口保持可用。恢复仍通过现有严格预算校验。分支来源、绝对计数与新增计数分别写入 `fork-plan.json`、`setting.json` 和 `step/branch_update`。
 
-实现：[分支配置与 checkpoint 入口](../../../../../research/studies/reuse_budget/reuse_forks.py)。SwanLab 的 optimizer 横轴保持绝对 update480–640，分支新增更新为 0–160。监控按分支起点计算 outer 内回升，并继续报告 ETA、两套 bank 覆盖和实际记录的 ESS；未记录 ESS 时明确注明。
+实现：`分支配置与 checkpoint 入口` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/reuse_forks.py`)。SwanLab 的 optimizer 横轴保持绝对 update480–640，分支新增更新为 0–160。监控按分支起点计算 outer 内回升，并继续报告 ETA、两套 bank 覆盖和实际记录的 ESS；未记录 ESS 时明确注明。
 
 ### 三个阶段的单批 reuse128
 
@@ -97,7 +97,7 @@ long0、long160、long480 均已完成各自 128 次实际更新；原计划在 
 
 主分析是 initial 的 `K(inner)-K(0)`、相对截至当前最低点的回升，以及预先固定 0–8、8–16、16–32、32–64、64–128 区间变化；同时报告上涨步数、最长连续上涨区间、最低点位置、teacher 和来源曲线。单批实验解释这 64 题的机制，不能据此声称所有 batch 后期都单调上涨。额外同权重重复评分暂不接入，极小逐步变化不解释为可靠方向。
 
-实现：[长复用配置与读出](../../../../../research/studies/reuse_budget/reuse_long.py)、[队列交接代码](../../../../../research/studies/reuse_budget/reuse_handoff.py)。历史预约、交接与清理凭据留在运行目录，不作为实验设置或当前排队顺序。
+实现：`长复用配置与读出` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/reuse_long.py`)、`队列交接代码` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/reuse_handoff.py`)。历史预约、交接与清理凭据留在运行目录，不作为实验设置或当前排队顺序。
 
 ### 历史 fixed16 的设置与结果
 
@@ -153,7 +153,7 @@ $$
 
 ## 历史开发信号回放与直接试跑候选
 
-原日志的 32 题`public_initial/dataset/development_math`在 update0–1280 均有固定 bank 读数，可以先在原轨迹上验证候选控制逻辑。[信号回放脚本](../../../../../research/studies/reuse_budget/reuse_signal_replay.py)读取完整原日志并校验 SHA256，[完整回放结果](../stopping-signals/data/signal-replay.json)保存逐 outer 停止位置和汇总。本节为当前优先的直接试跑候选；后文 4–16、每 4 步检查的协议保留为此前较通用设计，尚未实施。
+原日志的 32 题`public_initial/dataset/development_math`在 update0–1280 均有固定 bank 读数，可以先在原轨迹上验证候选控制逻辑。`信号回放脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/reuse_signal_replay.py`) 读取完整原日志并校验 SHA256，[完整回放结果](../stopping-signals/data/signal-replay.json)保存逐 outer 停止位置和汇总。本节为当前优先的直接试跑候选；后文 4–16、每 4 步检查的协议保留为此前较通用设计，尚未实施。
 
 信号定义为固定 initial-student 开发回答上的 question-mean 原教师 RKL，相邻检查差值为 $\Delta_k=K_{\rm dev}(\theta_k)-K_{\rm dev}(\theta_{k_{\rm prev}})$。先在 inner4 评分，在 inner8 首次决定；随后检查 10/12/14，最多 16。回放用透明的 $\epsilon=0$ 示意规则：首次 $\Delta_k>0$ 便停止，保留当前参数，不回滚，下一批重新开始 8–16 的选择。实际试跑前应重复同权重评分校准数值噪声并冻结 $\epsilon\ge0$；32 题的抽样不确定性不能由数值噪声阈值消除。此规则没有新增“只能减少 reuse”的跨批约束，每个新 batch 都允许重新用到 16。
 

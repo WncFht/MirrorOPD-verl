@@ -19,7 +19,7 @@
 
 ## 代码与产物
 
-实现位于 [`research/state_analysis`](../../../research/state_analysis/)。`extract` 生成 `vectors.npy`、逐 state 的 `states.jsonl` 和 `metadata.json`；`fit` 生成 `pca.npz`、`centroids.npy`、`rollout_split.json` 和 `fit.json`；`score` 生成每次重采样的 `coverage-repeats.csv`、汇总表 `coverage-summary.csv` 和 `coverage.json`。
+实现位于 `research/state_analysis` (`ff7b2ecd0:examples/mirroropd/research/state_analysis/`)。`extract` 生成 `vectors.npy`、逐 state 的 `states.jsonl` 和 `metadata.json`；`fit` 生成 `pca.npz`、`centroids.npy`、`rollout_split.json` 和 `fit.json`；`score` 生成每次重采样的 `coverage-repeats.csv`、汇总表 `coverage-summary.csv` 和 `coverage.json`。
 
 `states.jsonl` 中每行与 `vectors.npy` 同索引，包含来源、轨迹 ID、位置、有效 response 长度，以及输入中可用的标量元数据。提取对 `prompt_ids + response_ids[:i]` 做一次因果前向，并读取位置 `prompt_len + i - 1` 的最后层向量；因此 state 表示不包含当前待预测 token。批处理使用左 padding 和 attention/position mask，前缀位置的因果表示与逐前缀单独前向一致。论文指定均匀间隔的位置，但未在正文中规定端点约定；实现将有效 target 的首尾都纳入间距计算，并以 `linspace` 确定位置，后续若取得作者代码或更细节定义，应对齐该规则。
 

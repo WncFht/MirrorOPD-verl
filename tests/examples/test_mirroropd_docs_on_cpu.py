@@ -2,14 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 """The documentation check must reject broken references without importing code."""
 
-import importlib.util
 import subprocess
-from pathlib import Path
 
-SCRIPT = Path(__file__).resolve().parents[2] / "examples/mirroropd/tools/check_docs.py"
-spec = importlib.util.spec_from_file_location("mirroropd_check_docs", SCRIPT)
-docs = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(docs)
+import pytest
+
+pytest.importorskip("mdit_py_plugins")
+
+from examples.mirroropd.tools.maintenance import check_docs as docs  # noqa: E402
 
 
 def test_valid_links_symbols_and_examples(tmp_path):

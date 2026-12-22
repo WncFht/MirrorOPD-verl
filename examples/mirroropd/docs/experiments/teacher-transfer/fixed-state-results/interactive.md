@@ -44,7 +44,7 @@
 uv run --no-project --with plotly==7.1.0 python -m examples.mirroropd.research.studies.fixed_transfer.build_explorer
 ```
 
-页面源码拆成[结构模板](../../../../research/studies/teacher_transfer/fixed_transfer/explorer.html)、[交互逻辑](../../../../research/studies/teacher_transfer/fixed_transfer/explorer.js)和[样式](../../../../research/studies/teacher_transfer/fixed_transfer/explorer.css)，[构建器](../../../../research/studies/teacher_transfer/fixed_transfer/build_explorer.py)将三者及 Plotly、数据打包成一个离线 HTML。[指标与视图配置](../../../../research/studies/teacher_transfer/fixed_transfer/explorer_schema.py)集中定义名称、符号、单位、视图行为和 teacher 配色顺序；[量化函数](../../../../research/studies/teacher_transfer/fixed_transfer/quantify_absorption.py)提供共享的数据加载、计算和比值状态。静态诊断图与 HTML 使用相同的 teacher 排序和颜色，筛选不会重新分配颜色或 teacher 编号。回执同时记录模板、样式、脚本和指标源码的哈希。
+页面源码拆成`结构模板` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/explorer.html`)、`交互逻辑` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/explorer.js`) 和`样式` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/explorer.css`)，`构建器` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/build_explorer.py`) 将三者及 Plotly、数据打包成一个离线 HTML。`指标与视图配置` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/explorer_schema.py`) 集中定义名称、符号、单位、视图行为和 teacher 配色顺序；`量化函数` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/quantify_absorption.py`) 提供共享的数据加载、计算和比值状态。静态诊断图与 HTML 使用相同的 teacher 排序和颜色，筛选不会重新分配颜色或 teacher 编号。回执同时记录模板、样式、脚本和指标源码的哈希。
 
 面板顶部按当前视图显示定义、公式和读法，侧栏将原始轨迹与量化诊断分组。统一符号为 $K$（RKL）、$A$（对数吸收量）、$\Delta$（累计吸收差）、$\eta$（迁移效率）；$T$ 为训练评分池、$D$ 为当前留出面板、$e$ 为上限内实际终点。原始轨迹切换到诊断再切回时保留原始指标，诊断视图显示自己的固定指标。
 

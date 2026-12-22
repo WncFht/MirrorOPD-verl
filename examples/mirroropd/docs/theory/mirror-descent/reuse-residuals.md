@@ -256,7 +256,7 @@ $\widehat N$ 是均值梯度噪声的估计，$G/\widehat N$ 可作为“当前 
 
 ## 7. 原日志能验证什么，下一步应记录什么
 
-[训练代理分析](../../experiments/reuse-budget/inner-bank/stopping-signals/data/training-signals.json)与[复算脚本](../../../research/studies/reuse_budget/reuse_training_signals.py)检查原 fixed16 全日志。after8 的决定仅使用已完成 8 次更新中产生的 pre-update 记录，即 $\theta_0,\ldots,\theta_7$；离线对照为主 Math 的 $K_{16}-K_8$。该对照只用于事后验证，不参与控制。
+[训练代理分析](../../experiments/reuse-budget/inner-bank/stopping-signals/data/training-signals.json)与`复算脚本` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/reuse_training_signals.py`) 检查原 fixed16 全日志。after8 的决定仅使用已完成 8 次更新中产生的 pre-update 记录，即 $\theta_0,\ldots,\theta_7$；离线对照为主 Math 的 $K_{16}-K_8$。该对照只用于事后验证，不参与控制。
 
 | 仅 training 的 after8 特征     | 旧平台 22 批 Pearson | 新增后段 45 批 Pearson |
 | ------------------------------ | -------------------- | ---------------------- |
@@ -287,7 +287,7 @@ $\widehat N$ 是均值梯度噪声的估计，$G/\widehat N$ 可作为“当前 
 
 ## 8. 恒等式的复算范围
 
-[CPU/FP64 验算](../../../research/checks/objectives/verify_mirror_residuals.py)检查 MD 目标等价、gap、两种三点式、相邻策略下降式、logit 梯度、自然流耗散关系、局部展开、错误饱和反例和 prefix KL 链式法则；[验算结果](residual-checks.json)为生成附件。运行：
+`CPU/FP64 验算` (`ff7b2ecd0:examples/mirroropd/research/checks/objectives/verify_mirror_residuals.py`) 检查 MD 目标等价、gap、两种三点式、相邻策略下降式、logit 梯度、自然流耗散关系、局部展开、错误饱和反例和 prefix KL 链式法则；[验算结果](residual-checks.json)为生成附件。运行：
 
 ```bash
 python3 examples/mirroropd/research/checks/objectives/verify_mirror_residuals.py \

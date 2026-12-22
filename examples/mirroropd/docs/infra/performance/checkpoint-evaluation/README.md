@@ -16,7 +16,7 @@
 | 持续打开文件               |        22.47 |   5.79 | 一致               |
 | 增加进度记录和完整性检查后 |        25.75 |   5.93 | 一致               |
 
-最终版本的通信与写盘耗时约为原来的 7.8%。线上 GPU 解码和写盘会重叠，端到端收益要用相同模型与解码配置的实测墙钟衡量。复算见[评测池回放](../../../../benchmarks/evaluation/README.md)。
+最终版本的通信与写盘耗时约为原来的 7.8%。线上 GPU 解码和写盘会重叠，端到端收益要用相同模型与解码配置的实测墙钟衡量。复算见[评测池回放](../../../../benchmarks/replay_eval_pool.py)。
 
 ### 全套评测的八卡实测
 
@@ -26,7 +26,7 @@ FKL 1e-4 u80 在上一模型发布前约 975 秒就已开始生成。这个时�
 
 ## 执行路径与低利用率来源
 
-离线生成现在使用主线 [OfflineCheckpointEngine](../../../../../../verl/trainer/evaluation/offline.py)，[公共执行器](../../../../../../verl/trainer/evaluation/standalone.py)负责生成、判分和 JSONL 恢复；[配置执行入口](../../../../launchers/offline_evaluation.py)绑定题目清单和 checkpoint 内容身份。训练内的 [NativeGenerator](../../../../../../verl/trainer/evaluation/generation.py) 管理 Ray rollout server 和 Parquet 发布；这里已有导出 HF 模型与冻结的 prompt token IDs，无需额外启动训练服务。两个入口复用原生 vLLM worker 的词表支持；采样参数来自同一个 `GenerationProtocol`。
+离线生成现在使用主线 [OfflineCheckpointEngine](../../../../../../verl/trainer/evaluation/offline.py)，[公共执行器](../../../../../../verl/trainer/evaluation/standalone.py)负责生成、判分和 JSONL 恢复；[配置执行入口](../../../../launchers/eval.py)绑定题目清单和 checkpoint 内容身份。训练内的 [NativeGenerator](../../../../../../verl/trainer/evaluation/generation.py) 管理 Ray rollout server 和 Parquet 发布；这里已有导出 HF 模型与冻结的 prompt token IDs，无需额外启动训练服务。两个入口复用原生 vLLM worker 的词表支持；采样参数来自同一个 `GenerationProtocol`。
 
 旧 checkpoint accuracy worker 使用 BF16、eager、prefix cache、max_model_len=32768、128 序列、8192 batched tokens、显存比例 0.88，每卡另有六个 grader。2026-11-28 在同一主机观察到 GPU 利用率约 0%–47%，生成与判分仍推进；reuse8-160 最初 100 条完成回答平均 703 tokens，后来 100 条平均 6149 tokens。这说明完成条数的吞吐受长尾影响，但不能单独解释 GPU 空闲。
 
@@ -38,7 +38,7 @@ FKL 1e-4 u80 在上一模型发布前约 975 秒就已开始生成。这个时�
 - CPU 判分队列达到 192 个 future 时，旧路径等待判分，GPU 生成也随之停顿。当前独立生成阶段只写回答；旧 `all` 路径也使用回答文件作为持久 backlog，生成时不等待满载 grader。
 - 长数学回答的尾部只剩少数请求。跨数据集滚动 admission 能延后进入尾部，但最后一条长回答仍须完整生成；不能靠降低回答上限改善同一协议的耗时。
 
-[Checkpoint 队列](../../../../launchers/checkpoint_accuracy.py) 在生成进程退出后补充下一模型，同时把完整回答交给无 CUDA 可见性的 CPU 判分进程。默认最多两个 checkpoint 同时判分，各六个 grader。最终 CPU 阶段仍在同一八卡 reservation 内，因此最后一批生成完成到判分结束的资源等待尚未消除。CPU 与 GPU 阶段分别记录，避免把判分等待误认作 decode 性能。
+[Checkpoint 队列](../../../../launchers/eval_pool.py) 在生成进程退出后补充下一模型，同时把完整回答交给无 CUDA 可见性的 CPU 判分进程。默认最多两个 checkpoint 同时判分，各六个 grader。最终 CPU 阶段仍在同一八卡 reservation 内，因此最后一批生成完成到判分结束的资源等待尚未消除。CPU 与 GPU 阶段分别记录，避免把判分等待误认作 decode 性能。
 
 ## GPU 对照条件
 
@@ -239,7 +239,7 @@ CUDA_VISIBLE_DEVICES='' FLASHINFER_CUDA_ARCH_LIST=9.0a \
 
 `fp8_grouped_094_s256` 的生成 wall 最短，为基线的 1.60×；`c3` 虽提高 step 吞吐，额外启动成本使 wall 增至 1,586.80 秒，本轮不推荐。BF16 提高并发到 256 后 wall 改善有限。配对指输入题目、slot 和 seed 相同，不意味着不同执行形状逐 token 一致；小切片分数的上下波动不构成等价证明。
 
-来源为仓库 `runs/infra-bench-20261207/offline-slice/` 下六组同名 `*-generate.json` 与 `*-score.json`；表中分别读取生成摘要和判分 metrics，配置定义见 [benchmark_offline_gpu.py](../../../../benchmarks/evaluation/benchmark_offline_gpu.py)。
+来源为仓库 `runs/infra-bench-20261207/offline-slice/` 下六组同名 `*-generate.json` 与 `*-score.json`；表中分别读取生成摘要和判分 metrics，配置定义见 [offline_eval_gpu.py](../../../../benchmarks/offline_eval_gpu.py)。
 
 ### 全量 6,390 条：生成、合并与判分端到端
 

@@ -14,34 +14,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from examples.mirroropd.paths import REPO_ROOT as REPO
 
-def _locate_repo_root(start: Path) -> Path:
-    current = start.resolve()
-    while True:
-        if (current / "examples/mirroropd/paths.py").is_file():
-            return current
-        if current.parent == current:
-            raise RuntimeError(f"Could not locate repository root from {start}")
-        current = current.parent
-
-
-def _ensure_repo_on_path() -> None:
-    try:
-        if importlib.util.find_spec("examples.mirroropd.paths") is not None:
-            return
-    except ModuleNotFoundError:
-        pass
-    sys.path.insert(0, str(_locate_repo_root(Path(__file__))))
-
-
-if __package__:
-    from examples.mirroropd.paths import REPO_ROOT as REPO
-
-    from . import check_docs, contracts, policy
-else:
-    _ensure_repo_on_path()
-    from examples.mirroropd.paths import REPO_ROOT as REPO
-    from examples.mirroropd.tools.maintenance import check_docs, contracts, policy
+from . import check_docs, contracts, policy
 
 TOOL = Path(__file__).resolve().parent
 
@@ -104,9 +79,6 @@ def _discover_test_files(root: Path) -> list[Path]:
     canonical = root / "tests/examples/test_docs_maintenance_on_cpu.py"
     if canonical.is_file():
         files.append(canonical)
-    legacy_dir = root / policy.COMPONENT / "tools/maintenance/tests"
-    if legacy_dir.is_dir():
-        files.extend(sorted(p for p in legacy_dir.glob("test*.py") if p.is_file()))
     return files
 
 

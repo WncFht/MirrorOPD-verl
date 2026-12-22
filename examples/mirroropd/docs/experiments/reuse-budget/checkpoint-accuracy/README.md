@@ -136,7 +136,7 @@ RMS 只使用相隔 16 applied updates 且两端均完整的点，不跨缺口�
 
 预算图按当前每题方差的跨 checkpoint 中位数预测 SE∝1/√n，并画独立 Bernoulli 最坏正态半宽。这是增加回答数的方差投影，不是实际生成的新评测。重复数翻 4 倍，SE 才约减半；要让单点 95% 正态半宽在最坏情形下约为 ±1 个百分点，MATH500/AMC23/AIME24 分别需每题至少 20/241/321 次。若要求两模型差值同样精度且采样独立，约需每侧再翻倍。增加重复数只能降低解码噪声；要缩小新题推广的不确定性，还需要更多独立题目。
 
-复算代码：[qwen_accuracy_uncertainty.py](../../../../research/studies/reuse_budget/qwen_accuracy_uncertainty.py)。[结构化方差与逐点区间](data/qwen-b256-uncertainty.json)记录输入分数摘要及覆盖。
+复算代码：`qwen_accuracy_uncertainty.py` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/qwen_accuracy_uncertainty.py`)。[结构化方差与逐点区间](data/qwen-b256-uncertainty.json)记录输入分数摘要及覆盖。
 
 就这 120 个 checkpoint 的观测，AIME24 相邻变化 RMS：RKL 2.28、FKL 1.77 个百分点，采样噪声参考分别为 2.06、2.01 个百分点；宏平均观测 RMS 为 1.14/1.01，采样参考为 0.96/0.93。大部分锯齿的量级与评测噪声相容，不能据此认定训练能力在每个 outer 大起大落；FKL 的 AMC23 相邻 RMS（2.21）高于其采样参考（1.79），仍可能有真实动态或相关采样的影响。
 
@@ -238,7 +238,7 @@ MATH500 上 FKL 的早期优势随后消失，两臂后期在约 86%–87% 平�
 
 高 k 与 pass@1 若方向不同，说明单次成功概率与给定预算下的题目覆盖发生不同变化；仅凭这些二元正确性计数不能证明语义多样性增加或模式坍缩。首末段比较的是阶段表现，不是未训练模型与最终模型。
 
-复算：[qwen_passk.py](../../../../research/studies/reuse_budget/qwen_passk.py)；[全部 120 个 checkpoint 的 pass@k](data/qwen-b256-passk.json)。
+复算：`qwen_passk.py` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/qwen_passk.py`)；[全部 120 个 checkpoint 的 pass@k](data/qwen-b256-passk.json)。
 
 ## Qwen：学习率对照的准确率
 
@@ -444,7 +444,7 @@ Unweighted 本身提供了反例：u96→480 的 initial-bank RKL 从 0.28878 �
 
 原始 Qwen student macro 为 44.23%，teacher 为 82.24%。图中训练线通常从已训练 48 次的 checkpoint 开始；Unweighted 到 u48 已达 65.32%，不是从训练开始就没有改善。Unweighted 从 u48 的 65.32% 到 u480 的 64.69%，已测最高点为 u96 的 66.23%，更像早期提高后的平台波动，而不是持续单调吸收教师。Rational3 在 u432 回落后，u480 又达到 68.09%；单个低点不能证明不可逆崩溃。判断长期收益应报告预先指定末点及固定窗口，连同 student/teacher 差距，不按事后峰值挑赢家；若需区分解码噪声和真实变化，应对同一 checkpoint 增加独立评测 seed，再对关键训练条件做多 seed 复现。当前未额外启动这些实验。
 
-[完整相邻配对统计](data/nonmonotonic-audit.json)记录逐 bench 的正确→错误、错误→正确计数及区间；[复算代码](../../../../research/studies/reuse_budget/checkpoint_accuracy_variation.py)校验评分来源后生成统计。
+[完整相邻配对统计](data/nonmonotonic-audit.json)记录逐 bench 的正确→错误、错误→正确计数及区间；`复算代码` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/checkpoint_accuracy_variation.py`) 校验评分来源后生成统计。
 
 ## 评测生成长度与上限截断
 

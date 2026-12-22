@@ -50,7 +50,7 @@ Teacher 对 student 的原始 token 序列评分。Full-vocab 缓存 teacher hid
 
 ## 扩展边界
 
-现有 sampled、Full-KL、MDPO/BPO 共用[统一实验入口](../../../run_math_opd_ablation_fsdp2.sh)。Full-KL 只使用 MDPO/full_vocab/eta=1 的运行表达；sampled 的信号、IS/PPO 和 guard 保持各自算法含义。新增目标先确定数据类型和数学定义，再复用 sampled/hidden 数据流。只有新目标确实需要不同数据时，才扩展数据协议。新增逐 token 指标使用公共位置统计及 Observation，并由业务层选择 namespace。
+现有 sampled、Full-KL、MDPO/BPO 共用`统一实验入口` (`ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`)。Full-KL 只使用 MDPO/full_vocab/eta=1 的运行表达；sampled 的信号、IS/PPO 和 guard 保持各自算法含义。新增目标先确定数据类型和数学定义，再复用 sampled/hidden 数据流。只有新目标确实需要不同数据时，才扩展数据协议。新增逐 token 指标使用公共位置统计及 Observation，并由业务层选择 namespace。
 
 Shared-sync 的当前支持边界由 [DistillationConfig.validate_shared_sync](../../../../../verl/workers/config/distillation.py) 校验：单节点、V1 sync、FSDP2、单轮文本生成、同一资源池轮流执行师生。Standalone 使用已有独立教师管理路径。完整词表模式当前要求 shared-sync；静态 registry 中存在某种数据类型，不表示它在所有执行模式下都可用。
 

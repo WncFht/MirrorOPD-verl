@@ -161,7 +161,7 @@ Qwen 非思考模式同起点、batch64、640 步、cap7168。下表的 I、T �
 | 2        |       6,246,609 |            40 |          4.89 |         16.27 |                  8.47 / 20.80 |
 | 1        |       6,148,472 |            20 |          2.97 |          8.11 |                  9.41 / 21.54 |
 
-**最频繁刷新从同更新数下的第一变为同回答数下的末位。** 同批数时，reuse1 相对 reuse8 的额外下降乘 1,000，I 为 −2.09 [−3.66, −0.52]，T 为 −7.12 [−19.17, 0.17]。reuse2 对 reuse8 为 −0.16 [−1.88, 1.56] 和 +1.04 [−4.56, 5.88]。两者终点接近，尚未做等效检验。按每个中间预算点比较，reuse2 在 I 上优于 reuse8 的次数为 156/160 个更新点、3/20 个批次点。相邻点高度相关，只描述曲线。匹配的是新增回答数，token 数近似，训练计算、状态和样本路径仍不同。区间按集合内整题配对重采样 2,000 次，不含训练随机性。[复算代码](../../research/studies/coherence_plateau/history_comparisons.py)
+**最频繁刷新从同更新数下的第一变为同回答数下的末位。** 同批数时，reuse1 相对 reuse8 的额外下降乘 1,000，I 为 −2.09 [−3.66, −0.52]，T 为 −7.12 [−19.17, 0.17]。reuse2 对 reuse8 为 −0.16 [−1.88, 1.56] 和 +1.04 [−4.56, 5.88]。两者终点接近，尚未做等效检验。按每个中间预算点比较，reuse2 在 I 上优于 reuse8 的次数为 156/160 个更新点、3/20 个批次点。相邻点高度相关，只描述曲线。匹配的是新增回答数，token 数近似，训练计算、状态和样本路径仍不同。区间按集合内整题配对重采样 2,000 次，不含训练随机性。`复算代码` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/history_comparisons.py`)
 
 ### 11. 短回答、短监督和软权重是三件事
 
@@ -233,7 +233,7 @@ EMA、滞后反馈、优化器组合和学习率探针分别按实有读数保�
 | [逐文件读数](data/opd-history/metrics.csv)                                         | 扫描 runs 和 research-evidence 下 1–4 层的 280 份 metrics.jsonl，160 份含指定蒸馏字段，123 份含 256/64 I-RKL | 文件和训练不一一对应，空列含旧协议、其他格式或缺测 |
 | [专题目录](data/opd-history/reports.csv)                                           | 6 个文档分区中非归档的实验、理论、论文、周报、数值和文献入口                                                 | 含本次生成页面，计数随仓库状态变动                 |
 
-本次按实验族阅读专题和对照表，按问题回查日志及派生文件。没有逐条复判百万回答、穷尽其他工作区及远端存储，或独立重跑全部训练。扫描只记每份文件可识别的 step 范围、指标覆盖及末次 256/64 读数。`other_rows` 是未按 step/data 结构读取的行，`distill_steps` 只统计带指定字段的不同步号。训练成功、冻结协议、题库一致性和跨文档重复仍需看对应证据。可从仓库根目录运行 `python3 examples/mirroropd/research/studies/coherence_plateau/project_inventory.py` [刷新索引](../../research/studies/coherence_plateau/project_inventory.py)，活动日志变化会更新快照。
+本次按实验族阅读专题和对照表，按问题回查日志及派生文件。没有逐条复判百万回答、穷尽其他工作区及远端存储，或独立重跑全部训练。扫描只记每份文件可识别的 step 范围、指标覆盖及末次 256/64 读数。`other_rows` 是未按 step/data 结构读取的行，`distill_steps` 只统计带指定字段的不同步号。训练成功、冻结协议、题库一致性和跨文档重复仍需看对应证据。可从仓库根目录运行 `python3 examples/mirroropd/research/studies/coherence_plateau/project_inventory.py` `刷新索引` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/project_inventory.py`)，活动日志变化会更新快照。
 
 ### 从历史中保留的取舍
 

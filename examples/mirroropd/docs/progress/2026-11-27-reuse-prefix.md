@@ -113,4 +113,4 @@ $$
 
 ## 来源与复算
 
-以上为既有本地日志和图的汇总，没有新增 GPU 实验。[来源哈希](data/20261127-reuse-prefix/sources.json)、[短程数值表](data/20261127-reuse-prefix/prefix-summary.csv)、[长程逐点数据](data/20261127-reuse-prefix/long-rkl.json)、[来源停止长度快照](data/20261127-reuse-prefix/source-stopping.json)随本页保存。汇总与补图脚本为[progress_reuse_report.py](../../research/studies/reuse_budget/progress_reuse_report.py)；历史最低点、短程消融的原分析分别为[reuse_feasible.py](../../research/studies/reuse_budget/reuse_feasible.py)、[analyze_prefix_sweeps.py](../../research/studies/reuse_budget/analyze_prefix_sweeps.py)。
+以上为既有本地日志和图的汇总，没有新增 GPU 实验。[来源哈希](data/20261127-reuse-prefix/sources.json)、[短程数值表](data/20261127-reuse-prefix/prefix-summary.csv)、[长程逐点数据](data/20261127-reuse-prefix/long-rkl.json)、[来源停止长度快照](data/20261127-reuse-prefix/source-stopping.json)随本页保存。汇总与补图脚本为`progress_reuse_report.py` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/progress_reuse_report.py`)；历史最低点、短程消融的原分析分别为`reuse_feasible.py` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/reuse_feasible.py`)、`analyze_prefix_sweeps.py` (`ff7b2ecd0:examples/mirroropd/research/studies/reuse_budget/analyze_prefix_sweeps.py`)。

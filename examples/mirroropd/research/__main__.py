@@ -9,33 +9,20 @@ import sys
 from pathlib import Path
 
 CURATED_COMMANDS = (
-    "coherence_plateau.coherence_probe",
-    "coherence_plateau.token_coherence_probe",
-    "coherence_plateau.single_outer_coherence_probe",
-    "coherence_plateau.batch_weighting_probe",
-    "coherence_plateau.plateau_token_anatomy",
-    "coherence_plateau.pregen_rollout_cache",
-    "coherence_plateau.plot_coherence_monograph_figures",
-    "coherence_plateau.loss_dynamics.pipeline",
-    "learning_signal.prefix_is_report",
-    "learning_signal.off_policy.branch_probe",
-    "learning_signal.weighted_targets.analyze_e84",
-    "reuse_budget.reuse_compare",
-    "reuse_budget.reuse_report",
-    "reuse_budget.reuse_monitor",
-    "reuse_budget.reuse_panel",
-    "reuse_budget.prefix_signal_report",
-    "rollout_sources.capability_filter.analyze_filter_study",
-    "teacher_transfer.fixed_transfer",
-    "teacher_transfer.cross_batch.long_batch_transfer",
-    "teacher_transfer.cross_batch.analyze_long_batch_transfer",
-    "teacher_transfer.optimizer_geometry",
-    "teacher_transfer.optimizer_geometry_report",
-    "diagnostics.execution_consistency",
-    "diagnostics.production.plot_policy_run",
-    "diagnostics.production.refresh_tables",
-    "state_analysis.oneshot_state_coverage",
-    "checks.objectives.verify_fixed_prefix",
+    "offline_fkl.run_study",
+    "offline_fkl.p0_runs",
+    "offline_fkl.generate_teacher",
+    "offline_fkl.train_fkl",
+    "offline_fkl.tree_coverage_probe",
+    "offline_fkl.opd_scaling_predictor",
+    "coherence_plateau.coherence",
+    "coherence_plateau.token_analysis",
+    "coherence_plateau.optimizer_replay",
+    "diagnostics.pipeline_analysis",
+    "diagnostics.policy",
+    "diagnostics.tables",
+    "diagnostics.inventory",
+    "diagnostics.logs",
 )
 
 
@@ -62,7 +49,7 @@ def commands() -> dict[str, str]:
     """Discover executable modules from source; no registry or backend imports."""
     root = Path(__file__).parent
     result: dict[str, str] = {}
-    for folder in ("studies", "state_analysis", "checks"):
+    for folder in ("studies",):
         result.update(_discover_folder(root, folder))
     return result
 

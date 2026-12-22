@@ -3,12 +3,10 @@
 """Numerical and execution checks for the migrated four-domain verifiers."""
 
 import copy
-import importlib.util
 import json
 import multiprocessing
 import os
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 import pytest
 
@@ -155,10 +153,7 @@ def test_real_multiif_checkers_and_threaded_loading():
 
 
 def test_hydra_path_entry_point():
-    root = Path(__file__).resolve().parents[3]
-    spec = importlib.util.spec_from_file_location(
-        "custom_reward_function", root / "examples/mirroropd/rewards/reward.py"
-    )
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    from verl.utils.import_utils import load_module
+
+    module = load_module("pkg://verl.utils.reward_score.one_shot_opd")
     assert module.reward_func("xlam", "[]", [])["score"] == 1.0

@@ -93,7 +93,7 @@ E17/E20/E35 的裁剪触发变化很小；E54 的早期阶段较敏感。E43 的
 
 ## 4. 近期固定轨迹研究的实际分母
 
-核对执行时保存的 `Training.denominator`，返回值为 `batch_size * horizon`；两个研究的 receipt 都指定 batch16、horizon1024。因此分母固定为 16384，不随 `actual_tokens` 改变。当前参考源码为 [spec.py](../../../research/studies/teacher_transfer/fixed_transfer/spec.py)，数据摘要保留执行快照的路径与哈希。
+核对执行时保存的 `Training.denominator`，返回值为 `batch_size * horizon`；两个研究的 receipt 都指定 batch16、horizon1024。因此分母固定为 16384，不随 `actual_tokens` 改变。当前参考源码为 `spec.py` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/fixed_transfer/spec.py`)，数据摘要保留执行快照的路径与哈希。
 
 | 研究运行                 | 已记录更新 | 每批实际 token 数 | 反传分母   | 对 token-mean 风险的含义                            |
 | ------------------------ | ---------- | ----------------- | ---------- | --------------------------------------------------- |

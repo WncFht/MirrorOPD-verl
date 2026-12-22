@@ -4,7 +4,7 @@
 
 ## 学习率与准确率更新
 
-2026-12-16 · [逐点与分任务成绩](data/lr-accuracy-2026-12-16/rates.csv) · [同目标、同步数与 1e−6 配对的区间](data/lr-accuracy-2026-12-16/rates_paired.csv) · [逐项复算](../../../../research/studies/coherence_plateau/prefix_regrading/learning_rates.py) · [作图](../../../../research/studies/coherence_plateau/prefix_regrading/rate_plot.py)
+2026-12-16 · [逐点与分任务成绩](data/lr-accuracy-2026-12-16/rates.csv) · [同目标、同步数与 1e−6 配对的区间](data/lr-accuracy-2026-12-16/rates_paired.csv) · `逐项复算` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/prefix_regrading/learning_rates.py`) · `作图` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/prefix_regrading/rate_plot.py`)
 
 **RKL 2e−5 的早期问题集中在停止行为。** u32 的 24K 原判为 45.27%，要求自然结束后仅 0.01%。重复检测停止占 87.42%，触顶占 12.53%。到 u160，严格分已恢复至 42.30%，重复停止和触顶仍占 15.54% 和 8.42%。原判 43.11%，比 1e−6 低 5.71 点，题级区间 [−7.75, −3.69]。8K 重判为 39.78%，比 1e−6 低 5.25 点，五项 pass@4 也从参照的 63.82% 降至 57.70%。OOD3 为 35.08%。
 
@@ -245,7 +245,7 @@ _矢量版：[lr-u160-cap-breakdown-20261215.pdf](figures/lr-u160-cap-breakdown-
 
 ## 3. 新增真实异源 LLM 提高 LR 探针实验（`HQ Job 187`，已完成）
 
-4 臂均已完成 `3 outer = u48`，每臂 `metrics.jsonl` 为 **`53/53` 行（初始评估 1 行、初始化 1 行、inner update 48 行、outer 结算 3 行）**；`train.log` 均记录 `state=complete, returncode=0`，`trainer.log` 均记录 SwanLab `Upload complete`。驱动脚本见 [qwen_lr_probe.py](../../../../research/studies/coherence_plateau/plateau_rootcause/qwen_lr_probe.py)，原始记录位于 `runs/qwen-lr-probe-20261207/`，冻结源码位于 `../frozen-sources/qwen-lr-probe-20261207`。实际完成作业为 `Job 187`；初版 `Job 183` 未进入训练。
+4 臂均已完成 `3 outer = u48`，每臂 `metrics.jsonl` 为 **`53/53` 行（初始评估 1 行、初始化 1 行、inner update 48 行、outer 结算 3 行）**；`train.log` 均记录 `state=complete, returncode=0`，`trainer.log` 均记录 SwanLab `Upload complete`。驱动脚本见 `qwen_lr_probe.py` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/plateau_rootcause/qwen_lr_probe.py`)，原始记录位于 `runs/qwen-lr-probe-20261207/`，冻结源码位于 `../frozen-sources/qwen-lr-probe-20261207`。实际完成作业为 `Job 187`；初版 `Job 183` 未进入训练。
 
 四臂均保留了 `global_step_1/2/3`（即 u16/u32/u48）完整 FSDP actor、AdamW optimizer 和训练状态，可从原生 checkpoint 续训或导出 HF 权重。每个实验臂的 checkpoint 目录约 33 GB，四臂合计约 132 GB。目录为 `runs/qwen-lr-probe-20261207/{full-rkl-lr3e-6,full-fkl-lr3e-6,full-rkl-lr1e-5,full-fkl-lr1e-5}/checkpoints/global_step_{1,2,3}/`。本文后续长程续训输出位于工作区 `mirroropd_store/models/`，来源 checkpoint 保持原样。
 
@@ -381,7 +381,7 @@ u160 OOD3 的绝对分数如下。三组采用同一 canonical 任务定义。
 
 作为更高 LR 的对照，`3e-6` u80 在 AMC23/AIME24 的相同题目及前 16 个样本上低于 `1e-6` RKL u80，等任务权重差为 **−2.89pp**，95% 区间 **[−6.61, +0.73]pp**。重复终止分别为 AMC23 `2.03%` 与 AIME24 `11.25%`，旧基线在这两个任务均为零。因为高 LR 评测使用 n32、旧评测为 n16，这个配对只取共同的前 16 个样本，并且只覆盖两个任务。它提示较大 LR 可能改变重复行为，尚不能据此定位平台的长程原因。
 
-u32 的单模型绝对结果不是平台判据。Math5 五任务宏平均为 `43.20%`，OOD3 三任务宏平均为 `31.39%`。10,283 个回答合并后的自然停止率为 `98.27%`，重复终止为 `1.48%`，长度终止为 `0.25%`。u80/u160 曲线、逐任务分数、停止原因以及配对 bootstrap 结果见复算记录 [`lr-accuracy/`](data/lr-accuracy-2026-12-14/README.md)。准确率分析脚本为[`lr_accuracy.py`](../../../../research/studies/teacher_transfer/plateau/lr_accuracy.py)，权重和激活几何 CSV 也保存在该复算目录。
+u32 的单模型绝对结果不是平台判据。Math5 五任务宏平均为 `43.20%`，OOD3 三任务宏平均为 `31.39%`。10,283 个回答合并后的自然停止率为 `98.27%`，重复终止为 `1.48%`，长度终止为 `0.25%`。u80/u160 曲线、逐任务分数、停止原因以及配对 bootstrap 结果见复算记录 [`lr-accuracy/`](data/lr-accuracy-2026-12-14/README.md)。准确率分析脚本为`lr_accuracy.py` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/plateau/lr_accuracy.py`)，权重和激活几何 CSV 也保存在该复算目录。
 
 ### 3.6 权重位移与激活 MPA：更大的步子确实改变表示
 
@@ -437,7 +437,7 @@ FKL `1e-4` 的跨题题面均值由一项上升和三项下降抵消。AIME25 �
 
 ![30 题面板与 MATH 训练样本量对读出的影响](figures/lr-u160-readout-panel-sensitivity-20261215.png)
 
-完整 AUC 表见[`summary.csv`](data/lr-readout-2026-12-15/summary.csv)，逐任务结果见[`by-task-final-layer.csv`](data/lr-readout-2026-12-15/by-task-final-layer.csv)，面板对照见[`panel-sensitivity.csv`](data/lr-readout-2026-12-15/panel-sensitivity.csv)，checkpoint 与输入哈希见[`settings.json`](data/lr-readout-2026-12-15/settings.json)。复算入口为 [`lr_readout_report.py`](../../../../research/studies/teacher_transfer/plateau/lr_readout_report.py)，从 `MirrorOPD-verl` 根目录运行 `python -m examples.mirroropd.research.studies.teacher_transfer.plateau.lr_readout_report` 即可。现有证据支持“成功标签可从初始题面表示线性读出”，并支持“u160 高 LR 改变了参数和表示，但未提高这项跨题可读出性”。它没有分辨读出信息来自题目难度、任务格式、具体数学线索或训练中形成的可迁移推理特征。后续检验应增加独立任务族和每题多个 S0 采样，并在固定训练读出与固定 held-out 题目上重复训练种子。
+完整 AUC 表见[`summary.csv`](data/lr-readout-2026-12-15/summary.csv)，逐任务结果见[`by-task-final-layer.csv`](data/lr-readout-2026-12-15/by-task-final-layer.csv)，面板对照见[`panel-sensitivity.csv`](data/lr-readout-2026-12-15/panel-sensitivity.csv)，checkpoint 与输入哈希见[`settings.json`](data/lr-readout-2026-12-15/settings.json)。复算入口为 `lr_readout_report.py` (`ff7b2ecd0:examples/mirroropd/research/studies/teacher_transfer/plateau/lr_readout_report.py`)，从 `MirrorOPD-verl` 根目录运行 `python -m examples.mirroropd.research.studies.teacher_transfer.plateau.lr_readout_report` 即可。现有证据支持“成功标签可从初始题面表示线性读出”，并支持“u160 高 LR 改变了参数和表示，但未提高这项跨题可读出性”。它没有分辨读出信息来自题目难度、任务格式、具体数学线索或训练中形成的可迁移推理特征。后续检验应增加独立任务族和每题多个 S0 采样，并在固定训练读出与固定 held-out 题目上重复训练种子。
 
 ---
 

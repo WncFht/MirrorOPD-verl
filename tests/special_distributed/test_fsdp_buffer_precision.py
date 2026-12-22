@@ -17,9 +17,55 @@ from tokenizers.models import WordLevel
 from transformers import PreTrainedTokenizerFast, Qwen2Config, Qwen2ForCausalLM
 from transformers.models.qwen2.modeling_qwen2 import Qwen2RotaryEmbedding
 
-from examples.mirroropd.research.backends import fsdp as replay
 from verl.utils import tensordict_utils as tu
 from verl.utils.distributed import initialize_global_process_group
+from verl.workers.config import (
+    FSDPEngineConfig,
+    FSDPOptimizerConfig,
+    HFModelConfig,
+    TrainingWorkerConfig,
+)
+from verl.workers.engine_workers import TrainingWorker
+
+
+def _nested(rows):
+    return torch.nested.nested_tensor(rows, layout=torch.jagged)
+
+
+def _make_worker(path, world, teacher=False, precision="bfloat16", attention="flash_attention_2"):
+    cfg = TrainingWorkerConfig(
+        model_type="language_model",
+        model_config=HFModelConfig(
+            path=str(path),
+            enable_gradient_checkpointing=not teacher,
+            use_fused_kernels=False,
+            enable_full_vocab=True,
+            use_remove_padding=True,
+            override_config={"attn_implementation": attention},
+        ),
+        engine_config=FSDPEngineConfig(
+            strategy="fsdp2",
+            forward_only=teacher,
+            model_dtype="bfloat16" if teacher else "float32",
+            fsdp_size=world,
+            mixed_precision={"param_dtype": precision, "reduce_dtype": "float32"},
+            forward_only_cpu_offload=False,
+            param_offload=True,
+            optimizer_offload=not teacher,
+            use_torch_compile=False,
+            infer_max_token_len_per_gpu=1024,
+            max_token_len_per_gpu=1024,
+            use_no_sync_for_gradient_accumulation=True,
+        ),
+        optimizer_config=None
+        if teacher
+        else FSDPOptimizerConfig(
+            lr=1e-6, betas=(0.9, 0.999), weight_decay=0.01, lr_scheduler_type="constant", total_training_steps=1000
+        ),
+    )
+    worker = TrainingWorker(cfg)
+    worker.reset()
+    return worker
 
 
 def main():
@@ -57,16 +103,16 @@ def main():
             unk_token="[UNK]",
         ).save_pretrained(root)
     dist.barrier()
-    actor, teacher = replay.make_worker(root, world), replay.make_worker(root, world, True)
+    actor, teacher = _make_worker(root, world), _make_worker(root, world, True)
     ids = (torch.arange(64) % 28 + 3).long()
     data = TensorDict(
         {
-            "input_ids": replay.nested([ids]),
-            "position_ids": replay.nested([torch.arange(64)]),
-            "prompts": replay.nested([ids[:16]]),
-            "responses": replay.nested([ids[16:]]),
-            "response_mask": replay.nested([torch.ones(48, dtype=torch.long)]),
-            "loss_mask": replay.nested([torch.ones(48, dtype=torch.long)]),
+            "input_ids": _nested([ids]),
+            "position_ids": _nested([torch.arange(64)]),
+            "prompts": _nested([ids[:16]]),
+            "responses": _nested([ids[16:]]),
+            "response_mask": _nested([torch.ones(48, dtype=torch.long)]),
+            "loss_mask": _nested([torch.ones(48, dtype=torch.long)]),
         },
         batch_size=[1],
     )

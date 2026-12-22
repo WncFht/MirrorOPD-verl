@@ -77,37 +77,61 @@ def test_fused_rkl_numerical_extremes(kind):
     torch.testing.assert_close(rkl.double(), (lp.exp() * (lp - lq)).sum(-1), rtol=2e-5, atol=2e-7)
 
 
+@torch.no_grad()
+def _score_statistics(hs, ht, student_weight, teacher_weight, actions, *, mode):
+    from verl.trainer.distillation.full_vocab_triton import difference, fused_rows, weighted_rows
+    from verl.trainer.distillation.prefix_statistics import paired_statistics
+    from verl.utils.linear import project
+
+    direct = mode == "direct"
+    compute_rkl = mode != "decision"
+    rkl_impl = "separate" if mode == "separate" else "fused"
+    fused_rkl = compute_rkl and not direct and rkl_impl == "fused"
+    collector = PrefixStatisticsCollector(actions, compute_rkl=fused_rkl)
+    outputs = []
+    rkl = torch.zeros((), device="cuda", dtype=torch.float64)
+    for at in range(0, len(actions), 256):
+        p = project(hs[at : at + 256], student_weight)
+        q = project(ht[at : at + 256], teacher_weight)
+        if p.shape[1] < q.shape[1]:
+            padded = torch.nn.functional.pad(p, (0, q.shape[1] - p.shape[1]), value=-torch.inf)
+            if direct:
+                outputs.append(paired_statistics(padded, q, actions[at : at + 256]))
+            else:
+                collector.observe(padded, q)
+            if compute_rkl and not fused_rkl:
+                lp = p.log_softmax(-1)
+                lq = q.log_softmax(-1)[:, : p.shape[1]]
+                rkl += (lp.exp() * (lp - lq)).sum(dtype=torch.float64)
+            continue
+        if p.shape[1] > q.shape[1]:
+            raise ValueError("Native statistics require teacher support to cover student")
+        if direct:
+            outputs.append(paired_statistics(p, q, actions[at : at + 256]))
+            if compute_rkl:
+                loss, _ = fused_rows(p, q, torch.float32)
+        else:
+            collector.observe(p, q)
+            if compute_rkl and not fused_rkl:
+                loss, _, _ = weighted_rows(p, difference(p, q), torch.float32, gradient=False)
+        if compute_rkl and not fused_rkl:
+            rkl += loss.sum(dtype=torch.float64)
+    values = torch.cat(outputs) if direct and outputs else collector.finish()
+    if fused_rkl:
+        rkl = collector.rkl.sum(dtype=torch.float64)
+    return values, rkl
+
+
 @pytest.mark.parametrize("wider_teacher", [False, True])
 def test_actual_laboratory_statistics_modes(wider_teacher):
-    from contextlib import nullcontext
-    from types import SimpleNamespace
-
-    from examples.mirroropd.benchmarks.gpu_scheduling.harness.scorer import Scorer
-
-    class Head:
-        def __init__(self, rows):
-            self.weight = torch.randn(rows, 16, device="cuda", dtype=torch.bfloat16) * 0.02
-
-        def get(self, *args):
-            return self.weight
-
     torch.manual_seed(4)
     hs, ht = (torch.randn(19, 16, device="cuda", dtype=torch.bfloat16) for _ in range(2))
     actions = torch.zeros(19, device="cuda", dtype=torch.int64)
-    w = SimpleNamespace(
-        current={},
-        student_head=Head(257),
-        teacher_head=Head(271 if wider_teacher else 257),
-        stage=lambda name: nullcontext(),
-    )
+    student_weight = torch.randn(257, 16, device="cuda", dtype=torch.bfloat16) * 0.02
+    teacher_weight = torch.randn(271 if wider_teacher else 257, 16, device="cuda", dtype=torch.bfloat16) * 0.02
     values, diagnostics = {}, {}
     for mode in ("separate", "fused", "decision", "direct"):
-        w.current = dict(
-            statistics_impl="direct" if mode == "direct" else "collector",
-            rkl_impl="separate" if mode == "separate" else "fused",
-            compute_rkl=mode != "decision",
-        )
-        values[mode], diagnostics[mode] = Scorer.statistics(w, hs, ht, actions)
+        values[mode], diagnostics[mode] = _score_statistics(hs, ht, student_weight, teacher_weight, actions, mode=mode)
     for mode in values:
         torch.testing.assert_close(values[mode], values["separate"], atol=0, rtol=0)
     torch.testing.assert_close(diagnostics["fused"], diagnostics["separate"], atol=2e-5, rtol=2e-5)
