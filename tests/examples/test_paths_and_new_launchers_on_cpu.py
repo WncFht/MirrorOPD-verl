@@ -338,7 +338,7 @@ def test_list_benchmark_contract(monkeypatch, tmp_path):
     assert len(qs) == 8
     assert {k: spec.n for k, spec in ds.items()} == groups["math5"] | groups["ood3"]
     assert ps["if"].max_new_tokens == 8192 and ps["math"].max_new_tokens == 24576
-    assert all(p.stop_token_ids == (151643,) for p in ps.values())
+    assert all(p.stop_token_ids == (151643, 151645) for p in ps.values())
 
 
 def workload(tmp_path):

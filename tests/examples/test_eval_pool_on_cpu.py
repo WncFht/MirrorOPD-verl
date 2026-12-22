@@ -540,3 +540,70 @@ def test_pool_rejects_duplicate_outputs_before_export(monkeypatch, tmp_path):
     with pytest.raises(ValueError, match="Duplicate evaluation output"):
         eval_pool.run_pool(targets, gpus=1)
     assert not list(tmp_path.iterdir())
+
+
+def test_long_admission_is_bounded_without_changing_sampling(tmp_path):
+    target = _fixture(tmp_path)
+    target.protocols["math"] = SimpleNamespace(max_new_tokens=24576)
+    target.pending = [("D", "q1", i) for i in range(10000)]
+    coordinator = eval_pool.Coordinator([target], 8)
+    cfg = eval_pool._pool_generation(target.protocols)
+    assert len(coordinator.request(0, "w")["slots"]) == 32
+    assert cfg.max_num_seqs == 128 and cfg.request_window == 160
+    assert cfg.max_model_len == 32768 and cfg.kv_cache_dtype == "auto"
+    assert eval_pool._pool_generation({"p": Protocol()}).request_window == 512
+    assert target.protocols["math"].max_new_tokens == 24576
+
+
+def test_pool_rechecks_summary_and_score_ids(tmp_path):
+    target = _fixture(tmp_path)
+    target.rows = {eval_pool._slot(_row(i)): _row(i) for i in range(3)}
+    for name in ("metrics", "summary"):
+        (tmp_path / f"{name}.json").write_text('{"test":1}')
+    assert not eval_pool._scores_complete(target)
+    (tmp_path / "complete.json").write_text('{"scores":3,"expected":3,"responses":3}')
+    scores = tmp_path / "scores.jsonl"
+    scores.write_text("".join(json.dumps(_row(i)) + "\n" for i in range(3)))
+    assert eval_pool._scores_complete(target)
+    scores.write_text("".join(json.dumps(_row(i)) + "\n" for i in [0, 0, 1]))
+    assert not eval_pool._scores_complete(target)
+    scores.write_text("".join(json.dumps(dict(_row(i), id="other")) + "\n" for i in range(3)))
+    assert not eval_pool._scores_complete(target)
+
+
+def test_shard_resume_preserves_valid_rows_and_rejects_mismatch(tmp_path):
+    from examples.mirroropd.research.studies.coherence_plateau import shard_resume
+
+    f = tmp_path / "sample.jsonl"
+    line = json.dumps(dict(slot=3, solver="R", ids=[123], reason="stop", panel="p")).encode()
+    f.write_bytes(line + b'\n{"slot":')
+    args = (f, {"solver": "R", "panel": "p"}, ("slot",), {(3,)})
+    assert shard_resume.completed(*args) == {(3,)}
+    assert f.read_bytes() == line + b"\n"
+    assert next(tmp_path.glob("sample.jsonl.incomplete-*")).read_bytes() == b'{"slot":'
+    f.write_bytes(line)
+    assert shard_resume.completed(*args) == {(3,)}
+    assert f.read_bytes() == line + b"\n"
+    f.write_bytes(line + b"\n" + line + b"\n")
+    with pytest.raises(ValueError, match="Duplicate"):
+        shard_resume.completed(*args)
+    with pytest.raises(ValueError, match="foreign"):
+        shard_resume.completed(f, {"panel": "q"}, ("slot",), {(3,)})
+
+
+def test_retry_is_local_to_failed_shard(tmp_path):
+    from examples.mirroropd.research.studies.coherence_plateau import shard_resume
+
+    worker = """import sys,os
+from pathlib import Path
+f=Path(sys.argv[1])
+with f.open('a') as h: print(os.environ['CUDA_VISIBLE_DEVICES'],file=h)
+sys.exit(1 if sys.argv[2]=='1' and len(f.read_text().splitlines())==1 else 0)
+"""
+    jobs = [
+        (str(i), [sys.executable, "-c", worker, str(tmp_path / str(i)), str(i)], tmp_path / f"{i}.log")
+        for i in range(2)
+    ]
+    shard_resume.dispatch(jobs, delay=0)
+    assert (tmp_path / "0").read_text() == "0\n"
+    assert (tmp_path / "1").read_text() == "1\n1\n"

@@ -19,7 +19,7 @@ from examples.mirroropd.launchers import train
 
 WORKER6_MAX_CPUS = 12
 VALID_EVAL_GPUS = {1, 2, 4, 8}
-VALID_MODES = {"train_eval", "train_only", "eval_only"}
+VALID_MODES = {"train_eval", "train_only", "train_export", "eval_only"}
 
 
 def _load_toml(path: Path) -> dict[str, Any]:
@@ -253,7 +253,7 @@ def build_workflow_tasks(
     next_id = 0
     train_task_id: int | None = None
 
-    if mode in {"train_eval", "train_only"} and include_train:
+    if mode in {"train_eval", "train_only", "train_export"} and include_train:
         train_cmd = [py, "-m", "examples.mirroropd.launchers.run_task", "train", "--name", exp_name]
         if config_yaml is not None:
             train_cmd.extend(["--config-yaml", str(config_yaml.expanduser().resolve())])
@@ -321,6 +321,9 @@ def build_workflow_tasks(
                     "resources": {"cpus": export_cpus},
                 }
             )
+
+        if mode == "train_export":
+            continue
 
         eval_base = [
             py,
@@ -565,6 +568,168 @@ def show_evaluation_progress(manifest: Path) -> None:
     print(f"Complete evaluation markers: {completed}/{len(targets)}")
 
 
+def _priorities(detail: dict[str, Any]) -> str:
+    values = {
+        task["priority"]
+        for submit in detail.get("submits", [])
+        for task in submit.get("graph", [submit.get("array", {})])
+        if "priority" in task
+    }
+    return ",".join(map(str, sorted(values))) or "?"
+
+
+def _warn_journal(hq_dir: Path | None) -> None:
+    if hq_dir is None:
+        hq_dir = Path(os.environ.get("HQ_SERVER_DIR", "~/.hq-server")).expanduser()
+    for journal in (hq_dir.parent / "hq.journal", hq_dir / "hq.journal"):
+        try:
+            size = journal.stat().st_size
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            print(f"[status] cannot stat {journal} ({exc})", file=sys.stderr)
+            continue
+        if size > 200 * 2**20:
+            print(f"[warning] {journal} is {size / 2**20:.1f} MiB (>200 MiB)", file=sys.stderr)
+        break
+
+
+def _receipt_tasks(hq_dir: Path, uid: str, detail: dict[str, Any]) -> tuple[Path, list[dict[str, Any]]]:
+    """Only replay a launcher graph backed by its server-specific submission receipt."""
+    info = detail["info"]
+    matches = []
+    for tmp in (False, True):
+        root = paths.model_dir(info["name"], tmp=tmp) / "logs/hq"
+        for path in root.glob("submit_*/hq-job.json"):
+            receipt = json.loads(path.read_text())
+            if receipt["job_id"] == info["id"] and receipt["server_uid"] == uid:
+                matches.append((path, receipt))
+    if len(matches) != 1:
+        raise SystemExit("Expected exactly one matching HQ receipt for this server and job")
+    path, receipt = matches[0]
+    workflow = _load_toml(path.with_name("workflow.toml"))
+    tasks = receipt["tasks"]
+    submits = detail["submits"]
+    graph = submits[0].get("graph", []) if len(submits) == 1 else []
+    programs = {item["program"]["stdout"]: item["program"] for item in graph}
+    if (
+        Path(receipt["server_dir"]).resolve() != hq_dir
+        or workflow["name"] != info["name"]
+        or len(tasks) != len(workflow["task"])
+        or len(tasks) != info["task_count"]
+        or len(tasks) != len(programs)
+        or len(graph) != len(tasks)
+        or {t["id"] for t in tasks} != {t["id"] for t in detail["tasks"]}
+    ):
+        raise SystemExit("Receipt does not match HQ graph")
+    seen = set()
+    for task, saved in zip(tasks, workflow["task"], strict=True):
+        cmd = task["command"]
+        program = programs.pop(task["log"], {})
+        if (
+            cmd != program.get("args")
+            or cmd != saved["command"]
+            or saved["cwd"] != str(paths.REPO_ROOT)
+            or saved["stdout"] != task["log"]
+            or saved["id"] != task["id"]
+            or saved.get("deps", []) != task["deps"]
+            or not seen.issuperset(task["deps"])
+            or saved["request"] != [{"resources": task["resources"]}]
+            or saved["env"] != program.get("env")
+        ):
+            raise SystemExit("Receipt command or task definition does not match HQ")
+        seen.add(task["id"])
+        task["env"] = dict(saved["env"])
+        task["env"].pop("HQ_SERVER_DIR", None)  # Re-injected by submit_graph.
+    return path, tasks
+
+
+def _reprioritize(args: argparse.Namespace) -> int:
+    if args.job_id <= 0 or not -(2**31) <= args.priority < 2**31:
+        raise SystemExit("Expected a positive job ID and signed 32-bit priority")
+    directory = args.hq_dir or os.environ.get("HQ_SERVER_DIR")
+    if not directory:
+        raise SystemExit("Specify --hq-dir or HQ_SERVER_DIR")
+    hq_dir = Path(directory).expanduser().resolve()
+    job_id = str(args.job_id)
+
+    access = hq_dir / "hq-current/access.json"
+    uid = json.loads(access.read_text())["server_uid"]
+
+    def inspect_job():
+        rows = _hq_json(hq_dir, "job", "info", job_id)
+        if json.loads(access.read_text())["server_uid"] != uid:
+            raise SystemExit("HQ server changed during reprioritization")
+        if not rows or len(rows) != 1 or rows[0]["info"]["id"] != args.job_id:
+            raise SystemExit(f"HQ job {job_id} not found")
+        return rows[0]
+
+    detail = inspect_job()
+    info = detail["info"]
+    states = {t["id"]: t["state"] for t in detail["tasks"]}
+    force = args.force_resubmit_only
+    allowed = {"waiting", "running", "finished"} if force else {"waiting"}
+    if info["is_open"] or not states or len(states) != info["task_count"] or not allowed.issuperset(states.values()):
+        raise SystemExit(f"Refusing HQ {job_id} with open, incomplete or unsafe tasks {set(states.values())}")
+    path, tasks = _receipt_tasks(hq_dir, uid, detail)
+    pending = {}
+    for task in tasks:
+        if states[task["id"]] != "waiting":
+            continue
+        cmd = task["command"]
+        if cmd[1:4] == ["-m", "gpu_guard", "run"] and cmd[4:5] == ["--log"] and cmd[6:7] == ["--"]:
+            cmd = cmd[7:]
+        if cmd[1:3] != ["-m", "examples.mirroropd.launchers.run_task"] or len(cmd) < 4:
+            raise SystemExit("Refusing unknown launcher command")
+        if cmd[3] not in {"train", "export", "eval", "eval-pool"}:
+            raise SystemExit("Refusing unknown launcher command")
+        deps = [dep for dep in task["deps"] if states[dep] != "finished"]
+        if force and (
+            cmd[3] not in {"export", "eval"} or "--no-skip-if-done" in cmd or not set(deps) <= pending.keys()
+        ):
+            continue  # Never duplicate training or detach a consumer from running work.
+        pending[task["id"]] = dict(task, deps=deps, priority=args.priority)
+    if not pending:
+        raise SystemExit("No independently replayable waiting tasks")
+    action = "keep" if force else "cancel"
+    print(f"[hq] {action} HQ {job_id}, resubmit tasks {list(pending)} priority={args.priority}, receipt={path}")
+    if force:
+        print("[warning] Both jobs can run before completion markers exist", file=sys.stderr)
+    if args.dry_run:
+        return 0
+
+    scheduler = _try_cluster_scheduler()
+    if scheduler is None:
+        raise SystemExit("Receipt-backed submission requires gpu_guard.scheduler")
+    output = path.parent.with_name(f"submit_reprioritize_{uid}_{job_id}")
+    if output.exists():
+        raise SystemExit(f"Previous attempt found, reconcile {output} before retrying")
+    if inspect_job() != detail:
+        raise SystemExit("HQ job changed before resubmission")
+    output.mkdir(mode=0o700, exist_ok=False)
+    if not force:
+        _hq_json(hq_dir, "job", "cancel", job_id)
+        canceled = inspect_job()["tasks"]
+        if {t["id"]: t["state"] for t in canceled} != dict.fromkeys(states, "canceled"):
+            raise SystemExit("HQ cancellation unconfirmed, inspect the original job before retrying")
+    previous = os.environ.get("HQ_SERVER_DIR")
+    try:
+        os.environ["HQ_SERVER_DIR"] = str(hq_dir)
+        receipt = scheduler.submit_graph(
+            list(pending.values()), name=info["name"], cwd=paths.REPO_ROOT, environment={}, output=output
+        )
+    except Exception as exc:
+        state = "kept" if force else "canceled"
+        raise SystemExit(f"HQ {job_id} {state}. Submission unconfirmed, reconcile {output} before retrying") from exc
+    finally:
+        if previous is None:
+            os.environ.pop("HQ_SERVER_DIR", None)
+        else:
+            os.environ["HQ_SERVER_DIR"] = previous
+    print(f"[hq] Submitted job_id={receipt['job_id']}, receipt={output / 'hq-job.json'}")
+    return 0
+
+
 def show_status(*, hq_dir: Path | None = None, job_ids: Sequence[str] = ()) -> int:
     jobs = _hq_json(hq_dir, "job", "list", "--all") or []
     if job_ids:
@@ -572,10 +737,16 @@ def show_status(*, hq_dir: Path | None = None, job_ids: Sequence[str] = ()) -> i
         jobs = [j for j in jobs if str(j.get("id")) in wanted]
     else:
         jobs = jobs[-15:]
+    _warn_journal(hq_dir)
+    ids = [str(j["id"]) for j in jobs if any(j["task_stats"].get(k) for k in ("waiting", "running", "failed"))]
+    rows = _hq_json(hq_dir, "job", "info", ",".join(ids)) if ids else []
+    details = {row["info"]["id"]: row for row in rows or []}
     print("=== HyperQueue Jobs ===")
     for job in jobs:
         stats = job.get("task_stats", {})
-        print(f"  HQ {job.get('id'):>4} | {job.get('name', ''):<36} | {stats}")
+        active = stats.get("waiting") or stats.get("running")
+        priority = f" | priority={_priorities(details.get(job['id'], {}))}" if active else ""
+        print(f"  HQ {job.get('id'):>4} | {job.get('name', ''):<36}{priority} | {stats}")
 
     cluster_tools_dir = paths.workspace_root() / "cluster_tools"
     if cluster_tools_dir.is_dir() and str(cluster_tools_dir) not in sys.path:
@@ -596,8 +767,7 @@ def show_status(*, hq_dir: Path | None = None, job_ids: Sequence[str] = ()) -> i
     for job in jobs:
         stats = job.get("task_stats", {})
         if stats.get("failed", 0) > 0:
-            info = _hq_json(hq_dir, "job", "info", str(job["id"])) or []
-            for task in info[0].get("tasks", []) if info else []:
+            for task in details.get(job["id"], {}).get("tasks", []):
                 if task.get("state") == "failed":
                     print(f"--- Failed HQ {job['id']} task {task.get('id')}: {task.get('error')} ---")
     return 0
@@ -759,7 +929,7 @@ def _submit_eval_pool(args: argparse.Namespace) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     raw_argv = list(sys.argv[1:] if argv is None else argv)
-    if not raw_argv or raw_argv[0] not in {"submit", "resume", "status", "eval-pool", "-h", "--help"}:
+    if not raw_argv or raw_argv[0] not in {"submit", "resume", "status", "reprioritize", "eval-pool", "-h", "--help"}:
         raw_argv = ["submit", *raw_argv]
 
     parser = argparse.ArgumentParser(description="MirrorOPD unified HyperQueue orchestrator")
@@ -777,6 +947,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_status.add_argument("--hq-dir", type=Path, default=None)
     p_status.add_argument("--eval-targets", type=Path, help="JSON list of {name,step,suite} evaluation outputs")
 
+    p_change = sub.add_parser("reprioritize", help="Replace a waiting receipt-backed job at a new priority")
+    p_change.add_argument("--job-id", type=int, required=True)
+    p_change.add_argument("--priority", type=int, required=True)
+    p_change.add_argument("--hq-dir", type=Path)
+    p_change.add_argument("--dry-run", action="store_true")
+    p_change.add_argument(
+        "--force-resubmit-only",
+        action="store_true",
+        help="Keep original job and copy independent waiting export/eval tasks only. Concurrent copies can race.",
+    )
+
     p_pool = sub.add_parser("eval-pool", help="Submit several evaluations as one atomic 8-GPU job")
     p_pool.add_argument("--name", default="eval-pool", help="HQ job and log directory name")
     p_pool.add_argument("--target", action="append", default=[], help="name:step:model:suite")
@@ -790,6 +971,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_pool.add_argument("--dry-run", action="store_true")
 
     args = parser.parse_args(raw_argv)
+    if args.subcmd == "reprioritize":
+        try:
+            return _reprioritize(args)
+        except (OSError, KeyError, ValueError, subprocess.SubprocessError) as exc:
+            raise SystemExit(
+                f"Cannot verify HQ job {args.job_id}, check job and receipt before retrying ({exc})"
+            ) from exc
     if args.subcmd == "status":
         hq_dir = args.hq_dir or (Path(os.environ["HQ_SERVER_DIR"]) if os.environ.get("HQ_SERVER_DIR") else None)
         result = show_status(hq_dir=hq_dir, job_ids=args.job_ids)

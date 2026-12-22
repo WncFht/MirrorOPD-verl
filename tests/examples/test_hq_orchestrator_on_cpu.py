@@ -162,6 +162,35 @@ def test_run_task_detects_fusion_plugin_and_skips_completed(monkeypatch, tmp_pat
     assert run_task.main(["eval", "--model", str(hf), "--suite", "all", "--name", "done-exp", "--step", "80"]) == 0
 
 
+@pytest.mark.parametrize("tmp", [False, True])
+def test_train_skips_completed_model(monkeypatch, tmp_path, capsys, tmp):
+    monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path))
+    marker = paths.model_dir("done", tmp=tmp) / "TRAIN_COMPLETE"
+    marker.parent.mkdir(parents=True)
+    marker.touch()
+    monkeypatch.setattr(run_task, "_maybe_reexec_local_venv", lambda *a, **kw: pytest.fail("unexpected setup"))
+    args = ["train", "--name", "done", "--config-yaml", "unused.yaml"]
+    assert run_task.main([*args, "--tmp"] if tmp else args) == 0
+    assert f"[run_task] skip train (already complete): {marker}" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("override", [False, True])
+def test_train_runs_without_marker_or_with_skip_disabled(monkeypatch, tmp_path, override):
+    from unittest.mock import Mock
+
+    monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path))
+    launch = Mock()
+    monkeypatch.setattr(run_task.train, "run_train", launch)
+    args = ["--no-local-venv", "train", "--name", "sample"]
+    if override:
+        directory = paths.model_dir("sample")
+        directory.mkdir(parents=True)
+        (directory / "TRAIN_COMPLETE").touch()
+        args.append("--no-skip-if-done")
+    assert run_task.main(args) == 0
+    launch.assert_called_once_with("sample", {}, tmp=False)
+
+
 def test_eval_multi_gpu_pool_orchestration(monkeypatch, tmp_path):
     monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path))
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0,1,2,3")
@@ -203,3 +232,164 @@ def test_local_ray_python_override(tmp_path, monkeypatch):
         run_task._run_train_yaml("test", cfg, tmp=True)
     override = f"ray_kwargs.ray_init.runtime_env.py_executable={local}"
     assert override in calls[0] and override not in calls[1]
+
+
+@pytest.mark.parametrize("extra", [0, 1])
+def test_status_priorities_and_journal_threshold(tmp_path, monkeypatch, capsys, extra):
+    from types import SimpleNamespace
+
+    monkeypatch.setitem(sys.modules, "gpu_guard.status", SimpleNamespace(status=lambda: {}))
+    with (tmp_path / "hq.journal").open("wb") as stream:
+        stream.truncate(200 * 2**20 + extra)
+    jobs = [{"id": i, "task_stats": {state: 1}} for i, state in enumerate(("waiting", "running", "failed"), 1)]
+    details = [
+        {"info": jobs[0], "submits": [{"graph": [{"priority": 0}, {"priority": -2}]}]},
+        {"info": jobs[1], "submits": [{"array": {"priority": 42}}]},
+        {"info": jobs[2], "tasks": [{"id": 1, "state": "failed", "error": "oops"}]},
+    ]
+
+    def query(cmd, **kwargs):
+        assert cmd[1:3] == ["--server-dir", str(tmp_path / "hq")]
+        if cmd[-3:] == ["job", "list", "--all"]:
+            return json.dumps(jobs)
+        assert cmd[-3:] == ["job", "info", "1,2,3"]
+        return json.dumps(details)
+
+    monkeypatch.setattr(hq.subprocess, "check_output", query)
+    assert hq.main(["status", "--hq-dir", str(tmp_path / "hq")]) == 0
+    out, err = capsys.readouterr()
+    assert "priority=-2,0" in out and "priority=42" in out and "oops" in out
+    assert ("hq.journal" in err) == bool(extra)
+
+
+@pytest.fixture
+def queued_job(tmp_path, monkeypatch):
+    from unittest.mock import Mock
+
+    monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path))
+    server = tmp_path / "hq"
+    monkeypatch.setenv("HQ_SERVER_DIR", str(server))
+    access = server / "hq-current/access.json"
+    access.parent.mkdir(parents=True)
+    access.write_text('{"server_uid":"local"}')
+    tasks = hq.build_workflow_tasks(exp_name="sample", steps=[80], mode="eval_only", use_gpu_guard=True)
+    directory = paths.model_dir("sample") / "logs/hq/submit_original"
+    directory.mkdir(parents=True)
+    graph = []
+    for task in tasks:
+        task["env"] = dict(task["env"], HQ_SERVER_DIR=str(server))
+        graph.append({"program": {"args": task["command"], "stdout": task["log"], "env": task["env"]}})
+    workflow = hq.render_workflow_toml("sample", tasks, log_dir=directory.parent)
+    (directory / "workflow.toml").write_text(workflow.replace('.out"', '.log"'))
+    metadata = [{k: v for k, v in task.items() if k != "env"} for task in tasks]
+    receipt = dict(job_id=11, server_uid="local", server_dir=str(server), tasks=metadata)
+    (directory / "hq-job.json").write_text(json.dumps(receipt))
+    detail = {
+        "info": dict(id=11, name="sample", is_open=False, task_count=len(tasks)),
+        "tasks": [dict(id=t["id"], state="waiting") for t in tasks],
+        "submits": [{"graph": graph[::-1]}],
+    }
+    scheduler = Mock()
+    scheduler.submit_graph.return_value = {"job_id": 12}
+    monkeypatch.setattr(hq, "_try_cluster_scheduler", lambda: scheduler)
+    query = Mock(return_value=json.dumps([detail]))
+    monkeypatch.setattr(hq.subprocess, "check_output", query)
+    args = ["reprioritize", "--job-id", "11", "--priority", "-7", "--hq-dir", str(server)]
+    return args, detail, query, scheduler.submit_graph, directory
+
+
+def test_reprioritize_waiting(queued_job, capsys):
+    args, detail, query, submit, directory = queued_job
+    assert hq.main([*args, "--dry-run"]) == 0
+    assert "priority=-7" in capsys.readouterr().out
+    assert list(directory.parent.iterdir()) == [directory]
+    submit.assert_not_called()
+    assert query.call_count == 1 and query.call_args.args[0][-2:] == ["info", "11"]
+    before = json.dumps([detail])
+    for task in detail["tasks"]:
+        task["state"] = "canceled"
+    query.side_effect = [before, before, "", json.dumps([detail])]
+    assert hq.main(args) == 0
+    assert query.call_args_list[-2].args[0][-3:] == ["job", "cancel", "11"]
+    tasks = submit.call_args.args[0]
+    assert [t["deps"] for t in tasks] == [[], [0], [1]]
+    assert all(t["priority"] == -7 for t in tasks)
+    assert tasks[0]["env"]["CUDA_VISIBLE_DEVICES"] == ""
+    assert "HQ_SERVER_DIR" not in tasks[0]["env"]
+    assert tasks[1]["command"][2] == "gpu_guard"
+    assert submit.call_args.kwargs["output"] != directory
+
+
+@pytest.mark.parametrize("state", ["running", "finished", "unknown"])
+def test_reprioritize_refuses_unsafe_tasks(queued_job, state):
+    args, detail, query, submit, _ = queued_job
+    detail["tasks"][0]["state"] = state
+    query.return_value = json.dumps([detail])
+    with pytest.raises(SystemExit, match="unsafe"):
+        hq.main(args)
+    submit.assert_not_called()
+    assert query.call_count == 1
+
+
+def test_reprioritize_force_keeps_old_job(queued_job):
+    args, detail, query, submit, _ = queued_job
+    detail["tasks"][0]["state"] = "finished"
+    query.return_value = json.dumps([detail])
+    assert hq.main([*args, "--force-resubmit-only"]) == 0
+    assert all(call.args[0][-2:] == ["info", "11"] for call in query.call_args_list)
+    assert [(t["id"], t["deps"]) for t in submit.call_args.args[0]] == [(1, []), (2, [1])]
+
+
+def test_reprioritize_force_preserves_running_dependency(queued_job):
+    args, detail, query, submit, _ = queued_job
+    detail["tasks"][0]["state"] = "running"
+    query.return_value = json.dumps([detail])
+    with pytest.raises(SystemExit, match="independently"):
+        hq.main([*args, "--force-resubmit-only"])
+    submit.assert_not_called()
+
+
+def test_reprioritize_rechecks_and_confirms_cancellation(queued_job):
+    args, detail, query, submit, _ = queued_job
+    original = query.return_value
+    detail["tasks"][0]["state"] = "running"
+    query.side_effect = [original, json.dumps([detail])]
+    with pytest.raises(SystemExit, match="changed"):
+        hq.main(args)
+    assert query.call_count == 2
+    query.side_effect = [original, original, "", original]
+    with pytest.raises(SystemExit, match="unconfirmed"):
+        hq.main(args)
+    submit.assert_not_called()
+
+
+def test_reprioritize_rejects_command_mismatch(queued_job):
+    args, detail, query, submit, _ = queued_job
+    detail["submits"][0]["graph"][0]["program"]["args"] = ["other"]
+    query.return_value = json.dumps([detail])
+    with pytest.raises(SystemExit, match="command"):
+        hq.main(args)
+    assert query.call_count == 1
+    submit.assert_not_called()
+
+
+def test_reprioritize_refuses_stale_receipt(queued_job):
+    args, _, query, submit, directory = queued_job
+    path = directory / "hq-job.json"
+    path.write_text(json.dumps(dict(json.loads(path.read_text()), server_uid="stale")))
+    with pytest.raises(SystemExit, match="matching HQ receipt"):
+        hq.main(args)
+    assert query.call_count == 1
+    submit.assert_not_called()
+
+
+def test_reprioritize_ambiguous_submit_is_not_retried(queued_job):
+    args, _, query, submit, _ = queued_job
+    submit.side_effect = TimeoutError
+    args.append("--force-resubmit-only")
+    with pytest.raises(SystemExit, match="Submission unconfirmed"):
+        hq.main(args)
+    with pytest.raises(SystemExit, match="Previous attempt"):
+        hq.main(args)
+    submit.assert_called_once()
+    assert all(call.args[0][-2:] == ["info", "11"] for call in query.call_args_list)

@@ -119,6 +119,7 @@ def worker(
     num_shards=None,
     shard_output=None,
     shard_dirs=None,
+    shard_mode="question",
     workers=None,
     lcb_max_concurrent=None,
     lcb_max_batch_size=None,
@@ -153,6 +154,7 @@ def worker(
         output=output,
         shard=(shard_index, num_shards) if num_shards is not None else None,
         shard_output=shard_output,
+        shard_mode=shard_mode,
         inputs=inputs,
         phase=phase,
         generation=strict_record(OfflineGenerationConfig, config["generation"]),
@@ -170,6 +172,9 @@ def main():
     parser.add_argument("--num-shards", type=int, help="Total generation workers for this checkpoint")
     parser.add_argument("--shard-output", type=Path, help="Exact output directory for this generation shard")
     parser.add_argument("--shard-dirs", nargs="+", type=Path, help="Explicit generation directories to merge")
+    parser.add_argument(
+        "--shard-mode", choices=["question", "slot"], default="question", help="Shard assignment strategy"
+    )
     parser.add_argument("--workers", type=int, help="Override CPU grading worker count")
     parser.add_argument("--lcb-max-concurrent", type=int, help="Override LCB concurrent isolated slot budget")
     parser.add_argument("--lcb-max-batch-size", type=int, help="Override max candidates per LCB batch")
@@ -181,6 +186,7 @@ def main():
         num_shards=args.num_shards,
         shard_output=args.shard_output,
         shard_dirs=args.shard_dirs,
+        shard_mode=args.shard_mode,
         workers=args.workers,
         lcb_max_concurrent=args.lcb_max_concurrent,
         lcb_max_batch_size=args.lcb_max_batch_size,

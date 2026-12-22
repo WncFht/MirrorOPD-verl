@@ -91,7 +91,7 @@ def _load_suite_payload(
             datasets[name] = DatasetSpec(name, domain, str(suite_file.parent / f"{name}.parquet"), verifier, n, domain)
             protocols[domain] = GenerationProtocol(
                 max_new_tokens=8192 if domain == "if" else 24576,
-                stop_token_ids=(151643,),
+                stop_token_ids=(151643, 151645),
             )
         return raw, datasets, protocols
     raise ValueError(f"Unsupported benchmark question file format: {suite_file}")

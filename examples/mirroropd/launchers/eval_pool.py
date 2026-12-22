@@ -28,11 +28,28 @@ from verl.trainer.evaluation.offline import OfflineCheckpointEngine
 from verl.trainer.evaluation.standalone import _check_output_binding, input_binding, validate_rows
 
 MAX_CHUNK = 128
+LONG_CHUNK = 32
+LONG_SEQUENCES = 128
+LONG_CAP = 24576
 RETRIES = 2
 
 
 def chunk_size(remaining: int, gpus: int, max_chunk: int = MAX_CHUNK) -> int:
     return max(1, min(max_chunk, remaining // (2 * gpus)))
+
+
+def _long_pool(protocols):
+    return any(p.max_new_tokens >= LONG_CAP for p in protocols.values())
+
+
+def _pool_generation(protocols):
+    """Limit the unstealable tail on long-context runs, preserving the actual sampling protocol."""
+    base = evaluation.BF16_FAST_GENERATION
+    if _long_pool(protocols):
+        live = min(LONG_SEQUENCES, base.max_num_seqs)
+        window = min(base.request_window, live + LONG_CHUNK)
+        return replace(base, max_num_seqs=live, request_window=window)
+    return replace(base, request_window=min(base.request_window, max(base.max_num_seqs, 2 * MAX_CHUNK)))
 
 
 def lpt_slots(questions, datasets, protocols, pending):
@@ -105,7 +122,8 @@ class Coordinator:
                 return None
             if target.started_at is None:
                 target.started_at = time.time()
-            count = chunk_size(len(target.pending), self.gpus)
+            limit = LONG_CHUNK if _long_pool(target.protocols) else MAX_CHUNK
+            count = chunk_size(len(target.pending), self.gpus, limit)
             batch = target.pending[:count]
             del target.pending[:count]
             lease = f"{worker_id}:{time.monotonic_ns()}"
@@ -224,13 +242,7 @@ def _worker_main(target_data, address, worker_id, target_index, gpu, workers):
     lookup = {(q["dataset"], q["id"]): q for q in questions}
     tokenizer_cls = __import__("transformers", fromlist=["AutoTokenizer"]).AutoTokenizer
     tokenizer = tokenizer_cls.from_pretrained(resolved, local_files_only=True)
-    generation = replace(
-        evaluation.BF16_FAST_GENERATION,
-        request_window=min(
-            evaluation.BF16_FAST_GENERATION.request_window,
-            max(evaluation.BF16_FAST_GENERATION.max_num_seqs, 2 * MAX_CHUNK),
-        ),
-    )
+    generation = _pool_generation(protocols)
     runtime = generation.metadata()
     runtime_record = {"time": time.time(), "phase": "generate", **runtime}
     runtime_id = identity(runtime_record)
@@ -317,7 +329,11 @@ def _worker_entry():
 
 def _score_target(payload):
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
-    evaluation.run_eval(**payload, phase="score", gpus=1)
+    out = evaluation.run_eval(**payload, phase="score", gpus=1)
+    if out is not None:
+        required = ("complete.json", "metrics.json", "scores.jsonl", "summary.json")
+        if not all((out / name).is_file() for name in required):
+            raise RuntimeError(f"Scoring did not publish all artifacts at {out}")
 
 
 def _score_entry():
@@ -388,6 +404,28 @@ def _publish(target):
     dump(target.output / "pool-progress.json", _progress(target, "generated"))
 
 
+def _scores_complete(target):
+    """An old summary by itself cannot certify a resumed or partially graded target."""
+    required = ("metrics.json", "summary.json", "scores.jsonl", "complete.json")
+    if not all((target.output / name).is_file() for name in required):
+        return False
+    expected = sum(target.datasets[q["dataset"]].n for q in target.questions)
+    try:
+        complete = json.loads((target.output / "complete.json").read_text())
+        summary = json.loads((target.output / "summary.json").read_text())
+        metrics = json.loads((target.output / "metrics.json").read_text())
+        if not isinstance(complete, dict) or not isinstance(summary, dict) or not summary or summary != metrics:
+            return False
+        if not all(complete.get(k) == expected for k in ("scores", "responses", "expected")):
+            return False
+        scores = records(target.output / "scores.jsonl")
+        return len(scores) == expected and {_slot(r): r["id"] for r in scores} == {
+            k: r["id"] for k, r in target.rows.items()
+        }
+    except (ValueError, KeyError, TypeError):
+        return False
+
+
 def run_pool(targets, *, gpus=8, workers=16, score=True):
     if gpus < 1 or workers < 1 or not targets:
         raise ValueError("Pool requires targets, GPUs, and workers")
@@ -414,13 +452,14 @@ def run_pool(targets, *, gpus=8, workers=16, score=True):
             coordinator._close_writer(target_index)
             target.finalized = True
         _publish(target)
+        scored = score and target.initial_rows == len(target.rows) and _scores_complete(target)
         # CPU grading consumes the published file. Free Python token lists before
         # the following checkpoints fill the host, especially for long responses.
         if len(targets) > 1:
             target.rows.clear()
         if not score:
             return
-        if (target.output / "summary.json").is_file():
+        if scored:
             return
         env = dict(os.environ, CUDA_VISIBLE_DEVICES="")
         payload = dict(

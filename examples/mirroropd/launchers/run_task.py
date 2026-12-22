@@ -158,6 +158,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_pool.add_argument("--tmp", action="store_true")
 
     args = parser.parse_args(raw_argv)
+    if args.action == "train" and args.skip_if_done:
+        marker = paths.model_dir(args.name, tmp=args.tmp) / "TRAIN_COMPLETE"
+        if marker.is_file():
+            print(f"[run_task] skip train (already complete): {marker}")
+            return 0
     _maybe_reexec_local_venv(raw_argv, no_local_venv=args.no_local_venv)
 
     if args.action == "export":
