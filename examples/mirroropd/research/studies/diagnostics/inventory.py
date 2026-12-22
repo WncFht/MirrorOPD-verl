@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import argparse
 import base64
-import hashlib
 import json
 import netrc
 import re
@@ -24,6 +23,7 @@ from typing import Any
 
 from examples.mirroropd import paths
 from examples.mirroropd.assets import registry
+from examples.mirroropd.research.core.artifacts import file_hash
 from examples.mirroropd.research.core.io import dump as write_json
 from examples.mirroropd.research.core.io import read as read_json
 from examples.mirroropd.research.studies.diagnostics.logs import (
@@ -227,7 +227,12 @@ def model_display_name(path: str | Path | None) -> str:
     return registry.asset_name(path)
 
 
-def inspect(directory: str | Path, cloud: Mapping[str, Any] | None = None) -> dict[str, Any]:
+def inspect(
+    directory: str | Path,
+    cloud: Mapping[str, Any] | None = None,
+    *,
+    history: Sequence[Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Inspect one decoded local run directory and summarize config, updates, and evaluations."""
     root = Path(directory)
     cloud_info = cloud or {}
@@ -260,10 +265,12 @@ def inspect(directory: str | Path, cloud: Mapping[str, Any] | None = None) -> di
     }
     updates: dict[Any, tuple[Any, Any]] = {}
     outer = optimizer = None
-    history_path = root / "history.jsonl"
-    if not history_path.is_file():
-        history_path = root / "history.jsonl.gz"
-    for row in read_rows(history_path):
+    if history is None:
+        history_path = root / "history.jsonl"
+        if not history_path.is_file():
+            history_path = root / "history.jsonl.gz"
+        history = read_rows(history_path)
+    for row in history:
         outer = row.get("step/outer", row.get("training/global_step", outer))
         optimizer = row.get("step/optimizer", row.get("training/actor_optimizer_step", optimizer))
         if outer is not None:
@@ -376,16 +383,16 @@ def collect(logs_repo: str | Path | None = None) -> list[dict[str, Any]]:
         if (stat.st_size, stat.st_mtime_ns) != (key["bytes"], key["mtime_ns"]):
             raise ValueError(f"Stale local decode: {rid}; run the decoder first")
         config = read_json(path.parent / "config.json")
-        row = inspect(path.parent, {})
         history_path = path.parent / "history.jsonl"
         if not history_path.is_file():
             history_path = path.parent / "history.jsonl.gz"
         history = read_rows(history_path)
+        row = inspect(path.parent, {}, history=history)
         row.update(membership)
         row["evaluations"] = last_evaluations(history)
         row["precision"] = select(config, "actor_rollout_ref.actor.fsdp_config.forward_precision")
         row["termination_ids"] = select(config, "distillation.distillation_loss.full_vocab.termination_token_ids")
-        row["source_sha256"] = hashlib.sha256(raw.read_bytes()).hexdigest()
+        row["source_sha256"] = file_hash(raw)
         row["raw_source"] = str(raw.relative_to(logs))
         row["decode_status"] = meta["status"]
         row["execution_status"] = (

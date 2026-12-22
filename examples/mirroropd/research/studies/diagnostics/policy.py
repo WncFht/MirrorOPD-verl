@@ -11,7 +11,6 @@ recorded axes and outer-step boundaries) -> ``plot`` (render audited PNG/PDF fig
 from __future__ import annotations
 
 import argparse
-import csv
 import gzip
 import json
 import math
@@ -19,15 +18,16 @@ import re
 import shutil
 import statistics as st
 from collections import Counter, defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from examples.mirroropd.research.core.artifacts import atomic_write_hashed
 from examples.mirroropd.research.core.io import dump as write_json
 from examples.mirroropd.research.core.io import read as read_json
-from examples.mirroropd.research.core.io import read_rows
+from examples.mirroropd.research.core.io import read_rows, write_csv, write_text
 from examples.mirroropd.research.core.plotting import load_style
-from examples.mirroropd.research.studies.diagnostics.inventory import is_full_kl
+from examples.mirroropd.research.studies.diagnostics.inventory import CATALOG_DATASETS, is_full_kl
 from examples.mirroropd.research.studies.diagnostics.logs import (
     finite,
     metric_names,
@@ -62,11 +62,15 @@ __all__ = [
     "telemetry",
 ]
 
-_DEFAULT_DATASETS: tuple[tuple[str, str], ...] = (
-    ("math500", "MATH-500 (500 prompts)"),
-    ("amc23", "AMC23 (40 prompts)"),
-    ("aime25", "AIME25 (30 prompts)"),
-)
+
+def _discover_eval_datasets(keys: Iterable[str]) -> list[str]:
+    """Discover dataset slugs with ``eval/<slug>/acc/mean``, ordered by ``CATALOG_DATASETS`` first."""
+    found = {
+        k.split("/", 2)[1] for k in keys if k.startswith("eval/") and k.endswith("/acc/mean") and k.count("/") == 3
+    }
+    ordered = [slug for slug in CATALOG_DATASETS if slug in found]
+    ordered.extend(sorted(found - set(ordered)))
+    return ordered
 
 
 # ---------------------------------------------------------------------------
@@ -75,8 +79,9 @@ _DEFAULT_DATASETS: tuple[tuple[str, str], ...] = (
 
 
 def gzip_bytes(path: str | Path, data: bytes) -> None:
-    """Write deterministic gzip bytes (``mtime=0``)."""
-    Path(path).write_bytes(gzip.compress(data, mtime=0))
+    """Atomically write deterministic gzip bytes (``mtime=0``)."""
+    compressed = gzip.compress(data, mtime=0)
+    atomic_write_hashed(path, lambda stream: stream.write(compressed))
 
 
 def snapshot(source: str | Path, destination: str | Path) -> None:
@@ -168,14 +173,11 @@ def summarize(
         "generation/response_length/mean",
         "generation/finish_reason/length_count",
     )
-    for dataset in ("math500", "amc23", "aime25"):
+    for dataset in _discover_eval_datasets(series.keys()):
         prefix = f"eval/{dataset}/"
         observed = {
             key.removeprefix(prefix): dict(record["points"]) for key, record in series.items() if key.startswith(prefix)
         }
-        if "acc/mean" not in observed:
-            evaluation[dataset] = []
-            continue
         steps = sorted(observed["acc/mean"])
         evaluation[dataset] = [
             {
@@ -254,10 +256,10 @@ def analyze_run(data_dir: str | Path, *, snapshot_from: str | Path | None = None
     result = summarize(rows, series, system_rows, source)
     write_json(root / "analysis.json", result)
     if result["statistics"]:
-        with (root / "metric-catalog.csv").open("w", newline="", encoding="utf-8") as stream:
-            writer = csv.DictWriter(stream, fieldnames=["metric", *next(iter(result["statistics"].values()))])
-            writer.writeheader()
-            writer.writerows({"metric": key, **record} for key, record in result["statistics"].items())
+        write_csv(
+            root / "metric-catalog.csv",
+            [{"metric": key, **record} for key, record in result["statistics"].items()],
+        )
     return result
 
 
@@ -473,6 +475,8 @@ def telemetry(
 def analyze(
     path: str | Path,
     label: str,
+    *,
+    checkpoints: Sequence[int] | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], dict[str, Any], dict[str, dict[Any, Any]]]:
     """Analyze one archived policy-v3 run for multi-run comparison."""
     root = Path(path)
@@ -490,7 +494,7 @@ def analyze(
     series = normalize(rows, axes)
     updates = [r for r in rows if "optim/actor/update_applied" in r]
     outer = [r for r in rows if "perf/timing/outer_step_seconds" in r]
-    evals = [r for r in rows if "eval/math500/acc/mean" in r]
+    evals = [r for r in rows if any(k.startswith("eval/") and k.endswith("/acc/mean") for k in r)]
     epochs = int(get(config, "actor_rollout_ref.actor.ppo_epochs", 1) or 1)
     full = is_full_kl(config)
     if any(r["optim/actor/update_applied"] != 1 or r.get("optim/actor/update_skipped") != 0 for r in updates):
@@ -559,7 +563,8 @@ def analyze(
         },
         "system": telemetry(system_rows, outer, gpu_count),
     }
-    for through in sorted({160, len(outer)}):
+    horizons = sorted({*(int(c) for c in (checkpoints or ()) if 0 < int(c) <= len(outer)), len(outer)})
+    for through in horizons:
         selected = [r for r in outer if r["step/outer"] <= through]
         if not selected:
             continue
@@ -603,7 +608,8 @@ def analyze(
     if full and result["reuse"]:
         result["fresh_vs_last"] = {}
         max_upd_outer = max(r["step/outer"] for r in updates)
-        for through in sorted({160, max_upd_outer}):
+        fvl_horizons = sorted({*(int(c) for c in (checkpoints or ()) if 0 < int(c) <= max_upd_outer), max_upd_outer})
+        for through in fvl_horizons:
             tail = [b for b in result["reuse"] if b["outer"] <= through][-20:]
             if tail:
                 result["fresh_vs_last"][str(through)] = {
@@ -626,8 +632,11 @@ def compare_runs(
     runs: Mapping[str, str],
     *,
     snapshot_from: str | Path | None = None,
+    compare_through: int | None = None,
 ) -> dict[str, Any]:
     """Compare multiple policy-v3 runs and emit ``analysis.json`` + ``comparison.json.gz``."""
+    if not runs:
+        raise ValueError("runs must be non-empty")
     root = Path(data_dir)
     root.mkdir(parents=True, exist_ok=True)
     if snapshot_from is not None:
@@ -639,9 +648,10 @@ def compare_runs(
     catalogs: dict[str, Any] = {}
     configs: dict[str, Any] = {}
     coordinates: dict[str, Any] = {}
+    checkpoints = [compare_through] if compare_through is not None else None
     for label, run_id in runs.items():
         results[label], all_series[label], catalogs[label], configs[label], coordinates[label] = analyze(
-            root / run_id, label
+            root / run_id, label, checkpoints=checkpoints
         )
     common_eval = sorted(set.intersection(*[{r["outer"] for r in v["evaluation"]} for v in results.values()]))
     common_update = sorted(set.intersection(*[{r["optimizer"] for r in v["evaluation"]} for v in results.values()]))
@@ -663,20 +673,21 @@ def compare_runs(
     write_json(root / "config-differences.json", differences)
     bundle = {"analysis": result, "series": all_series, "coordinates": coordinates}
     gzip_bytes(root / "comparison.json.gz", json.dumps(bundle, allow_nan=False).encode("utf-8"))
-    first_catalog = next(iter(catalogs.values()))
-    if first_catalog:
-        with (root / "metric-catalog.csv").open("w", newline="", encoding="utf-8") as stream:
-            fields = ["run", "metric", *next(iter(first_catalog.values())).keys()]
-            writer = csv.DictWriter(stream, fieldnames=fields, lineterminator="\n")
-            writer.writeheader()
-            for label, catalog in catalogs.items():
-                for key, record in catalog.items():
-                    writer.writerow({"run": label, "metric": key, **record})
-    with (root / "metric-coverage.csv").open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.writer(stream, lineterminator="\n")
-        writer.writerow(["metric", *runs])
-        for key in sorted(union):
-            writer.writerow([key, *[catalogs[label].get(key, {}).get("count", "missing") for label in runs]])
+    catalog_rows = [
+        {"run": label, "metric": key, **record}
+        for label, catalog in catalogs.items()
+        for key, record in catalog.items()
+    ]
+    if catalog_rows:
+        write_csv(root / "metric-catalog.csv", catalog_rows)
+    if union:
+        write_csv(
+            root / "metric-coverage.csv",
+            [
+                {"metric": key, **{label: catalogs[label].get(key, {}).get("count", "missing") for label in runs}}
+                for key in sorted(union)
+            ],
+        )
     return result
 
 
@@ -734,7 +745,7 @@ def _save_audited(
     problems = fv.audit(fig, print_slot=fig.get_figwidth())
     lines = fv.format_audit_lines(problems)
     audit_path = output / f"{name}.audit.txt"
-    audit_path.write_text("\n".join(lines) + "\n" if problems else "PASS: no audit issues.\n", encoding="utf-8")
+    write_text(audit_path, "\n".join(lines) + "\n" if problems else "PASS: no audit issues.\n")
     if any(fv.problem_severity(p) == "error" for p in problems):
         plt.close(fig)
         raise RuntimeError(f"Figure audit failed: {name}: {lines}")
@@ -765,6 +776,8 @@ def plot_run(
     *,
     style_dir: str | Path | None = None,
     run_title: str | None = None,
+    clip_grad: float | None = None,
+    response_cap: int | None = None,
 ) -> dict[str, Any]:
     """Render audited policy-v3 figures from ``analyze_run`` outputs (``series.json.gz`` + ``analysis.json``)."""
     root = Path(data_dir)
@@ -775,8 +788,11 @@ def plot_run(
         series = json.load(stream)
     analysis = read_json(root / "analysis.json")
     source = read_json(root / "source.json") if (root / "source.json").is_file() else {}
+    config = read_json(root / "config.json") if (root / "config.json").is_file() else {}
     run_id = str(source.get("run") or root.name).split("/")[-1]
     prefix_title = run_title or run_id
+    eff_clip_grad = clip_grad if clip_grad is not None else get(config, "actor_rollout_ref.actor.optim.clip_grad")
+    eff_resp_cap = response_cap if response_cap is not None else get(config, "data.max_response_length")
     colors = fv.series_colors("paper", 3)
     neutral = fv.NEUTRALS["baseline"]
 
@@ -811,9 +827,11 @@ def plot_run(
                 _plot_metric(ax, np, series, key, label, colors[i])
             ax.set_ylabel(ylabel)
             _legend(ax)
-        axes[0].axhline(1, color=neutral, linestyle="--", linewidth=0.8)
+        if finite(eff_clip_grad) and float(eff_clip_grad) > 0:
+            axes[0].axhline(float(eff_clip_grad), color=neutral, linestyle="--", linewidth=0.8)
         axes[1].set_ylim(0, 1)
-        axes[2].axhline(7168, color=neutral, linestyle="--", linewidth=0.8)
+        if finite(eff_resp_cap) and float(eff_resp_cap) > 0:
+            axes[2].axhline(float(eff_resp_cap), color=neutral, linestyle="--", linewidth=0.8)
         _save_audited(
             fv,
             plt,
@@ -914,8 +932,16 @@ def plot_run(
     else:
         skipped.append("behavior")
 
-    # 4. evaluation
-    active_datasets = [(ds, label) for ds, label in _DEFAULT_DATASETS if analysis["evaluation"].get(ds)]
+    # 4. evaluation (dynamically discovered datasets)
+    eval_map = analysis.get("evaluation") or {}
+    ds_slugs = [slug for slug in CATALOG_DATASETS if eval_map.get(slug)]
+    ds_slugs.extend(sorted(slug for slug in eval_map if eval_map[slug] and slug not in ds_slugs))
+    active_datasets: list[tuple[str, str]] = []
+    for ds in ds_slugs:
+        title = CATALOG_DATASETS.get(ds, ds)
+        prompt_cnt = eval_map[ds][-1].get("prompt_count")
+        label = f"{title} ({int(prompt_cnt)} prompts)" if finite(prompt_cnt) else title
+        active_datasets.append((ds, label))
     if active_datasets:
         fig, axes = _make_figure(
             fv,
@@ -954,28 +980,50 @@ def plot_run(
         skipped.append("evaluation")
 
     # 5. budget (pass@k / majority@k at last eval step)
-    if active_datasets and all(
-        has_all([f"eval/{ds}/acc/{fam}@{k}" for fam in ("pass", "majority") for k in range(1, 17)])
-        for ds, _ in active_datasets
-    ):
-        last_step = analysis["evaluation"][active_datasets[0][0]][-1]["step"]
+    budget_points: dict[str, dict[tuple[str, int], dict[Any, float]]] = {}
+    budget_ready = bool(active_datasets)
+    for ds, _ in active_datasets:
+        ds_step = analysis["evaluation"][ds][-1]["step"]
+        ds_map: dict[tuple[str, int], dict[Any, float]] = {}
+        for fam in ("pass", "majority"):
+            for k in range(1, 17):
+                mkey = f"eval/{ds}/acc/{fam}@{k}"
+                pts = dict(series[mkey]["points"]) if mkey in series else {}
+                if ds_step not in pts:
+                    budget_ready = False
+                    break
+                ds_map[(fam, k)] = pts
+            if not budget_ready:
+                break
+        if not budget_ready:
+            break
+        budget_points[ds] = ds_map
+
+    if budget_ready:
+        last_steps = {analysis["evaluation"][ds][-1]["step"] for ds, _ in active_datasets}
+        budget_title = (
+            f"{prefix_title}: sampling budget at optimizer step {next(iter(last_steps))}"
+            if len(last_steps) == 1
+            else f"{prefix_title}: sampling budget at latest evaluation step"
+        )
         fig, axes = _make_figure(
             fv,
             plt,
             1,
             len(active_datasets),
-            f"{prefix_title}: sampling budget at optimizer step {last_step}",
+            budget_title,
             width=4 * len(active_datasets),
             height=4.2,
         )
         for ax, (dataset, label) in zip(axes, active_datasets, strict=True):
             ds_step = analysis["evaluation"][dataset][-1]["step"]
             for fam, color in [("pass", colors[0]), ("majority", colors[1])]:
-                y = [dict(series[f"eval/{dataset}/acc/{fam}@{k}"]["points"])[ds_step] * 100.0 for k in range(1, 17)]
+                y = [budget_points[dataset][(fam, k)][ds_step] * 100.0 for k in range(1, 17)]
                 ax.plot(range(1, 17), y, color=color, marker=".", label=f"{fam}@k")
             mean_acc = analysis["evaluation"][dataset][-1]["acc/mean"] * 100.0
             ax.axhline(mean_acc, color=neutral, linestyle="--", label="Mean accuracy")
-            ax.set(xlabel=f"k: {label}", ylabel="Accuracy (%)", ylim=(0, 100), xticks=[1, 4, 8, 12, 16])
+            step_suffix = f" (step {ds_step})" if len(last_steps) > 1 else ""
+            ax.set(xlabel=f"k: {label}{step_suffix}", ylabel="Accuracy (%)", ylim=(0, 100), xticks=[1, 4, 8, 12, 16])
             _legend(ax, 2)
         _save_audited(
             fv,
@@ -1056,6 +1104,7 @@ def plot_run(
                     "response_count",
                 )
             )
+            and float(r["response_count"]) > 0.0
             for ds, _ in active_datasets
             for r in analysis["evaluation"][ds]
         )
@@ -1148,6 +1197,8 @@ def plot_comparison(
     out_dir: str | Path,
     *,
     style_dir: str | Path | None = None,
+    labels: Mapping[str, str] | None = None,
+    clip_grad: float | None = None,
 ) -> dict[str, Any]:
     """Render audited multi-run comparison figures from ``compare_runs`` outputs (``comparison.json.gz``)."""
     from matplotlib.lines import Line2D
@@ -1163,15 +1214,7 @@ def plot_comparison(
     order = list(runs)
     palette = fv.series_colors("paper", max(len(order), 4))
     colors = {key: palette[i % len(palette)] for i, key in enumerate(order)}
-    default_labels = {
-        "E13": "E13 full x1",
-        "E14": "E14 full x1 / half LR",
-        "E15": "E15 sampled x1",
-        "E16": "E16 full x4",
-        "E17": "E17 full x16 (partial)",
-    }
-    labels = {key: default_labels.get(key, key) for key in order}
-    datasets = {"math500": "MATH-500", "amc23": "AMC23", "aime25": "AIME25"}
+    run_labels = {key: (labels.get(key, key) if labels else key) for key in order}
 
     rendered: list[str] = []
     skipped: list[str] = []
@@ -1179,7 +1222,7 @@ def plot_comparison(
     def save_comp(fig: Any, name: str, caption: str, show_legend: bool = True) -> None:
         if show_legend:
             fig.legend(
-                handles=[Line2D([0], [0], color=colors[k], label=labels[k], lw=2) for k in order],
+                handles=[Line2D([0], [0], color=colors[k], label=run_labels[k], lw=2) for k in order],
                 loc="upper center",
                 ncol=min(3, len(order)),
                 frameon=False,
@@ -1196,12 +1239,9 @@ def plot_comparison(
         )
         rendered.append(name)
 
-    # 1. Evaluation curves across outer / optimizer / accounted_hours
-    active_ds = [
-        (slug, title)
-        for slug, title in datasets.items()
-        if any(any(f"eval/{slug}/acc/mean" in e["metrics"] for e in runs[k]["evaluation"]) for k in order)
-    ]
+    # 1. Evaluation curves across outer / optimizer / accounted_hours (dynamically discovered)
+    all_eval_keys = [k for key in order for e in runs[key]["evaluation"] for k in e["metrics"].keys()]
+    active_ds = [(slug, CATALOG_DATASETS.get(slug, slug)) for slug in _discover_eval_datasets(all_eval_keys)]
     if active_ds:
         for mode in ("outer", "optimizer", "accounted_hours"):
             fig, axes = _make_figure(fv, plt, 1, len(active_ds), None, width=5 * len(active_ds), height=4.3)
@@ -1212,7 +1252,7 @@ def plot_comparison(
                         continue
                     xs = [e[mode] for e in pts]
                     ys = [100.0 * e["metrics"][f"eval/{slug}/acc/mean"] for e in pts]
-                    ax.plot(xs, ys, color=colors[key], marker="o", markersize=3, lw=1.4, label=labels[key])
+                    ax.plot(xs, ys, color=colors[key], marker="o", markersize=3, lw=1.4, label=run_labels[key])
                 ax.set_title(title)
                 ax.set_ylabel("Mean accuracy (%)")
                 ax.set_xlabel(
@@ -1234,9 +1274,11 @@ def plot_comparison(
         fig, axes = _make_figure(fv, plt, 1, 2, None, width=10, height=4.3)
         group_colors = fv.series_colors("paper", 4)
         components: list[list[float]] = [[], [], [], []]
+        shared_horizons = set.intersection(*(set(runs[k]["training"].keys()) for k in order))
+        common_h = sorted(shared_horizons, key=int)[-1] if shared_horizons else None
         horizons: dict[str, str] = {}
         for key in order:
-            horizon = "160" if "160" in runs[key]["training"] else sorted(runs[key]["training"], key=int)[-1]
+            horizon = common_h if common_h is not None else sorted(runs[key]["training"], key=int)[-1]
             horizons[key] = horizon
             reg = runs[key]["training"][horizon]["time"]["regular"]
 
@@ -1296,8 +1338,13 @@ def plot_comparison(
                 x, y = np.array(series[key][metric_name]["points"], dtype=float).T
                 ax.plot(x, y * scale, color=colors[key], lw=1.4)
             counts_map = dict(series[key]["rollout/response_count"]["points"])
-            len_rows = series[key]["rollout/finish_reason/length_count"]["points"]
-            axes[2].plot([r[0] for r in len_rows], [100.0 * v / counts_map[x] for x, v in len_rows], color=colors[key])
+            len_rows = [
+                (x, 100.0 * v / counts_map[x])
+                for x, v in series[key]["rollout/finish_reason/length_count"]["points"]
+                if x in counts_map and counts_map[x] > 0
+            ]
+            if len_rows:
+                axes[2].plot([r[0] for r in len_rows], [r[1] for r in len_rows], color=colors[key])
         for ax, title, ylabel in zip(
             axes,
             ["Training score", "Training response length", "Length-limit stops", "Gradient norm"],
@@ -1307,7 +1354,14 @@ def plot_comparison(
             ax.set_title(title)
             ax.set_ylabel(ylabel)
             ax.set_xlabel("Optimizer update" if ax is axes[3] else "Outer step")
-        axes[3].axhline(1, color=fv.NEUTRALS.get("vink", fv.NEUTRALS["baseline"]), ls="--", lw=1)
+        cfg_clips = {
+            float(runs[k]["configuration"]["actor_rollout_ref.actor.optim.clip_grad"])
+            for k in order
+            if finite(runs[k].get("configuration", {}).get("actor_rollout_ref.actor.optim.clip_grad"))
+        }
+        eff_clip = clip_grad if clip_grad is not None else (next(iter(cfg_clips)) if len(cfg_clips) == 1 else None)
+        if finite(eff_clip) and float(eff_clip) > 0:
+            axes[3].axhline(float(eff_clip), color=fv.NEUTRALS.get("vink", fv.NEUTRALS["baseline"]), ls="--", lw=1)
         save_comp(fig, "training", "Observed rollout and preclip gradient norm trajectories.")
     else:
         skipped.append("training")
@@ -1335,6 +1389,7 @@ def main(argv: Sequence[str] | None = None) -> None:
     p_cmp.add_argument("--data", type=Path, required=True, help="Comparison output directory")
     p_cmp.add_argument("--runs", nargs="+", required=True, help="Explicit LABEL=RUN_ID entries")
     p_cmp.add_argument("--snapshot-from", type=Path, help="Optional parent directory of exported runs to archive")
+    p_cmp.add_argument("--compare-through", type=int, help="Optional outer-step checkpoint horizon for comparison")
 
     p_plot = sub.add_parser("plot", help="Render audited figures from analyze or compare artifacts")
     p_plot.add_argument("--data", type=Path, required=True, help="Directory with series.json.gz or comparison.json.gz")
@@ -1363,8 +1418,18 @@ def main(argv: Sequence[str] | None = None) -> None:
             )
         )
     elif args.command == "compare":
-        runs = dict(value.split("=", 1) for value in args.runs)
-        result = compare_runs(args.data, runs, snapshot_from=args.snapshot_from)
+        runs: dict[str, str] = {}
+        for value in args.runs:
+            if "=" not in value:
+                parser.error(f"Invalid --runs entry {value!r}; expected LABEL=RUN_ID")
+            label, run_id = value.split("=", 1)
+            label, run_id = label.strip(), run_id.strip()
+            if not label or not run_id:
+                parser.error(f"Invalid --runs entry {value!r}; both LABEL and RUN_ID must be non-empty")
+            if label in runs:
+                parser.error(f"Duplicate --runs label {label!r}")
+            runs[label] = run_id
+        result = compare_runs(args.data, runs, snapshot_from=args.snapshot_from, compare_through=args.compare_through)
         print(
             json.dumps(
                 {k: v for k, v in result.items() if k != "runs"},

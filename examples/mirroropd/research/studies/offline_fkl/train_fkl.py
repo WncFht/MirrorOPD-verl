@@ -400,6 +400,96 @@ def load_resume_state(
     return step
 
 
+def compute_scheduled_lr(
+    step_idx: int,
+    *,
+    total_steps: int,
+    schedule_start: int,
+    lr: float,
+    min_lr: float,
+    lr_schedule: str,
+) -> float:
+    """Compute step LR anchored to fixed ``schedule_start`` (never reset by ``--resume``)."""
+    if lr_schedule == "constant":
+        return float(lr)
+    schedule_total = max(int(total_steps) - int(schedule_start), 1)
+    frac = min(1.0, max(0.0, float(step_idx - schedule_start - 1) / float(max(schedule_total - 1, 1))))
+    if lr_schedule == "linear":
+        return float(lr + (min_lr - lr) * frac)
+    if lr_schedule == "cosine":
+        return float(min_lr + 0.5 * (lr - min_lr) * (1.0 + math.cos(math.pi * frac)))
+    raise ValueError(f"Unsupported lr_schedule={lr_schedule!r}")
+
+
+def build_resume_fingerprint(args: argparse.Namespace, num_rows: int) -> dict[str, Any]:
+    """Bind all data, objective, schedule, and optimizer invariants to resume state."""
+    fp: dict[str, Any] = {
+        "student_model": str(Path(args.student_model).resolve()),
+        "teacher_model": str(Path(args.teacher_model).resolve()),
+        "trajectories_parquet": str(Path(args.trajectories_parquet).resolve()),
+        "num_rows": int(num_rows),
+        "global_batch_size": int(args.global_batch_size),
+        "epochs": int(args.epochs),
+        "shuffle_seed": int(args.shuffle_seed),
+        "start_batch_idx": int(args.start_batch_idx),
+        "loss": str(args.loss),
+        "lr": float(args.lr),
+        "lr_schedule": str(args.lr_schedule),
+        "min_lr": float(args.min_lr),
+        "weight_decay": float(args.weight_decay),
+        "grad_clip": float(args.grad_clip),
+    }
+    if args.embedding_eps is not None:
+        fp["embedding_eps"] = float(args.embedding_eps)
+    return fp
+
+
+def build_step_metrics_row(
+    *,
+    step_idx: int,
+    batch_size: int,
+    valid_tokens: int,
+    microbatches: int,
+    dummy_mbs_rank0: int,
+    loss_type: str,
+    sum_fkl: float,
+    sum_rkl: float,
+    sum_sent: float,
+    sum_tent: float,
+    grad_norm: float,
+    lr: float,
+    step_seconds: float,
+    teacher_seconds: float,
+    optim_seconds: float,
+    cum_tokens: int,
+    e2e_seconds: float,
+    peak_mem_gib: float,
+    peak_reserved_gib: float,
+) -> dict[str, Any]:
+    """Build per-step metrics row without falsifying unavailable RKL-only FKL/entropy fields as 0.0."""
+    is_fkl = loss_type == "fkl"
+    return {
+        "step": int(step_idx),
+        "batch_size": int(batch_size),
+        "valid_tokens": int(valid_tokens),
+        "microbatches": int(microbatches),
+        "dummy_mbs_rank0": int(dummy_mbs_rank0),
+        "train_fkl": (sum_fkl / valid_tokens) if is_fkl else None,
+        "train_rkl_diag": sum_rkl / valid_tokens,
+        "student_entropy": (sum_sent / valid_tokens) if is_fkl else None,
+        "teacher_entropy": (sum_tent / valid_tokens) if is_fkl else None,
+        "grad_norm": float(grad_norm),
+        "lr": float(lr),
+        "step_seconds": float(step_seconds),
+        "teacher_seconds": float(teacher_seconds),
+        "optim_seconds": float(optim_seconds),
+        "tokens_per_second": valid_tokens / step_seconds,
+        "e2e_tokens_per_second": cum_tokens / e2e_seconds,
+        "peak_mem_gib": float(peak_mem_gib),
+        "peak_reserved_gib": float(peak_reserved_gib),
+    }
+
+
 def resolve_save_steps(total_steps: int, save_every: int, explicit_steps: Sequence[int] | None) -> set[int]:
     steps: set[int] = set()
     if explicit_steps:
@@ -674,18 +764,7 @@ def main(argv: list[str] | None = None) -> None:
             flush=True,
         )
 
-    resume_fingerprint = {
-        "student_model": str(Path(args.student_model).resolve()),
-        "teacher_model": str(Path(args.teacher_model).resolve()),
-        "trajectories_parquet": str(Path(args.trajectories_parquet).resolve()),
-        "num_rows": len(store),
-        "global_batch_size": args.global_batch_size,
-        "loss": args.loss,
-        "lr": args.lr,
-        "weight_decay": args.weight_decay,
-    }
-    if args.embedding_eps is not None:
-        resume_fingerprint["embedding_eps"] = args.embedding_eps
+    resume_fingerprint = build_resume_fingerprint(args, len(store))
     start_step = 0
     pointer_path = output_dir / "ckpts" / "latest_resume.json"
     if args.resume and pointer_path.is_file():
@@ -717,8 +796,6 @@ def main(argv: list[str] | None = None) -> None:
     receipt_env = os.environ.get("MIRROROPD_RUN_RECEIPT", "").strip()
     swanlab_receipt_path = Path(receipt_env).expanduser() if receipt_env else (output_dir / "swanlab_receipt.json")
     if rank == 0 and args.swanlab_project:
-        if not args.formal or args.tmp:
-            raise ValueError("--swanlab-project is only allowed with --formal (tmp/benchmark runs stay local)")
         import swanlab
 
         api_key = os.environ.get("SWANLAB_API_KEY", "").strip()
@@ -745,19 +822,19 @@ def main(argv: list[str] | None = None) -> None:
             student.train()
             run_started = time.monotonic()
             cum_tokens = 0
-            active_start = max(start_step, args.start_batch_idx)
-            active_total = max(total_steps - active_start, 1)
+            schedule_start = int(args.start_batch_idx)
+            resume_skip = max(start_step, schedule_start)
             for step_idx, global_indices in enumerate(all_index_batches, start=1):
-                if step_idx <= active_start:
+                if step_idx <= resume_skip:
                     continue
-                if args.lr_schedule == "constant":
-                    current_lr = args.lr
-                else:
-                    frac = (step_idx - active_start - 1) / max(active_total - 1, 1)
-                    if args.lr_schedule == "linear":
-                        current_lr = args.lr + (args.min_lr - args.lr) * frac
-                    else:
-                        current_lr = args.min_lr + 0.5 * (args.lr - args.min_lr) * (1.0 + math.cos(math.pi * frac))
+                current_lr = compute_scheduled_lr(
+                    step_idx,
+                    total_steps=total_steps,
+                    schedule_start=schedule_start,
+                    lr=args.lr,
+                    min_lr=args.min_lr,
+                    lr_schedule=args.lr_schedule,
+                )
                 for pg in optimizer.param_groups:
                     pg["lr"] = current_lr
                 t0 = time.monotonic()
@@ -843,35 +920,37 @@ def main(argv: list[str] | None = None) -> None:
                 else:
                     peak_gib, peak_reserved_gib = 0.0, 0.0
                 if rank == 0:
-                    row = {
-                        "step": step_idx,
-                        "batch_size": len(global_indices),
-                        "valid_tokens": global_valid_tokens,
-                        "microbatches": max_mb,
-                        "dummy_mbs_rank0": dummy_mbs,
-                        "train_fkl": sum_fkl / global_valid_tokens,
-                        "train_rkl_diag": sum_rkl / global_valid_tokens,
-                        "student_entropy": sum_sent / global_valid_tokens,
-                        "teacher_entropy": sum_tent / global_valid_tokens,
-                        "grad_norm": grad_norm,
-                        "lr": current_lr,
-                        "step_seconds": dt,
-                        "teacher_seconds": teacher_s,
-                        "optim_seconds": optim_s,
-                        "tokens_per_second": global_valid_tokens / dt,
-                        "e2e_tokens_per_second": cum_tokens / e2e_dt,
-                        "peak_mem_gib": peak_gib,
-                        "peak_reserved_gib": peak_reserved_gib,
-                    }
+                    row = build_step_metrics_row(
+                        step_idx=step_idx,
+                        batch_size=len(global_indices),
+                        valid_tokens=global_valid_tokens,
+                        microbatches=max_mb,
+                        dummy_mbs_rank0=dummy_mbs,
+                        loss_type=args.loss,
+                        sum_fkl=sum_fkl,
+                        sum_rkl=sum_rkl,
+                        sum_sent=sum_sent,
+                        sum_tent=sum_tent,
+                        grad_norm=grad_norm,
+                        lr=current_lr,
+                        step_seconds=dt,
+                        teacher_seconds=teacher_s,
+                        optim_seconds=optim_s,
+                        cum_tokens=cum_tokens,
+                        e2e_seconds=e2e_dt,
+                        peak_mem_gib=peak_gib,
+                        peak_reserved_gib=peak_reserved_gib,
+                    )
                     assert metrics_fp is not None
                     metrics_fp.write(json.dumps(row) + "\n")
                     metrics_fp.flush()
                     if swanlab_run is not None:
-                        swanlab_run.log(row, step=step_idx)
+                        swanlab_run.log({k: v for k, v in row.items() if v is not None}, step=step_idx)
                         swanlab_uploaded_rows += 1
                     if step_idx == 1 or step_idx % 10 == 0 or step_idx in save_steps:
+                        fkl_s = "n/a" if row["train_fkl"] is None else f"{row['train_fkl']:.4f}"
                         print(
-                            f"[step {step_idx}/{total_steps}] fkl={row['train_fkl']:.4f} "
+                            f"[step {step_idx}/{total_steps}] fkl={fkl_s} "
                             f"rkl_diag={row['train_rkl_diag']:.4f} gnorm={grad_norm:.3f} "
                             f"mb={max_mb} toks={global_valid_tokens} ({row['tokens_per_second']:.0f} tok/s)",
                             flush=True,

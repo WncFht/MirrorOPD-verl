@@ -12,12 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-import pandas as pd
-import pyarrow.parquet as pq
-
 from examples.mirroropd.research.core.artifacts import file_hash
 
-CLEANED_DAPO_TRAIN_RELPATH = "runs/tim-aligned-full-vocab-50outer-20261122/questions/train.parquet"
 CLEANED_DAPO_TRAIN_SHA256 = "d4f8939271967757edf9036cedb3101492b6315f522d5b9b72445f6ed66799cb"
 CLEANED_DAPO_NUM_QUESTIONS = 16919
 
@@ -47,8 +43,7 @@ class PromptTask:
 
 def derive_seed(base_seed: int, question_id: str, sample_index: int) -> int:
     """Derive a deterministic 31-bit non-negative seed per (question_id, sample_index)."""
-    payload = f"{base_seed}:{question_id}:{sample_index}".encode()
-    digest = hashlib.sha256(payload).digest()
+    digest = hashlib.sha256(f"{base_seed}:{question_id}:{sample_index}".encode()).digest()
     return int.from_bytes(digest[:4], "little") & 0x7FFFFFFF
 
 
@@ -69,6 +64,21 @@ def _extract_question_id(row: dict[str, Any], row_idx: int) -> str:
     if row.get("question_id") is not None:
         return str(row["question_id"])
     return f"row-{row_idx}"
+
+
+def _check_binary_mask(response_mask: Any, tid: Any, *, require_nonempty: bool) -> None:
+    import numpy as np
+
+    arr = np.asarray(response_mask)
+    if arr.ndim != 1:
+        raise ValueError(f"response_mask must be 1D for {tid}")
+    if arr.size > 0:
+        if arr.dtype == np.bool_ or not np.issubdtype(arr.dtype, np.integer):
+            raise ValueError(f"Non-binary response_mask values in {tid}")
+        if int(arr.min()) < 0 or int(arr.max()) > 1:
+            raise ValueError(f"Non-binary response_mask values in {tid}")
+    if require_nonempty and int(arr.sum()) == 0:
+        raise ValueError(f"All-zero response_mask for {tid}")
 
 
 def load_prompt_tasks(
@@ -95,6 +105,8 @@ def load_prompt_tasks(
         if actual != expected_sha256:
             raise ValueError(f"Prompt parquet SHA256 mismatch: expected {expected_sha256}, got {actual}")
 
+    import pandas as pd
+
     df = pd.read_parquet(pq_path)
     if expected_prompts is not None and len(df) != expected_prompts:
         raise ValueError(f"Expected {expected_prompts} prompts in {pq_path}, found {len(df)}")
@@ -102,7 +114,6 @@ def load_prompt_tasks(
     tasks: list[PromptTask] = []
     seen_qids: set[str] = set()
     seen_seeds: set[int] = set()
-    prompt_count = 0
 
     for row_idx, row in enumerate(df.to_dict(orient="records")):
         if "prompt_ids" in row and row["prompt_ids"] is not None:
@@ -110,7 +121,6 @@ def load_prompt_tasks(
             prompt_ids = tuple(int(t) for t in raw_ids)
         else:
             messages = _extract_prompt_messages(row["prompt"])
-            # Do NOT silently swallow TypeError: formal Qwen3 non-thinking must enforce enable_thinking.
             encoded = prompt_tokenizer.apply_chat_template(
                 messages,
                 tokenize=True,
@@ -149,18 +159,14 @@ def load_prompt_tasks(
                     prompt_ids=prompt_ids,
                 )
             )
-        prompt_count += 1
-        if max_prompts is not None and prompt_count >= max_prompts:
+        if max_prompts is not None and len(seen_qids) >= max_prompts:
             break
 
     return tasks
 
 
 def shard_tasks(tasks: Sequence[PromptTask], shard_index: int, num_shards: int) -> list[PromptTask]:
-    """Group-aware sharding by question_id so all K samples share vLLM prefix cache on the same GPU.
-
-    Within each shard, groups are ordered longest-prompt-first (LPT) to minimize tail stragglers.
-    """
+    """Group-aware LPT sharding by question_id so all K samples share vLLM prefix cache on one GPU."""
     if num_shards < 1 or not (0 <= shard_index < num_shards):
         raise ValueError(f"Invalid shard ({shard_index}/{num_shards})")
     groups: list[list[PromptTask]] = []
@@ -172,10 +178,8 @@ def shard_tasks(tasks: Sequence[PromptTask], shard_index: int, num_shards: int) 
             groups.append([task])
         else:
             groups[idx].append(task)
-    # Sort question groups by prompt length descending, then round-robin assign whole groups.
     groups.sort(key=lambda g: (-len(g[0].prompt_ids), g[0].question_id))
-    my_groups = [groups[i] for i in range(shard_index, len(groups), num_shards)]
-    return [task for group in my_groups for task in group]
+    return [task for group in groups[shard_index::num_shards] for task in group]
 
 
 def validate_trajectory_record(record: dict[str, Any], *, require_nonempty_response: bool = True) -> None:
@@ -192,10 +196,7 @@ def validate_trajectory_record(record: dict[str, Any], *, require_nonempty_respo
         raise ValueError(f"response_ids ({len(response_ids)}) != response_mask ({len(response_mask)}) for {tid}")
     if require_nonempty_response and len(response_ids) == 0:
         raise ValueError(f"Empty response_ids for {tid}")
-    if any(m not in (0, 1) for m in response_mask):
-        raise ValueError(f"Non-binary response_mask values in {tid}")
-    if require_nonempty_response and sum(response_mask) == 0:
-        raise ValueError(f"All-zero response_mask for {tid}")
+    _check_binary_mask(response_mask, tid, require_nonempty=require_nonempty_response)
     finish_reason = str(record["finish_reason"])
     if finish_reason not in VALID_FINISH_REASONS:
         raise ValueError(f"Invalid finish_reason {finish_reason!r} for {tid}; expected one of {VALID_FINISH_REASONS}")
@@ -204,12 +205,13 @@ def validate_trajectory_record(record: dict[str, Any], *, require_nonempty_respo
 def shuffle_records(records: Sequence[dict[str, Any]], seed: int = 42) -> list[dict[str, Any]]:
     """Deterministically shuffle trajectories globally (sorted by trajectory_id first)."""
     ordered = sorted(records, key=lambda r: str(r["trajectory_id"]))
-    rng = random.Random(seed)
-    rng.shuffle(ordered)
+    random.Random(seed).shuffle(ordered)
     return ordered
 
 
 def save_trajectories_parquet(records: Sequence[dict[str, Any]], output_path: str | Path) -> Path:
+    import pandas as pd
+
     out = Path(output_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     normalized = []
@@ -222,9 +224,8 @@ def save_trajectories_parquet(records: Sequence[dict[str, Any]], output_path: st
         if not isinstance(item["sampling_config"], str):
             item["sampling_config"] = json.dumps(item["sampling_config"], sort_keys=True)
         normalized.append(item)
-    df = pd.DataFrame(normalized)
     tmp = out.with_suffix(out.suffix + ".tmp")
-    df.to_parquet(tmp, index=False)
+    pd.DataFrame(normalized).to_parquet(tmp, index=False)
     tmp.replace(out)
     return out
 
@@ -233,6 +234,9 @@ class TrajectoryStore:
     """Memory-efficient Arrow-backed trajectory store avoiding 8-rank full Python dict duplication."""
 
     def __init__(self, parquet_path: str | Path):
+        import pyarrow.compute as pc
+        import pyarrow.parquet as pq
+
         self.path = Path(parquet_path)
         cols = ["trajectory_id", "prompt_ids", "response_ids", "response_mask", "finish_reason"]
         self._table = pq.read_table(self.path, columns=cols)
@@ -242,9 +246,6 @@ class TrajectoryStore:
         self._rmasks = self._table["response_mask"]
         self._finishes = self._table["finish_reason"]
         self.num_rows = self._table.num_rows
-        # Precompute total sequence lengths in Arrow without materializing Python lists.
-        import pyarrow.compute as pc
-
         p_lens = pc.list_value_length(self._pids).to_pylist()
         r_lens = pc.list_value_length(self._rids).to_pylist()
         self.seq_lengths: list[int] = [int(p) + int(r) for p, r in zip(p_lens, r_lens, strict=True)]
@@ -253,32 +254,24 @@ class TrajectoryStore:
         return self.num_rows
 
     def get_record(self, idx: int) -> dict[str, Any]:
-        p = [int(x) for x in self._pids[idx].as_py()]
-        r = [int(x) for x in self._rids[idx].as_py()]
-        m = [int(x) for x in self._rmasks[idx].as_py()]
-        tid = str(self._tids[idx].as_py())
-        fin = str(self._finishes[idx].as_py())
-        if not p or not r or len(r) != len(m) or any(x not in (0, 1) for x in m) or sum(m) == 0:
-            raise ValueError(f"Invalid trajectory row {idx} ({tid})")
         return {
-            "trajectory_id": tid,
-            "prompt_ids": p,
-            "response_ids": r,
-            "response_mask": m,
-            "finish_reason": fin,
+            "trajectory_id": str(self._tids[idx].as_py()),
+            "prompt_ids": [int(x) for x in self._pids[idx].as_py()],
+            "response_ids": [int(x) for x in self._rids[idx].as_py()],
+            "response_mask": [int(x) for x in self._rmasks[idx].as_py()],
+            "finish_reason": str(self._finishes[idx].as_py()),
         }
 
 
 def load_trajectories_parquet(parquet_path: str | Path) -> list[dict[str, Any]]:
+    import pandas as pd
+
     df = pd.read_parquet(parquet_path)
     records: list[dict[str, Any]] = []
     for row in df.to_dict(orient="records"):
-        p_ids = row["prompt_ids"].tolist() if hasattr(row["prompt_ids"], "tolist") else row["prompt_ids"]
-        r_ids = row["response_ids"].tolist() if hasattr(row["response_ids"], "tolist") else row["response_ids"]
-        r_mask = row["response_mask"].tolist() if hasattr(row["response_mask"], "tolist") else row["response_mask"]
-        row["prompt_ids"] = [int(t) for t in p_ids]
-        row["response_ids"] = [int(t) for t in r_ids]
-        row["response_mask"] = [int(m) for m in r_mask]
+        for col in ("prompt_ids", "response_ids", "response_mask"):
+            val = row[col]
+            row[col] = [int(x) for x in (val.tolist() if hasattr(val, "tolist") else val)]
         validate_trajectory_record(row)
         records.append(row)
     return records
@@ -295,8 +288,7 @@ def build_global_index_batches(
         raise ValueError("global_batch_size must be >= 1")
     indices = list(range(num_rows))
     if shuffle_seed is not None:
-        rng = random.Random(shuffle_seed)
-        rng.shuffle(indices)
+        random.Random(shuffle_seed).shuffle(indices)
     return [indices[i : i + global_batch_size] for i in range(0, num_rows, global_batch_size)]
 
 
@@ -323,12 +315,10 @@ def partition_indices_lpt(
         raise ValueError("world_size must be >= 1")
     buckets: list[list[int]] = [[] for _ in range(world_size)]
     loads = [0] * world_size
-    indexed = sorted(enumerate(batch_indices), key=lambda pair: (-seq_lengths[pair[1]], pair[0]))
-    for _, row_idx in indexed:
-        seq_len = seq_lengths[row_idx]
+    for _, row_idx in sorted(enumerate(batch_indices), key=lambda pair: (-seq_lengths[pair[1]], pair[0])):
         target = min(range(world_size), key=lambda r: (loads[r], len(buckets[r]), r))
         buckets[target].append(row_idx)
-        loads[target] += seq_len
+        loads[target] += seq_lengths[row_idx]
     return buckets
 
 
@@ -364,7 +354,6 @@ def pack_rank_microbatches(
             raise ValueError(
                 f"Sequence {rec['trajectory_id']} has length {seq_len} > max_token_len_per_gpu={max_token_len_per_gpu}"
             )
-        placed = False
         for b_idx in range(len(bins)):
             if padded:
                 next_max = max(bin_max_len[b_idx], seq_len)
@@ -375,9 +364,8 @@ def pack_rank_microbatches(
                 bins[b_idx].append(rec)
                 bin_tokens[b_idx] += seq_len
                 bin_max_len[b_idx] = max(bin_max_len[b_idx], seq_len)
-                placed = True
                 break
-        if not placed:
+        else:
             bins.append([rec])
             bin_tokens.append(seq_len)
             bin_max_len.append(seq_len)

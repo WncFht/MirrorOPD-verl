@@ -9,8 +9,7 @@ Subcommands:
   - ``response``   : Stage 4B Theorem 6 / Corollary 6.1 finite-step vector response
   - ``scan-chord`` : 1D chord scan with sign-change bracket detection & bisection refinement
 
-Strictly pure-stdlib at top level so ``python3 -S -m examples.mirroropd.research.studies.offline_fkl.run_study --help``
-succeeds with exit code 0 and zero third-party imports.
+Strictly pure-stdlib at top level (passes ``python3 -S -m ... --help`` with zero CUDA init).
 """
 
 from __future__ import annotations
@@ -20,10 +19,8 @@ import gc
 import gzip
 import json
 import math
-import multiprocessing
 import shutil
 import sys
-import tempfile
 import time
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -33,17 +30,27 @@ from examples.mirroropd.launchers.runtime import exclusive_lock
 from examples.mirroropd.research.backends import vllm_rollout
 from examples.mirroropd.research.core import io as research_io
 from examples.mirroropd.research.core.artifacts import canonical_json_digest, file_hash, fingerprint, receipt
-from examples.mirroropd.research.runtime.worker_pool import (
-    compute_shard_count,
-    local_cuda_device,
-    resolve_visible_gpu_tokens,
-    run_pool_fail_fast,
-    sort_lpt_quadratic,
-    split_interleaved,
+from examples.mirroropd.research.runtime.worker_pool import resolve_visible_gpu_tokens, split_interleaved
+from examples.mirroropd.research.studies.offline_fkl._constants import (
+    EOS_ALT_ID,
+    EOS_PRIMARY_ID,
+    GENERATION_CONTRACT_VERSION,
+    STOP_TOKEN_IDS,
+    V4_SCHEMA,
 )
-
-V4_SCHEMA = "native_operator_probe_v4"
-GENERATION_CONTRACT_VERSION = "v2_verified_provenance"
+from examples.mirroropd.research.studies.offline_fkl._orchestration import (
+    build_rollout_spec,
+    claim_next_affinity_task,
+    is_valid_json_artifact,
+    make_staging_dir,
+    populate_teacher_hiddens_multi_gpu,
+    resolve_teacher_model_identity_cpu,
+    run_affinity_worker_pool,
+    run_queue_worker_pool,
+    save_state_dict_safetensors_compat,
+    stage_checkpoints_smart,
+    stage_directions_parallel,
+)
 
 __all__ = [
     "GENERATION_CONTRACT_VERSION",
@@ -69,7 +76,7 @@ __all__ = [
 
 
 # ---------------------------------------------------------------------------
-# Pure-Stdlib Argument & Boundary Validation Helpers
+# Pure-Stdlib Argument & Scientific Boundary Helpers
 # ---------------------------------------------------------------------------
 
 
@@ -100,32 +107,24 @@ def validate_radii(raw: str) -> list[float]:
     return radii
 
 
-def load_excluded_prompts_and_q_ids(
-    panel_gz: Path | None,
-    exclude_json: str = "",
-) -> tuple[list[list[int]], list[Any]]:
+def load_excluded_prompts_and_q_ids(panel_gz: Path | None, exclude_json: str = "") -> tuple[list[list[int]], list[Any]]:
     """Extract BOTH prompt token sequences and ``q`` IDs for strict dual disjointness (Bug #5)."""
     from examples.mirroropd.research.studies.offline_fkl import scoring
 
     excl_prompts: list[list[int]] = []
     excl_q_ids: list[Any] = []
     if panel_gz is not None and panel_gz.is_file():
-        panel = scoring.load_frozen_panel(panel_gz, n_questions=None)
-        for bank_rows in panel.values():
+        for bank_rows in scoring.load_frozen_panel(panel_gz, n_questions=None).values():
             for row in bank_rows:
                 excl_prompts.append([int(t) for t in row["prompt"]])
                 if "q" in row:
                     excl_q_ids.append(row["q"])
     if exclude_json:
         ep = Path(exclude_json).expanduser().resolve()
-        if not ep.is_file():
-            raise FileNotFoundError(f"Explicitly requested --exclude-prompts-json does not exist: {ep}")
         loaded = json.loads(ep.read_text(encoding="utf-8"))
         if not isinstance(loaded, list):
             raise ValueError(f"--exclude-prompts-json must contain a JSON list, got {type(loaded).__name__}")
         for row in loaded:
-            if not isinstance(row, Mapping) or "prompt" not in row:
-                raise ValueError(f"Invalid entry in {ep}: expected mapping with 'prompt'")
             excl_prompts.append([int(t) for t in row["prompt"]])
             if "q" in row:
                 excl_q_ids.append(row["q"])
@@ -133,48 +132,38 @@ def load_excluded_prompts_and_q_ids(
 
 
 def assert_disjoint_panels(
-    fit_prompts: Sequence[Mapping[str, Any]],
-    confirm_prompts: Sequence[Mapping[str, Any]],
+    fit_prompts: Sequence[Mapping[str, Any]], confirm_prompts: Sequence[Mapping[str, Any]]
 ) -> None:
-    """Assert strict dual disjointness between fit and confirmation panels on BOTH ``q`` IDs and token sequences."""
+    """Assert strict dual disjointness between fit and confirmation panels on BOTH ``q`` IDs and tokens."""
     if not fit_prompts or not confirm_prompts:
+        raise ValueError(f"Both fit ({len(fit_prompts)}) and confirm ({len(confirm_prompts)}) panels must be non-empty")
+
+    def _collect(panel: Sequence[Mapping[str, Any]], label: str) -> tuple[set[Any], set[tuple[int, ...]]]:
+        qs: set[Any] = set()
+        toks: set[tuple[int, ...]] = set()
+        for idx, row in enumerate(panel):
+            q_id = row.get("q")
+            t_seq = tuple(int(t) for t in row.get("prompt", ()))
+            if q_id is None or not t_seq:
+                raise ValueError(f"Invalid {label} prompt entry at index {idx}: {row!r}")
+            if q_id in qs:
+                raise ValueError(f"Duplicate q ID {q_id!r} inside {label} prompt panel")
+            if t_seq in toks:
+                raise ValueError(f"Duplicate prompt token sequence inside {label} prompt panel (q={q_id!r})")
+            qs.add(q_id)
+            toks.add(t_seq)
+        return qs, toks
+
+    fit_qs, fit_toks = _collect(fit_prompts, "fit")
+    confirm_qs, confirm_toks = _collect(confirm_prompts, "confirm")
+    if fit_qs & confirm_qs:
         raise ValueError(
-            f"Both fit ({len(fit_prompts)}) and confirm ({len(confirm_prompts)}) prompt panels must be non-empty"
+            f"Fit and confirm prompt panels share overlapping q IDs: {sorted(map(str, fit_qs & confirm_qs))[:5]}"
         )
-    fit_qs: set[Any] = set()
-    fit_toks: set[tuple[int, ...]] = set()
-    for idx, row in enumerate(fit_prompts):
-        q_id = row.get("q")
-        toks = tuple(int(t) for t in row.get("prompt", ()))
-        if q_id is None or not toks:
-            raise ValueError(f"Invalid fit prompt entry at index {idx}: {row!r}")
-        if q_id in fit_qs:
-            raise ValueError(f"Duplicate q ID {q_id!r} inside fit prompt panel")
-        if toks in fit_toks:
-            raise ValueError(f"Duplicate prompt token sequence inside fit prompt panel (q={q_id!r})")
-        fit_qs.add(q_id)
-        fit_toks.add(toks)
-
-    confirm_qs: set[Any] = set()
-    confirm_toks: set[tuple[int, ...]] = set()
-    for idx, row in enumerate(confirm_prompts):
-        q_id = row.get("q")
-        toks = tuple(int(t) for t in row.get("prompt", ()))
-        if q_id is None or not toks:
-            raise ValueError(f"Invalid confirm prompt entry at index {idx}: {row!r}")
-        if q_id in confirm_qs:
-            raise ValueError(f"Duplicate q ID {q_id!r} inside confirm prompt panel")
-        if toks in confirm_toks:
-            raise ValueError(f"Duplicate prompt token sequence inside confirm prompt panel (q={q_id!r})")
-        confirm_qs.add(q_id)
-        confirm_toks.add(toks)
-
-    q_overlap = fit_qs & confirm_qs
-    if q_overlap:
-        raise ValueError(f"Fit and confirm prompt panels share overlapping q IDs: {sorted(map(str, q_overlap))[:5]}")
-    tok_overlap = fit_toks & confirm_toks
-    if tok_overlap:
-        raise ValueError(f"Fit and confirm prompt panels share {len(tok_overlap)} overlapping prompt token sequence(s)")
+    if fit_toks & confirm_toks:
+        raise ValueError(
+            f"Fit and confirm prompt panels share {len(fit_toks & confirm_toks)} overlapping prompt token sequence(s)"
+        )
 
 
 def _validate_bank_provenance_stats(
@@ -189,22 +178,17 @@ def _validate_bank_provenance_stats(
 ) -> None:
     if expected_arithmetic is not None:
         vllm_rollout.assert_matching_arithmetic(stats.get("rollout_arithmetic"), expected_arithmetic)
-
-    must_check = (
+    if not (
         require_provenance
-        or expected_generator_role is not None
-        or expected_generator_model_identity is not None
-        or expected_generation_protocol is not None
-    )
-    if not must_check:
+        or expected_generator_role
+        or expected_generator_model_identity
+        or expected_generation_protocol
+    ):
         return
 
     actual_role = stats.get("generator_role")
-    if not isinstance(actual_role, str) or actual_role not in {"student", "teacher"}:
-        raise ValueError(
-            f"Rollout bank {source_desc} is missing valid generator_role provenance "
-            f"(got {actual_role!r}; expected 'student' or 'teacher')"
-        )
+    if actual_role not in {"student", "teacher"}:
+        raise ValueError(f"Rollout bank {source_desc} missing valid generator_role provenance (got {actual_role!r})")
     if expected_generator_role is not None and actual_role != expected_generator_role:
         raise ValueError(
             f"Rollout bank {source_desc} generator_role mismatch: "
@@ -213,7 +197,7 @@ def _validate_bank_provenance_stats(
 
     actual_model_id = stats.get("generator_model_identity")
     if not isinstance(actual_model_id, str) or not actual_model_id.strip():
-        raise ValueError(f"Rollout bank {source_desc} is missing generator_model_identity provenance")
+        raise ValueError(f"Rollout bank {source_desc} missing generator_model_identity provenance")
     if expected_generator_model_identity is not None and actual_model_id != expected_generator_model_identity:
         raise ValueError(
             f"Rollout bank {source_desc} generator_model_identity mismatch: "
@@ -222,9 +206,9 @@ def _validate_bank_provenance_stats(
 
     actual_proto = stats.get("generation_protocol")
     if not isinstance(actual_proto, Mapping) or not actual_proto:
-        raise ValueError(f"Rollout bank {source_desc} is missing generation_protocol provenance")
+        raise ValueError(f"Rollout bank {source_desc} missing generation_protocol provenance")
     if expected_arithmetic is not None and "arithmetic" in actual_proto:
-        vllm_rollout.assert_matching_arithmetic(str(actual_proto.get("arithmetic")), expected_arithmetic)
+        vllm_rollout.assert_matching_arithmetic(str(actual_proto["arithmetic"]), expected_arithmetic)
     if expected_generation_protocol is not None:
         for key, exp_val in expected_generation_protocol.items():
             if actual_proto.get(key) != exp_val:
@@ -245,33 +229,16 @@ def validate_stationary_bank(
     expected_generation_protocol: Mapping[str, Any] | None = None,
     require_provenance: bool = True,
 ) -> tuple[list[dict[str, Any]], dict[str, Any], str]:
-    """Verify stationary bank prompt order, ``prompts_sha256``, arithmetic, and generator provenance."""
     target = Path(bank_path).expanduser().resolve()
-    if not target.is_file():
-        raise FileNotFoundError(f"Stationary bank does not exist: {target}")
     with gzip.open(target, "rt", encoding="utf-8") as fh:
         payload = json.load(fh)
-    if not isinstance(payload, Mapping) or "records" not in payload:
-        raise ValueError(f"Malformed stationary bank payload in {target}")
     records = payload["records"]
     stats = dict(payload.get("rollout_stats") or {})
-    if not isinstance(records, list) or not records:
-        raise ValueError(f"Empty records in stationary bank {target}")
-
-    expected_qs = [p["q"] for p in prompts]
-    actual_qs = [r.get("q") for r in records]
-    if actual_qs != expected_qs:
-        raise ValueError(
-            f"Stationary bank {target} question order mismatch: expected {expected_qs[:5]}..., got {actual_qs[:5]}..."
-        )
+    if [r.get("q") for r in records] != [p["q"] for p in prompts]:
+        raise ValueError(f"Stationary bank {target} question order mismatch")
     actual_prompt_check = [{"q": r["q"], "prompt": list(r["prompt_ids"])} for r in records]
-    actual_sha_canon = canonical_json_digest(actual_prompt_check)
-    actual_sha_fp = fingerprint(actual_prompt_check)
-    if prompts_sha not in (actual_sha_canon, actual_sha_fp):
-        raise ValueError(
-            f"Stationary bank {target} prompts_sha256 mismatch: expected {prompts_sha}, "
-            f"got canonical={actual_sha_canon} / compact={actual_sha_fp}"
-        )
+    if prompts_sha not in (canonical_json_digest(actual_prompt_check), fingerprint(actual_prompt_check)):
+        raise ValueError(f"Stationary bank {target} prompts_sha256 mismatch")
     _validate_bank_provenance_stats(
         stats,
         target,
@@ -284,33 +251,20 @@ def validate_stationary_bank(
     return records, stats, file_hash(target)
 
 
-def validate_cross_eval_args(
-    args: argparse.Namespace,
-    *,
-    expected_teacher_identity: str | None = None,
-) -> None:
-    """Enforce Stage 4A boundary invariants and stationary-bank provenance before launching compute."""
+def validate_cross_eval_args(args: argparse.Namespace, *, expected_teacher_identity: str | None = None) -> None:
     arith = vllm_rollout.assert_matching_arithmetic(args.rollout_arithmetic, args.scorer_arithmetic)
     stationary = bool(str(args.stationary_bank_path or "").strip())
     if args.generator_role == "teacher" and not stationary:
-        raise ValueError(
-            "--generator-role teacher requires a verified teacher-generated --stationary-bank-path "
-            "(never label student rollouts as teacher)"
-        )
-    pairs = parse_kv_pairs(args.checkpoints, "--checkpoints")
-    budgets = [float(k) for k, _ in pairs]
+        raise ValueError("--generator-role teacher requires a verified teacher-generated --stationary-bank-path")
+    budgets = [float(k) for k, _ in parse_kv_pairs(args.checkpoints, "--checkpoints")]
     if len(budgets) < 2 or any((not math.isfinite(b)) or b <= 0.0 for b in budgets):
         raise ValueError(f"cross-eval requires >=2 finite positive budgets, got {budgets!r}")
     if any(b2 <= b1 for b1, b2 in zip(budgets[:-1], budgets[1:], strict=True)):
         raise ValueError(f"cross-eval budgets must be strictly increasing, got {budgets!r}")
     if stationary:
         sb = Path(str(args.stationary_bank_path)).expanduser().resolve()
-        if not sb.is_file():
-            raise FileNotFoundError(f"Stationary bank does not exist: {sb}")
         with gzip.open(sb, "rt", encoding="utf-8") as fh:
             payload = json.load(fh)
-        if not isinstance(payload, Mapping) or not isinstance(payload.get("rollout_stats"), Mapping):
-            raise ValueError(f"Malformed stationary bank payload in {sb}")
         exp_model_id = expected_teacher_identity if args.generator_role == "teacher" else None
         if args.generator_role == "teacher" and exp_model_id is None:
             t_arg = str(getattr(args, "teacher_model", "") or "").strip()
@@ -329,17 +283,13 @@ def validate_cross_eval_args(
 
 
 def validate_response_args(args: argparse.Namespace) -> None:
-    """Enforce Stage 4B boundary invariants before launching any compute."""
     vllm_rollout.assert_matching_arithmetic(args.rollout_arithmetic, args.scorer_arithmetic)
-    if not (math.isfinite(float(args.eps)) and float(args.eps) > 0.0):
-        raise ValueError(f"--eps must be finite positive, got {args.eps!r}")
-    if not (math.isfinite(float(args.delta_h)) and float(args.delta_h) > 0.0):
-        raise ValueError(f"--delta-h must be finite positive, got {args.delta_h!r}")
-    if not (math.isfinite(float(args.target_step_norm)) and float(args.target_step_norm) > 0.0):
-        raise ValueError(f"--target-step-norm must be finite positive, got {args.target_step_norm!r}")
+    for flag, val in (("--eps", args.eps), ("--delta-h", args.delta_h), ("--target-step-norm", args.target_step_norm)):
+        if not (math.isfinite(float(val)) and float(val) > 0.0):
+            raise ValueError(f"{flag} must be finite positive, got {val!r}")
     branches = [x.strip() for x in str(args.branches).split(",") if x.strip()]
     if not branches or any(b not in ("centered", "raw") for b in branches):
-        raise ValueError(f"Invalid --branches={args.branches!r}; expected subset of centered,raw")
+        raise ValueError(f"Invalid --branches={args.branches!r}")
     avail_preconds = ["euclid"] + (["adam_diag"] if str(args.fsdp_ckpt or "").strip() else [])
     if args.preconds != "all":
         req = [x.strip() for x in str(args.preconds).split(",") if x.strip()]
@@ -347,7 +297,7 @@ def validate_response_args(args: argparse.Namespace) -> None:
             raise ValueError(f"Invalid --preconds={args.preconds!r}; available={avail_preconds}")
     steps = [int(x.strip()) for x in str(args.steps).split(",") if x.strip()]
     if not steps or any(s <= 0 for s in steps):
-        raise ValueError(f"Invalid --steps={args.steps!r}; expected positive integers")
+        raise ValueError(f"Invalid --steps={args.steps!r}")
 
 
 def _resolve_template_hf(candidates: Sequence[str], explicit: str = "") -> str:
@@ -390,64 +340,54 @@ def _load_study_prompts(args: argparse.Namespace, template_hf: str) -> tuple[lis
 
 
 def _load_response_prompt_panels(
-    args: argparse.Namespace,
-    template_hf: str,
+    args: argparse.Namespace, template_hf: str
 ) -> tuple[list[dict[str, Any]], str, list[dict[str, Any]], str]:
-    """Load fit and confirmation prompt panels for Stage 4B, enforcing genuine disjointness when requested."""
     from examples.mirroropd.research.studies.offline_fkl import scoring
 
-    fit_prompts, fit_prompts_sha = _load_study_prompts(args, template_hf)
+    fit_prompts, fit_sha = _load_study_prompts(args, template_hf)
     if args.independence_protocol == "independent_regeneration":
-        return fit_prompts, fit_prompts_sha, fit_prompts, fit_prompts_sha
-
+        return fit_prompts, fit_sha, fit_prompts, fit_sha
     if args.independence_protocol != "disjoint_prompt_panels":
         raise ValueError(f"Unsupported --independence-protocol={args.independence_protocol!r}")
 
     panel_p = Path(args.panel_gz) if getattr(args, "panel_gz", "") else scoring.default_canonical_panel_path()
     fresh_p = Path(args.fresh_parquet) if getattr(args, "fresh_parquet", "") else scoring.default_math500_parquet()
-    exclude_json = str(getattr(args, "exclude_prompts_json", "") or "")
     n_q = int(args.n_questions)
-
     if args.prompt_source == "fresh64":
-        excl_prompts, excl_q_ids = load_excluded_prompts_and_q_ids(panel_p, exclude_json)
+        excl_p, excl_q = load_excluded_prompts_and_q_ids(panel_p, str(getattr(args, "exclude_prompts_json", "") or ""))
         for row in fit_prompts:
-            excl_prompts.append([int(t) for t in row["prompt"]])
-            excl_q_ids.append(row["q"])
+            excl_p.append([int(t) for t in row["prompt"]])
+            excl_q.append(row["q"])
         confirm_prompts = scoring.load_fresh_heldout_prompts(
             fresh_p,
             template_hf,
             n_questions=n_q,
-            exclude_prompts=excl_prompts,
-            exclude_q_ids=excl_q_ids,
+            exclude_prompts=excl_p,
+            exclude_q_ids=excl_q,
             seed=int(args.prompt_seed) + 1,
         )
-    elif args.prompt_source == "panel64":
-        all_rows = scoring.load_frozen_panel(panel_p, n_questions=None)["initial"]
+    else:
         fit_qs = {row["q"] for row in fit_prompts}
         fit_toks = {tuple(int(t) for t in row["prompt"]) for row in fit_prompts}
-        remaining: list[dict[str, Any]] = []
+        confirm_prompts: list[dict[str, Any]] = []
         seen_qs: set[Any] = set()
         seen_toks: set[tuple[int, ...]] = set()
-        for r in all_rows:
-            tok_key = tuple(int(t) for t in r["prompt"])
-            if r["q"] in fit_qs or tok_key in fit_toks or r["q"] in seen_qs or tok_key in seen_toks:
+        for r in scoring.load_frozen_panel(panel_p, n_questions=None)["initial"]:
+            tk = tuple(int(t) for t in r["prompt"])
+            if r["q"] in fit_qs or tk in fit_toks or r["q"] in seen_qs or tk in seen_toks:
                 continue
             seen_qs.add(r["q"])
-            seen_toks.add(tok_key)
-            remaining.append({"q": r["q"], "prompt": list(r["prompt"])})
-            if len(remaining) == n_q:
+            seen_toks.add(tk)
+            confirm_prompts.append({"q": r["q"], "prompt": list(r["prompt"])})
+            if len(confirm_prompts) == n_q:
                 break
-        if len(remaining) < n_q:
+        if len(confirm_prompts) < n_q:
             raise ValueError(
-                f"disjoint_prompt_panels with panel64 requires {n_q} disjoint confirmation prompts "
-                f"beyond the {len(fit_prompts)} fit prompts, but only {len(remaining)} remain"
+                f"disjoint_prompt_panels requires {n_q} disjoint confirmation prompts, "
+                f"only {len(confirm_prompts)} remain"
             )
-        confirm_prompts = remaining
-    else:
-        raise ValueError(f"Unknown --prompt-source={args.prompt_source!r}")
-
     assert_disjoint_panels(fit_prompts, confirm_prompts)
-    return fit_prompts, fit_prompts_sha, confirm_prompts, canonical_json_digest(confirm_prompts)
+    return fit_prompts, fit_sha, confirm_prompts, canonical_json_digest(confirm_prompts)
 
 
 def build_stage4a_cell_identity(
@@ -461,9 +401,7 @@ def build_stage4a_cell_identity(
     chunk_size: int,
     impl_digest: str,
 ) -> dict[str, Any]:
-    """Construct complete scientific identity binding for a Stage 4A cross-eval cell."""
-    bs = int(batch_size)
-    cs = int(chunk_size)
+    bs, cs = int(batch_size), int(chunk_size)
     return {
         "bk": str(bank_sha256),
         "sc": str(scorer_identity),
@@ -501,9 +439,8 @@ def build_response_pair_identity(
     chunk_size: int,
     impl_digest: str,
 ) -> dict[str, Any]:
-    """Construct complete scientific identity binding for a Stage 4B paired response artifact."""
     if branch_mode not in ("centered", "raw"):
-        raise ValueError(f"Invalid branch_mode={branch_mode!r}; expected 'centered' or 'raw'")
+        raise ValueError(f"Invalid branch_mode={branch_mode!r}")
     if branch_mode == "centered" and (not isinstance(common_g0_sha256, str) or not common_g0_sha256.strip()):
         raise ValueError("Centered Stage 4B response branch requires a non-empty common_g0_sha256")
     step_list = [int(s) for s in steps]
@@ -533,103 +470,18 @@ def build_response_pair_identity(
     }
 
 
-def _is_valid_json_artifact(
-    meta_path: Path,
-    expected_artifact_id: str,
-    file_hash_fields: Sequence[str] = (),
-    *,
-    expected_file_paths: Mapping[str, Path] | None = None,
-) -> dict[str, Any] | None:
-    if not meta_path.is_file():
-        return None
-    try:
-        obj = research_io.read(meta_path)
-        if obj.get("artifact_id") != expected_artifact_id:
-            return None
-        for key in file_hash_fields:
-            rec = obj.get(key)
-            if not isinstance(rec, Mapping):
-                return None
-            exp_sha = str(rec.get("sha256", ""))
-            if not exp_sha:
-                return None
-            if expected_file_paths is not None and key in expected_file_paths:
-                fp = Path(expected_file_paths[key]).resolve()
-            elif rec.get("filename"):
-                fp = (meta_path.parent / str(rec["filename"])).resolve()
-            else:
-                fp = Path(str(rec.get("path", "")))
-            if not fp.is_file() or file_hash(fp) != exp_sha:
-                return None
-        return obj
-    except Exception:
-        return None
-
-
-def load_verified_paired_response(
-    branch_dir: str | Path,
-    pair_id: str,
-    expected_artifact_id: str,
-) -> dict[str, Any]:
-    """Verify paired metadata + SHA-256 of the exact local ``.pt`` file before loading."""
+def load_verified_paired_response(branch_dir: str | Path, pair_id: str, expected_artifact_id: str) -> dict[str, Any]:
     from examples.mirroropd.research.studies.offline_fkl import scoring
 
     bdir = Path(branch_dir).expanduser().resolve()
-    meta_p = bdir / f"{pair_id}.json"
-    pt_p = bdir / f"{pair_id}.pt"
-    meta = _is_valid_json_artifact(
-        meta_p,
-        expected_artifact_id,
-        ("paired_file",),
-        expected_file_paths={"paired_file": pt_p},
+    meta_p, pt_p = bdir / f"{pair_id}.json", bdir / f"{pair_id}.pt"
+    meta = is_valid_json_artifact(
+        meta_p, expected_artifact_id, ("paired_file",), expected_file_paths={"paired_file": pt_p}
     )
     if meta is None:
         raise RuntimeError(f"Missing, stale, or corrupted Stage 4B pair artifact: {meta_p} / {pt_p}")
-    expected_sha = str(meta["paired_file"]["sha256"])
     return scoring.load_paired_response(
-        pt_p,
-        expected_sha256=expected_sha,
-        expected_artifact_id=expected_artifact_id,
-    )
-
-
-def _build_rollout_spec(
-    *,
-    job_id: str,
-    stage_dir: str | Path,
-    safetensors_path: str | Path,
-    out_path: str | Path,
-    rep_idx: int,
-    capture_logprobs: bool,
-    manifest_sha: str,
-    generator_role: str = "student",
-    generator_model_identity: str,
-    delta_safetensors_path: str | Path | None = None,
-    scale: float = 0.0,
-    dtype_str: str = "fp32",
-    tie_word_embeddings: bool | None = None,
-) -> vllm_rollout.RolloutSpec:
-    samples, expected_keys = vllm_rollout.compute_safetensors_weight_samples(
-        safetensors_path,
-        delta_safetensors_path=delta_safetensors_path,
-        scale=float(scale),
-        dtype_str=dtype_str,
-        tie_word_embeddings=tie_word_embeddings,
-    )
-    return vllm_rollout.RolloutSpec(
-        job_id=job_id,
-        stage_dir=str(stage_dir),
-        safetensors_path=str(safetensors_path),
-        weight_samples=samples,
-        out_path=str(out_path),
-        rep_idx=int(rep_idx),
-        capture_logprobs=bool(capture_logprobs),
-        manifest_sha=str(manifest_sha),
-        delta_safetensors_path=str(delta_safetensors_path) if delta_safetensors_path is not None else None,
-        scale=float(scale),
-        expected_hf_keys=expected_keys,
-        generator_role=generator_role,
-        generator_model_identity=str(generator_model_identity),
+        pt_p, expected_sha256=str(meta["paired_file"]["sha256"]), expected_artifact_id=expected_artifact_id
     )
 
 
@@ -642,44 +494,22 @@ def _populate_teacher_hiddens(
     cache_root: Path,
     namespace: str = "teacher",
     pack_cap: int = 16384,
+    model_identity: Mapping[str, Any] | None = None,
 ) -> tuple[Any, dict[str, Any]]:
-    import torch
-
-    from examples.mirroropd.research.backends import hf
-    from examples.mirroropd.research.core.cache import BankHiddenCache, model_identity
-    from examples.mirroropd.research.studies.offline_fkl import scoring
-
-    dev = torch.device(local_cuda_device(0, gpu_tokens=gpu_tokens))
-    teacher_mod = hf.load(teacher_path, dtype="bf16", device=dev)
-    t_ident = model_identity(teacher_mod)
-    cache = BankHiddenCache(
-        root=cache_root,
+    return populate_teacher_hiddens_multi_gpu(
+        teacher_path,
+        bank_paths,
+        bank_shas,
+        gpu_tokens=gpu_tokens,
+        cache_root=cache_root,
         namespace=namespace,
-        model=t_ident,
-        hidden_protocol="packed-fa2-bf16-v1",
         pack_cap=pack_cap,
+        model_identity=model_identity,
     )
-    for bkey in sorted(bank_paths):
-        trajs = scoring.load_rollout_records_fast(bank_paths[bkey])
-        scoring.cache_bank_teacher_hiddens(
-            teacher_mod,
-            trajs,
-            bank_key=bkey,
-            bank_sha256=bank_shas[bkey],
-            cache_root=cache_root,
-            namespace=namespace,
-            model_id=t_ident,
-            pack_cap=pack_cap,
-        )
-    del teacher_mod
-    gc.collect()
-    if torch.cuda.is_available():
-        torch.cuda.empty_cache()
-    return cache, t_ident
 
 
 # ---------------------------------------------------------------------------
-# Subcommand 1: calibrate (Job 22 Calibration OR Fresh Matched IEEE Baseline)
+# Subcommand 1: calibrate
 # ---------------------------------------------------------------------------
 
 
@@ -689,10 +519,8 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
     out_dir = Path(args.output_dir).expanduser().resolve()
     with exclusive_lock(out_dir / ".study.lock"):
         if args.fresh_ieee_baseline:
-            if not args.checkpoint:
-                raise ValueError("--fresh-ieee-baseline requires --checkpoint")
-            if not args.dir_ref_a or not args.dir_ref_b:
-                raise ValueError("--fresh-ieee-baseline requires --dir-ref-a and --dir-ref-b")
+            if not args.checkpoint or not args.dir_ref_a or not args.dir_ref_b:
+                raise ValueError("--fresh-ieee-baseline requires --checkpoint, --dir-ref-a, and --dir-ref-b")
             template_hf = _resolve_template_hf([args.checkpoint], args.template_hf_dir)
             prompts, _ = _load_study_prompts(args, template_hf)
             summary = scoring.run_fresh_matched_ieee_baseline(
@@ -725,16 +553,13 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
 
         if not args.job22_dir:
             raise ValueError("calibrate requires either --job22-dir or --fresh-ieee-baseline")
-        sel_ckpts = [c.strip() for c in str(args.checkpoints).split(",") if c.strip()]
-        tau_ckpts = [c.strip() for c in str(args.tau_sweep_ckpts).split(",") if c.strip()]
-        vjp_ckpts = [c.strip() for c in str(args.vjp_duality_ckpts).split(",") if c.strip()]
         scoring.run_stage1_calibration(
             job22_dir=args.job22_dir,
             output_dir=out_dir,
-            checkpoints=sel_ckpts,
+            checkpoints=[c.strip() for c in str(args.checkpoints).split(",") if c.strip()],
             regimes=args.regimes,
-            tau_sweep_ckpts=tau_ckpts,
-            vjp_duality_ckpts=vjp_ckpts,
+            tau_sweep_ckpts=[c.strip() for c in str(args.tau_sweep_ckpts).split(",") if c.strip()],
+            vjp_duality_ckpts=[c.strip() for c in str(args.vjp_duality_ckpts).split(",") if c.strip()],
             chunk_size=int(args.chunk_size),
             attn_block_size=int(args.attn_block_size),
             n_boot=int(args.n_boot),
@@ -750,7 +575,7 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Subcommand 2: operators (Stage 2/3 Calibrated JVP Operators)
+# Subcommand 2: operators (Stage 2/3 Calibrated Multi-GPU JVP Operators)
 # ---------------------------------------------------------------------------
 
 
@@ -762,7 +587,11 @@ def _operators_worker(payload: dict[str, Any]) -> dict[str, Any]:
     from examples.mirroropd.research.studies.offline_fkl import operators, scoring
 
     rank = int(payload["rank"])
-    task_queue = payload["task_queue"]
+    tasks = payload["tasks"]
+    task_metas = payload["task_metas"]
+    claimed_flags = payload["claimed_flags"]
+    active_groups = payload["active_groups"]
+    claim_lock = payload["claim_lock"]
     cfg = payload["cfg"]
 
     arith = vllm_rollout.normalize_arithmetic(cfg["scorer_arithmetic"])
@@ -771,30 +600,28 @@ def _operators_worker(payload: dict[str, Any]) -> dict[str, Any]:
 
     student = hf.load(cfg["template_hf"], dtype="fp32", device=dev, allow_tf32=(arith == "tf32"))
     teacher_head_w = hf.load_frozen_teacher_head(cfg["teacher_model"], dtype="bf16", device=dev)
-    u_gpu = {
-        dn: {
-            k: v.to(device=dev, dtype=torch.float32)
-            for k, v in params.load_state_dict_f32_cpu(cfg["dir_shm_map"][dn]).items()
-        }
-        for dn in cfg["dir_keys"]
-    }
-    prepared = qwen3_jvp.prepare_directions(student, u_gpu, precomputed_hashes=cfg["dir_hashes"], check_finite=False)
+    # Load directions on CPU, pass directly to prepare_directions, and release immediately (saves 33.8 GiB VRAM).
+    u_cpu = {dn: params.load_state_dict_f32_cpu(cfg["dir_shm_map"][dn]) for dn in cfg["dir_keys"]}
+    prepared = qwen3_jvp.prepare_directions(student, u_cpu, precomputed_hashes=cfg["dir_hashes"], check_finite=False)
+    del u_cpu
 
     dirs_cpu: dict[str, dict[str, Any]] = {}
     cached_ck: str | None = None
     cached_base: dict[str, Any] | None = None
     loaded_sig: tuple[str, str | None, float] | None = None
     t_cache = cfg["teacher_cache_obj"]
+    cur_group = -1
     done = 0
 
     while True:
-        bundle = task_queue.get()
-        if bundle is None:
+        claimed = claim_next_affinity_task(task_metas, claimed_flags, active_groups, claim_lock, rank, cur_group)
+        if claimed is None:
             break
-        for ck, pdir, ds, bkey, save_rows, rows_path, json_path, score_id in bundle:
+        task_idx, cur_group = claimed
+        for ck, pdir, ds, bkey, save_rows, rows_path, json_path, score_id in tasks[task_idx]:
             jp = Path(json_path)
             if (
-                _is_valid_json_artifact(
+                is_valid_json_artifact(
                     jp,
                     score_id,
                     ("rows_file",) if save_rows else (),
@@ -806,7 +633,7 @@ def _operators_worker(payload: dict[str, Any]) -> dict[str, Any]:
                 continue
             t0 = time.monotonic()
             if cached_ck != ck:
-                cached_base = params.load_state_dict_f32_cpu(cfg["base_shm_map"][ck])
+                cached_base = params.load_state_dict_f32_cpu(cfg["base_load_map"][ck])
                 cached_ck, loaded_sig = ck, None
             assert cached_base is not None
             sig = (ck, pdir if abs(ds) > 0.0 else None, float(ds))
@@ -821,10 +648,7 @@ def _operators_worker(payload: dict[str, Any]) -> dict[str, Any]:
 
             trajs = scoring.load_rollout_records_fast(cfg["bank_paths"][bkey])
             hts = t_cache.load(
-                bkey,
-                cfg["bank_shas"][bkey],
-                [tr["q"] for tr in trajs],
-                [len(tr["response_ids"]) for tr in trajs],
+                bkey, cfg["bank_shas"][bkey], [tr["q"] for tr in trajs], [len(tr["response_ids"]) for tr in trajs]
             )
             rows_out = scoring.score_bank_jvp(
                 student,
@@ -834,14 +658,15 @@ def _operators_worker(payload: dict[str, Any]) -> dict[str, Any]:
                 prepared,
                 illegal_token_ids=cfg["illegal_ids"],
                 modes=cfg["modes"],
-                stop_token_ids=scoring.STOP_TOKEN_IDS,
-                eos_primary_id=scoring.EOS_PRIMARY_ID,
-                eos_alt_id=scoring.EOS_ALT_ID,
+                stop_token_ids=cfg.get("stop_token_ids", STOP_TOKEN_IDS),
+                eos_primary_id=cfg.get("eos_primary_id", EOS_PRIMARY_ID),
+                eos_alt_id=cfg.get("eos_alt_id", EOS_ALT_ID),
                 chunk_size=cfg["chunk_size"],
                 attn_block_size=cfg["attn_block_size"],
                 precision=cfg["vocab_precision"],
                 arithmetic=arith,
                 compute_gn_hessian=save_rows,
+                need_xi=save_rows,
                 device=dev,
                 bank_id=cfg["bank_ids"][bkey],
                 replicate_id=cfg["bank_reps"][bkey],
@@ -916,12 +741,12 @@ def cmd_operators(args: argparse.Namespace) -> int:
 
         tok = AutoTokenizer.from_pretrained(template_hf, trust_remote_code=True, local_files_only=True)
         hf_cfg = AutoConfig.from_pretrained(template_hf, local_files_only=True)
+        tie_emb = bool(getattr(hf_cfg, "tie_word_embeddings", False))
         illegal_ids = vllm_rollout.build_illegal_token_ids(int(hf_cfg.vocab_size), sorted(tok.get_vocab().values()))
 
         prompts, prompts_sha = _load_study_prompts(args, template_hf)
         research_io.dump(out_dir / "prompt_panel.json", prompts)
 
-        # Declarative direction registry via params.Metric
         euclid = params.Metric(None)
         dirs_f32: dict[str, dict[str, Any]] = {}
         dir_prov: dict[str, dict[str, Any]] = {}
@@ -931,8 +756,7 @@ def cmd_operators(args: argparse.Namespace) -> int:
             dname = dname.strip()
             if dname in dirs_f32:
                 raise ValueError(f"Duplicate direction name: {dname!r}")
-            wa = params.load_state_dict_f32_cpu(pa)
-            wb = params.load_state_dict_f32_cpu(pb)
+            wa, wb = params.load_state_dict_f32_cpu(pa), params.load_state_dict_f32_cpu(pb)
             u, sn = euclid.unit_dir(euclid.axpby(1.0, wb, -1.0, wa), out_dtype=torch.float32)
             del wa, wb
             dirs_f32[dname] = u
@@ -962,7 +786,7 @@ def cmd_operators(args: argparse.Namespace) -> int:
             for oi in range(1, int(args.n_iso_orth) + 1):
                 oname = f"orth_{oi}"
                 if oname in dirs_f32:
-                    raise ValueError(f"Direction name collision with isotropic orthogonal vector: {oname!r}")
+                    raise ValueError(f"Direction name collision: {oname!r}")
                 raw_iso[oname] = {
                     k: torch.randn(t.shape, generator=gen, dtype=torch.float32) for k, t in first_dir.items()
                 }
@@ -988,26 +812,19 @@ def cmd_operators(args: argparse.Namespace) -> int:
         fp_cache: dict[Any, dict[str, Any]] = {}
         ckpt_fps = {lbl: params.checkpoint_fingerprint(cp, immutable_cache=fp_cache) for lbl, cp in ckpt_pairs}
         teacher_fp = params.checkpoint_fingerprint(teacher_path, immutable_cache=fp_cache)
+        existing_dir_hashes = {dn: dir_prov[dn]["sha256"] for dn in dir_keys if "sha256" in dir_prov.get(dn, {})}
 
-        run_shm = Path(tempfile.mkdtemp(prefix="v4_ops_", dir="/dev/shm" if Path("/dev/shm").is_dir() else None))
+        run_shm = make_staging_dir("v4_ops_", estimated_bytes=(len(dirs_f32) + 2) * 7 * (1024**3))
         try:
-            base_map: dict[str, str] = {}
-            dir_map: dict[str, str] = {}
-            dir_hashes: dict[str, str] = {}
-            for lbl, cp in ckpt_pairs:
-                st_out = run_shm / "bases" / f"{lbl}.safetensors"
-                params.save_state_dict_safetensors_atomic(params.load_state_dict_f32_cpu(cp), st_out)
-                base_map[lbl] = str(st_out)
-            for dn, d_sd in dirs_f32.items():
-                st_out = run_shm / "dirs" / f"{dn}.safetensors"
-                params.save_state_dict_safetensors_atomic(d_sd, st_out)
-                dir_map[dn] = str(st_out)
-                dir_hashes[dn] = params.hash_state_dict(d_sd)
+            dir_map, dir_hashes = stage_directions_parallel(dirs_f32, run_shm, existing_hashes=existing_dir_hashes)
+            del dirs_f32
 
             bank_paths: dict[str, str] = {}
             bank_shas: dict[str, str] = {}
             bank_ids: dict[str, str] = {}
             bank_reps: dict[str, int] = {}
+            pending_roll_jobs: list[dict[str, Any]] = []
+            extra_stats: dict[str, dict[str, Any]] = {}
 
             if stationary_path is not None:
                 _, _, s_sha = validate_stationary_bank(stationary_path, prompts, prompts_sha, expected_arithmetic=arith)
@@ -1015,12 +832,8 @@ def cmd_operators(args: argparse.Namespace) -> int:
                 bank_shas["stationary_fixed"] = s_sha
                 bank_ids["stationary_fixed"] = f"stat:{s_sha[:20]}"
                 bank_reps["stationary_fixed"] = 0
+                base_load_map, _ = stage_checkpoints_smart(ckpt_pairs, run_shm, need_vllm_labels=())
             else:
-                boot_dir = vllm_rollout.prepare_fp32_bootstrap_dir(
-                    template_hf, out_dir=run_shm / "fp32_bootstrap", allow_cast=True
-                )
-                roll_specs: list[vllm_rollout.RolloutSpec] = []
-                extra_stats: dict[str, dict[str, Any]] = {}
                 for lbl, _ in ckpt_pairs:
                     gen_base = {
                         "generation_contract": GENERATION_CONTRACT_VERSION,
@@ -1029,7 +842,7 @@ def cmd_operators(args: argparse.Namespace) -> int:
                         "max_new": int(args.max_new_tokens),
                         "arithmetic": arith,
                         "seed": int(args.rollout_seed),
-                        "stop": list(scoring.STOP_TOKEN_IDS),
+                        "stop": list(STOP_TOKEN_IDS),
                     }
                     for rname, ridx in (("center_rep0", 0), ("center_rep1", 1)):
                         bkey = f"{lbl}__{rname}"
@@ -1052,19 +865,18 @@ def cmd_operators(args: argparse.Namespace) -> int:
                         if loaded is None:
                             if args.reuse_rollouts_from:
                                 raise FileNotFoundError(f"--reuse-rollouts-from missing or mismatched archive: {bp}")
-                            roll_specs.append(
-                                _build_rollout_spec(
-                                    job_id=bkey,
-                                    stage_dir=boot_dir,
-                                    safetensors_path=base_map[lbl],
-                                    out_path=bp,
-                                    rep_idx=ridx,
-                                    capture_logprobs=True,
-                                    manifest_sha=gsha,
-                                    generator_role="student",
-                                    generator_model_identity=ckpt_fps[lbl]["identity"],
-                                    tie_word_embeddings=bool(getattr(hf_cfg, "tie_word_embeddings", False)),
-                                )
+                            pending_roll_jobs.append(
+                                {
+                                    "lbl": lbl,
+                                    "job_id": bkey,
+                                    "out_path": bp,
+                                    "rep_idx": ridx,
+                                    "capture_logprobs": True,
+                                    "manifest_sha": gsha,
+                                    "gen_id": ckpt_fps[lbl]["identity"],
+                                    "delta_path": None,
+                                    "scale": 0.0,
+                                }
                             )
                             extra_stats[bkey] = {"perturb_dir": None, "delta_signed": 0.0}
                     for pd in pdirs:
@@ -1100,34 +912,59 @@ def cmd_operators(args: argparse.Namespace) -> int:
                                         raise FileNotFoundError(
                                             f"--reuse-rollouts-from missing or mismatched archive: {bp}"
                                         )
-                                    roll_specs.append(
-                                        _build_rollout_spec(
-                                            job_id=bkey,
-                                            stage_dir=boot_dir,
-                                            safetensors_path=base_map[lbl],
-                                            out_path=bp,
-                                            rep_idx=0,
-                                            capture_logprobs=False,
-                                            manifest_sha=gsha,
-                                            generator_role="student",
-                                            generator_model_identity=pert_id,
-                                            delta_safetensors_path=dir_map[pd],
-                                            scale=float(sgn * d),
-                                            tie_word_embeddings=bool(getattr(hf_cfg, "tie_word_embeddings", False)),
-                                        )
+                                    pending_roll_jobs.append(
+                                        {
+                                            "lbl": lbl,
+                                            "job_id": bkey,
+                                            "out_path": bp,
+                                            "rep_idx": 0,
+                                            "capture_logprobs": False,
+                                            "manifest_sha": gsha,
+                                            "gen_id": pert_id,
+                                            "delta_path": dir_map[pd],
+                                            "scale": float(sgn * d),
+                                        }
                                     )
                                     extra_stats[bkey] = {"perturb_dir": pd, "delta_signed": float(sgn * d)}
-                if roll_specs:
-                    n_sh = min(int(args.phase1_shards), len(prompts))
+
+                need_vllm_lbls = sorted({j["lbl"] for j in pending_roll_jobs})
+                base_load_map, base_vllm_map = stage_checkpoints_smart(
+                    ckpt_pairs,
+                    run_shm,
+                    need_vllm_labels=need_vllm_lbls,
+                    tie_word_embeddings=tie_emb,
+                    may_use_delta=bool(pdirs and radii),
+                )
+                if pending_roll_jobs:
+                    boot_dir = vllm_rollout.prepare_fp32_bootstrap_dir(
+                        template_hf, out_dir=run_shm / "fp32_bootstrap", allow_cast=True
+                    )
+                    roll_specs = [
+                        build_rollout_spec(
+                            job_id=j["job_id"],
+                            stage_dir=boot_dir,
+                            safetensors_path=base_vllm_map[j["lbl"]],
+                            out_path=j["out_path"],
+                            rep_idx=j["rep_idx"],
+                            capture_logprobs=j["capture_logprobs"],
+                            manifest_sha=j["manifest_sha"],
+                            generator_role="student",
+                            generator_model_identity=j["gen_id"],
+                            delta_safetensors_path=j["delta_path"],
+                            scale=j["scale"],
+                            tie_word_embeddings=tie_emb,
+                        )
+                        for j in pending_roll_jobs
+                    ]
                     vllm_rollout.run_sharded_vllm_rollouts(
                         roll_specs,
                         prompts,
-                        split_interleaved(prompts, n_sh),
+                        split_interleaved(prompts, min(int(args.phase1_shards), len(prompts))),
                         gpu_tokens,
                         run_shm,
                         str(boot_dir),
                         "per_spec",
-                        stop_token_ids=scoring.STOP_TOKEN_IDS,
+                        stop_token_ids=STOP_TOKEN_IDS,
                         dtype_str="fp32",
                         arithmetic=arith,
                         max_new_tokens=int(args.max_new_tokens),
@@ -1206,60 +1043,54 @@ def cmd_operators(args: argparse.Namespace) -> int:
                                     ]
                                 )
 
-            # Quadratic LPT ordering across bundles by total bank token count
             bank_lens = {
                 bk: [len(r["response_ids"]) for r in scoring.load_rollout_records_fast(bp)]
                 for bk, bp in bank_paths.items()
             }
-            ordered_bundles = sort_lpt_quadratic(
-                bundles,
-                lambda b: [length for job in b for length in bank_lens[job[3]]],
-                alpha=1.0,
-                beta=1e-4,
+            affinity_items = [
+                (
+                    (bundle[0][0], bundle[0][1], bundle[0][2]),
+                    sum(float(L) + 1e-4 * float(L) * float(L) for job in bundle for L in bank_lens[job[3]]),
+                    bundle,
+                )
+                for bundle in bundles
+            ]
+            run_affinity_worker_pool(
+                _operators_worker,
+                affinity_items,
+                {
+                    "template_hf": template_hf,
+                    "teacher_model": teacher_path,
+                    "illegal_ids": illegal_ids,
+                    "dir_keys": dir_keys,
+                    "dir_hashes": dir_hashes,
+                    "dir_shm_map": dir_map,
+                    "base_load_map": base_load_map,
+                    "bank_paths": bank_paths,
+                    "bank_shas": bank_shas,
+                    "bank_ids": bank_ids,
+                    "bank_reps": bank_reps,
+                    "teacher_cache_obj": t_cache,
+                    "modes": modes,
+                    "stop_token_ids": tuple(int(x) for x in getattr(args, "stop_token_ids", STOP_TOKEN_IDS)),
+                    "chunk_size": int(args.chunk_size),
+                    "attn_block_size": int(args.attn_block_size),
+                    "scorer_arithmetic": arith,
+                    "vocab_precision": args.vocab_precision,
+                    "max_new_tokens": int(args.max_new_tokens),
+                },
+                gpu_tokens,
             )
-
-            n_w = compute_shard_count(len(ordered_bundles), max(1, len(gpu_tokens)))
-            ctx = multiprocessing.get_context("spawn")
-            q = ctx.Queue()
-            for bundle in ordered_bundles:
-                q.put(bundle)
-            for _ in range(n_w):
-                q.put(None)
-
-            w_cfg = {
-                "template_hf": template_hf,
-                "teacher_model": teacher_path,
-                "illegal_ids": illegal_ids,
-                "dir_keys": dir_keys,
-                "dir_hashes": dir_hashes,
-                "dir_shm_map": dir_map,
-                "base_shm_map": base_map,
-                "bank_paths": bank_paths,
-                "bank_shas": bank_shas,
-                "bank_ids": bank_ids,
-                "bank_reps": bank_reps,
-                "teacher_cache_obj": t_cache,
-                "modes": modes,
-                "chunk_size": int(args.chunk_size),
-                "attn_block_size": int(args.attn_block_size),
-                "scorer_arithmetic": arith,
-                "vocab_precision": args.vocab_precision,
-                "max_new_tokens": int(args.max_new_tokens),
-            }
-            payloads = [{"rank": r, "task_queue": q, "cfg": w_cfg} for r in range(n_w)]
-            env_overrides = [{"CUDA_VISIBLE_DEVICES": str(gpu_tokens[r])} for r in range(n_w)] if gpu_tokens else None
-            run_pool_fail_fast(_operators_worker, payloads, env_overrides=env_overrides, task_queue=q)
         finally:
             shutil.rmtree(run_shm, ignore_errors=True)
 
-        # Assemble unified Stage 2/3 summary via pure-NumPy operators.py
+        # Assemble Stage 2/3 summary via pure-NumPy operators.py
         boot_idx = operators.make_shared_bootstrap_indices(len(prompts), n_boot=int(args.n_boot), seed=12345)
         out_ckpts: dict[str, Any] = {}
 
         def _load_part(lbl: str, ptag: str, slot: str, *, require_rows: bool = False) -> dict[str, Any]:
-            fp = parts_dir / f"{lbl}__{ptag}__on__{slot}.json"
-            rp = rows_dir / f"{lbl}__{slot}.rows.gz"
-            obj = _is_valid_json_artifact(
+            fp, rp = parts_dir / f"{lbl}__{ptag}__on__{slot}.json", rows_dir / f"{lbl}__{slot}.rows.gz"
+            obj = is_valid_json_artifact(
                 fp,
                 score_ids[(lbl, ptag, slot)],
                 ("rows_file",) if require_rows else (),
@@ -1393,17 +1224,11 @@ def cmd_operators(args: argparse.Namespace) -> int:
                                 mkp, mkm = f"{cv}__plus_{rt}", f"{cv}__minus_{rt}"
 
                                 def _ld(
-                                    ptag: str,
-                                    slot: str,
-                                    *,
-                                    ck_lbl: str = lbl,
-                                    mode_k: str = m,
-                                    row_u: str = ru,
+                                    ptag: str, slot: str, *, ck_lbl: str = lbl, mode_k: str = m, row_u: str = ru
                                 ) -> tuple[Any, Any]:
                                     pq = _load_part(ck_lbl, ptag, slot)["per_question"]
-                                    return (
-                                        np.asarray([float(x[f"g_sum_{mode_k}_{row_u}"]) for x in pq]),
-                                        np.asarray([float(x["r_len"]) for x in pq]),
+                                    return np.asarray([float(x[f"g_sum_{mode_k}_{row_u}"]) for x in pq]), np.asarray(
+                                        [float(x["r_len"]) for x in pq]
                                     )
 
                                 gph, lph = _ld(f"{cv}_{d:+.4f}", "center_rep0")
@@ -1469,25 +1294,27 @@ def cmd_operators(args: argparse.Namespace) -> int:
                 "nested_horizons": nested,
             }
 
-        summary = {
-            "schema_version": V4_SCHEMA,
-            "stage": "stage2_3_native_operators",
-            "implementation_fingerprint": impl_fp,
-            "precision": {
-                "rollout_arithmetic": arith,
-                "scorer_arithmetic": arith,
-                "vocab_precision": args.vocab_precision,
+        research_io.dump(
+            out_dir / "summary.json",
+            {
+                "schema_version": V4_SCHEMA,
+                "stage": "stage2_3_native_operators",
+                "implementation_fingerprint": impl_fp,
+                "precision": {
+                    "rollout_arithmetic": arith,
+                    "scorer_arithmetic": arith,
+                    "vocab_precision": args.vocab_precision,
+                },
+                "prompt_seed": int(args.prompt_seed),
+                "rollout_seed": int(args.rollout_seed),
+                "prompts_sha256": prompts_sha,
+                "directions": dir_keys,
+                "direction_provenance": dir_prov,
+                "perturb_directions": pdirs,
+                "radii": radii,
+                "checkpoints": out_ckpts,
             },
-            "prompt_seed": int(args.prompt_seed),
-            "rollout_seed": int(args.rollout_seed),
-            "prompts_sha256": prompts_sha,
-            "directions": dir_keys,
-            "direction_provenance": dir_prov,
-            "perturb_directions": pdirs,
-            "radii": radii,
-            "checkpoints": out_ckpts,
-        }
-        research_io.dump(out_dir / "summary.json", summary)
+        )
         receipt(
             out_dir,
             {"stage": "stage2_3_native_operators", "prompts_sha256": prompts_sha, "arithmetic": arith},
@@ -1497,7 +1324,7 @@ def cmd_operators(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Subcommand 3: cross-eval (Stage 4A Proposition 7 Forward-Only Cross-Eval)
+# Subcommand 3: cross-eval (Stage 4A Proposition 7 with Scorer Affinity)
 # ---------------------------------------------------------------------------
 
 
@@ -1509,7 +1336,11 @@ def _cross_eval_worker(payload: dict[str, Any]) -> dict[str, Any]:
     from examples.mirroropd.research.studies.offline_fkl import scoring
 
     rank = int(payload["rank"])
-    task_queue = payload["task_queue"]
+    tasks = payload["tasks"]
+    task_metas = payload["task_metas"]
+    claimed_flags = payload["claimed_flags"]
+    active_groups = payload["active_groups"]
+    claim_lock = payload["claim_lock"]
     cfg = payload["cfg"]
 
     arith = vllm_rollout.normalize_arithmetic(cfg["scorer_arithmetic"])
@@ -1520,28 +1351,27 @@ def _cross_eval_worker(payload: dict[str, Any]) -> dict[str, Any]:
     teacher_head_w = hf.load_frozen_teacher_head(cfg["teacher_model"], dtype="bf16", device=dev)
     t_cache = cfg["teacher_cache_obj"]
     loaded_sc: str | None = None
+    cur_group = -1
     done = 0
 
     while True:
-        bundle = task_queue.get()
-        if bundle is None:
+        claimed = claim_next_affinity_task(task_metas, claimed_flags, active_groups, claim_lock, rank, cur_group)
+        if claimed is None:
             break
-        for i_g, j_s, bkey, slbl, cell_path, cell_id in bundle:
+        task_idx, cur_group = claimed
+        for i_g, j_s, bkey, slbl, cell_path, cell_id in tasks[task_idx]:
             cp = Path(cell_path)
-            if _is_valid_json_artifact(cp, cell_id) is not None:
+            if is_valid_json_artifact(cp, cell_id) is not None:
                 done += 1
                 continue
             if loaded_sc != slbl:
                 params.apply_linear_weights_inplace(
-                    student, params.load_state_dict_f32_cpu(cfg["base_shm_map"][slbl]), None, 0.0
+                    student, params.load_state_dict_f32_cpu(cfg["base_load_map"][slbl]), None, 0.0
                 )
                 loaded_sc = slbl
             trajs = scoring.load_rollout_records_fast(cfg["bank_paths"][bkey])
             hts = t_cache.load(
-                bkey,
-                cfg["bank_shas"][bkey],
-                [tr["q"] for tr in trajs],
-                [len(tr["response_ids"]) for tr in trajs],
+                bkey, cfg["bank_shas"][bkey], [tr["q"] for tr in trajs], [len(tr["response_ids"]) for tr in trajs]
             )
             res = scoring.score_forward_batched(
                 student,
@@ -1549,7 +1379,7 @@ def _cross_eval_worker(payload: dict[str, Any]) -> dict[str, Any]:
                 hts,
                 teacher_head_w,
                 modes=cfg["modes"],
-                stop_token_ids=scoring.STOP_TOKEN_IDS,
+                stop_token_ids=cfg.get("stop_token_ids", STOP_TOKEN_IDS),
                 illegal_token_ids=cfg["illegal_ids"],
                 chunk_size=cfg["chunk_size"],
                 batch_size=cfg["batch_size"],
@@ -1578,14 +1408,15 @@ def cmd_cross_eval(args: argparse.Namespace) -> int:
     fp_cache: dict[Any, dict[str, Any]] = {}
     teacher_fp_full = params.checkpoint_fingerprint(teacher_path, immutable_cache=fp_cache)["identity"]
     validate_cross_eval_args(
-        args,
-        expected_teacher_identity=teacher_fp_full if args.generator_role == "teacher" else None,
+        args, expected_teacher_identity=teacher_fp_full if args.generator_role == "teacher" else None
     )
+
     arith = vllm_rollout.normalize_arithmetic(args.scorer_arithmetic)
     pairs = parse_kv_pairs(args.checkpoints, "--checkpoints")
     budgets = [float(k) for k, _ in pairs]
     ckpt_paths = [v for _, v in pairs]
     labels = [f"t{k}" for k, _ in pairs]
+    label_pairs = list(zip(labels, ckpt_paths, strict=True))
     template_hf = _resolve_template_hf(ckpt_paths, args.template_hf_dir)
     gpu_tokens = resolve_visible_gpu_tokens(int(args.gpus))
     out_dir = Path(args.output_dir).expanduser().resolve()
@@ -1597,6 +1428,7 @@ def cmd_cross_eval(args: argparse.Namespace) -> int:
 
         tok = AutoTokenizer.from_pretrained(template_hf, trust_remote_code=True, local_files_only=True)
         hf_cfg = AutoConfig.from_pretrained(template_hf, local_files_only=True)
+        tie_emb = bool(getattr(hf_cfg, "tie_word_embeddings", False))
         illegal_ids = vllm_rollout.build_illegal_token_ids(int(hf_cfg.vocab_size), sorted(tok.get_vocab().values()))
 
         prompts, prompts_sha = _load_study_prompts(args, template_hf)
@@ -1604,48 +1436,38 @@ def cmd_cross_eval(args: argparse.Namespace) -> int:
 
         stationary = bool(str(args.stationary_bank_path or "").strip())
         impl_fp = scoring.compute_implementation_fingerprint()
-        ckpt_fps = {
-            lbl: params.checkpoint_fingerprint(cp, immutable_cache=fp_cache)
-            for lbl, cp in zip(labels, ckpt_paths, strict=True)
-        }
+        ckpt_fps = {lbl: params.checkpoint_fingerprint(cp, immutable_cache=fp_cache) for lbl, cp in label_pairs}
         t_model_id = teacher_fp_full[:16]
 
-        run_shm = Path(tempfile.mkdtemp(prefix="v4_p7_", dir="/dev/shm" if Path("/dev/shm").is_dir() else None))
+        run_shm = make_staging_dir("v4_p7_", estimated_bytes=2 * 7 * (1024**3))
         try:
-            base_map: dict[str, str] = {}
-            for lbl, cp in zip(labels, ckpt_paths, strict=True):
-                st_out = run_shm / "bases" / f"{lbl}.safetensors"
-                params.save_state_dict_safetensors_atomic(params.load_state_dict_f32_cpu(cp), st_out)
-                base_map[lbl] = str(st_out)
-
             bank_paths: dict[str, str] = {}
             bank_shas: dict[str, str] = {}
             bank_ids: dict[str, str] = {}
             if stationary:
                 sb = Path(args.stationary_bank_path).expanduser().resolve()
-                exp_gen_id = teacher_fp_full if args.generator_role == "teacher" else None
                 _, _, sha = validate_stationary_bank(
                     sb,
                     prompts,
                     prompts_sha,
                     expected_arithmetic=arith,
                     expected_generator_role=str(args.generator_role),
-                    expected_generator_model_identity=exp_gen_id,
+                    expected_generator_model_identity=(teacher_fp_full if args.generator_role == "teacher" else None),
                     expected_generation_protocol={
                         "arithmetic": arith,
                         "max_new_tokens": int(args.max_new_tokens),
-                        "stop_token_ids": list(scoring.STOP_TOKEN_IDS),
+                        "stop_token_ids": list(STOP_TOKEN_IDS),
                     },
                     require_provenance=True,
                 )
-                bank_paths["stationary_shared"] = str(sb)
-                bank_shas["stationary_shared"] = sha
-                bank_ids["stationary_shared"] = f"stat:{sha[:16]}"
-            else:
-                boot_dir = vllm_rollout.prepare_fp32_bootstrap_dir(
-                    template_hf, out_dir=run_shm / "fp32_bootstrap", allow_cast=True
+                bank_paths["stationary_shared"], bank_shas["stationary_shared"], bank_ids["stationary_shared"] = (
+                    str(sb),
+                    sha,
+                    f"stat:{sha[:16]}",
                 )
-                roll_specs: list[vllm_rollout.RolloutSpec] = []
+                base_load_map, _ = stage_checkpoints_smart(label_pairs, run_shm, need_vllm_labels=())
+            else:
+                pending_lbls: list[tuple[str, Path, str]] = []
                 for lbl in labels:
                     bp = roll_dir / f"{lbl}.json.gz"
                     gsha = fingerprint(
@@ -1673,31 +1495,43 @@ def cmd_cross_eval(args: argparse.Namespace) -> int:
                         )
                         is None
                     ):
-                        roll_specs.append(
-                            _build_rollout_spec(
-                                job_id=lbl,
-                                stage_dir=boot_dir,
-                                safetensors_path=base_map[lbl],
-                                out_path=bp,
-                                rep_idx=0,
-                                capture_logprobs=False,
-                                manifest_sha=gsha,
-                                generator_role="student",
-                                generator_model_identity=ckpt_fps[lbl]["identity"],
-                                tie_word_embeddings=bool(getattr(hf_cfg, "tie_word_embeddings", False)),
-                            )
+                        pending_lbls.append((lbl, bp, gsha))
+
+                base_load_map, base_vllm_map = stage_checkpoints_smart(
+                    label_pairs,
+                    run_shm,
+                    need_vllm_labels=[lbl for lbl, _, _ in pending_lbls],
+                    tie_word_embeddings=tie_emb,
+                    may_use_delta=False,
+                )
+                if pending_lbls:
+                    boot_dir = vllm_rollout.prepare_fp32_bootstrap_dir(
+                        template_hf, out_dir=run_shm / "fp32_bootstrap", allow_cast=True
+                    )
+                    roll_specs = [
+                        build_rollout_spec(
+                            job_id=lbl,
+                            stage_dir=boot_dir,
+                            safetensors_path=base_vllm_map[lbl],
+                            out_path=bp,
+                            rep_idx=0,
+                            capture_logprobs=False,
+                            manifest_sha=gsha,
+                            generator_role="student",
+                            generator_model_identity=ckpt_fps[lbl]["identity"],
+                            tie_word_embeddings=tie_emb,
                         )
-                if roll_specs:
-                    n_sh = min(int(args.phase1_shards), len(prompts))
+                        for lbl, bp, gsha in pending_lbls
+                    ]
                     vllm_rollout.run_sharded_vllm_rollouts(
                         roll_specs,
                         prompts,
-                        split_interleaved(prompts, n_sh),
+                        split_interleaved(prompts, min(int(args.phase1_shards), len(prompts))),
                         gpu_tokens,
                         run_shm,
                         str(boot_dir),
                         "per_spec",
-                        stop_token_ids=scoring.STOP_TOKEN_IDS,
+                        stop_token_ids=STOP_TOKEN_IDS,
                         dtype_str="fp32",
                         arithmetic=arith,
                         max_new_tokens=int(args.max_new_tokens),
@@ -1718,7 +1552,6 @@ def cmd_cross_eval(args: argparse.Namespace) -> int:
             )
             modes = ("rkl", "fkl", "term_rkl", "disagreement", "rkl_policy_matched", "fkl_policy_matched")
 
-            # Splittable scorer cells allow 5-scorer 5x5 grids to saturate all 8 GPUs cleanly.
             cell_ids: dict[tuple[int, int], str] = {}
             bundles: list[list[Any]] = []
             for j, slbl in enumerate(labels):
@@ -1752,37 +1585,37 @@ def cmd_cross_eval(args: argparse.Namespace) -> int:
                 bk: [len(r["response_ids"]) for r in scoring.load_rollout_records_fast(bp)]
                 for bk, bp in bank_paths.items()
             }
-            ordered_bundles = sort_lpt_quadratic(
-                bundles, lambda b: [length for item in b for length in bank_lens[item[2]]], alpha=1.0, beta=1e-4
+            affinity_items = [
+                (
+                    bundle[0][3],  # scorer affinity key
+                    sum(float(L) + 1e-4 * float(L) * float(L) for item in bundle for L in bank_lens[item[2]]),
+                    bundle,
+                )
+                for bundle in bundles
+            ]
+            run_affinity_worker_pool(
+                _cross_eval_worker,
+                affinity_items,
+                {
+                    "template_hf": template_hf,
+                    "teacher_model": teacher_path,
+                    "illegal_ids": illegal_ids,
+                    "base_load_map": base_load_map,
+                    "bank_paths": bank_paths,
+                    "bank_shas": bank_shas,
+                    "bank_ids": bank_ids,
+                    "teacher_cache_obj": t_cache,
+                    "teacher_model_id": t_model_id,
+                    "modes": modes,
+                    "stop_token_ids": tuple(int(x) for x in getattr(args, "stop_token_ids", STOP_TOKEN_IDS)),
+                    "chunk_size": int(args.chunk_size),
+                    "batch_size": int(args.batch_size),
+                    "scorer_arithmetic": arith,
+                    "vocab_precision": args.vocab_precision,
+                    "generator_role": args.generator_role,
+                },
+                gpu_tokens,
             )
-            n_w = compute_shard_count(len(ordered_bundles), max(1, len(gpu_tokens)))
-            ctx = multiprocessing.get_context("spawn")
-            q = ctx.Queue()
-            for bundle in ordered_bundles:
-                q.put(bundle)
-            for _ in range(n_w):
-                q.put(None)
-
-            w_cfg = {
-                "template_hf": template_hf,
-                "teacher_model": teacher_path,
-                "illegal_ids": illegal_ids,
-                "base_shm_map": base_map,
-                "bank_paths": bank_paths,
-                "bank_shas": bank_shas,
-                "bank_ids": bank_ids,
-                "teacher_cache_obj": t_cache,
-                "teacher_model_id": t_model_id,
-                "modes": modes,
-                "chunk_size": int(args.chunk_size),
-                "batch_size": int(args.batch_size),
-                "scorer_arithmetic": arith,
-                "vocab_precision": args.vocab_precision,
-                "generator_role": args.generator_role,
-            }
-            payloads = [{"rank": r, "task_queue": q, "cfg": w_cfg} for r in range(n_w)]
-            env_overrides = [{"CUDA_VISIBLE_DEVICES": str(gpu_tokens[r])} for r in range(n_w)] if gpu_tokens else None
-            run_pool_fail_fast(_cross_eval_worker, payloads, env_overrides=env_overrides, task_queue=q)
         finally:
             shutil.rmtree(run_shm, ignore_errors=True)
 
@@ -1791,11 +1624,10 @@ def cmd_cross_eval(args: argparse.Namespace) -> int:
         for i in range(len(labels)):
             for j in range(len(labels)):
                 fn = f"cell_stat_s{j}.json" if stationary else f"cell_g{i}_s{j}.json"
-                obj = _is_valid_json_artifact(cells_dir / fn, cell_ids[(0 if stationary else i, j)])
+                obj = is_valid_json_artifact(cells_dir / fn, cell_ids[(0 if stationary else i, j)])
                 if obj is None:
                     raise RuntimeError(f"Invalid or missing cell artifact {fn}")
-                cell_pq[(i, j)] = obj["per_question"]
-                cell_prov[(i, j)] = obj["provenance"]
+                cell_pq[(i, j)], cell_prov[(i, j)] = obj["per_question"], obj["provenance"]
 
         boot_idx = operators.make_shared_bootstrap_indices(len(cell_pq[(0, 0)]), n_boot=int(args.n_boot), seed=12345)
         tables: dict[str, Any] = {}
@@ -1843,8 +1675,100 @@ def cmd_cross_eval(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Subcommand 4: response (Stage 4B Theorem 6 / Corollary 6.1)
+# Subcommand 4: response (Stage 4B — Full 8-GPU Parallel Grads, Branches, & Confirm)
 # ---------------------------------------------------------------------------
+
+
+def _response_bank_grad_worker(payload: dict[str, Any]) -> dict[str, Any]:
+    """Multi-GPU worker for Stage 4B calibration/confirmation bank gradients (atomic resume)."""
+    import torch
+
+    from examples.mirroropd.research.backends import hf, params
+    from examples.mirroropd.research.runtime.worker_pool import configure_worker_device
+    from examples.mirroropd.research.studies.offline_fkl import scoring
+
+    rank = int(payload["rank"])
+    task_queue = payload["task_queue"]
+    cfg = payload["cfg"]
+
+    arith = vllm_rollout.normalize_arithmetic(cfg["scorer_arithmetic"])
+    configure_worker_device(allow_tf32=(arith == "tf32"), cpu_threads=8)
+    dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+
+    student = hf.load(cfg["template_hf"], dtype="fp32", device=dev, allow_tf32=(arith == "tf32"))
+    t_head = hf.load_frozen_teacher_head(cfg["teacher_model"], dtype="bf16", device=dev)
+    theta0 = params.load_state_dict_f32_cpu(cfg["theta0_load"])
+    v_dir = params.load_state_dict_f32_cpu(cfg["v_shm"])
+    t_cache = cfg["teacher_cache_obj"]
+    loaded_scale: float | None = None
+    done = 0
+
+    while True:
+        item = task_queue.get()
+        if item is None:
+            break
+        task_name, bkey, delta_scale, save_tensor, grad_art_id = item
+        gdir = Path(cfg["grad_dir"])
+        meta_p = gdir / f"{task_name}.json"
+        st_p = gdir / f"{task_name}.safetensors"
+        if (
+            is_valid_json_artifact(
+                meta_p,
+                grad_art_id,
+                ("grad_file",) if save_tensor else (),
+                expected_file_paths={"grad_file": st_p} if save_tensor else None,
+            )
+            is not None
+        ):
+            done += 1
+            continue
+
+        if loaded_scale != float(delta_scale):
+            params.apply_linear_weights_inplace(
+                student, theta0, v_dir if abs(float(delta_scale)) > 0.0 else None, float(delta_scale)
+            )
+            loaded_scale = float(delta_scale)
+
+        trajs = scoring.load_rollout_records_fast(cfg["bank_paths"][bkey])
+        hts = t_cache.load(
+            bkey, cfg["bank_shas"][bkey], [r["q"] for r in trajs], [len(r["response_ids"]) for r in trajs]
+        )
+        grad_cpu, loss_mean, per_q = scoring.compute_bank_gradient(
+            student,
+            trajs,
+            hts,
+            t_head,
+            mode=cfg["mode"],
+            stop_token_ids=cfg.get("stop_token_ids", STOP_TOKEN_IDS),
+            chunk_size=cfg["chunk_size"],
+            precision=cfg["vocab_precision"],
+            arithmetic=arith,
+            project_dir=v_dir,
+            device=dev,
+        )
+        grad_file = None
+        grad_sd_sha = None
+        if save_tensor:
+            file_sha = save_state_dict_safetensors_compat(grad_cpu, st_p, compute_hash=True)
+            grad_sd_sha = params.hash_state_dict(grad_cpu)
+            grad_file = {"path": str(st_p), "filename": st_p.name, "sha256": file_sha}
+        del grad_cpu
+
+        research_io.dump(
+            meta_p,
+            {
+                "artifact_id": grad_art_id,
+                "task_name": task_name,
+                "bank_key": bkey,
+                "delta_scale": float(delta_scale),
+                "loss_mean": float(loss_mean),
+                "per_question_proj": per_q,
+                "grad_file": grad_file,
+                "grad_state_sha256": grad_sd_sha,
+            },
+        )
+        done += 1
+    return {"rank": rank, "completed": done}
 
 
 def _response_branch_worker(payload: dict[str, Any]) -> dict[str, Any]:
@@ -1862,12 +1786,14 @@ def _response_branch_worker(payload: dict[str, Any]) -> dict[str, Any]:
     configure_worker_device(allow_tf32=(arith == "tf32"), cpu_threads=8)
     dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
+    from safetensors.torch import load_file as load_safetensors_cpu
+
     student = hf.load(cfg["template_hf"], dtype="fp32", device=dev, allow_tf32=(arith == "tf32"))
     t_head = hf.load_frozen_teacher_head(cfg["teacher_model"], dtype="bf16", device=dev)
-    theta0 = params.load_state_dict_f32_cpu(cfg["theta0_shm"])
+    theta0 = params.load_state_dict_f32_cpu(cfg["theta0_load"])
     v_dir = params.load_state_dict_f32_cpu(cfg["v_shm"])
-    g0_fit = params.load_state_dict_f32_cpu(cfg["g0_fit_shm"])
-    g0_confirm = params.load_state_dict_f32_cpu(cfg["g0_confirm_shm"])
+    g0_fit = load_safetensors_cpu(cfg["g0_fit_path"], device="cpu")
+    g0_confirm = load_safetensors_cpu(cfg["g0_confirm_path"], device="cpu")
     d_adam = params.load_state_dict_f32_cpu(cfg["d_adam_shm"]) if cfg["d_adam_shm"] else None
     euclid = params.Metric(None)
     adam_metric = params.Metric(d_adam) if d_adam is not None else None
@@ -1882,11 +1808,8 @@ def _response_branch_worker(payload: dict[str, Any]) -> dict[str, Any]:
         meta_p = Path(cfg["branch_dir"]) / f"{pair_id}.json"
         pt_p = Path(cfg["branch_dir"]) / f"{pair_id}.pt"
         if (
-            _is_valid_json_artifact(
-                meta_p,
-                pair_artifact_id,
-                ("paired_file",),
-                expected_file_paths={"paired_file": pt_p},
+            is_valid_json_artifact(
+                meta_p, pair_artifact_id, ("paired_file",), expected_file_paths={"paired_file": pt_p}
             )
             is not None
         ):
@@ -1917,7 +1840,7 @@ def _response_branch_worker(payload: dict[str, Any]) -> dict[str, Any]:
             mode=cfg["mode"],
             metric=metric_use,
             center_grad_g0=g0_use,
-            stop_token_ids=scoring.STOP_TOKEN_IDS,
+            stop_token_ids=cfg.get("stop_token_ids", STOP_TOKEN_IDS),
             chunk_size=cfg["chunk_size"],
             precision=cfg["vocab_precision"],
             arithmetic=arith,
@@ -1939,19 +1862,27 @@ def _response_branch_worker(payload: dict[str, Any]) -> dict[str, Any]:
             mode=cfg["mode"],
             metric=metric_use,
             center_grad_g0=g0_use,
-            stop_token_ids=scoring.STOP_TOKEN_IDS,
+            stop_token_ids=cfg.get("stop_token_ids", STOP_TOKEN_IDS),
             chunk_size=cfg["chunk_size"],
             precision=cfg["vocab_precision"],
             arithmetic=arith,
             device=dev,
         )
 
-        # Atomic paired FP64 representation (zero FP32 cancellation loss)
-        paired_vecs: dict[int, dict[str, Any]] = {}
-        for ks in cfg["steps"]:
-            cd = euclid.central_diff(disp_p[ks], disp_m[ks], cfg["eps"], out_dtype=torch.float64)
-            paired_vecs[int(ks)] = cd if kind == "W" else euclid.axpby(1.0, v_dir, 1.0, cd, out_dtype=torch.float64)
-
+        paired_vecs = {
+            int(ks): (
+                euclid.central_diff(disp_p[ks], disp_m[ks], cfg["eps"], out_dtype=torch.float64)
+                if kind == "W"
+                else euclid.axpby(
+                    1.0,
+                    v_dir,
+                    1.0,
+                    euclid.central_diff(disp_p[ks], disp_m[ks], cfg["eps"], out_dtype=torch.float64),
+                    out_dtype=torch.float64,
+                )
+            )
+            for ks in cfg["steps"]
+        }
         paired_file = scoring.save_paired_response_atomic(
             pt_p,
             {
@@ -1987,11 +1918,143 @@ def _response_branch_worker(payload: dict[str, Any]) -> dict[str, Any]:
     return {"rank": rank, "completed": done}
 
 
+def _response_confirm_worker(payload: dict[str, Any]) -> dict[str, Any]:
+    """Multi-GPU worker for Stage 4B ``C_K(w_K)`` + ``H_0 w_Kmax`` confirmation tasks (atomic resume)."""
+    import torch
+
+    from examples.mirroropd.research.backends import hf, params
+    from examples.mirroropd.research.runtime.worker_pool import configure_worker_device
+    from examples.mirroropd.research.studies.offline_fkl import scoring
+
+    rank = int(payload["rank"])
+    task_queue = payload["task_queue"]
+    cfg = payload["cfg"]
+
+    arith = vllm_rollout.normalize_arithmetic(cfg["scorer_arithmetic"])
+    configure_worker_device(allow_tf32=(arith == "tf32"), cpu_threads=8)
+    dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+
+    student = hf.load(cfg["template_hf"], dtype="fp32", device=dev, allow_tf32=(arith == "tf32"))
+    t_head = hf.load_frozen_teacher_head(cfg["teacher_model"], dtype="bf16", device=dev)
+    theta0 = params.load_state_dict_f32_cpu(cfg["theta0_load"])
+    v_dir = params.load_state_dict_f32_cpu(cfg["v_shm"])
+    from safetensors.torch import load_file as load_safetensors_cpu
+
+    g0_confirm = load_safetensors_cpu(cfg["g0_confirm_path"], device="cpu")
+    gamma0v_c = load_safetensors_cpu(cfg["gamma0v_c_shm"], device="cpu")
+    d_adam = params.load_state_dict_f32_cpu(cfg["d_adam_shm"]) if cfg["d_adam_shm"] else None
+    euclid = params.Metric(None)
+    adam_metric = params.Metric(d_adam) if d_adam is not None else None
+
+    tr_c0 = scoring.load_rollout_records_fast(cfg["bank_paths"]["B0_confirm"])
+    ht_c0 = cfg["teacher_cache_obj"].load(
+        "B0_confirm", cfg["bank_shas"]["B0_confirm"], [r["q"] for r in tr_c0], [len(r["response_ids"]) for r in tr_c0]
+    )
+    bdir = Path(cfg["branch_dir"])
+    cdir = Path(cfg["confirm_dir"])
+    done = 0
+
+    while True:
+        item = task_queue.get()
+        if item is None:
+            break
+        pn, ctag, ks, is_kmax, confirm_art_id = item
+        out_p = cdir / f"{pn}_{ctag}_k{ks}.json"
+        if is_valid_json_artifact(out_p, confirm_art_id) is not None:
+            done += 1
+            continue
+
+        t0 = time.monotonic()
+        cent = ctag == "centered"
+        m_use = adam_metric if pn == "adam_diag" else None
+        eta_use = float(cfg["eta_adam"] if pn == "adam_diag" else cfg["eta_euclid"])
+
+        w_fit_id, w_conf_id = f"{pn}_{ctag}_W", f"{pn}_{ctag}_W_confirm"
+        c_conf_id, m_conf_id = f"{pn}_{ctag}_C_confirm", f"{pn}_{ctag}_M_confirm"
+        pair_ids = cfg["pair_artifact_ids"]
+        w_k_fit = load_verified_paired_response(bdir, w_fit_id, pair_ids[w_fit_id])["vectors_fp64"][ks]
+        w_k_conf = load_verified_paired_response(bdir, w_conf_id, pair_ids[w_conf_id])["vectors_fp64"][ks]
+        c_k_conf = load_verified_paired_response(bdir, c_conf_id, pair_ids[c_conf_id])["vectors_fp64"][ks]
+        m_k_conf = load_verified_paired_response(bdir, m_conf_id, pair_ids[m_conf_id])["vectors_fp64"][ks]
+
+        c_k_of_z = scoring.compute_contraction_response_c_k(
+            student,
+            theta0,
+            w_k_fit,
+            tr_c0,
+            ht_c0,
+            t_head,
+            steps=(ks,),
+            eta=eta_use,
+            eps=cfg["eps"],
+            mode=cfg["mode"],
+            metric=m_use,
+            center_grad_g0=g0_confirm if cent else None,
+            stop_token_ids=cfg.get("stop_token_ids", STOP_TOKEN_IDS),
+            chunk_size=cfg["chunk_size"],
+            precision=cfg["vocab_precision"],
+            arithmetic=arith,
+            device=dev,
+        )[ks]
+        cross_energy_w = scoring.compute_signed_cross_energy(w_k_fit, w_k_conf, metric=m_use)
+        cert = scoring.evaluate_finite_step_response_certificate(
+            z_candidate=w_k_fit,
+            w_k_source=w_k_conf,
+            c_k_of_z=c_k_of_z,
+            v_dir=v_dir,
+            r_v_scalar=(cfg["r_v_frozen"] if (ctag == "centered" and cfg["fit_eligible"]) else None),
+            c_k_of_v=c_k_conf,
+            m_k_combined=m_k_conf,
+            metric=m_use,
+            fit_ratio_ci=cfg["fit_ratio_ci"],
+            confirm_ratio_ci=cfg["confirm_ratio_ci"],
+            cross_energy=cross_energy_w,
+        )
+        entry: dict[str, Any] = {
+            "W_K_fit_summary": scoring.summarize_vector_response(w_k_fit, v_dir, metric=m_use),
+            "W_K_summary": scoring.summarize_vector_response(w_k_conf, v_dir, metric=m_use),
+            "C_K_summary": scoring.summarize_vector_response(c_k_conf, v_dir, metric=m_use),
+            "M_K_summary": scoring.summarize_vector_response(m_k_conf, v_dir, metric=m_use),
+            "cross_energy_W": cross_energy_w,
+            "certificate": cert,
+        }
+        if is_kmax:
+            h0_wk = scoring.compute_h0_z_vector(
+                student,
+                theta0,
+                w_k_fit,
+                tr_c0,
+                ht_c0,
+                t_head,
+                delta_h=cfg["delta_h"],
+                mode=cfg["mode"],
+                stop_token_ids=cfg.get("stop_token_ids", STOP_TOKEN_IDS),
+                chunk_size=cfg["chunk_size"],
+                precision=cfg["vocab_precision"],
+                arithmetic=arith,
+                device=dev,
+            )
+            assert isinstance(h0_wk, dict)
+            entry["native_residual_W_Kmax"] = scoring.score_residual_from_vectors(
+                h0_wk, gamma0v_c, z_norm=euclid.norm(w_k_fit), metric=m_use
+            )
+
+        research_io.dump(
+            out_p, {"artifact_id": confirm_art_id, "elapsed_s": round(time.monotonic() - t0, 2), "entry": entry}
+        )
+        del w_k_fit, w_k_conf, c_k_conf, m_k_conf, c_k_of_z
+        gc.collect()
+        if dev.type == "cuda":
+            torch.cuda.empty_cache()
+        done += 1
+    return {"rank": rank, "completed": done}
+
+
 def cmd_response(args: argparse.Namespace) -> int:
     import torch
     from transformers import AutoConfig
 
-    from examples.mirroropd.research.backends import hf, params
+    from examples.mirroropd.research.backends import params
     from examples.mirroropd.research.studies.offline_fkl import operators, scoring
 
     validate_response_args(args)
@@ -2001,12 +2064,14 @@ def cmd_response(args: argparse.Namespace) -> int:
     gpu_tokens = resolve_visible_gpu_tokens(int(args.gpus))
     steps = tuple(sorted({int(x.strip()) for x in str(args.steps).split(",") if x.strip()}))
     eps = float(args.eps)
+    delta_h = float(args.delta_h)
     teacher_path = str(scoring.default_teacher_model_path() if not args.teacher_model else Path(args.teacher_model))
+    stop_ids = getattr(args, "stop_token_ids", STOP_TOKEN_IDS)
 
     with exclusive_lock(out_dir / ".study.lock"):
-        bdir, rdir = out_dir / "branches", out_dir / "rollouts"
-        bdir.mkdir(parents=True, exist_ok=True)
-        rdir.mkdir(parents=True, exist_ok=True)
+        bdir, rdir, gdir, cdir = out_dir / "branches", out_dir / "rollouts", out_dir / "grads", out_dir / "confirm"
+        for d in (bdir, rdir, gdir, cdir):
+            d.mkdir(parents=True, exist_ok=True)
 
         hf_cfg = AutoConfig.from_pretrained(template_hf, local_files_only=True)
         tie_emb = bool(getattr(hf_cfg, "tie_word_embeddings", False))
@@ -2019,11 +2084,10 @@ def cmd_response(args: argparse.Namespace) -> int:
         research_io.dump(out_dir / "prompt_panel_confirm.json", confirm_prompts)
 
         euclid = params.Metric(None)
-        theta0 = params.load_state_dict_f32_cpu(args.checkpoint)
-        wa = params.load_state_dict_f32_cpu(args.dir_ref_a)
-        wb = params.load_state_dict_f32_cpu(args.dir_ref_b)
+        wa, wb = params.load_state_dict_f32_cpu(args.dir_ref_a), params.load_state_dict_f32_cpu(args.dir_ref_b)
         v_dir, v_sn = euclid.unit_dir(euclid.axpby(1.0, wb, -1.0, wa), out_dtype=torch.float32)
         del wa, wb
+        v_norm = euclid.norm(v_dir)
 
         d_adam, adam_meta = (
             params.export_frozen_adam_diag_from_fsdp(Path(args.fsdp_ckpt)) if args.fsdp_ckpt else (None, None)
@@ -2041,22 +2105,15 @@ def cmd_response(args: argparse.Namespace) -> int:
         teacher_identity = params.checkpoint_fingerprint(teacher_path, immutable_cache=fp_cache)["identity"]
         v_hash = params.hash_state_dict(v_dir)
 
-        run_shm = Path(tempfile.mkdtemp(prefix="v4_thm6_", dir="/dev/shm" if Path("/dev/shm").is_dir() else None))
+        run_shm = make_staging_dir("v4_thm6_", estimated_bytes=5 * 7 * (1024**3))
         try:
-            theta0_shm = str(run_shm / "theta0.safetensors")
             v_shm = str(run_shm / "v.safetensors")
-            g0_fit_shm = str(run_shm / "g0_fit.safetensors")
-            g0_confirm_shm = str(run_shm / "g0_confirm.safetensors")
-            params.save_state_dict_safetensors_atomic(theta0, theta0_shm)
-            params.save_state_dict_safetensors_atomic(v_dir, v_shm)
+            save_state_dict_safetensors_compat(v_dir, v_shm, compute_hash=False)
             d_shm = None
             if d_adam is not None:
                 d_shm = str(run_shm / "d_adam.safetensors")
-                params.save_state_dict_safetensors_atomic(d_adam, d_shm)
+                save_state_dict_safetensors_compat(d_adam, d_shm, compute_hash=False)
 
-            boot_dir = vllm_rollout.prepare_fp32_bootstrap_dir(
-                template_hf, out_dir=run_shm / "fp32_bootstrap", allow_cast=True
-            )
             gsha_fit = fingerprint(
                 {
                     "generation_contract": GENERATION_CONTRACT_VERSION,
@@ -2087,12 +2144,12 @@ def cmd_response(args: argparse.Namespace) -> int:
             fit_bdefs = [("B0_fit", 0, 0.0), ("Bp_fit", 0, +eps), ("Bm_fit", 0, -eps)]
             confirm_bdefs = [("B0_confirm", 1, 0.0), ("Bp_confirm", 1, +eps), ("Bm_confirm", 1, -eps)]
 
-            def _collect_panel_specs(
+            def _collect_pending(
                 bdefs_list: Sequence[tuple[str, int, float]],
                 panel_prompts: Sequence[Mapping[str, Any]],
                 panel_gsha: str,
-            ) -> list[vllm_rollout.RolloutSpec]:
-                pending: list[vllm_rollout.RolloutSpec] = []
+            ) -> list[dict[str, Any]]:
+                pending: list[dict[str, Any]] = []
                 for bn, ridx, ds in bdefs_list:
                     bp = rdir / f"{bn}.json.gz"
                     gen_id = (
@@ -2116,60 +2173,116 @@ def cmd_response(args: argparse.Namespace) -> int:
                         is None
                     ):
                         pending.append(
-                            _build_rollout_spec(
-                                job_id=bn,
-                                stage_dir=boot_dir,
-                                safetensors_path=theta0_shm,
-                                out_path=bp,
-                                rep_idx=ridx,
-                                capture_logprobs=False,
-                                manifest_sha=panel_gsha,
-                                generator_role="student",
-                                generator_model_identity=gen_id,
-                                delta_safetensors_path=v_shm if abs(ds) > 0.0 else None,
-                                scale=float(ds),
-                                tie_word_embeddings=tie_emb,
-                            )
+                            {
+                                "job_id": bn,
+                                "out_path": bp,
+                                "rep_idx": ridx,
+                                "manifest_sha": panel_gsha,
+                                "gen_id": gen_id,
+                                "scale": float(ds),
+                            }
                         )
                 return pending
 
-            fit_roll_specs = _collect_panel_specs(fit_bdefs, fit_prompts, gsha_fit)
-            confirm_roll_specs = _collect_panel_specs(confirm_bdefs, confirm_prompts, gsha_confirm)
-            if args.independence_protocol == "disjoint_prompt_panels":
-                for panel_specs, panel_prompts, panel_gsha in (
-                    (fit_roll_specs, fit_prompts, gsha_fit),
-                    (confirm_roll_specs, confirm_prompts, gsha_confirm),
-                ):
-                    if panel_specs:
-                        n_sh = min(int(args.phase1_shards), len(panel_prompts))
-                        vllm_rollout.run_sharded_vllm_rollouts(
-                            panel_specs,
-                            panel_prompts,
-                            split_interleaved(panel_prompts, n_sh),
+            fit_pending = _collect_pending(fit_bdefs, fit_prompts, gsha_fit)
+            confirm_pending = _collect_pending(confirm_bdefs, confirm_prompts, gsha_confirm)
+            base_load_map, base_vllm_map = stage_checkpoints_smart(
+                [("theta0", str(args.checkpoint))],
+                run_shm,
+                need_vllm_labels=(["theta0"] if (fit_pending or confirm_pending) else []),
+                tie_word_embeddings=tie_emb,
+                may_use_delta=True,
+            )
+            theta0_load = base_load_map["theta0"]
+
+            if fit_pending or confirm_pending:
+                boot_dir = vllm_rollout.prepare_fp32_bootstrap_dir(
+                    template_hf, out_dir=run_shm / "fp32_bootstrap", allow_cast=True
+                )
+                theta0_vllm = base_vllm_map["theta0"]
+
+                def _to_specs(pending_list: Sequence[Mapping[str, Any]]) -> list[vllm_rollout.RolloutSpec]:
+                    return [
+                        build_rollout_spec(
+                            job_id=j["job_id"],
+                            stage_dir=boot_dir,
+                            safetensors_path=theta0_vllm,
+                            out_path=j["out_path"],
+                            rep_idx=j["rep_idx"],
+                            capture_logprobs=False,
+                            manifest_sha=j["manifest_sha"],
+                            generator_role="student",
+                            generator_model_identity=j["gen_id"],
+                            delta_safetensors_path=v_shm if abs(j["scale"]) > 0.0 else None,
+                            scale=j["scale"],
+                            tie_word_embeddings=tie_emb,
+                        )
+                        for j in pending_list
+                    ]
+
+                if args.independence_protocol == "disjoint_prompt_panels":
+                    if fit_pending and confirm_pending:
+                        # Turbo #6: keep warm 8-GPU vLLM engines alive across fit + confirm rollout rounds!
+                        with vllm_rollout.PersistentVLLMPool(
                             gpu_tokens,
-                            run_shm,
                             str(boot_dir),
-                            panel_gsha,
-                            stop_token_ids=scoring.STOP_TOKEN_IDS,
+                            stop_token_ids=stop_ids,
                             dtype_str="fp32",
                             arithmetic=arith,
                             max_new_tokens=int(args.max_new_tokens),
                             max_num_seqs=int(args.max_num_seqs),
-                            seed=int(args.rollout_seed),
-                        )
-            else:
-                all_specs = fit_roll_specs + confirm_roll_specs
-                if all_specs:
-                    n_sh = min(int(args.phase1_shards), len(fit_prompts))
+                        ) as vllm_pool:
+                            for plist, pprompts, pgsha in (
+                                (fit_pending, fit_prompts, gsha_fit),
+                                (confirm_pending, confirm_prompts, gsha_confirm),
+                            ):
+                                vllm_rollout.run_sharded_vllm_rollouts(
+                                    _to_specs(plist),
+                                    pprompts,
+                                    split_interleaved(pprompts, min(int(args.phase1_shards), len(pprompts))),
+                                    gpu_tokens,
+                                    run_shm,
+                                    str(boot_dir),
+                                    pgsha,
+                                    stop_token_ids=stop_ids,
+                                    dtype_str="fp32",
+                                    arithmetic=arith,
+                                    max_new_tokens=int(args.max_new_tokens),
+                                    max_num_seqs=int(args.max_num_seqs),
+                                    seed=int(args.rollout_seed),
+                                    pool=vllm_pool,
+                                )
+                    else:
+                        for plist, pprompts, pgsha in (
+                            (fit_pending, fit_prompts, gsha_fit),
+                            (confirm_pending, confirm_prompts, gsha_confirm),
+                        ):
+                            if plist:
+                                vllm_rollout.run_sharded_vllm_rollouts(
+                                    _to_specs(plist),
+                                    pprompts,
+                                    split_interleaved(pprompts, min(int(args.phase1_shards), len(pprompts))),
+                                    gpu_tokens,
+                                    run_shm,
+                                    str(boot_dir),
+                                    pgsha,
+                                    stop_token_ids=stop_ids,
+                                    dtype_str="fp32",
+                                    arithmetic=arith,
+                                    max_new_tokens=int(args.max_new_tokens),
+                                    max_num_seqs=int(args.max_num_seqs),
+                                    seed=int(args.rollout_seed),
+                                )
+                else:
                     vllm_rollout.run_sharded_vllm_rollouts(
-                        all_specs,
+                        _to_specs(fit_pending + confirm_pending),
                         fit_prompts,
-                        split_interleaved(fit_prompts, n_sh),
+                        split_interleaved(fit_prompts, min(int(args.phase1_shards), len(fit_prompts))),
                         gpu_tokens,
                         run_shm,
                         str(boot_dir),
                         "per_spec",
-                        stop_token_ids=scoring.STOP_TOKEN_IDS,
+                        stop_token_ids=stop_ids,
                         dtype_str="fp32",
                         arithmetic=arith,
                         max_new_tokens=int(args.max_new_tokens),
@@ -2188,69 +2301,123 @@ def cmd_response(args: argparse.Namespace) -> int:
                 cache_root=scoring.default_bank_hidden_cache_root(),
             )
 
-            # Compute g0_fit, g0_confirm, fit-bank scalar r_v_fit (with prompt-cluster signed_ratio_ci!), and step sizes
-            dev0 = torch.device(local_cuda_device(0, gpu_tokens=gpu_tokens))
-            student = hf.load(template_hf, dtype="fp32", device=dev0, allow_tf32=(arith == "tf32"))
-            params.apply_linear_weights_inplace(student, theta0, None, 0.0)
-            t_head = hf.load_frozen_teacher_head(teacher_path, dtype="bf16", device=dev0)
-
-            def _bgrad(bkey: str) -> tuple[dict[str, Any], float, list[dict[str, Any]]]:
-                tr = scoring.load_rollout_records_fast(bank_paths[bkey])
-                ht = t_cache.load(bkey, bank_shas[bkey], [r["q"] for r in tr], [len(r["response_ids"]) for r in tr])
-                res = scoring.compute_bank_gradient(
-                    student,
-                    tr,
-                    ht,
-                    t_head,
-                    mode=args.mode,
-                    stop_token_ids=scoring.STOP_TOKEN_IDS,
-                    chunk_size=int(args.chunk_size),
-                    precision=args.vocab_precision,
-                    arithmetic=arith,
-                    project_dir=v_dir,
-                    device=dev0,
+            # Wave 1 (8-GPU parallel + atomic resume): ALL 10 calibration & confirmation bank gradients.
+            h_step = delta_h / max(1e-18, v_norm)
+            grad_specs = [
+                ("g0_fit", "B0_fit", 0.0, True),
+                ("g0_confirm", "B0_confirm", 0.0, True),
+                ("gp_fit", "Bp_fit", 0.0, False),
+                ("gm_fit", "Bm_fit", 0.0, False),
+                ("h0_p_fit", "B0_fit", +h_step, False),
+                ("h0_m_fit", "B0_fit", -h_step, False),
+                ("gp_confirm", "Bp_confirm", 0.0, True),
+                ("gm_confirm", "Bm_confirm", 0.0, True),
+                ("h0_p_confirm", "B0_confirm", +h_step, True),
+                ("h0_m_confirm", "B0_confirm", -h_step, True),
+            ]
+            grad_ids: dict[str, str] = {}
+            grad_tasks: list[tuple[Any, ...]] = []
+            for tname, bkey, dscale, save_t in grad_specs:
+                gid = fingerprint(
+                    {
+                        "task": tname,
+                        "bank_sha": bank_shas[bkey],
+                        "student": student_identity,
+                        "teacher": teacher_identity,
+                        "v": v_hash,
+                        "delta_scale": float(dscale),
+                        "mode": args.mode,
+                        "stop_token_ids": list(stop_ids),
+                        "arith": arith,
+                        "vp": args.vocab_precision,
+                        "cs": int(args.chunk_size),
+                        "save_t": bool(save_t),
+                        "impl": impl_fp["digest"],
+                    }
                 )
-                assert len(res) == 3
-                return res  # type: ignore[return-value]
+                grad_ids[tname] = gid
+                grad_tasks.append((tname, bkey, float(dscale), bool(save_t), gid))
 
-            g0_fit, loss0, _ = _bgrad("B0_fit")
-            g0_confirm, loss0_confirm, _ = _bgrad("B0_confirm")
-            params.save_state_dict_safetensors_atomic(g0_fit, g0_fit_shm)
-            params.save_state_dict_safetensors_atomic(g0_confirm, g0_confirm_shm)
-            g0_fit_sha = params.hash_state_dict(g0_fit)
-            g0_confirm_sha = params.hash_state_dict(g0_confirm)
+            run_queue_worker_pool(
+                _response_bank_grad_worker,
+                grad_tasks,
+                {
+                    "template_hf": template_hf,
+                    "teacher_model": teacher_path,
+                    "theta0_load": theta0_load,
+                    "v_shm": v_shm,
+                    "bank_paths": bank_paths,
+                    "bank_shas": bank_shas,
+                    "teacher_cache_obj": t_cache,
+                    "mode": args.mode,
+                    "stop_token_ids": stop_ids,
+                    "chunk_size": int(args.chunk_size),
+                    "scorer_arithmetic": arith,
+                    "vocab_precision": args.vocab_precision,
+                    "grad_dir": str(gdir),
+                },
+                gpu_tokens,
+            )
 
-            gp_f, _, proj_pf = _bgrad("Bp_fit")
-            gm_f, _, proj_mf = _bgrad("Bm_fit")
-            tr_f0 = scoring.load_rollout_records_fast(bank_paths["B0_fit"])
-            ht_f0 = t_cache.load(
-                "B0_fit", bank_shas["B0_fit"], [r["q"] for r in tr_f0], [len(r["response_ids"]) for r in tr_f0]
+            def _read_grad_meta(tname: str, *, need_file: bool = False) -> dict[str, Any]:
+                mp, sp = gdir / f"{tname}.json", gdir / f"{tname}.safetensors"
+                obj = is_valid_json_artifact(
+                    mp,
+                    grad_ids[tname],
+                    ("grad_file",) if need_file else (),
+                    expected_file_paths={"grad_file": sp} if need_file else None,
+                )
+                if obj is None:
+                    raise RuntimeError(f"Missing or stale Stage 4B gradient artifact: {mp}")
+                return obj
+
+            g0_fit_meta = _read_grad_meta("g0_fit", need_file=True)
+            g0_conf_meta = _read_grad_meta("g0_confirm", need_file=True)
+            gp_f_meta, gm_f_meta = _read_grad_meta("gp_fit"), _read_grad_meta("gm_fit")
+            h0_pf_meta, h0_mf_meta = _read_grad_meta("h0_p_fit"), _read_grad_meta("h0_m_fit")
+            gp_c_meta = _read_grad_meta("gp_confirm", need_file=True)
+            gm_c_meta = _read_grad_meta("gm_confirm", need_file=True)
+            h0_pc_meta = _read_grad_meta("h0_p_confirm", need_file=True)
+            h0_mc_meta = _read_grad_meta("h0_m_confirm", need_file=True)
+
+            g0_fit_path, g0_confirm_path = str(gdir / "g0_fit.safetensors"), str(gdir / "g0_confirm.safetensors")
+            g0_fit_sha, g0_confirm_sha = str(g0_fit_meta["grad_state_sha256"]), str(g0_conf_meta["grad_state_sha256"])
+            loss0, loss0_confirm = float(g0_fit_meta["loss_mean"]), float(g0_conf_meta["loss_mean"])
+
+            from safetensors.torch import load_file as load_safetensors_cpu
+
+            g0_fit_cpu = load_safetensors_cpu(g0_fit_path, device="cpu")
+            g0_norm = euclid.norm(g0_fit_cpu)
+            eta_euclid = scoring.calibrate_matched_step_size(g0_fit_cpu, float(args.target_step_norm))
+            eta_adam = (
+                scoring.calibrate_matched_step_size(g0_fit_cpu, float(args.target_step_norm), d_diag=d_adam)
+                if d_adam is not None
+                else None
             )
-            _, h0_proj_fit = scoring.compute_h0_z_vector(
-                student,
-                theta0,
-                v_dir,
-                tr_f0,
-                ht_f0,
-                t_head,
-                delta_h=float(args.delta_h),
-                mode=args.mode,
-                stop_token_ids=scoring.STOP_TOKEN_IDS,
-                chunk_size=int(args.chunk_size),
-                precision=args.vocab_precision,
-                arithmetic=arith,
-                project_dir=v_dir,
-                device=dev0,
-            )
+            del g0_fit_cpu
+
             fit_ratio_ci = operators.compute_response_scalar_ratio_ci(
-                gp_h_by_prompt=h0_proj_fit["gp_h"],
-                gm_h_by_prompt=h0_proj_fit["gm_h"],
-                l0_by_prompt=h0_proj_fit["l0"],
-                delta_h=float(args.delta_h),
-                gp_g_by_prompt=[x["dot_v"] for x in proj_pf],
-                lp_g_by_prompt=[x["L_q"] for x in proj_pf],
-                gm_g_by_prompt=[x["dot_v"] for x in proj_mf],
-                lm_g_by_prompt=[x["L_q"] for x in proj_mf],
+                gp_h_by_prompt=[float(x["dot_v"]) * v_norm for x in h0_pf_meta["per_question_proj"]],
+                gm_h_by_prompt=[float(x["dot_v"]) * v_norm for x in h0_mf_meta["per_question_proj"]],
+                l0_by_prompt=[float(x["L_q"]) for x in h0_pf_meta["per_question_proj"]],
+                delta_h=delta_h,
+                gp_g_by_prompt=[x["dot_v"] for x in gp_f_meta["per_question_proj"]],
+                lp_g_by_prompt=[x["L_q"] for x in gp_f_meta["per_question_proj"]],
+                gm_g_by_prompt=[x["dot_v"] for x in gm_f_meta["per_question_proj"]],
+                lm_g_by_prompt=[x["L_q"] for x in gm_f_meta["per_question_proj"]],
+                eps=eps,
+                n_boot=int(args.n_boot),
+                seed=12345,
+            )
+            confirm_ratio_ci = operators.compute_response_scalar_ratio_ci(
+                gp_h_by_prompt=[float(x["dot_v"]) * v_norm for x in h0_pc_meta["per_question_proj"]],
+                gm_h_by_prompt=[float(x["dot_v"]) * v_norm for x in h0_mc_meta["per_question_proj"]],
+                l0_by_prompt=[float(x["L_q"]) for x in h0_pc_meta["per_question_proj"]],
+                delta_h=delta_h,
+                gp_g_by_prompt=[x["dot_v"] for x in gp_c_meta["per_question_proj"]],
+                lp_g_by_prompt=[x["L_q"] for x in gp_c_meta["per_question_proj"]],
+                gm_g_by_prompt=[x["dot_v"] for x in gm_c_meta["per_question_proj"]],
+                lm_g_by_prompt=[x["L_q"] for x in gm_c_meta["per_question_proj"]],
                 eps=eps,
                 n_boot=int(args.n_boot),
                 seed=12345,
@@ -2262,19 +2429,26 @@ def cmd_response(args: argparse.Namespace) -> int:
                 and math.isfinite(float(fit_ratio_ci["r_v"]["estimate"]))
             )
             r_v_frozen = float(fit_ratio_ci["r_v"]["estimate"]) if fit_eligible else None
-            eta_euclid = scoring.calibrate_matched_step_size(g0_fit, float(args.target_step_norm))
-            eta_adam = (
-                scoring.calibrate_matched_step_size(g0_fit, float(args.target_step_norm), d_diag=d_adam)
-                if d_adam is not None
-                else None
+
+            # Compute confirm-bank gamma0v_c & h0v_c in CPU FP64 (preserving exact FP64 saved gradients).
+            gp_c = load_safetensors_cpu(str(gdir / "gp_confirm.safetensors"), device="cpu")
+            gm_c = load_safetensors_cpu(str(gdir / "gm_confirm.safetensors"), device="cpu")
+            gamma0v_c = euclid.central_diff(gp_c, gm_c, eps, out_dtype=torch.float64)
+            del gp_c, gm_c
+            gamma0v_c_shm = str(run_shm / "gamma0v_c.safetensors")
+            save_state_dict_safetensors_compat(gamma0v_c, gamma0v_c_shm, compute_hash=False)
+
+            h0_pc = load_safetensors_cpu(str(gdir / "h0_p_confirm.safetensors"), device="cpu")
+            h0_mc = load_safetensors_cpu(str(gdir / "h0_m_confirm.safetensors"), device="cpu")
+            scale_h0 = v_norm / (2.0 * delta_h)
+            h0v_c = euclid.axpby(scale_h0, h0_pc, -scale_h0, h0_mc, out_dtype=torch.float64)
+            del h0_pc, h0_mc
+            h0_z_scalar = (
+                {k: float(r_v_frozen) * h0v_c[k] for k in h0v_c} if (fit_eligible and r_v_frozen is not None) else None
             )
+            del h0v_c
 
-            del student, gp_f, gm_f
-            gc.collect()
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
-
-            # Launch paired micro-update branches across GPUs (BOTH fit and confirm panels)
+            # Wave 2 (8-GPU parallel): Paired micro-update branches (fit & confirm).
             pair_tasks = []
             pair_artifact_ids: dict[str, str] = {}
             for pn in req_preconds:
@@ -2303,116 +2477,134 @@ def cmd_response(args: argparse.Namespace) -> int:
                             ("M", bp_k, bm_k, 1),
                         ):
                             pid = f"{pn}_{ctag}_{kind}{suffix}"
-                            pair_ident = build_response_pair_identity(
-                                pair_id=pid,
-                                kind=kind,
-                                panel_role=panel_role,
-                                prompts_sha256=panel_prompts_sha,
-                                loss_mode=str(args.mode),
-                                teacher_identity=teacher_identity,
-                                student_identity=student_identity,
-                                direction_hash=v_hash,
-                                preconditioner_identity=precond_id,
-                                step_size=eta_use,
-                                eps=eps,
-                                steps=steps,
-                                arithmetic=arith,
-                                precision=str(args.vocab_precision),
-                                bank_pos_sha256=bank_shas[b_plus],
-                                bank_neg_sha256=bank_shas[b_minus],
-                                branch_mode=ctag,
-                                common_g0_sha256=g0_sha_panel if cent else None,
-                                init_sgn=isgn,
-                                chunk_size=int(args.chunk_size),
-                                impl_digest=impl_fp["digest"],
+                            aid = fingerprint(
+                                build_response_pair_identity(
+                                    pair_id=pid,
+                                    kind=kind,
+                                    panel_role=panel_role,
+                                    prompts_sha256=panel_prompts_sha,
+                                    loss_mode=str(args.mode),
+                                    teacher_identity=teacher_identity,
+                                    student_identity=student_identity,
+                                    direction_hash=v_hash,
+                                    preconditioner_identity=precond_id,
+                                    step_size=eta_use,
+                                    eps=eps,
+                                    steps=steps,
+                                    arithmetic=arith,
+                                    precision=str(args.vocab_precision),
+                                    bank_pos_sha256=bank_shas[b_plus],
+                                    bank_neg_sha256=bank_shas[b_minus],
+                                    branch_mode=ctag,
+                                    common_g0_sha256=g0_sha_panel if cent else None,
+                                    init_sgn=isgn,
+                                    chunk_size=int(args.chunk_size),
+                                    impl_digest=impl_fp["digest"],
+                                )
                             )
-                            aid = fingerprint(pair_ident)
                             pair_artifact_ids[pid] = aid
                             pair_tasks.append((pid, pn, cent, kind, panel_role, b_plus, b_minus, isgn, aid))
 
-            n_w = compute_shard_count(len(pair_tasks), max(1, len(gpu_tokens)))
-            ctx = multiprocessing.get_context("spawn")
-            q = ctx.Queue()
-            for t in pair_tasks:
-                q.put(t)
-            for _ in range(n_w):
-                q.put(None)
-
-            w_cfg = {
-                "template_hf": template_hf,
-                "teacher_model": teacher_path,
-                "theta0_shm": theta0_shm,
-                "v_shm": v_shm,
-                "g0_fit_shm": g0_fit_shm,
-                "g0_confirm_shm": g0_confirm_shm,
-                "g0_fit_sha": g0_fit_sha,
-                "g0_confirm_sha": g0_confirm_sha,
-                "d_adam_shm": d_shm,
-                "bank_paths": bank_paths,
-                "bank_shas": bank_shas,
-                "teacher_cache_obj": t_cache,
-                "mode": args.mode,
-                "eps": eps,
-                "eta_euclid": eta_euclid,
-                "eta_adam": eta_adam,
-                "steps": steps,
-                "chunk_size": int(args.chunk_size),
-                "scorer_arithmetic": arith,
-                "vocab_precision": args.vocab_precision,
-                "branch_dir": str(bdir),
-            }
-            payloads = [{"rank": r, "task_queue": q, "cfg": w_cfg} for r in range(n_w)]
-            env_overrides = [{"CUDA_VISIBLE_DEVICES": str(gpu_tokens[r])} for r in range(n_w)] if gpu_tokens else None
-            run_pool_fail_fast(_response_branch_worker, payloads, env_overrides=env_overrides, task_queue=q)
-
-            # Confirmation evaluation with signed_ratio_ci zero-separation on confirm bank
-            student = hf.load(template_hf, dtype="fp32", device=dev0, allow_tf32=(arith == "tf32"))
-            params.apply_linear_weights_inplace(student, theta0, None, 0.0)
-            gp_c, _, proj_pc = _bgrad("Bp_confirm")
-            gm_c, _, proj_mc = _bgrad("Bm_confirm")
-            gamma0v_c = euclid.central_diff(gp_c, gm_c, eps, out_dtype=torch.float64)
-            tr_c0 = scoring.load_rollout_records_fast(bank_paths["B0_confirm"])
-            ht_c0 = t_cache.load(
-                "B0_confirm", bank_shas["B0_confirm"], [r["q"] for r in tr_c0], [len(r["response_ids"]) for r in tr_c0]
-            )
-            h0v_c, h0_proj_c = scoring.compute_h0_z_vector(
-                student,
-                theta0,
-                v_dir,
-                tr_c0,
-                ht_c0,
-                t_head,
-                delta_h=float(args.delta_h),
-                mode=args.mode,
-                stop_token_ids=scoring.STOP_TOKEN_IDS,
-                chunk_size=int(args.chunk_size),
-                precision=args.vocab_precision,
-                arithmetic=arith,
-                project_dir=v_dir,
-                device=dev0,
-            )
-            confirm_ratio_ci = operators.compute_response_scalar_ratio_ci(
-                gp_h_by_prompt=h0_proj_c["gp_h"],
-                gm_h_by_prompt=h0_proj_c["gm_h"],
-                l0_by_prompt=h0_proj_c["l0"],
-                delta_h=float(args.delta_h),
-                gp_g_by_prompt=[x["dot_v"] for x in proj_pc],
-                lp_g_by_prompt=[x["L_q"] for x in proj_pc],
-                gm_g_by_prompt=[x["dot_v"] for x in proj_mc],
-                lm_g_by_prompt=[x["L_q"] for x in proj_mc],
-                eps=eps,
-                n_boot=int(args.n_boot),
-                seed=12345,
+            run_queue_worker_pool(
+                _response_branch_worker,
+                pair_tasks,
+                {
+                    "template_hf": template_hf,
+                    "teacher_model": teacher_path,
+                    "theta0_load": theta0_load,
+                    "v_shm": v_shm,
+                    "g0_fit_path": g0_fit_path,
+                    "g0_confirm_path": g0_confirm_path,
+                    "g0_fit_sha": g0_fit_sha,
+                    "g0_confirm_sha": g0_confirm_sha,
+                    "d_adam_shm": d_shm,
+                    "bank_paths": bank_paths,
+                    "bank_shas": bank_shas,
+                    "teacher_cache_obj": t_cache,
+                    "mode": args.mode,
+                    "stop_token_ids": stop_ids,
+                    "eps": eps,
+                    "eta_euclid": eta_euclid,
+                    "eta_adam": eta_adam,
+                    "steps": steps,
+                    "chunk_size": int(args.chunk_size),
+                    "scorer_arithmetic": arith,
+                    "vocab_precision": args.vocab_precision,
+                    "branch_dir": str(bdir),
+                },
+                gpu_tokens,
             )
 
-            h0_z_scalar = (
-                {k: float(r_v_frozen) * h0v_c[k] for k in h0v_c} if (fit_eligible and r_v_frozen is not None) else None
+            # Wave 3 (8-GPU parallel + atomic resume): ALL 12 C_K(w_K) + 4 H_0(w_Kmax) confirmation tasks!
+            k_max = max(steps)
+            confirm_ids: dict[tuple[str, str, int], str] = {}
+            confirm_tasks: list[tuple[Any, ...]] = []
+            for ks in sorted(steps, reverse=True):  # LPT: schedule heaviest K=16 tasks first!
+                for pn in req_preconds:
+                    for ctag in req_branches:
+                        cid = fingerprint(
+                            {
+                                "pn": pn,
+                                "ctag": ctag,
+                                "ks": int(ks),
+                                "is_kmax": bool(ks == k_max),
+                                "w_fit": pair_artifact_ids[f"{pn}_{ctag}_W"],
+                                "w_conf": pair_artifact_ids[f"{pn}_{ctag}_W_confirm"],
+                                "c_conf": pair_artifact_ids[f"{pn}_{ctag}_C_confirm"],
+                                "m_conf": pair_artifact_ids[f"{pn}_{ctag}_M_confirm"],
+                                "b0_conf": bank_shas["B0_confirm"],
+                                "gp_c": grad_ids["gp_confirm"],
+                                "gm_c": grad_ids["gm_confirm"],
+                                "r_v_frozen": r_v_frozen,
+                                "fit_zero_separated": bool(fit_ratio_ci["zero_separated"]),
+                                "confirm_zero_separated": bool(confirm_ratio_ci["zero_separated"]),
+                                "n_boot": int(args.n_boot),
+                                "stop_token_ids": list(stop_ids),
+                                "delta_h": delta_h,
+                                "impl": impl_fp["digest"],
+                            }
+                        )
+                        confirm_ids[(pn, ctag, int(ks))] = cid
+                        confirm_tasks.append((pn, ctag, int(ks), bool(ks == k_max), cid))
+
+            run_queue_worker_pool(
+                _response_confirm_worker,
+                confirm_tasks,
+                {
+                    "template_hf": template_hf,
+                    "teacher_model": teacher_path,
+                    "theta0_load": theta0_load,
+                    "v_shm": v_shm,
+                    "g0_confirm_path": g0_confirm_path,
+                    "gamma0v_c_shm": gamma0v_c_shm,
+                    "d_adam_shm": d_shm,
+                    "bank_paths": bank_paths,
+                    "bank_shas": bank_shas,
+                    "teacher_cache_obj": t_cache,
+                    "mode": args.mode,
+                    "stop_token_ids": stop_ids,
+                    "eps": eps,
+                    "delta_h": delta_h,
+                    "eta_euclid": eta_euclid,
+                    "eta_adam": eta_adam,
+                    "chunk_size": int(args.chunk_size),
+                    "scorer_arithmetic": arith,
+                    "vocab_precision": args.vocab_precision,
+                    "branch_dir": str(bdir),
+                    "confirm_dir": str(cdir),
+                    "pair_artifact_ids": pair_artifact_ids,
+                    "r_v_frozen": r_v_frozen,
+                    "fit_eligible": fit_eligible,
+                    "fit_ratio_ci": fit_ratio_ci,
+                    "confirm_ratio_ci": confirm_ratio_ci,
+                },
+                gpu_tokens,
             )
+
             by_precond: dict[str, Any] = {}
             adam_metric = params.Metric(d_adam) if d_adam is not None else None
             for pn in req_preconds:
                 m_use = adam_metric if pn == "adam_diag" else None
-                eta_use = float(eta_adam if pn == "adam_diag" else eta_euclid)
                 by_precond[pn] = {
                     "eligible_for_scalar_certificate": fit_eligible,
                     "native_residual_frozen_scalar_rv_fit": (
@@ -2424,91 +2616,14 @@ def cmd_response(args: argparse.Namespace) -> int:
                     ),
                 }
                 for ctag in req_branches:
-                    cent = ctag == "centered"
-                    w_fit_id = f"{pn}_{ctag}_W"
-                    w_conf_id = f"{pn}_{ctag}_W_confirm"
-                    c_conf_id = f"{pn}_{ctag}_C_confirm"
-                    m_conf_id = f"{pn}_{ctag}_M_confirm"
-                    w_fit_loaded = load_verified_paired_response(bdir, w_fit_id, pair_artifact_ids[w_fit_id])[
-                        "vectors_fp64"
-                    ]
-                    w_conf_loaded = load_verified_paired_response(bdir, w_conf_id, pair_artifact_ids[w_conf_id])[
-                        "vectors_fp64"
-                    ]
-                    c_conf_loaded = load_verified_paired_response(bdir, c_conf_id, pair_artifact_ids[c_conf_id])[
-                        "vectors_fp64"
-                    ]
-                    m_conf_loaded = load_verified_paired_response(bdir, m_conf_id, pair_artifact_ids[m_conf_id])[
-                        "vectors_fp64"
-                    ]
                     by_k: dict[str, Any] = {}
                     for ks in steps:
-                        w_k_fit = w_fit_loaded[ks]
-                        w_k_conf = w_conf_loaded[ks]
-                        c_k_conf = c_conf_loaded[ks]
-                        m_k_conf = m_conf_loaded[ks]
-                        c_k_of_z = scoring.compute_contraction_response_c_k(
-                            student,
-                            theta0,
-                            w_k_fit,
-                            tr_c0,
-                            ht_c0,
-                            t_head,
-                            steps=(ks,),
-                            eta=eta_use,
-                            eps=eps,
-                            mode=args.mode,
-                            metric=m_use,
-                            center_grad_g0=g0_confirm if cent else None,
-                            stop_token_ids=scoring.STOP_TOKEN_IDS,
-                            chunk_size=int(args.chunk_size),
-                            precision=args.vocab_precision,
-                            arithmetic=arith,
-                            device=dev0,
-                        )[ks]
-                        cross_energy_w = scoring.compute_signed_cross_energy(w_k_fit, w_k_conf, metric=m_use)
-                        cert = scoring.evaluate_finite_step_response_certificate(
-                            z_candidate=w_k_fit,
-                            w_k_source=w_k_conf,
-                            c_k_of_z=c_k_of_z,
-                            v_dir=v_dir,
-                            r_v_scalar=(r_v_frozen if (ctag == "centered" and fit_eligible) else None),
-                            c_k_of_v=c_k_conf,
-                            m_k_combined=m_k_conf,
-                            metric=m_use,
-                            fit_ratio_ci=fit_ratio_ci,
-                            confirm_ratio_ci=confirm_ratio_ci,
-                            cross_energy=cross_energy_w,
+                        c_obj = is_valid_json_artifact(
+                            cdir / f"{pn}_{ctag}_k{ks}.json", confirm_ids[(pn, ctag, int(ks))]
                         )
-                        entry: dict[str, Any] = {
-                            "W_K_fit_summary": scoring.summarize_vector_response(w_k_fit, v_dir, metric=m_use),
-                            "W_K_summary": scoring.summarize_vector_response(w_k_conf, v_dir, metric=m_use),
-                            "C_K_summary": scoring.summarize_vector_response(c_k_conf, v_dir, metric=m_use),
-                            "M_K_summary": scoring.summarize_vector_response(m_k_conf, v_dir, metric=m_use),
-                            "cross_energy_W": cross_energy_w,
-                            "certificate": cert,
-                        }
-                        if ks == max(steps):
-                            h0_wk = scoring.compute_h0_z_vector(
-                                student,
-                                theta0,
-                                w_k_fit,
-                                tr_c0,
-                                ht_c0,
-                                t_head,
-                                delta_h=float(args.delta_h),
-                                mode=args.mode,
-                                stop_token_ids=scoring.STOP_TOKEN_IDS,
-                                chunk_size=int(args.chunk_size),
-                                precision=args.vocab_precision,
-                                arithmetic=arith,
-                                device=dev0,
-                            )
-                            assert isinstance(h0_wk, dict)
-                            entry["native_residual_W_Kmax"] = scoring.score_residual_from_vectors(
-                                h0_wk, gamma0v_c, z_norm=euclid.norm(w_k_fit), metric=m_use
-                            )
-                        by_k[str(ks)] = entry
+                        if c_obj is None:
+                            raise RuntimeError(f"Missing or stale Stage 4B confirm artifact: {pn}_{ctag}_k{ks}.json")
+                        by_k[str(ks)] = c_obj["entry"]
                     by_precond[pn][ctag] = by_k
         finally:
             shutil.rmtree(run_shm, ignore_errors=True)
@@ -2533,7 +2648,7 @@ def cmd_response(args: argparse.Namespace) -> int:
                 "calibration": {
                     "loss_B0_fit": loss0,
                     "loss_B0_confirm": loss0_confirm,
-                    "g0_norm": euclid.norm(g0_fit),
+                    "g0_norm": g0_norm,
                     "g0_fit_sha256": g0_fit_sha,
                     "g0_confirm_sha256": g0_confirm_sha,
                     "eta_euclid": eta_euclid,
@@ -2542,10 +2657,7 @@ def cmd_response(args: argparse.Namespace) -> int:
                     "eligible_for_certificate": fit_eligible,
                     "r_v_fit_frozen": r_v_frozen,
                 },
-                "results": {
-                    "confirm_ratio_ci": confirm_ratio_ci,
-                    "by_precond": by_precond,
-                },
+                "results": {"confirm_ratio_ci": confirm_ratio_ci, "by_precond": by_precond},
             },
         )
         receipt(
@@ -2563,8 +2675,152 @@ def cmd_response(args: argparse.Namespace) -> int:
 
 
 # ---------------------------------------------------------------------------
-# Subcommand 5: scan-chord (1D Chord Scan + Bisection Refinement)
+# Subcommand 5: scan-chord (P0-1 & P0-3 Fixed: Zero Parent CUDA, 8-GPU JVP, Fixed Cache Keys, e45 Head)
 # ---------------------------------------------------------------------------
+
+
+def _chord_score_worker(payload: dict[str, Any]) -> dict[str, Any]:
+    """Multi-GPU JVP worker for ``scan-chord`` (affinity on ``alpha`` + atomic per-point resume)."""
+    import numpy as np
+    import torch
+
+    from examples.mirroropd.research.backends import hf, params, qwen3_jvp
+    from examples.mirroropd.research.runtime.worker_pool import configure_worker_device
+    from examples.mirroropd.research.studies.offline_fkl import operators, scoring
+
+    rank = int(payload["rank"])
+    tasks = payload["tasks"]
+    task_metas = payload["task_metas"]
+    claimed_flags = payload["claimed_flags"]
+    active_groups = payload["active_groups"]
+    claim_lock = payload["claim_lock"]
+    cfg = payload["cfg"]
+
+    arith = vllm_rollout.normalize_arithmetic(cfg["scorer_arithmetic"])
+    configure_worker_device(allow_tf32=(arith == "tf32"), cpu_threads=8)
+    dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+
+    student = hf.load(cfg["template_hf"], dtype="fp32", device=dev, allow_tf32=(arith == "tf32"))
+    t_head = hf.load_frozen_teacher_head(cfg["teacher_model"], dtype="bf16", device=dev)
+    state_a = params.load_state_dict_f32_cpu(cfg["state_a_path"])
+    delta_sd = params.load_state_dict_f32_cpu(cfg["delta_path"])
+    seg_norm = float(cfg["seg_norm"])
+    inv_seg = 1.0 / max(1e-18, seg_norm)
+    # Derive unit chord direction transiently from delta_sd and release immediately (cuts 8-GPU CPU RAM by ~220 GiB!).
+    u_tmp = {k: v * inv_seg for k, v in delta_sd.items()}
+    prepared = qwen3_jvp.prepare_directions(student, {"chord": u_tmp}, check_finite=True)
+    del u_tmp
+
+    t_cache = cfg["teacher_cache_obj"]
+    boot_idx = operators.make_shared_bootstrap_indices(cfg["n_questions"], n_boot=cfg["n_boot"], seed=12345)
+    modes = tuple(cfg["modes"])
+
+    loaded_alpha: float | None = None
+    interp_cache: dict[float, dict[str, float]] = {}
+    cur_group = -1
+    done = 0
+
+    while True:
+        claimed = claim_next_affinity_task(task_metas, claimed_flags, active_groups, claim_lock, rank, cur_group)
+        if claimed is None:
+            break
+        task_idx, cur_group = claimed
+        alpha, bname, bkey, bpath, bsha, out_json_path, art_id = tasks[task_idx]
+        jp = Path(out_json_path)
+        if is_valid_json_artifact(jp, art_id) is not None:
+            done += 1
+            continue
+
+        alpha_f = float(alpha)
+        if loaded_alpha != alpha_f:
+            params.apply_linear_weights_inplace(student, state_a, delta_sd, alpha_f)
+            loaded_alpha = alpha_f
+            if alpha_f not in interp_cache:
+                # 2-pass tensor-by-tensor streaming projection: zero full-model copies, zero cancellation!
+                dot_val = 0.0
+                delta_norm2 = 0.0
+                with torch.no_grad():
+                    for k, p in student.named_parameters():
+                        diff_k = p.detach().cpu().double() - state_a[k].double()
+                        del_k = delta_sd[k].double()
+                        dot_val += float((diff_k * del_k).sum().item())
+                        delta_norm2 += float((del_k * del_k).sum().item())
+                    real_alpha = dot_val / max(1e-36, delta_norm2)
+                    perp_norm2 = 0.0
+                    for k, p in student.named_parameters():
+                        diff_k = p.detach().cpu().double() - state_a[k].double()
+                        resid_k = diff_k - real_alpha * delta_sd[k].double()
+                        perp_norm2 += float((resid_k * resid_k).sum().item())
+                interp_cache[alpha_f] = {
+                    "realized_alpha": float(real_alpha),
+                    "perp_error_over_segment": float(math.sqrt(perp_norm2) / max(1e-18, seg_norm)),
+                }
+
+        trajs = scoring.load_rollout_records_fast(bpath)
+        hts = t_cache.load(bkey, bsha, [r["q"] for r in trajs], [len(r["response_ids"]) for r in trajs])
+        rows = scoring.score_bank_jvp(
+            student,
+            trajs,
+            hts,
+            t_head,
+            prepared,
+            illegal_token_ids=cfg["illegal_ids"],
+            modes=modes,
+            stop_token_ids=cfg["stop_token_ids"],
+            eos_primary_id=cfg["eos_primary_id"],
+            eos_alt_id=cfg["eos_alt_id"],
+            chunk_size=cfg["chunk_size"],
+            attn_block_size=cfg["attn_block_size"],
+            precision=cfg["vocab_precision"],
+            arithmetic=arith,
+            need_xi=False,
+            device=dev,
+        )
+        assert isinstance(rows, list)
+        n_q = len(rows)
+        lens = np.asarray([float(r.response_len) for r in rows], dtype=np.float64)
+        b_rec: dict[str, Any] = {"bootstrap": {}, "per_question": []}
+        pq_rows: list[dict[str, Any]] = [{"q": r.q, "r_len": r.response_len} for r in rows]
+
+        for m in modes:
+            lsums = np.asarray([float(r.losses[m].sum()) for r in rows], dtype=np.float64)
+            vnums = np.asarray([-float(r.directional_losses[m][:, 0].sum()) for r in rows], dtype=np.float64)
+            l_est, l_b = operators.ratio_boot(lsums, lens, boot_idx)
+            v_est, v_b = operators.ratio_boot(vnums, lens, boot_idx)
+            b_rec[m] = l_est
+            b_rec[f"v_{m}_all"] = v_est
+            b_rec["bootstrap"][m] = operators.summarize_boot(l_est, l_b, n_questions=n_q)
+            b_rec["bootstrap"][f"v_{m}_all"] = operators.summarize_boot(v_est, v_b, n_questions=n_q)
+            for qi, qd in enumerate(pq_rows):
+                qd[f"{m}_sum"] = float(lsums[qi])
+                qd[f"v_{m}_all_num"] = float(vnums[qi])
+
+        # P0-3 fix: aggregate v_rkl_e45_head_local (and bootstrap CI) for operators.analyze_chord_scan!
+        if "rkl" in modes:
+            e45_vnums = np.asarray(
+                [-float(r.eos_head_directional["rkl"]["e45"][:, 0].sum()) for r in rows], dtype=np.float64
+            )
+            e45_est, e45_b = operators.ratio_boot(e45_vnums, lens, boot_idx)
+            b_rec["v_rkl_e45_head_local"] = e45_est
+            b_rec["bootstrap"]["v_rkl_e45_head_local"] = operators.summarize_boot(e45_est, e45_b, n_questions=n_q)
+            for qi, qd in enumerate(pq_rows):
+                qd["v_rkl_e45_head_local_num"] = float(e45_vnums[qi])
+
+        b_rec["per_question"] = pq_rows
+        research_io.dump(
+            jp,
+            {
+                "artifact_id": art_id,
+                "alpha": alpha_f,
+                "bank_name": bname,
+                "bank_key": bkey,
+                "bank_sha256": bsha,
+                "interpolation": interp_cache[alpha_f],
+                "bank_record": b_rec,
+            },
+        )
+        done += 1
+    return {"rank": rank, "completed": done}
 
 
 def _evaluate_chord_alphas(
@@ -2572,7 +2828,7 @@ def _evaluate_chord_alphas(
     alphas: Sequence[float],
     state_a_path: str,
     delta_path: str,
-    u_dir_path: str,
+    u_dir_path: str | None = None,
     seg_norm: float,
     template_hf: str,
     teacher_path: str,
@@ -2587,18 +2843,27 @@ def _evaluate_chord_alphas(
     bank_a_path: str,
     bank_b_path: str,
     t_cache: Any,
+    points_dir: Path | None = None,
+    stop_token_ids: Sequence[int] = STOP_TOKEN_IDS,
+    eos_primary_id: int = EOS_PRIMARY_ID,
+    eos_alt_id: int = EOS_ALT_ID,
+    state_a_sha: str | None = None,
+    delta_sha: str | None = None,
+    u_dir_sha: str | None = None,
 ) -> list[dict[str, Any]]:
-    import numpy as np
-    import torch
-
-    from examples.mirroropd.research.backends import hf, params, qwen3_jvp
     from examples.mirroropd.research.studies.offline_fkl import operators, scoring
 
     boot_dir = vllm_rollout.prepare_fp32_bootstrap_dir(template_hf, out_dir=run_shm / "fp32_bootstrap", allow_cast=True)
     boot_cfg = json.loads((boot_dir / "config.json").read_text(encoding="utf-8"))
     tie_emb = bool(boot_cfg.get("tie_word_embeddings", False))
-    state_a_sha = file_hash(Path(state_a_path))
-    delta_sha = file_hash(Path(delta_path))
+    state_a_sha = state_a_sha or file_hash(Path(state_a_path))
+    delta_sha = delta_sha or file_hash(Path(delta_path))
+    u_dir_sha = u_dir_sha or (
+        file_hash(Path(u_dir_path))
+        if (u_dir_path and Path(u_dir_path).is_file())
+        else fingerprint({"delta": delta_sha, "seg_norm": float(seg_norm)})
+    )
+
     roll_specs: list[vllm_rollout.RolloutSpec] = []
     alpha_bank_paths: dict[float, str] = {}
     for alpha in alphas:
@@ -2638,7 +2903,7 @@ def _evaluate_chord_alphas(
             is None
         ):
             roll_specs.append(
-                _build_rollout_spec(
+                build_rollout_spec(
                     job_id=f"chord_{atag}",
                     stage_dir=boot_dir,
                     safetensors_path=state_a_path,
@@ -2654,16 +2919,15 @@ def _evaluate_chord_alphas(
                 )
             )
     if roll_specs:
-        n_sh = min(int(args.phase1_shards), len(prompts))
         vllm_rollout.run_sharded_vllm_rollouts(
             roll_specs,
             prompts,
-            split_interleaved(prompts, n_sh),
+            split_interleaved(prompts, min(int(args.phase1_shards), len(prompts))),
             gpu_tokens,
             run_shm,
             str(boot_dir),
             "per_spec",
-            stop_token_ids=scoring.STOP_TOKEN_IDS,
+            stop_token_ids=stop_token_ids,
             dtype_str="fp32",
             arithmetic=arith,
             max_new_tokens=int(args.max_new_tokens),
@@ -2671,94 +2935,117 @@ def _evaluate_chord_alphas(
             seed=int(args.rollout_seed),
         )
 
-    dev0 = torch.device(local_cuda_device(0, gpu_tokens=gpu_tokens))
-    student = hf.load(template_hf, dtype="fp32", device=dev0, allow_tf32=(arith == "tf32"))
-    teacher_mod = hf.load(teacher_path, dtype="bf16", device=dev0)
-    t_head = hf.load_frozen_teacher_head(teacher_path, dtype="bf16", device=dev0)
-    state_a = params.load_state_dict_f32_cpu(state_a_path)
-    delta_sd = params.load_state_dict_f32_cpu(delta_path)
-    u_sd = params.load_state_dict_f32_cpu(u_dir_path)
-    prepared = qwen3_jvp.prepare_directions(student, {"chord": u_sd}, check_finite=True)
-
-    n_q = len(prompts)
-    boot_idx = operators.make_shared_bootstrap_indices(n_q, n_boot=int(args.n_boot), seed=12345)
-    modes = ("rkl", "fkl")
-    points: list[dict[str, Any]] = []
-
+    # P0-3 fix: fixed cache keys for frozen_endA / frozen_endB (NEVER include alpha!).
+    unique_bank_paths: dict[str, str] = {
+        "chord_frozen_endA": bank_a_path,
+        "chord_frozen_endB": bank_b_path,
+    }
     for alpha in alphas:
-        params.apply_linear_weights_inplace(student, state_a, delta_sd, float(alpha))
-        # Exact interpolation fidelity in FP64
-        euclid = params.Metric(None)
-        cur_sd = params.snapshot_weights_cpu(student)
-        diff_a = euclid.axpby(1.0, cur_sd, -1.0, state_a)
-        real_alpha = euclid.dot(diff_a, u_sd) / max(1e-18, seg_norm)
-        perp_err = euclid.diff_norm(diff_a, {k: real_alpha * delta_sd[k] for k in delta_sd}) / max(1e-18, seg_norm)
+        unique_bank_paths[f"chord_on_policy_{operators.alpha_tag(alpha)}"] = alpha_bank_paths[alpha]
+    unique_bank_shas = {bk: file_hash(Path(bp)) for bk, bp in unique_bank_paths.items()}
 
-        banks_to_score = {
-            "on_policy": alpha_bank_paths[alpha],
-            "frozen_endA": bank_a_path,
-            "frozen_endB": bank_b_path,
-        }
-        banks_out: dict[str, Any] = {}
-        for bname, bpath in banks_to_score.items():
-            trajs = scoring.load_rollout_records_fast(bpath)
-            bsha = file_hash(Path(bpath))
-            hts = scoring.cache_bank_teacher_hiddens(
-                teacher_mod,
-                trajs,
-                bank_key=f"chord_{bname}_{operators.alpha_tag(alpha)}",
-                bank_sha256=bsha,
-                cache_root=t_cache.base_root,
-                namespace=t_cache.namespace,
-                model_id=t_cache.model,
-            )
-            rows = scoring.score_bank_jvp(
-                student,
-                trajs,
-                hts,
-                t_head,
-                prepared,
-                illegal_token_ids=illegal_ids,
-                modes=modes,
-                stop_token_ids=scoring.STOP_TOKEN_IDS,
-                chunk_size=int(args.chunk_size),
-                attn_block_size=int(args.attn_block_size),
-                precision=args.vocab_precision,
-                arithmetic=arith,
-                device=dev0,
-            )
-            assert isinstance(rows, list)
-            lens = np.asarray([float(r.response_len) for r in rows], dtype=np.float64)
-            b_rec: dict[str, Any] = {"bootstrap": {}, "per_question": []}
-            pq_rows: list[dict[str, Any]] = [{"q": r.q, "r_len": r.response_len} for r in rows]
-            for m in modes:
-                lsums = np.asarray([float(r.losses[m].sum()) for r in rows], dtype=np.float64)
-                # Negative directional gradient = steepest-descent velocity along chord u
-                vnums = np.asarray([-float(r.directional_losses[m][:, 0].sum()) for r in rows], dtype=np.float64)
-                l_est, l_b = operators.ratio_boot(lsums, lens, boot_idx)
-                v_est, v_b = operators.ratio_boot(vnums, lens, boot_idx)
-                b_rec[m] = l_est
-                b_rec[f"v_{m}_all"] = v_est
-                b_rec["bootstrap"][m] = operators.summarize_boot(l_est, l_b, n_questions=n_q)
-                b_rec["bootstrap"][f"v_{m}_all"] = operators.summarize_boot(v_est, v_b, n_questions=n_q)
-                for qi, qd in enumerate(pq_rows):
-                    qd[f"{m}_sum"] = float(lsums[qi])
-                    qd[f"v_{m}_all_num"] = float(vnums[qi])
-            b_rec["per_question"] = pq_rows
-            banks_out[bname] = b_rec
+    cache_root = t_cache.base_root if t_cache is not None else scoring.default_bank_hidden_cache_root()
+    cache_ns = t_cache.namespace if t_cache is not None else "chord_teacher"
+    t_ident_in = t_cache.model if t_cache is not None else None
+    t_cache_ready, t_ident = _populate_teacher_hiddens(
+        teacher_path,
+        unique_bank_paths,
+        unique_bank_shas,
+        gpu_tokens=gpu_tokens,
+        cache_root=cache_root,
+        namespace=cache_ns,
+        model_identity=t_ident_in,
+    )
 
-        points.append(
-            {
-                "alpha": float(alpha),
-                "interpolation": {
-                    "realized_alpha": float(real_alpha),
-                    "perp_error_over_segment": float(perp_err),
-                },
-                "banks": banks_out,
-            }
+    pdir = points_dir if points_dir is not None else (roll_dir.parent / "points")
+    pdir.mkdir(parents=True, exist_ok=True)
+    modes = ("rkl", "fkl")
+    impl_digest = scoring.compute_implementation_fingerprint()["digest"]
+    bank_lens = {
+        bk: [len(r["response_ids"]) for r in scoring.load_rollout_records_fast(bp)]
+        for bk, bp in unique_bank_paths.items()
+    }
+
+    task_ids: dict[tuple[float, str], tuple[Path, str]] = {}
+    affinity_items: list[tuple[Any, float, Any]] = []
+    for alpha in alphas:
+        atag = operators.alpha_tag(alpha)
+        bank_triples = (
+            ("on_policy", f"chord_on_policy_{atag}", alpha_bank_paths[alpha]),
+            ("frozen_endA", "chord_frozen_endA", bank_a_path),
+            ("frozen_endB", "chord_frozen_endB", bank_b_path),
         )
+        for bname, bkey, bpath in bank_triples:
+            bsha = unique_bank_shas[bkey]
+            out_json = pdir / f"chord_{atag}__{bname}.json"
+            art_id = fingerprint(
+                {
+                    "alpha": float(alpha),
+                    "bname": bname,
+                    "bkey": bkey,
+                    "bsha": bsha,
+                    "state_a": state_a_sha,
+                    "delta": delta_sha,
+                    "u": u_dir_sha,
+                    "teacher": t_ident,
+                    "modes": list(modes),
+                    "arith": arith,
+                    "vp": args.vocab_precision,
+                    "cs": int(args.chunk_size),
+                    "ab": int(args.attn_block_size),
+                    "n_boot": int(args.n_boot),
+                    "stop": list(stop_token_ids),
+                    "e45": int(eos_primary_id),
+                    "e43": int(eos_alt_id),
+                    "impl": impl_digest,
+                }
+            )
+            task_ids[(float(alpha), bname)] = (out_json, art_id)
+            cost = sum(float(L) + 1e-4 * float(L) * float(L) for L in bank_lens[bkey])
+            affinity_items.append((float(alpha), cost, (float(alpha), bname, bkey, bpath, bsha, str(out_json), art_id)))
 
-    del student, teacher_mod
+    # P0-1 & P1-1 fix: execute ALL (alpha, bname) JVP scoring in 8-GPU child processes (ZERO parent CUDA!).
+    run_affinity_worker_pool(
+        _chord_score_worker,
+        affinity_items,
+        {
+            "template_hf": template_hf,
+            "teacher_model": teacher_path,
+            "state_a_path": state_a_path,
+            "delta_path": delta_path,
+            "u_dir_path": u_dir_path,
+            "seg_norm": float(seg_norm),
+            "illegal_ids": list(illegal_ids),
+            "teacher_cache_obj": t_cache_ready,
+            "modes": modes,
+            "stop_token_ids": tuple(int(x) for x in stop_token_ids),
+            "eos_primary_id": int(eos_primary_id),
+            "eos_alt_id": int(eos_alt_id),
+            "chunk_size": int(args.chunk_size),
+            "attn_block_size": int(args.attn_block_size),
+            "vocab_precision": args.vocab_precision,
+            "scorer_arithmetic": arith,
+            "n_questions": len(prompts),
+            "n_boot": int(args.n_boot),
+        },
+        gpu_tokens,
+    )
+
+    points: list[dict[str, Any]] = []
+    for alpha in alphas:
+        alpha_f = float(alpha)
+        banks_out: dict[str, Any] = {}
+        interp_info: dict[str, float] | None = None
+        for bname in ("on_policy", "frozen_endA", "frozen_endB"):
+            jp, art_id = task_ids[(alpha_f, bname)]
+            obj = is_valid_json_artifact(jp, art_id)
+            if obj is None:
+                raise RuntimeError(f"Missing or stale chord point artifact: {jp}")
+            banks_out[bname] = obj["bank_record"]
+            if interp_info is None:
+                interp_info = obj["interpolation"]
+        assert interp_info is not None
+        points.append({"alpha": alpha_f, "interpolation": interp_info, "banks": banks_out})
     return points
 
 
@@ -2766,8 +3053,8 @@ def cmd_scan_chord(args: argparse.Namespace) -> int:
     import torch
     from transformers import AutoConfig, AutoTokenizer
 
-    from examples.mirroropd.research.backends import hf, params
-    from examples.mirroropd.research.core.cache import BankHiddenCache, model_identity
+    from examples.mirroropd.research.backends import params
+    from examples.mirroropd.research.core.cache import BankHiddenCache
     from examples.mirroropd.research.studies.offline_fkl import operators, scoring
 
     arith = vllm_rollout.assert_matching_arithmetic(args.rollout_arithmetic, args.scorer_arithmetic)
@@ -2776,10 +3063,15 @@ def cmd_scan_chord(args: argparse.Namespace) -> int:
     template_hf = _resolve_template_hf([args.path_a, args.path_b], args.template_hf_dir)
     gpu_tokens = resolve_visible_gpu_tokens(int(args.gpus))
     teacher_path = str(scoring.default_teacher_model_path() if not args.teacher_model else Path(args.teacher_model))
+    stop_ids = getattr(args, "stop_token_ids", STOP_TOKEN_IDS)
+    eos_primary_id = int(getattr(args, "eos_primary_id", EOS_PRIMARY_ID))
+    eos_alt_id = int(getattr(args, "eos_alt_id", EOS_ALT_ID))
 
     with exclusive_lock(out_dir / ".study.lock"):
-        roll_dir = out_dir / "rollouts"
+        roll_dir, points_dir = out_dir / "rollouts", out_dir / "points"
         roll_dir.mkdir(parents=True, exist_ok=True)
+        points_dir.mkdir(parents=True, exist_ok=True)
+
         tok = AutoTokenizer.from_pretrained(template_hf, trust_remote_code=True, local_files_only=True)
         hf_cfg = AutoConfig.from_pretrained(template_hf, local_files_only=True)
         illegal_ids = vllm_rollout.build_illegal_token_ids(int(hf_cfg.vocab_size), sorted(tok.get_vocab().values()))
@@ -2790,36 +3082,41 @@ def cmd_scan_chord(args: argparse.Namespace) -> int:
         wa = params.load_state_dict_f32_cpu(args.path_a)
         wb = params.load_state_dict_f32_cpu(args.path_b)
         delta_sd = euclid.axpby(1.0, wb, -1.0, wa, out_dtype=torch.float32)
-        u_sd, seg_norm = euclid.unit_dir(delta_sd, out_dtype=torch.float32)
+        seg_norm = euclid.norm(delta_sd)
         del wb
 
         impl_fp = scoring.compute_implementation_fingerprint()
-        run_shm = Path(tempfile.mkdtemp(prefix="v4_chord_", dir="/dev/shm" if Path("/dev/shm").is_dir() else None))
+        run_shm = make_staging_dir("v4_chord_", estimated_bytes=2 * 7 * (1024**3))
         try:
             state_a_path = str(run_shm / "state_a.safetensors")
             delta_path = str(run_shm / "delta.safetensors")
-            u_path = str(run_shm / "u.safetensors")
-            params.save_state_dict_safetensors_atomic(wa, state_a_path)
-            params.save_state_dict_safetensors_atomic(delta_sd, delta_path)
-            params.save_state_dict_safetensors_atomic(u_sd, u_path)
-            del wa, delta_sd, u_sd
+            # Hash once while saving (avoids repeated 20.7 GiB SHA-256 across bisection rounds).
+            state_a_sha = save_state_dict_safetensors_compat(wa, state_a_path, compute_hash=True)
+            delta_sha = save_state_dict_safetensors_compat(delta_sd, delta_path, compute_hash=True)
+            assert state_a_sha is not None and delta_sha is not None
+            u_dir_sha = fingerprint({"delta": delta_sha, "seg_norm": float(seg_norm)})
+            del wa, delta_sd
 
-            dev0 = torch.device(local_cuda_device(0, gpu_tokens=gpu_tokens))
-            t_mod = hf.load(teacher_path, dtype="bf16", device=dev0)
+            # P0-1 fix: build teacher model identity purely from disk (ZERO parent CUDA allocation!).
+            t_ident = resolve_teacher_model_identity_cpu(
+                teacher_path,
+                parameter_dtype="torch.bfloat16",
+                gpu_tokens=gpu_tokens,
+            )
             t_cache = BankHiddenCache(
                 root=scoring.default_bank_hidden_cache_root(),
                 namespace="chord_teacher",
-                model=model_identity(t_mod),
+                model=t_ident,
+                hidden_protocol="packed-fa2-bf16-v1",
+                pack_cap=16384,
             )
-            del t_mod
 
             bank_a = str(roll_dir / f"chord_{operators.alpha_tag(0.0)}.json.gz")
             bank_b = str(roll_dir / f"chord_{operators.alpha_tag(1.0)}.json.gz")
-            points = _evaluate_chord_alphas(
-                alphas=alphas,
+            eval_kw = dict(
                 state_a_path=state_a_path,
                 delta_path=delta_path,
-                u_dir_path=u_path,
+                u_dir_path=None,
                 seg_norm=seg_norm,
                 template_hf=template_hf,
                 teacher_path=teacher_path,
@@ -2834,43 +3131,32 @@ def cmd_scan_chord(args: argparse.Namespace) -> int:
                 bank_a_path=bank_a,
                 bank_b_path=bank_b,
                 t_cache=t_cache,
+                points_dir=points_dir,
+                stop_token_ids=stop_ids,
+                eos_primary_id=eos_primary_id,
+                eos_alt_id=eos_alt_id,
+                state_a_sha=state_a_sha,
+                delta_sha=delta_sha,
+                u_dir_sha=u_dir_sha,
             )
-            evaluated_alphas = set(alphas)
+            points = _evaluate_chord_alphas(alphas=alphas, **eval_kw)
+            evaluated_tags = {operators.alpha_tag(a) for a in alphas}
             analysis = operators.analyze_chord_scan(
                 args.pair_name, seg_norm, points, n_boot=int(args.n_boot), seed=12345
             )
 
             for _ in range(int(args.bisect_rounds)):
                 proposals = analysis["bisection_targets"].get("on_policy_rkl", [])
-                new_alphas = [
-                    round(float(p["midpoint_alpha"]), 4)
-                    for p in proposals
-                    if round(float(p["midpoint_alpha"]), 4) not in evaluated_alphas
-                ]
+                new_alphas: list[float] = []
+                for p_item in proposals:
+                    cand = round(float(p_item["midpoint_alpha"]), 4)
+                    ctag = operators.alpha_tag(cand)
+                    if ctag not in evaluated_tags:
+                        evaluated_tags.add(ctag)
+                        new_alphas.append(cand)
                 if not new_alphas:
                     break
-                extra_pts = _evaluate_chord_alphas(
-                    alphas=new_alphas,
-                    state_a_path=state_a_path,
-                    delta_path=delta_path,
-                    u_dir_path=u_path,
-                    seg_norm=seg_norm,
-                    template_hf=template_hf,
-                    teacher_path=teacher_path,
-                    prompts=prompts,
-                    prompts_sha=prompts_sha,
-                    roll_dir=roll_dir,
-                    run_shm=run_shm,
-                    gpu_tokens=gpu_tokens,
-                    illegal_ids=illegal_ids,
-                    args=args,
-                    arith=arith,
-                    bank_a_path=bank_a,
-                    bank_b_path=bank_b,
-                    t_cache=t_cache,
-                )
-                points.extend(extra_pts)
-                evaluated_alphas.update(new_alphas)
+                points.extend(_evaluate_chord_alphas(alphas=new_alphas, **eval_kw))
                 analysis = operators.analyze_chord_scan(
                     args.pair_name, seg_norm, points, n_boot=int(args.n_boot), seed=12345
                 )
@@ -2914,16 +3200,14 @@ def _add_common_rollout_args(p: argparse.ArgumentParser) -> None:
     )
     p.add_argument("--panel-gz", default="", help="Override canonical panel.json.gz path")
     p.add_argument(
-        "--exclude-prompts-json",
-        default="",
-        help="Optional prompt_panel.json to exclude on BOTH q IDs and prompt token IDs",
+        "--exclude-prompts-json", default="", help="Optional prompt_panel.json to exclude on q IDs and prompt tokens"
     )
     p.add_argument("--n-questions", type=int, default=64)
     p.add_argument("--prompt-seed", type=int, default=20261221)
     p.add_argument("--rollout-seed", type=int, default=42)
     p.add_argument("--max-new-tokens", type=int, default=16384)
     p.add_argument("--max-num-seqs", type=int, default=64)
-    p.add_argument("--phase1-shards", type=int, default=2)
+    p.add_argument("--phase1-shards", type=int, default=8)
     p.add_argument("--rollout-arithmetic", choices=("ieee", "tf32"), default="ieee")
     p.add_argument("--scorer-arithmetic", choices=("ieee", "tf32"), default="ieee")
     p.add_argument("--vocab-precision", choices=("fp32_fast", "fp64_ref"), default="fp32_fast")
@@ -2939,16 +3223,12 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="command", required=True)
 
     p_cal = sub.add_parser("calibrate", help="Stage 1 Job 22 replay calibration OR --fresh-ieee-baseline")
-    p_cal.add_argument("--job22-dir", default="", help="Immutable Job 22 rollout directory for replay calibration")
-    p_cal.add_argument(
-        "--fresh-ieee-baseline",
-        action="store_true",
-        help="Run fresh matched IEEE-vLLM generation + IEEE-JVP scoring baseline (Wave 2A gate)",
-    )
-    p_cal.add_argument("--checkpoint", default="", help="Checkpoint path for --fresh-ieee-baseline")
-    p_cal.add_argument("--dir-ref-a", default="", help="Chord start checkpoint for --fresh-ieee-baseline")
-    p_cal.add_argument("--dir-ref-b", default="", help="Chord end checkpoint for --fresh-ieee-baseline")
-    p_cal.add_argument("--n-replicates", type=int, default=2, help="Replicate count for --fresh-ieee-baseline")
+    p_cal.add_argument("--job22-dir", default="")
+    p_cal.add_argument("--fresh-ieee-baseline", action="store_true")
+    p_cal.add_argument("--checkpoint", default="")
+    p_cal.add_argument("--dir-ref-a", default="")
+    p_cal.add_argument("--dir-ref-b", default="")
+    p_cal.add_argument("--n-replicates", type=int, default=2)
     p_cal.add_argument("--output-dir", required=True)
     p_cal.add_argument("--checkpoints", default="weak_u0,weak_u16,strong_u16,weak_u32,term_u32")
     p_cal.add_argument("--regimes", default="all")
@@ -2959,32 +3239,36 @@ def build_parser() -> argparse.ArgumentParser:
     _add_common_rollout_args(p_cal)
 
     p_op = sub.add_parser("operators", help="Stage 2/3 calibrated multi-GPU JVP native operators")
-    p_op.add_argument("--checkpoints", nargs="+", required=True, help="LABEL=PATH checkpoint entries")
-    p_op.add_argument("--chord-dirs", nargs="+", required=True, help="NAME=PATH_A:PATH_B chord directions")
+    p_op.add_argument("--checkpoints", nargs="+", required=True)
+    p_op.add_argument("--chord-dirs", nargs="+", required=True)
     p_op.add_argument("--matched-null-of", default="")
     p_op.add_argument("--n-iso-orth", type=int, default=1)
     p_op.add_argument("--orth-seed", type=int, default=20261222)
     p_op.add_argument("--perturb-directions", default="")
     p_op.add_argument("--radii", default="0.15,0.30")
     p_op.add_argument("--stationary-bank-path", default="")
-    p_op.add_argument(
-        "--reuse-rollouts-from",
-        default="",
-        help="Immutable rollouts directory (strictly enforces rollout_arithmetic == scorer_arithmetic)",
-    )
+    p_op.add_argument("--reuse-rollouts-from", default="")
     p_op.add_argument("--output-dir", required=True)
     p_op.add_argument("--chunk-size", type=int, default=512)
     p_op.add_argument("--attn-block-size", type=int, default=256)
     _add_common_rollout_args(p_op)
 
     p_ce = sub.add_parser("cross-eval", help="Stage 4A Proposition 7 forward-only N x N cross-evaluation")
-    p_ce.add_argument("--checkpoints", nargs="+", required=True, help="BUDGET=PATH strictly increasing entries")
+    p_ce.add_argument("--checkpoints", nargs="+", required=True)
     p_ce.add_argument("--output-dir", required=True)
     p_ce.add_argument("--stationary-bank-path", default="")
     p_ce.add_argument("--generator-role", choices=("student", "teacher"), default="student")
     p_ce.add_argument("--training-source-label", default="online")
     p_ce.add_argument("--chunk-size", type=int, default=1024)
-    p_ce.add_argument("--batch-size", type=int, default=4, help="Right-padded batch size for fp32_fast forward scoring")
+    p_ce.add_argument(
+        "--batch-size",
+        type=int,
+        default=4,
+        help=(
+            "1D zero-padding mirror_packed_fp32 under mirror_efficient_fp32 "
+            "(exact causal parity with 1; >1 batches faster)"
+        ),
+    )
     p_ce.add_argument("--split-scorers", action=argparse.BooleanOptionalAction, default=True)
     _add_common_rollout_args(p_ce)
 
@@ -2995,8 +3279,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_res.add_argument("--dir-ref-b", required=True)
     p_res.add_argument("--output-dir", required=True)
     p_res.add_argument("--mode", choices=("rkl", "fkl", "term_rkl"), default="rkl")
-    p_res.add_argument("--preconds", default="all", help="Comma-separated subset of euclid,adam_diag or 'all'")
-    p_res.add_argument("--branches", default="centered,raw", help="Comma-separated subset of centered,raw")
+    p_res.add_argument("--preconds", default="all")
+    p_res.add_argument("--branches", default="centered,raw")
     p_res.add_argument("--steps", default="1,4,16")
     p_res.add_argument("--eps", type=float, default=0.15)
     p_res.add_argument("--delta-h", type=float, default=0.05)

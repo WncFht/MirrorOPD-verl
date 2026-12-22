@@ -34,7 +34,7 @@ from urllib.parse import quote
 
 from examples.mirroropd import paths
 from examples.mirroropd.assets import registry
-from examples.mirroropd.research.backends import hf, params, vocab
+from examples.mirroropd.research.backends import hf, params, vllm_rollout, vocab
 from examples.mirroropd.research.core import artifacts, io, statistics
 
 if TYPE_CHECKING:
@@ -746,7 +746,7 @@ def normalize_sampling_protocol(protocol: Mapping[str, Any]) -> dict[str, Any]:
         raise ValueError(f"max_new_tokens must be >= 1, got {max_new_tokens!r}")
     stop_raw = protocol.get("stop_token_ids") or ()
     stop_ids = sorted({int(x) for x in stop_raw})
-    return {
+    out: dict[str, Any] = {
         "sampler_namespace": "coherence-rollout-v1",
         "engine": engine,
         "dtype": str(protocol.get("dtype", "bf16")),
@@ -757,6 +757,12 @@ def normalize_sampling_protocol(protocol: Mapping[str, Any]) -> dict[str, Any]:
         "seed": seed,
         "stop_token_ids": stop_ids,
     }
+    if protocol.get("gpu_memory_utilization") is not None:
+        gmu = float(protocol["gpu_memory_utilization"])
+        if not math.isfinite(gmu) or not (0.0 < gmu <= 1.0):
+            raise ValueError(f"Invalid gpu_memory_utilization: {gmu!r}")
+        out["gpu_memory_utilization"] = gmu
+    return out
 
 
 def build_rollout_cache_identity(
@@ -1067,6 +1073,8 @@ def _generate_rollouts_hf(
                 "pad_token_id": pad_id,
                 "use_cache": True,
             }
+            if stop_set:
+                gen_kwargs["eos_token_id"] = sorted(stop_set)
             if do_sample:
                 gen_kwargs["temperature"] = float(protocol["temperature"])
                 gen_kwargs["top_p"] = float(protocol["top_p"])
@@ -1096,6 +1104,17 @@ def _generate_rollouts_hf(
     return results
 
 
+def _pick_vllm_staging_parent() -> str | None:
+    shm = Path("/dev/shm")
+    if shm.is_dir() and os.access(shm, os.W_OK):
+        try:
+            if shutil.disk_usage(shm).free >= 2 * 1024**3:
+                return str(shm)
+        except OSError:
+            pass
+    return None
+
+
 def _generate_rollouts_vllm(
     model_path: Path,
     tokenizer_path: Path,
@@ -1104,17 +1123,22 @@ def _generate_rollouts_vllm(
     *,
     base_hf_model: str | Path | None = None,
 ) -> list[dict[str, Any]]:
+    for env_k, env_v in vllm_rollout.build_vllm_env().items():
+        os.environ.setdefault(env_k, env_v)
+
     import torch
     from transformers import AutoTokenizer
     from vllm import LLM, SamplingParams
 
     tmp_dir: Path | None = None
     serve_dir = model_path
+    llm: Any | None = None
     try:
         if _is_fsdp2_dir(model_path) and not (model_path / "model.safetensors").is_file():
             if base_hf_model is None:
                 raise ValueError("base_hf_model is required to export FSDP2 shards for vLLM rollout cache")
-            tmp_dir = Path(tempfile.mkdtemp(prefix="coherence_vllm_export_"))
+            staging_parent = _pick_vllm_staging_parent()
+            tmp_dir = Path(tempfile.mkdtemp(prefix="coherence_vllm_export_", dir=staging_parent))
             model = load_model_for_probe(
                 model_path,
                 base_hf_model=base_hf_model,
@@ -1129,18 +1153,26 @@ def _generate_rollouts_vllm(
             gc.collect()
             serve_dir = tmp_dir
 
-        vllm_dtype = "float32" if protocol["dtype"] == "fp32" else "bfloat16"
-        llm = LLM(
-            model=str(serve_dir),
-            tokenizer=str(tokenizer_path),
-            tensor_parallel_size=1,
-            dtype=vllm_dtype,
-            enforce_eager=True,
+        max_new = int(protocol["max_new_tokens"])
+        max_prompt_len = max((len(r["prompt_ids"]) for r in prompt_rows), default=0)
+        max_model_len = max(max_new + 4096, max_prompt_len + max_new)
+        engine_kwargs = vllm_rollout.build_vllm_engine_kwargs(
+            serve_dir,
+            dtype_str=str(protocol["dtype"]),
+            max_new_tokens=max_new,
+            gpu_memory_utilization=float(protocol.get("gpu_memory_utilization", 0.90)),
+            extra_kwargs={
+                "tokenizer": str(tokenizer_path),
+                "max_model_len": max_model_len,
+                "enforce_eager": True,
+            },
         )
+        engine_kwargs.pop("compilation_config", None)
+        llm = LLM(**engine_kwargs)
         sp_kwargs: dict[str, Any] = {
             "temperature": float(protocol["temperature"]),
             "top_p": float(protocol["top_p"]),
-            "max_tokens": int(protocol["max_new_tokens"]),
+            "max_tokens": max_new,
             "seed": int(protocol["seed"]),
         }
         if int(protocol["top_k"]) > 0:
@@ -1160,12 +1192,17 @@ def _generate_rollouts_vllm(
                     "finish_reason": cand.finish_reason,
                 }
             )
-        del llm
+        return results
+    finally:
+        if llm is not None:
+            try:
+                llm.llm_engine.engine_core.shutdown()
+            except Exception:
+                pass
+            del llm
         gc.collect()
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
-        return results
-    finally:
         if tmp_dir is not None:
             shutil.rmtree(tmp_dir, ignore_errors=True)
 
@@ -1204,15 +1241,183 @@ def finalize_coherence_metrics(
     }
 
 
-def _subset_state_dict(state: Mapping[str, torch.Tensor], keys: Sequence[str]) -> dict[str, torch.Tensor]:
-    return {k: state[k] for k in keys}
+_DEFAULT_MAX_GRAD_BANK_BYTES: int = 4 * 1024**3
+_BLAS_GRAM_COL_CHUNK: int = 262_144
+_STREAMING_SKETCH_DIM: int = 2048
 
 
-def _subset_metric(metric: params.Metric, keys: Sequence[str]) -> params.Metric:
-    if metric.is_identity:
-        return params.Metric()
-    assert metric.d is not None
-    return params.Metric({k: metric.d[k] for k in keys}, device=metric.device)
+def _param_group_label(key: str) -> str:
+    mod, depth = params.classify_param_group(key)
+    return "emb" if mod == "emb" else f"{depth}_{mod}"
+
+
+def _coherence_from_gram(
+    gram: torch.Tensor,
+    *,
+    with_bootstrap: bool,
+    n_bootstrap: int = 2000,
+    seed: int = 42,
+) -> dict[str, Any]:
+    import torch
+
+    n_q = int(gram.shape[0])
+    if n_q < 2:
+        raise ValueError(f"Coherence requires at least 2 prompts, got n_q={n_q}")
+    diag = gram.diag().clamp_min(0.0)
+    q_norms2 = [float(x) for x in diag.tolist()]
+    sum_sq = float(diag.sum().item())
+    nall2 = float(gram.sum().item())
+    half = n_q // 2
+    na2 = float(gram[:half, :half].sum().item())
+    nb2 = float(gram[half:, half:].sum().item())
+    dab = float(gram[:half, half:].sum().item())
+    res: dict[str, Any] = dict(finalize_coherence_metrics(sum_sq, nall2, na2, nb2, dab, n_q))
+
+    norms = torch.sqrt(diag)
+    nz = norms > 1e-18
+    n_nonzero = int(nz.sum().item())
+    if n_nonzero >= 2:
+        inv_n = 1.0 / norms[nz]
+        cos_mat = gram[nz][:, nz] * (inv_n[:, None] * inv_n[None, :])
+        unit_sum_sq = float(cos_mat.sum().item())
+        res["mean_pairwise_cos"] = float((unit_sum_sq - n_nonzero) / (n_nonzero * (n_nonzero - 1)))
+    else:
+        res["mean_pairwise_cos"] = 0.0
+
+    sum_q4 = sum(v * v for v in q_norms2)
+    res["q_grad_ess_frac"] = float((sum_sq * sum_sq) / (n_q * sum_q4)) if sum_q4 > 0.0 else 0.0
+    res["sum_norm2"] = float(sum_sq)
+
+    if with_bootstrap and n_bootstrap >= 40:
+        loo_num = ((gram.sum(dim=1) - diag) / float(n_q - 1)).tolist()
+        res["D_Q_bootstrap"] = statistics.signed_ratio_ci(loo_num, q_norms2, n=n_bootstrap, seed=seed)
+        res["E_norm2_ci95"] = statistics.mean_ci(q_norms2, n=n_bootstrap, seed=seed)
+    return res
+
+
+def _spectrum_from_gram(gram: torch.Tensor, *, top_k: int = 8) -> dict[str, Any]:
+    import torch
+
+    n_q = int(gram.shape[0])
+    _, gram_svals, _ = params.thin_svd(gram.to(torch.float64))
+    pos_svals = gram_svals.clamp_min(0.0)
+    grad_svals = torch.sqrt(pos_svals)
+    total_e = float(pos_svals.sum().item())
+    if total_e > 0.0:
+        probs = pos_svals / total_e
+        pos = probs[probs > 0.0]
+        eff_rank = float(math.exp(-(pos * pos.log()).sum().item()))
+        s4 = float((pos_svals * pos_svals).sum().item())
+        pr = float((total_e * total_e) / s4) if s4 > 0.0 else 0.0
+        top1_share = float((pos_svals[0] / total_e).item())
+    else:
+        eff_rank, pr, top1_share = 0.0, 0.0, 0.0
+    return {
+        "top_singular_values": [float(x) for x in grad_svals[: min(int(top_k), n_q)].tolist()],
+        "top1_energy_share": top1_share,
+        "effective_rank": eff_rank,
+        "participation_ratio": pr,
+    }
+
+
+def compute_group_gram_matrices_blas(
+    per_q_grads: Sequence[Mapping[str, torch.Tensor]],
+    *,
+    metric: params.Metric | None = None,
+    col_chunk_elems: int = _BLAS_GRAM_COL_CHUNK,
+) -> tuple[dict[str, torch.Tensor], torch.Tensor]:
+    """Compute exact per-group and global ``[N, N]`` Gram matrices layer-by-layer via BLAS ``X @ X.T``.
+
+    Reads each parameter tensor once across ``N`` prompts in chunked columns of at most
+    ``col_chunk_elems`` elements instead of an ``O(N^2 * P)`` pairwise Python loop.
+    """
+    import torch
+
+    n_q = len(per_q_grads)
+    if n_q < 2:
+        raise ValueError(f"Gram matrix requires at least 2 per-question gradients, got {n_q}")
+    active_metric = params.Metric() if metric is None else metric
+    all_keys = tuple(sorted(per_q_grads[0].keys()))
+    if not all_keys:
+        raise ValueError("Gradient state dicts must be non-empty")
+    if not active_metric.is_identity:
+        assert active_metric.d is not None
+        if set(active_metric.d.keys()) != set(all_keys):
+            raise KeyError("State dict keys do not match Metric keys")
+
+    group_grams: dict[str, torch.Tensor] = {}
+    step = max(1, int(col_chunk_elems))
+    with torch.no_grad():
+        for k in all_keys:
+            label = _param_group_label(k)
+            g_grp = group_grams.get(label)
+            if g_grp is None:
+                g_grp = torch.zeros((n_q, n_q), dtype=torch.float64)
+                group_grams[label] = g_grp
+
+            first = per_q_grads[0][k]
+            numel = int(first.numel())
+            if numel == 0:
+                continue
+            w_flat = (
+                active_metric.d[k].detach().cpu().to(torch.float64).reshape(-1)
+                if (not active_metric.is_identity and active_metric.d is not None)
+                else None
+            )
+            if w_flat is not None and int(w_flat.numel()) != numel:
+                raise ValueError(f"Shape mismatch on {k!r}: metric has {int(w_flat.numel())} vs grad {numel}")
+
+            flats = [g[k].detach().reshape(-1) for g in per_q_grads]
+            for c0 in range(0, numel, step):
+                c1 = min(c0 + step, numel)
+                x = torch.stack([t[c0:c1].to(device="cpu", dtype=torch.float64) for t in flats], dim=0)
+                if not bool(torch.isfinite(x).all().item()):
+                    raise FloatingPointError(f"Non-finite gradient entries detected on {k!r}")
+                if w_flat is not None:
+                    xw = x * w_flat[c0:c1].unsqueeze(0)
+                    g_grp.addmm_(xw, x.T)
+                else:
+                    g_grp.addmm_(x, x.T)
+
+    gram_all = torch.zeros((n_q, n_q), dtype=torch.float64)
+    for g_grp in group_grams.values():
+        gram_all.add_(g_grp)
+    # Symmetrize floating-point rounding dust
+    gram_all = 0.5 * (gram_all + gram_all.T)
+    for label in list(group_grams.keys()):
+        group_grams[label] = 0.5 * (group_grams[label] + group_grams[label].T)
+    return group_grams, gram_all
+
+
+def _coherence_report_from_group_grams(
+    group_grams: Mapping[str, torch.Tensor],
+    gram_all: torch.Tensor,
+    *,
+    n_bootstrap: int = 2000,
+    seed: int = 42,
+) -> dict[str, Any]:
+    import torch
+
+    out: dict[str, Any] = {
+        "all": _coherence_from_gram(gram_all, with_bootstrap=True, n_bootstrap=n_bootstrap, seed=seed),
+        "groups": {
+            label: _coherence_from_gram(g_mat, with_bootstrap=False, n_bootstrap=0, seed=seed)
+            for label, g_mat in sorted(group_grams.items())
+        },
+    }
+    backbone_mats = [g_mat for label, g_mat in group_grams.items() if label != "emb"]
+    if backbone_mats:
+        gram_bb = torch.zeros_like(gram_all)
+        for g_mat in backbone_mats:
+            gram_bb.add_(g_mat)
+        out["backbone"] = _coherence_from_gram(gram_bb, with_bootstrap=True, n_bootstrap=n_bootstrap, seed=seed)
+    if "emb" in group_grams:
+        out["emb"] = _coherence_from_gram(group_grams["emb"], with_bootstrap=False, n_bootstrap=0, seed=seed)
+        tot_e = out["all"]["sum_norm2"]
+        out["emb_energy_share"] = float(out["emb"]["sum_norm2"] / tot_e) if tot_e > 0.0 else 0.0
+    else:
+        out["emb_energy_share"] = 0.0
+    return out
 
 
 def compute_coherence_from_gradients(
@@ -1222,91 +1427,314 @@ def compute_coherence_from_gradients(
     n_bootstrap: int = 2000,
     seed: int = 42,
 ) -> dict[str, Any]:
-    """Compute exact global, backbone, and per-group gradient coherence & pairwise alignment via ``Metric``."""
+    """Compute exact global, backbone, and per-group gradient coherence & pairwise alignment via BLAS Gram."""
+    group_grams, gram_all = compute_group_gram_matrices_blas(per_q_grads, metric=metric)
+    return _coherence_report_from_group_grams(group_grams, gram_all, n_bootstrap=n_bootstrap, seed=seed)
+
+
+def _countsketch_and_norm2(
+    tensor: torch.Tensor,
+    *,
+    key_name: str,
+    key_seed: int,
+    sketch_dim: int,
+    weight: torch.Tensor | None = None,
+    chunk_elems: int = 1_048_576,
+) -> tuple[torch.Tensor, float]:
+    """Single-pass chunked FP64 weighted norm^2 + CountSketch projection (O(chunk_elems) peak VRAM)."""
     import torch
 
-    n_q = len(per_q_grads)
-    if n_q < 2:
-        raise ValueError(f"Coherence requires at least 2 per-question gradients, got {n_q}")
-    active_metric = params.Metric() if metric is None else metric
-    all_keys = tuple(sorted(per_q_grads[0].keys()))
-    if not all_keys:
-        raise ValueError("Gradient state dicts must be non-empty")
+    flat = tensor.detach().reshape(-1)
+    w_flat = weight.detach().reshape(-1) if weight is not None else None
+    numel = int(flat.numel())
+    dev = flat.device
+    out = torch.zeros(sketch_dim, dtype=torch.float64, device=dev)
+    sq_sum = 0.0
+    step = max(1, int(chunk_elems))
+    base_seed = int(key_seed) & 0x7FFFFFFF
+    for c0 in range(0, numel, step):
+        c1 = min(c0 + step, numel)
+        vals = flat[c0:c1].to(torch.float64)
+        if not bool(torch.isfinite(vals).all().item()):
+            raise FloatingPointError(f"Non-finite gradient detected on {key_name!r}")
+        if w_flat is not None:
+            wc = w_flat[c0:c1].to(device=dev, dtype=torch.float64)
+            sq_sum += float((vals * vals * wc).sum().item())
+            vals = vals * torch.sqrt(wc.clamp_min(0.0))
+        else:
+            sq_sum += float((vals * vals).sum().item())
+        pos = torch.arange(c0, c1, device=dev, dtype=torch.int64) + base_seed
+        idx = torch.remainder((pos * 2654435761) ^ (pos >> 16), sketch_dim)
+        sign = 1.0 - 2.0 * (((pos * 2246822519) >> 31) & 1).to(torch.float64)
+        out.scatter_add_(0, idx, vals * sign)
+    return out.cpu(), sq_sum
 
-    def _eval_subset(sub_keys: Sequence[str], *, with_bootstrap: bool) -> dict[str, Any]:
-        sub_m = _subset_metric(active_metric, sub_keys)
-        half = n_q // 2
-        sum_a = {k: torch.zeros_like(per_q_grads[0][k], dtype=torch.float64) for k in sub_keys}
-        sum_b = {k: torch.zeros_like(per_q_grads[0][k], dtype=torch.float64) for k in sub_keys}
-        unit_sum = {k: torch.zeros_like(per_q_grads[0][k], dtype=torch.float64) for k in sub_keys}
-        q_norms2: list[float] = []
-        n_nonzero = 0
 
-        for idx, g in enumerate(per_q_grads):
-            sub_g = _subset_state_dict(g, sub_keys)
-            nrm = sub_m.norm(sub_g)
-            nrm2 = nrm * nrm
-            q_norms2.append(nrm2)
-            target = sum_a if idx < half else sum_b
-            for k in sub_keys:
-                tk = sub_g[k].detach().cpu().to(torch.float64)
-                target[k].add_(tk)
-                if nrm > 1e-18:
-                    unit_sum[k].add_(tk / nrm)
-            if nrm > 1e-18:
-                n_nonzero += 1
+class _StreamingCoherenceAccumulator:
+    """O(1)-RAM streaming first/second moment + CountSketch accumulator for large models.
 
-        sum_all = {k: sum_a[k] + sum_b[k] for k in sub_keys}
+    Computes exact ``E_norm2``, ``signal_norm2``, ``var_trace``, ``D_Q``, ``B_noise``,
+    ``cos_half_split``, ``mean_pairwise_cos``, ``q_grad_ess_frac``, ``backbone``, ``emb``,
+    and per-group metrics without ever retaining all ``N`` full gradients in RAM.
+    """
+
+    def __init__(
+        self,
+        param_names: Sequence[str],
+        n_questions: int,
+        *,
+        metric: params.Metric | None = None,
+        sketch_dim: int = _STREAMING_SKETCH_DIM,
+    ) -> None:
+        self.all_keys = tuple(sorted(param_names))
+        self.n_q = int(n_questions)
+        if self.n_q < 2:
+            raise ValueError(f"Coherence requires at least 2 prompts, got {self.n_q}")
+        self.half = self.n_q // 2
+        self.metric = params.Metric() if metric is None else metric
+        self.sketch_dim = int(sketch_dim)
+
+        self.groups: dict[str, list[str]] = {}
+        for k in self.all_keys:
+            self.groups.setdefault(_param_group_label(k), []).append(k)
+        self.backbone_keys = [k for k in self.all_keys if _param_group_label(k) != "emb"]
+        self.emb_keys = [k for k in self.all_keys if _param_group_label(k) == "emb"]
+
+        self.sum_a: dict[str, Any] = {}
+        self.sum_b: dict[str, Any] = {}
+        self.unit_all: dict[str, Any] = {}
+        self.unit_bb: dict[str, Any] = {}
+        self.unit_grp: dict[str, Any] = {}
+
+        self.q_norms2_all: list[float] = []
+        self.q_norms2_bb: list[float] = []
+        self.q_norms2_grp: dict[str, list[float]] = {lbl: [] for lbl in self.groups}
+        self.n_nz_all = 0
+        self.n_nz_bb = 0
+        self.n_nz_grp: dict[str, int] = {lbl: 0 for lbl in self.groups}
+        self.sketches_all: list[Any] = []
+        self.sketches_bb: list[Any] = []
+        self._count = 0
+
+    def _weight_for(self, key: str) -> torch.Tensor | None:
+        if self.metric.is_identity or self.metric.d is None:
+            return None
+        return self.metric.d[key]
+
+    def add_gradient(self, grad: Mapping[str, torch.Tensor]) -> None:
+        import torch
+
+        idx = self._count
+        self._count += 1
+        use_a = idx < self.half
+
+        # Pass 1 over tensors of this SINGLE gradient: exact per-group squared norms + sketches
+        grp_sq: dict[str, float] = {lbl: 0.0 for lbl in self.groups}
+        sk_all = torch.zeros(self.sketch_dim, dtype=torch.float64)
+        sk_bb = torch.zeros(self.sketch_dim, dtype=torch.float64) if self.backbone_keys else None
+
+        with torch.no_grad():
+            for ki, k in enumerate(self.all_keys):
+                w = self._weight_for(k)
+                sk_k, sq = _countsketch_and_norm2(
+                    grad[k],
+                    key_name=k,
+                    key_seed=(ki + 1) * 1000003,
+                    sketch_dim=self.sketch_dim,
+                    weight=w,
+                )
+                lbl = _param_group_label(k)
+                grp_sq[lbl] += sq
+                sk_all.add_(sk_k)
+                if sk_bb is not None and lbl != "emb":
+                    sk_bb.add_(sk_k)
+
+            all_sq = sum(grp_sq.values())
+            bb_sq = sum(v for lbl, v in grp_sq.items() if lbl != "emb")
+            self.q_norms2_all.append(all_sq)
+            if self.backbone_keys:
+                self.q_norms2_bb.append(bb_sq)
+            for lbl, sq in grp_sq.items():
+                self.q_norms2_grp[lbl].append(sq)
+
+            nrm_all = math.sqrt(max(0.0, all_sq))
+            nrm_bb = math.sqrt(max(0.0, bb_sq))
+            if nrm_all > 1e-18:
+                self.n_nz_all += 1
+            if self.backbone_keys and nrm_bb > 1e-18:
+                self.n_nz_bb += 1
+            grp_nrms: dict[str, float] = {}
+            for lbl, sq in grp_sq.items():
+                gn = math.sqrt(max(0.0, sq))
+                grp_nrms[lbl] = gn
+                if gn > 1e-18:
+                    self.n_nz_grp[lbl] += 1
+
+            # Pass 2 over this single gradient: accumulate running sums on CPU
+            for k in self.all_keys:
+                g_cpu = grad[k].detach().cpu().to(torch.float64)
+                lbl = _param_group_label(k)
+                target = self.sum_a if use_a else self.sum_b
+                if k not in target:
+                    target[k] = g_cpu.clone()
+                else:
+                    target[k].add_(g_cpu)
+                if nrm_all > 1e-18:
+                    u_inc = (g_cpu / nrm_all).to(torch.float32)
+                    if k not in self.unit_all:
+                        self.unit_all[k] = u_inc.clone()
+                    else:
+                        self.unit_all[k].add_(u_inc)
+                if self.backbone_keys and lbl != "emb" and nrm_bb > 1e-18:
+                    u_inc = (g_cpu / nrm_bb).to(torch.float32)
+                    if k not in self.unit_bb:
+                        self.unit_bb[k] = u_inc.clone()
+                    else:
+                        self.unit_bb[k].add_(u_inc)
+                if grp_nrms[lbl] > 1e-18:
+                    u_inc = (g_cpu / grp_nrms[lbl]).to(torch.float32)
+                    if k not in self.unit_grp:
+                        self.unit_grp[k] = u_inc.clone()
+                    else:
+                        self.unit_grp[k].add_(u_inc)
+
+        self.sketches_all.append(sk_all)
+        if sk_bb is not None:
+            self.sketches_bb.append(sk_bb)
+
+    def mean_grad(self) -> dict[str, torch.Tensor]:
+        import torch
+
+        inv_n = 1.0 / float(max(1, self._count))
+        out: dict[str, torch.Tensor] = {}
+        for k in self.all_keys:
+            a = self.sum_a.get(k)
+            b = self.sum_b.get(k)
+            if a is not None and b is not None:
+                out[k] = (a + b) * inv_n
+            elif a is not None:
+                out[k] = a * inv_n
+            elif b is not None:
+                out[k] = b * inv_n
+            else:
+                out[k] = torch.zeros((), dtype=torch.float64)
+        return out
+
+    def _subset_dot(
+        self,
+        map_x: Mapping[str, torch.Tensor],
+        map_y: Mapping[str, torch.Tensor],
+        keys: Sequence[str],
+    ) -> float:
+        import torch
+
+        acc = 0.0
+        with torch.no_grad():
+            for k in keys:
+                tx = map_x.get(k)
+                ty = map_y.get(k)
+                if tx is None or ty is None:
+                    continue
+                prod = tx.to(torch.float64) * ty.to(torch.float64)
+                w = self._weight_for(k)
+                if w is not None:
+                    prod = prod * w.detach().cpu().to(torch.float64)
+                acc += float(prod.sum().item())
+        return acc
+
+    def _finalize_subset(
+        self,
+        keys: Sequence[str],
+        q_norms2: Sequence[float],
+        unit_map: Mapping[str, torch.Tensor],
+        n_nonzero: int,
+        sketches: Sequence[torch.Tensor] | None,
+        *,
+        with_bootstrap: bool,
+        n_bootstrap: int,
+        seed: int,
+    ) -> dict[str, Any]:
+        import torch
+
+        na2 = self._subset_dot(self.sum_a, self.sum_a, keys)
+        nb2 = self._subset_dot(self.sum_b, self.sum_b, keys)
+        dab = self._subset_dot(self.sum_a, self.sum_b, keys)
+        nall2 = na2 + nb2 + 2.0 * dab
         sum_sq = sum(q_norms2)
-        na2 = sub_m.dot(sum_a, sum_a)
-        nb2 = sub_m.dot(sum_b, sum_b)
-        dab = sub_m.dot(sum_a, sum_b)
-        nall2 = sub_m.dot(sum_all, sum_all)
-        res: dict[str, Any] = dict(finalize_coherence_metrics(sum_sq, nall2, na2, nb2, dab, n_q))
+        res: dict[str, Any] = dict(finalize_coherence_metrics(sum_sq, nall2, na2, nb2, dab, self._count))
 
         if n_nonzero >= 2:
-            unit_sum_sq = sub_m.dot(unit_sum, unit_sum)
+            unit_sum_sq = self._subset_dot(unit_map, unit_map, keys)
             res["mean_pairwise_cos"] = float((unit_sum_sq - n_nonzero) / (n_nonzero * (n_nonzero - 1)))
         else:
             res["mean_pairwise_cos"] = 0.0
 
         sum_q4 = sum(v * v for v in q_norms2)
-        res["q_grad_ess_frac"] = float((sum_sq * sum_sq) / (n_q * sum_q4)) if sum_q4 > 0.0 else 0.0
+        res["q_grad_ess_frac"] = float((sum_sq * sum_sq) / (self._count * sum_q4)) if sum_q4 > 0.0 else 0.0
         res["sum_norm2"] = float(sum_sq)
 
-        if with_bootstrap and n_bootstrap >= 40:
-            # Per-prompt leave-one-out alignment numerator: <g_i, sum_{j != i} g_j> / (N - 1)
-            loo_num: list[float] = []
-            for idx, g in enumerate(per_q_grads):
-                sub_g = _subset_state_dict(g, sub_keys)
-                dot_all = sub_m.dot(sub_g, sum_all)
-                loo_num.append((dot_all - q_norms2[idx]) / float(n_q - 1))
+        if with_bootstrap and n_bootstrap >= 40 and sketches:
+            sk_mat = torch.stack(list(sketches), dim=0)
+            g_sk = sk_mat @ sk_mat.T
+            # Replace diagonal with exact squared norms while keeping unbiased sketch off-diagonals
+            off_sums = g_sk.sum(dim=1) - g_sk.diag()
+            loo_num = (off_sums / float(self._count - 1)).tolist()
             res["D_Q_bootstrap"] = statistics.signed_ratio_ci(loo_num, q_norms2, n=n_bootstrap, seed=seed)
             res["E_norm2_ci95"] = statistics.mean_ci(q_norms2, n=n_bootstrap, seed=seed)
         return res
 
-    backbone_keys = [k for k in all_keys if params.classify_param_group(k)[0] != "emb"]
-    emb_keys = [k for k in all_keys if params.classify_param_group(k)[0] == "emb"]
+    def finalize(self, *, n_bootstrap: int = 2000, seed: int = 42) -> tuple[dict[str, Any], dict[str, Any]]:
+        import torch
 
-    by_group_keys: dict[str, list[str]] = {}
-    for k in all_keys:
-        mod, depth = params.classify_param_group(k)
-        label = "emb" if mod == "emb" else f"{depth}_{mod}"
-        by_group_keys.setdefault(label, []).append(k)
+        out: dict[str, Any] = {
+            "all": self._finalize_subset(
+                self.all_keys,
+                self.q_norms2_all,
+                self.unit_all,
+                self.n_nz_all,
+                self.sketches_all,
+                with_bootstrap=True,
+                n_bootstrap=n_bootstrap,
+                seed=seed,
+            ),
+            "groups": {
+                lbl: self._finalize_subset(
+                    gkeys,
+                    self.q_norms2_grp[lbl],
+                    self.unit_grp,
+                    self.n_nz_grp[lbl],
+                    None,
+                    with_bootstrap=False,
+                    n_bootstrap=0,
+                    seed=seed,
+                )
+                for lbl, gkeys in sorted(self.groups.items())
+            },
+        }
+        if self.backbone_keys:
+            out["backbone"] = self._finalize_subset(
+                self.backbone_keys,
+                self.q_norms2_bb,
+                self.unit_bb,
+                self.n_nz_bb,
+                self.sketches_bb,
+                with_bootstrap=True,
+                n_bootstrap=n_bootstrap,
+                seed=seed,
+            )
+        if self.emb_keys:
+            out["emb"] = out["groups"]["emb"]
+            tot_e = out["all"]["sum_norm2"]
+            out["emb_energy_share"] = float(out["emb"]["sum_norm2"] / tot_e) if tot_e > 0.0 else 0.0
+        else:
+            out["emb_energy_share"] = 0.0
 
-    out: dict[str, Any] = {
-        "all": _eval_subset(all_keys, with_bootstrap=True),
-        "groups": {label: _eval_subset(gkeys, with_bootstrap=False) for label, gkeys in sorted(by_group_keys.items())},
-    }
-    if backbone_keys:
-        out["backbone"] = _eval_subset(backbone_keys, with_bootstrap=True)
-    if emb_keys:
-        out["emb"] = _eval_subset(emb_keys, with_bootstrap=False)
-        tot_e = out["all"]["sum_norm2"]
-        out["emb_energy_share"] = float(out["emb"]["sum_norm2"] / tot_e) if tot_e > 0.0 else 0.0
-    else:
-        out["emb_energy_share"] = 0.0
-    return out
+        sk_mat = torch.stack(self.sketches_all, dim=0)
+        gram_sk = sk_mat @ sk_mat.T
+        gram_sk = 0.5 * (gram_sk + gram_sk.T)
+        spectrum = _spectrum_from_gram(gram_sk)
+        spectrum["mode"] = "streaming_countsketch"
+        return out, spectrum
 
 
 def compute_gradient_spectrum(
@@ -1422,7 +1850,7 @@ def _chunked_sampled_or_sft_backward(
     return total_loss
 
 
-def compute_per_question_gradients(
+def _iter_per_question_gradients(
     model: Any,
     trajectories: Sequence[Trajectory],
     teacher_hiddens: Sequence[torch.Tensor] | None,
@@ -1435,8 +1863,9 @@ def compute_per_question_gradients(
     row_weights_list: Sequence[torch.Tensor | None] | None = None,
     param_filter: Callable[[str], bool] | None = None,
     activation_checkpointing: bool = False,
-) -> tuple[list[dict[str, torch.Tensor]], list[float]]:
-    """Compute per-question parameter gradients via ``backends.{hf,vocab}``."""
+    offload_cpu: bool = True,
+) -> Any:
+    """Stream per-question parameter gradients one trajectory at a time."""
     import torch
 
     if objective not in SUPPORTED_OBJECTIVES:
@@ -1453,8 +1882,6 @@ def compute_per_question_gradients(
         raise ValueError("No trainable parameters selected for gradient computation")
 
     device = next(model.parameters()).device
-    per_q_grads: list[dict[str, torch.Tensor]] = []
-    per_q_losses: list[float] = []
 
     with hf.training_mode(model, activation_checkpointing=activation_checkpointing):
         for qi, traj in enumerate(trajectories):
@@ -1493,18 +1920,103 @@ def compute_per_question_gradients(
                     denominator=denom,
                 )
 
-            grad_dict = {
-                name: (
-                    p.grad.detach().cpu().to(torch.float32).clone()
-                    if p.grad is not None
-                    else torch.zeros_like(p, device="cpu", dtype=torch.float32)
-                )
-                for name, p in named_params
-            }
-            per_q_grads.append(grad_dict)
-            per_q_losses.append(float(loss_val))
+            if offload_cpu:
+                grad_dict = {
+                    name: (
+                        p.grad.detach().cpu().to(torch.float32).clone()
+                        if p.grad is not None
+                        else torch.zeros_like(p, device="cpu", dtype=torch.float32)
+                    )
+                    for name, p in named_params
+                }
+            else:
+                grad_dict = {
+                    name: (p.grad.detach() if p.grad is not None else torch.zeros_like(p)) for name, p in named_params
+                }
+            yield grad_dict, float(loss_val)
+            del grad_dict
             model.zero_grad(set_to_none=True)
 
+
+def compute_mean_gradient(
+    model: Any,
+    trajectories: Sequence[Trajectory],
+    teacher_hiddens: Sequence[torch.Tensor] | None,
+    teacher_head: torch.Tensor | None,
+    *,
+    objective: str = "rkl",
+    chunk_size: int = 512,
+    precision: str = "fp32_fast",
+    stop_ids: Sequence[int] | None = None,
+    row_weights_list: Sequence[torch.Tensor | None] | None = None,
+    param_filter: Callable[[str], bool] | None = None,
+    activation_checkpointing: bool = False,
+) -> tuple[dict[str, torch.Tensor], list[float]]:
+    """Stream per-question gradients directly into a single O(1)-RAM FP64 mean gradient."""
+    import torch
+
+    acc: dict[str, torch.Tensor] = {}
+    losses: list[float] = []
+    for grad_dict, loss_val in _iter_per_question_gradients(
+        model,
+        trajectories,
+        teacher_hiddens,
+        teacher_head,
+        objective=objective,
+        chunk_size=chunk_size,
+        precision=precision,
+        stop_ids=stop_ids,
+        row_weights_list=row_weights_list,
+        param_filter=param_filter,
+        activation_checkpointing=activation_checkpointing,
+        offload_cpu=False,
+    ):
+        losses.append(loss_val)
+        for name, g in grad_dict.items():
+            g64 = g.detach().cpu().to(torch.float64)
+            if name not in acc:
+                acc[name] = g64.clone()
+            else:
+                acc[name].add_(g64)
+    n = float(max(1, len(losses)))
+    for name in acc:
+        acc[name].div_(n)
+    return acc, losses
+
+
+def compute_per_question_gradients(
+    model: Any,
+    trajectories: Sequence[Trajectory],
+    teacher_hiddens: Sequence[torch.Tensor] | None,
+    teacher_head: torch.Tensor | None,
+    *,
+    objective: str = "rkl",
+    chunk_size: int = 512,
+    precision: str = "fp32_fast",
+    stop_ids: Sequence[int] | None = None,
+    row_weights_list: Sequence[torch.Tensor | None] | None = None,
+    param_filter: Callable[[str], bool] | None = None,
+    activation_checkpointing: bool = False,
+) -> tuple[list[dict[str, torch.Tensor]], list[float]]:
+    """Compute per-question parameter gradients via ``backends.{hf,vocab}``."""
+    per_q_grads: list[dict[str, torch.Tensor]] = []
+    per_q_losses: list[float] = []
+    for grad_dict, loss_val in _iter_per_question_gradients(
+        model,
+        trajectories,
+        teacher_hiddens,
+        teacher_head,
+        objective=objective,
+        chunk_size=chunk_size,
+        precision=precision,
+        stop_ids=stop_ids,
+        row_weights_list=row_weights_list,
+        param_filter=param_filter,
+        activation_checkpointing=activation_checkpointing,
+        offload_cpu=True,
+    ):
+        per_q_grads.append(grad_dict)
+        per_q_losses.append(loss_val)
     return per_q_grads, per_q_losses
 
 
@@ -1552,7 +2064,7 @@ def estimate_hessian_lambda_max(
 
     def _mean_grad_at(scale: float) -> dict[str, torch.Tensor]:
         params.apply_linear_weights_inplace(model, base_weights, v_dir, scale)
-        grads, _ = compute_per_question_gradients(
+        mean_g, _ = compute_mean_gradient(
             model,
             trajectories,
             teacher_hiddens,
@@ -1562,13 +2074,8 @@ def estimate_hessian_lambda_max(
             precision=precision,
             stop_ids=stop_ids,
         )
-        n = float(len(grads))
         return {
-            k: (
-                sum(g[k].to(torch.float64) for g in grads) / n
-                if k in active_set
-                else torch.zeros(base_weights[k].shape, dtype=torch.float64)
-            )
+            k: (mean_g[k] if k in active_set else torch.zeros(base_weights[k].shape, dtype=torch.float64))
             for k in all_keys
         }
 
@@ -1614,24 +2121,65 @@ def measure_coherence(
     sharpness_max_prompts: int = 16,
     n_bootstrap: int = 2000,
     seed: int = 42,
+    max_grad_bank_bytes: int = _DEFAULT_MAX_GRAD_BANK_BYTES,
 ) -> dict[str, Any]:
-    """Run complete gradient coherence, alignment, SVD spectrum, and optional Hessian sharpness diagnostics."""
-    import torch
+    """Run complete gradient coherence, alignment, SVD spectrum, and optional Hessian sharpness diagnostics.
 
+    Automatically streams gradients in O(1) RAM when ``N * P * 4 > max_grad_bank_bytes``
+    (preventing 435 GB RAM OOMs on 1.7B+ models) and otherwise computes exact layer-by-layer
+    BLAS Gram matrices ``X @ X.T`` in a single pass.
+    """
     t0 = time.time()
-    per_q_grads, per_q_losses = compute_per_question_gradients(
-        model,
-        trajectories,
-        teacher_hiddens,
-        teacher_head,
-        objective=objective,
-        chunk_size=chunk_size,
-        precision=precision,
-        stop_ids=stop_ids,
-    )
-    coherence_raw = compute_coherence_from_gradients(
-        per_q_grads, metric=params.Metric(), n_bootstrap=n_bootstrap, seed=seed
-    )
+    named_params = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
+    est_bank_bytes = len(trajectories) * sum(int(p.numel()) for _, p in named_params) * 4
+    use_precond = metric is not None and not metric.is_identity
+
+    if est_bank_bytes <= int(max_grad_bank_bytes):
+        per_q_grads, per_q_losses = compute_per_question_gradients(
+            model,
+            trajectories,
+            teacher_hiddens,
+            teacher_head,
+            objective=objective,
+            chunk_size=chunk_size,
+            precision=precision,
+            stop_ids=stop_ids,
+        )
+        group_grams_raw, gram_all_raw = compute_group_gram_matrices_blas(per_q_grads, metric=params.Metric())
+        coherence_raw = _coherence_report_from_group_grams(
+            group_grams_raw, gram_all_raw, n_bootstrap=n_bootstrap, seed=seed
+        )
+        grad_spectrum = _spectrum_from_gram(gram_all_raw)
+        grad_spectrum["mode"] = "exact_blas"
+        coherence_precond = (
+            compute_coherence_from_gradients(per_q_grads, metric=metric, n_bootstrap=n_bootstrap, seed=seed)
+            if use_precond
+            else None
+        )
+        del per_q_grads
+    else:
+        param_names = [n for n, _ in named_params]
+        raw_acc = _StreamingCoherenceAccumulator(param_names, len(trajectories), metric=params.Metric())
+        pre_acc = _StreamingCoherenceAccumulator(param_names, len(trajectories), metric=metric) if use_precond else None
+        per_q_losses = []
+        for grad_dict, loss_val in _iter_per_question_gradients(
+            model,
+            trajectories,
+            teacher_hiddens,
+            teacher_head,
+            objective=objective,
+            chunk_size=chunk_size,
+            precision=precision,
+            stop_ids=stop_ids,
+            offload_cpu=False,
+        ):
+            per_q_losses.append(loss_val)
+            raw_acc.add_gradient(grad_dict)
+            if pre_acc is not None:
+                pre_acc.add_gradient(grad_dict)
+        coherence_raw, grad_spectrum = raw_acc.finalize(n_bootstrap=n_bootstrap, seed=seed)
+        coherence_precond = pre_acc.finalize(n_bootstrap=n_bootstrap, seed=seed)[0] if pre_acc is not None else None
+
     result: dict[str, Any] = {
         "objective": objective,
         "n_questions": len(trajectories),
@@ -1640,41 +2188,10 @@ def measure_coherence(
         if (len(per_q_losses) >= 2 and n_bootstrap >= 40)
         else None,
         "raw": coherence_raw,
+        "gradient_spectrum": grad_spectrum,
     }
-    if metric is not None and not metric.is_identity:
-        result["preconditioned"] = compute_coherence_from_gradients(
-            per_q_grads, metric=metric, n_bootstrap=n_bootstrap, seed=seed
-        )
-
-    # Low-rank SVD spectrum across per-question gradient Gram matrix G_{ij} = <g_i, g_j>
-    # (eigenvalues of Gram equal squared singular values of stacked [N, D] gradient matrix!).
-    n_q = len(per_q_grads)
-    id_metric = params.Metric()
-    gram = torch.zeros((n_q, n_q), dtype=torch.float64)
-    for i in range(n_q):
-        for j in range(i, n_q):
-            dot_ij = id_metric.dot(per_q_grads[i], per_q_grads[j])
-            gram[i, j] = dot_ij
-            gram[j, i] = dot_ij
-    # Thin SVD on PSD Gram: singular values of Gram are sigma_k^2 of stacked gradients
-    _, gram_svals, _ = params.thin_svd(gram)
-    grad_svals = torch.sqrt(gram_svals.clamp_min(0.0))
-    total_e = float(gram_svals.clamp_min(0.0).sum().item())
-    if total_e > 0.0:
-        probs = gram_svals.clamp_min(0.0) / total_e
-        pos = probs[probs > 0.0]
-        eff_rank = float(math.exp(-(pos * pos.log()).sum().item()))
-        s4 = float((gram_svals.clamp_min(0.0) ** 2).sum().item())
-        pr = float((total_e * total_e) / s4) if s4 > 0.0 else 0.0
-        top1_share = float((gram_svals[0].clamp_min(0.0) / total_e).item())
-    else:
-        eff_rank, pr, top1_share = 0.0, 0.0, 0.0
-    result["gradient_spectrum"] = {
-        "top_singular_values": [float(x) for x in grad_svals[: min(8, n_q)].tolist()],
-        "top1_energy_share": top1_share,
-        "effective_rank": eff_rank,
-        "participation_ratio": pr,
-    }
+    if coherence_precond is not None:
+        result["preconditioned"] = coherence_precond
 
     if compute_sharpness:
         sub_n = min(len(trajectories), max(1, int(sharpness_max_prompts)))
@@ -1719,30 +2236,46 @@ def compute_token_weighting_primitives(
     *,
     precision: str = "fp32_fast",
 ) -> dict[str, torch.Tensor]:
-    """Compute exact per-token forward observables for causal weighting using ``backends.vocab``."""
+    """Compute exact per-token forward observables for causal weighting using ``backends.vocab``.
+
+    Safely handles ``V_student > V_teacher`` by aligning onto the shared ``min(V_s, V_t)`` support.
+    """
     import torch
 
     from verl.trainer.distillation.numerics import log_softmax as verl_log_softmax
 
-    rkl, g_z = vocab.stable_rkl_rows(student_logits, teacher_logits, precision=precision, need_grad=True)
-    assert g_z is not None
-    ent_s = vocab.shifted_entropy_rows(student_logits)
-    ent_t = vocab.shifted_entropy_rows(teacher_logits)
+    if student_logits.ndim != 2 or teacher_logits.ndim != 2:
+        raise ValueError(
+            f"Expected 2D logits, got student={tuple(student_logits.shape)}, teacher={tuple(teacher_logits.shape)}"
+        )
+    v_s, v_t = int(student_logits.shape[1]), int(teacher_logits.shape[1])
+    if v_s <= 0 or v_t <= 0:
+        raise ValueError(f"Logit vocabularies must be positive, got V_s={v_s}, V_t={v_t}")
+    v_common = min(v_s, v_t)
+    zs_eff = student_logits[:, :v_common] if v_s > v_t else student_logits
+    zt_eff = teacher_logits
 
-    s64 = student_logits.detach().to(torch.float64)
-    t64 = teacher_logits[:, : student_logits.shape[1]].detach().to(torch.float64)
+    rkl, g_z = vocab.stable_rkl_rows(zs_eff, zt_eff, precision=precision, need_grad=True)
+    assert g_z is not None
+    ent_s = vocab.shifted_entropy_rows(zs_eff)
+    ent_t = vocab.shifted_entropy_rows(zt_eff)
+
+    s64 = zs_eff.detach().to(torch.float64)
+    lq_full = verl_log_softmax(zt_eff.detach().to(torch.float64))
+    lq = lq_full[:, :v_common]
     lp = verl_log_softmax(s64)
-    lq = verl_log_softmax(t64)
     p = lp.exp()
     p = p / p.sum(dim=-1, keepdim=True)
     cross_ent_pq = -(p * lq).sum(dim=-1)
     excess_r = (cross_ent_pq - ent_t).clamp_min(0.0)
 
     tgt_t = (
-        targets.detach().to(device=student_logits.device, dtype=torch.long)
+        targets.detach().to(device=zs_eff.device, dtype=torch.long)
         if isinstance(targets, torch.Tensor)
-        else torch.tensor(list(targets), dtype=torch.long, device=student_logits.device)
+        else torch.tensor(list(targets), dtype=torch.long, device=zs_eff.device)
     )
+    if tgt_t.numel() > 0 and (int(tgt_t.min().item()) < 0 or int(tgt_t.max().item()) >= v_common):
+        raise ValueError(f"target token ID out of shared vocabulary range [0, {v_common})")
     lp_y = lp.gather(-1, tgt_t.unsqueeze(-1)).squeeze(-1)
     lq_y = lq.gather(-1, tgt_t.unsqueeze(-1)).squeeze(-1)
     pos_ratio = (lp_y - lq_y).clamp_min(0.0)
@@ -1969,6 +2502,7 @@ def run_batch_weighting(
     fixed_cap: int = 1790,
     n_bootstrap: int = 2000,
     seed: int = 42,
+    max_grad_bank_bytes: int = _DEFAULT_MAX_GRAD_BANK_BYTES,
 ) -> dict[str, Any]:
     """Run token-level causal batch-weighting schemes and evaluate coherence/variance/alignment shifts."""
     import torch
@@ -2031,6 +2565,9 @@ def run_batch_weighting(
     tok_ess_frac = float((s2 * s2) / (max(1.0, tot_toks) * s4)) if s4 > 0.0 else 0.0
 
     id_metric = params.Metric()
+    named_params = [(n, p) for n, p in model.named_parameters() if p.requires_grad]
+    est_bank_bytes = len(trajectories) * sum(int(p.numel()) for _, p in named_params) * 4
+    param_names = [n for n, _ in named_params]
     scheme_out: dict[str, Any] = {}
     uniform_mu: dict[str, torch.Tensor] | None = None
     uniform_n: float = 0.0
@@ -2050,19 +2587,39 @@ def run_batch_weighting(
             )
             for prim in primitives_list
         ]
-        grads, losses = compute_per_question_gradients(
-            model,
-            trajectories,
-            teacher_hiddens,
-            teacher_head,
-            objective="rkl",
-            chunk_size=chunk_size,
-            precision=precision,
-            row_weights_list=weights_list,
-        )
-        coh = compute_coherence_from_gradients(grads, metric=id_metric, n_bootstrap=n_bootstrap, seed=seed)
-        keys = sorted(grads[0].keys())
-        mu = {k: sum(g[k].to(torch.float64) for g in grads) / float(len(grads)) for k in keys}
+        if est_bank_bytes <= int(max_grad_bank_bytes):
+            grads, losses = compute_per_question_gradients(
+                model,
+                trajectories,
+                teacher_hiddens,
+                teacher_head,
+                objective="rkl",
+                chunk_size=chunk_size,
+                precision=precision,
+                row_weights_list=weights_list,
+            )
+            coh = compute_coherence_from_gradients(grads, metric=id_metric, n_bootstrap=n_bootstrap, seed=seed)
+            keys = sorted(grads[0].keys())
+            mu = {k: sum(g[k].to(torch.float64) for g in grads) / float(len(grads)) for k in keys}
+            del grads
+        else:
+            acc = _StreamingCoherenceAccumulator(param_names, len(trajectories), metric=id_metric)
+            losses = []
+            for grad_dict, loss_val in _iter_per_question_gradients(
+                model,
+                trajectories,
+                teacher_hiddens,
+                teacher_head,
+                objective="rkl",
+                chunk_size=chunk_size,
+                precision=precision,
+                row_weights_list=weights_list,
+                offload_cpu=False,
+            ):
+                losses.append(loss_val)
+                acc.add_gradient(grad_dict)
+            coh, _ = acc.finalize(n_bootstrap=n_bootstrap, seed=seed)
+            mu = acc.mean_grad()
         mu_norm = id_metric.norm(mu)
         if scheme == "uniform":
             uniform_mu = mu

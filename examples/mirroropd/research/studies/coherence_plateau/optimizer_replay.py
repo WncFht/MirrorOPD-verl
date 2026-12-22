@@ -28,7 +28,12 @@ from examples.mirroropd.research.backends import hf, params, vocab
 from examples.mirroropd.research.core import io, statistics
 from examples.mirroropd.research.studies.coherence_plateau.coherence import (
     Trajectory,
+    _coherence_from_gram,
+    _coherence_report_from_group_grams,
+    _param_group_label,
     compute_coherence_from_gradients,
+    compute_group_gram_matrices_blas,
+    compute_mean_gradient,
     compute_per_question_gradients,
     extract_teacher_hiddens,
     load_model_for_probe,
@@ -136,13 +141,15 @@ def compute_adamw_step_direction(
     weights: Mapping[str, torch.Tensor] | None = None,
     betas: tuple[float, float] = (0.9, 0.999),
     eps: float = 1e-8,
-    weight_decay: float = 0.0,
+    weight_decay: float | None = None,
     reset_momentum: bool = False,
 ) -> tuple[dict[str, torch.Tensor], params.Metric, params.OptimizerMoments]:
     """Compute exact single-step AdamW preconditioned update direction ``u_adamw`` and updated moments.
 
     Returns ``(step_dir, step_metric, next_moments)`` where ``theta_next = theta - lr * step_dir``
     and ``step_metric = Metric(1 / (sqrt(v_hat_next) + eps))``.
+    Pass ``weight_decay=None`` to inherit each parameter's recovered hyperparameter when
+    ``moments`` is supplied, or pass an explicit float (including ``0.0``) to override it.
     """
     import torch
 
@@ -161,12 +168,15 @@ def compute_adamw_step_direction(
             b1 = float(hp.get("beta1", betas[0]))
             b2 = float(hp.get("beta2", betas[1]))
             ep = float(hp.get("eps", eps))
-            wd = float(hp.get("weight_decay", weight_decay)) if weight_decay == 0.0 else float(weight_decay)
+            wd = float(hp.get("weight_decay", 0.0)) if weight_decay is None else float(weight_decay)
             prev_step = int(moments.steps[key])
             m_prev = torch.zeros_like(g64) if reset_momentum else moments.exp_avg[key].detach().cpu().to(torch.float64)
             v_prev = moments.exp_avg_sq[key].detach().cpu().to(torch.float64)
         else:
-            b1, b2, ep, wd = float(betas[0]), float(betas[1]), float(eps), float(weight_decay)
+            b1 = float(betas[0])
+            b2 = float(betas[1])
+            ep = float(eps)
+            wd = 0.0 if weight_decay is None else float(weight_decay)
             hp = {"lr": 1.0, "beta1": b1, "beta2": b2, "eps": ep, "weight_decay": wd}
             prev_step = 0
             m_prev = torch.zeros_like(g64)
@@ -247,13 +257,18 @@ def compute_muon_step_direction(
 
     from verl.utils.fsdp_optimizers import MuonAdamW
 
+    eff_lr = float(lr)
+    if not math.isfinite(eff_lr) or eff_lr <= 0.0:
+        raise ValueError(f"lr must be finite and positive, got {lr!r}")
+    aux_ratio = (float(aux_lr) / eff_lr) if aux_lr is not None else 1.0
+    wd = float(weight_decay)
+
     keys = sorted(grad.keys())
     clone_params: dict[str, torch.nn.Parameter] = {}
     muon_list: list[torch.nn.Parameter] = []
     aux_list: list[torch.nn.Parameter] = []
     for key in keys:
-        base = weights[key] if (weights is not None and key in weights) else torch.zeros_like(grad[key])
-        p = torch.nn.Parameter(base.detach().cpu().to(torch.float32).clone())
+        p = torch.nn.Parameter(torch.zeros_like(grad[key], device="cpu", dtype=torch.float32))
         p.grad = grad[key].detach().cpu().to(torch.float32).clone()
         clone_params[key] = p
         mod, _ = params.classify_param_group(key)
@@ -268,20 +283,21 @@ def compute_muon_step_direction(
     if aux_list:
         groups.append({"params": aux_list, "use_muon": False})
 
+    # Step from zero with lr=1.0 and weight_decay=0.0 to avoid FP32 catastrophic cancellation at small lr.
     opt = MuonAdamW(
         groups,
-        lr=float(lr),
-        aux_lr=float(lr if aux_lr is None else aux_lr),
+        lr=1.0,
+        aux_lr=aux_ratio,
         momentum=float(momentum),
-        weight_decay=float(weight_decay),
+        weight_decay=0.0,
         betas=betas,
         eps=float(eps),
         ns_steps=int(ns_steps),
     )
 
-    # Seed auxiliary AdamW state from recovered moments when provided
+    muon_set = {id(p) for p in muon_list}
+    aux_set = {id(p) for p in aux_list}
     if moments is not None:
-        aux_set = {id(p) for p in aux_list}
         for key, p in clone_params.items():
             if id(p) in aux_set and key in moments.exp_avg_sq:
                 m_init = (
@@ -294,11 +310,23 @@ def compute_muon_step_direction(
                     "exp_avg": m_init,
                     "exp_avg_sq": moments.exp_avg_sq[key].detach().cpu().to(torch.float32).clone(),
                 }
+            elif id(p) in muon_set and key in moments.exp_avg:
+                m_init = (
+                    torch.zeros_like(p)
+                    if reset_momentum
+                    else moments.exp_avg[key].detach().cpu().to(torch.float32).clone()
+                )
+                opt.state[p] = {"momentum_buffer": m_init}
 
-    before = {k: p.detach().clone() for k, p in clone_params.items()}
     opt.step()
-    inv_lr = 1.0 / max(float(lr), 1e-18)
-    return {k: ((before[k] - clone_params[k].detach()) * inv_lr).contiguous() for k in keys}
+    out: dict[str, torch.Tensor] = {}
+    for key in keys:
+        direction = -clone_params[key].detach()
+        if wd != 0.0 and weights is not None and key in weights:
+            scale = wd if id(clone_params[key]) in muon_set else (aux_ratio * wd)
+            direction = direction + scale * weights[key].detach().cpu().to(torch.float32)
+        out[key] = direction.contiguous()
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -318,13 +346,6 @@ def _cosine_metric(
     if na <= 1e-18 or nb <= 1e-18:
         return 0.0
     return float(metric.dot(a, b, inverse=inverse) / (na * nb))
-
-
-def _subset_metric_for_keys(metric: params.Metric, keys: Sequence[str]) -> params.Metric:
-    if metric.is_identity:
-        return params.Metric()
-    assert metric.d is not None
-    return params.Metric({k: metric.d[k] for k in keys}, device=metric.device)
 
 
 def compute_replay_alignment_and_coherence(
@@ -349,23 +370,33 @@ def compute_replay_alignment_and_coherence(
     mean_grad = {k: sum(g[k].detach().cpu().to(torch.float64) for g in per_q_grads) / float(n_q) for k in keys}
 
     has_precond = preconditioner_metric is not None and not preconditioner_metric.is_identity
-    precond_m = preconditioner_metric if has_precond else id_metric
+    precond_m = id_metric
 
     # Step-space metric D^2 measures coherence of per-question preconditioned updates D * g_i
     step_space_m: params.Metric | None = None
     precond_mean_grad: dict[str, torch.Tensor] | None = None
     if has_precond:
         assert preconditioner_metric is not None and preconditioner_metric.d is not None
-        d2 = {k: (preconditioner_metric.d[k] * preconditioner_metric.d[k]).to(torch.float32) for k in keys}
+        d_cpu64 = {k: preconditioner_metric.d[k].detach().cpu().to(torch.float64) for k in keys}
+        d2: dict[str, torch.Tensor] = {}
+        for k in keys:
+            sq64 = d_cpu64[k] * d_cpu64[k]
+            if not bool(torch.isfinite(sq64).all().item()) or bool((sq64 <= 0.0).any().item()):
+                raise ValueError(f"Squared preconditioner metric must be finite and positive on {k!r}")
+            d2[k] = sq64.contiguous()
+        precond_m = params.Metric(d_cpu64)
         step_space_m = params.Metric(d2)
-        precond_mean_grad = {k: mean_grad[k] * preconditioner_metric.d[k] for k in keys}
+        precond_mean_grad = {k: mean_grad[k] * d_cpu64[k] for k in keys}
 
-    raw_coh = compute_coherence_from_gradients(per_q_grads, metric=id_metric, n_bootstrap=n_bootstrap, seed=seed)
-    precond_coh = (
-        compute_coherence_from_gradients(per_q_grads, metric=precond_m, n_bootstrap=n_bootstrap, seed=seed)
-        if has_precond
-        else None
-    )
+    raw_group_grams, raw_gram_all = compute_group_gram_matrices_blas(per_q_grads, metric=id_metric)
+    raw_coh = _coherence_report_from_group_grams(raw_group_grams, raw_gram_all, n_bootstrap=n_bootstrap, seed=seed)
+    pre_group_grams: dict[str, torch.Tensor] | None = None
+    precond_coh: dict[str, Any] | None = None
+    if has_precond:
+        pre_group_grams, pre_gram_all = compute_group_gram_matrices_blas(per_q_grads, metric=precond_m)
+        precond_coh = _coherence_report_from_group_grams(
+            pre_group_grams, pre_gram_all, n_bootstrap=n_bootstrap, seed=seed
+        )
     step_space_coh = (
         compute_coherence_from_gradients(per_q_grads, metric=step_space_m, n_bootstrap=n_bootstrap, seed=seed)
         if step_space_m is not None
@@ -419,26 +450,33 @@ def compute_replay_alignment_and_coherence(
         else None,
     }
 
-    # Per-parameter-group decomposition via params.classify_param_group & Metric
+    # Per-parameter-group decomposition reusing fine-grained BLAS Gram matrices (zero extra grad passes)
     group_buckets: dict[str, list[str]] = {}
+    bucket_fine_labels: dict[str, set[str]] = {}
     for k in keys:
         mod, depth = params.classify_param_group(k)
-        group_buckets.setdefault(f"module:{mod}", []).append(k)
-        group_buckets.setdefault(f"depth:{depth}", []).append(k)
-        group_buckets.setdefault("emb" if mod == "emb" else f"{depth}_{mod}", []).append(k)
+        fine = _param_group_label(k)
+        labels_for_k = [f"module:{mod}", f"depth:{depth}", fine]
         if mod != "emb":
-            group_buckets.setdefault("backbone", []).append(k)
+            labels_for_k.append("backbone")
+        for lbl in labels_for_k:
+            group_buckets.setdefault(lbl, []).append(k)
+            bucket_fine_labels.setdefault(lbl, set()).add(fine)
 
     total_raw_e = max(raw_coh["all"]["sum_norm2"], 1e-30)
     total_step_n2 = (id_metric.norm(step_direction) ** 2) if step_direction is not None else 0.0
     per_group: dict[str, Any] = {}
     for label, gkeys in sorted(group_buckets.items()):
         sub_id = params.Metric()
-        sub_pre = _subset_metric_for_keys(precond_m, gkeys)
-        sub_grads = [{k: g[k] for k in gkeys} for g in per_q_grads]
-        g_raw = compute_coherence_from_gradients(sub_grads, metric=sub_id, n_bootstrap=0)["all"]
+        fine_set = bucket_fine_labels[label]
+        gram_r = sum(raw_group_grams[fl] for fl in fine_set)
+        g_raw = _coherence_from_gram(gram_r, with_bootstrap=False, n_bootstrap=0, seed=seed)
         g_pre = (
-            compute_coherence_from_gradients(sub_grads, metric=sub_pre, n_bootstrap=0)["all"] if has_precond else None
+            _coherence_from_gram(
+                sum(pre_group_grams[fl] for fl in fine_set), with_bootstrap=False, n_bootstrap=0, seed=seed
+            )
+            if pre_group_grams is not None
+            else None
         )
         sub_mu = {k: mean_grad[k] for k in gkeys}
         entry: dict[str, Any] = {
@@ -484,7 +522,7 @@ def compare_optimizer_steps(
     reset_momentum: bool = False,
     eps_override: float | None = None,
     lr: float = 1e-4,
-    weight_decay: float = 0.0,
+    weight_decay: float | None = None,
     n_bootstrap: int = 2000,
     seed: int = 42,
 ) -> dict[str, Any]:
@@ -500,12 +538,13 @@ def compare_optimizer_steps(
     if moments is not None:
         adam_metric, adam_m_hat, _ = build_adam_preconditioner_metric(moments, eps_override=eps_override)
 
+    wd_non_adam = 0.0 if weight_decay is None else float(weight_decay)
     results: dict[str, Any] = {}
     for opt_name in optimizers:
         if opt_name not in SUPPORTED_OPTIMIZERS:
             raise ValueError(f"Unsupported optimizer: {opt_name!r}; expected one of {SUPPORTED_OPTIMIZERS}")
         if opt_name == "sgd":
-            step_dir, _ = compute_sgd_step_direction(mean_grad, weights=weights, weight_decay=weight_decay)
+            step_dir, _ = compute_sgd_step_direction(mean_grad, weights=weights, weight_decay=wd_non_adam)
             results[opt_name] = compute_replay_alignment_and_coherence(
                 per_q_grads,
                 preconditioner_metric=None,
@@ -540,7 +579,7 @@ def compare_optimizer_steps(
                 weights=weights,
                 moments=moments,
                 lr=lr,
-                weight_decay=weight_decay,
+                weight_decay=wd_non_adam,
                 eps=1e-8 if eps_override is None else float(eps_override),
                 reset_momentum=reset_momentum,
             )
@@ -742,11 +781,14 @@ def replay_single_outer(
             opt_groups.append({"params": aux_ps, "use_muon": False})
         opt = MuonAdamW(opt_groups, lr=lr, betas=betas, eps=eps, weight_decay=weight_decay)
 
-    # Restore verified FSDP2 optimizer moments into AdamW / Muon auxiliary state
+    aux_set: set[int] = {id(mp) for mp in master_params}
+    muon_set: set[int] = set()
+    if optimizer_kind == "muon":
+        aux_set = {id(p) for g in opt.param_groups if not g["use_muon"] for p in g["params"]}
+        muon_set = {id(p) for g in opt.param_groups if g["use_muon"] for p in g["params"]}
+
+    # Restore verified FSDP2 optimizer moments into AdamW / Muon state (including Muon momentum_buffer)
     if moments is not None and optimizer_kind in ("adamw", "muon"):
-        aux_set = {id(mp) for mp in master_params}
-        if optimizer_kind == "muon":
-            aux_set = {id(p) for g in opt.param_groups if not g["use_muon"] for p in g["params"]}
         for name, mp in name_to_master.items():
             if id(mp) in aux_set and name in moments.exp_avg_sq:
                 m_init = (
@@ -759,6 +801,13 @@ def replay_single_outer(
                     "exp_avg": m_init,
                     "exp_avg_sq": moments.exp_avg_sq[name].detach().to(device=device, dtype=torch.float32).clone(),
                 }
+            elif id(mp) in muon_set and name in moments.exp_avg:
+                m_init = (
+                    torch.zeros_like(mp)
+                    if reset_m
+                    else moments.exp_avg[name].detach().to(device=device, dtype=torch.float32).clone()
+                )
+                opt.state[mp] = {"momentum_buffer": m_init}
 
     inner0_lps = _compute_action_logprobs(model, train_trajectories, chunk_size=chunk_size)
     masks = [
@@ -774,22 +823,47 @@ def replay_single_outer(
     else:
         beh_lps = inner0_lps
 
-    def _current_moments() -> params.OptimizerMoments | None:
+    def _current_moments(cur_step: int) -> params.OptimizerMoments | None:
         if optimizer_kind == "sgd":
             return None
         exp_avg_d: dict[str, torch.Tensor] = {}
         exp_avg_sq_d: dict[str, torch.Tensor] = {}
         steps_d: dict[str, int] = {}
         hparams_d: dict[str, dict[str, float]] = {}
+        aux_steps = [
+            max(
+                1,
+                int(opt.state[mp]["step"].item() if torch.is_tensor(opt.state[mp]["step"]) else opt.state[mp]["step"]),
+            )
+            for mp in master_params
+            if id(mp) in aux_set and mp in opt.state and "step" in opt.state[mp]
+        ]
+        fallback_step = max(aux_steps) if aux_steps else max(1, int(cur_step))
         for name, mp in name_to_master.items():
             st = opt.state.get(mp)
-            if not st or "exp_avg_sq" not in st:
+            if not st:
                 return None
-            step_v = st["step"]
-            steps_d[name] = max(1, int(step_v.item() if torch.is_tensor(step_v) else step_v))
-            exp_avg_d[name] = st["exp_avg"].detach().cpu().to(torch.float32).clone()
-            exp_avg_sq_d[name] = st["exp_avg_sq"].detach().cpu().to(torch.float32).clone()
-            hparams_d[name] = {"lr": lr, "beta1": betas[0], "beta2": betas[1], "eps": eps, "weight_decay": weight_decay}
+            if id(mp) in muon_set:
+                if "momentum_buffer" not in st:
+                    return None
+                exp_avg_d[name] = st["momentum_buffer"].detach().cpu().to(torch.float32).clone()
+                steps_d[name] = fallback_step
+                hparams_d[name] = {"lr": lr, "momentum": 0.95, "weight_decay": weight_decay}
+            else:
+                if "exp_avg_sq" not in st or "exp_avg" not in st:
+                    return None
+                step_v = st["step"]
+                step_int = max(1, int(step_v.item() if torch.is_tensor(step_v) else step_v))
+                steps_d[name] = step_int
+                exp_avg_d[name] = st["exp_avg"].detach().cpu().to(torch.float32).clone()
+                exp_avg_sq_d[name] = st["exp_avg_sq"].detach().cpu().to(torch.float32).clone()
+                hparams_d[name] = {
+                    "lr": lr,
+                    "beta1": betas[0],
+                    "beta2": betas[1],
+                    "eps": eps,
+                    "weight_decay": weight_decay,
+                }
         return params.OptimizerMoments(
             exp_avg=exp_avg_d,
             exp_avg_sq=exp_avg_sq_d,
@@ -799,7 +873,8 @@ def replay_single_outer(
         )
 
     snapshots: list[dict[str, Any]] = []
-    tot_tokens = max(1, sum(int(m.sum().item()) for m in masks))
+    mask_sums = [float(m.sum().item()) for m in masks]
+    tot_tokens = max(1, sum(int(s) for s in mask_sums))
 
     for step in range(int(steps) + 1):
         cur_lps = (
@@ -811,7 +886,7 @@ def replay_single_outer(
 
         if step in eval_set:
             # Per-question normalized gradients for in-batch coherence
-            q_weights = [w / max(1.0, float(m.sum().item())) for w, m in zip(w_list, masks, strict=True)]
+            q_weights = [w / max(1.0, ms) for w, ms in zip(w_list, mask_sums, strict=True)]
             in_grads, in_losses = compute_per_question_gradients(
                 model,
                 train_trajectories,
@@ -822,16 +897,22 @@ def replay_single_outer(
                 precision=precision,
                 row_weights_list=q_weights,
             )
-            cur_moms = _current_moments()
+            keys_in = sorted(in_grads[0].keys())
+            cur_moms = _current_moments(step)
             pre_metric: params.Metric | None = None
             m_hat: dict[str, torch.Tensor] | None = None
             if cur_moms is not None:
-                pre_metric, m_hat, _ = build_adam_preconditioner_metric(cur_moms)
+                if set(cur_moms.exp_avg_sq.keys()) == set(keys_in):
+                    pre_metric, m_hat, _ = build_adam_preconditioner_metric(cur_moms)
+                else:
+                    # Muon hybrid: aux params use bias-corrected AdamW m_hat, 2D Muon params use momentum_buffer
+                    aux_m_hat = build_adam_preconditioner_metric(cur_moms)[1] if cur_moms.exp_avg_sq else {}
+                    m_hat = {k: (aux_m_hat[k] if k in aux_m_hat else cur_moms.exp_avg[k]) for k in keys_in}
 
             heldout_grad: dict[str, torch.Tensor] | None = None
             heldout_init_rkl: float | None = None
             if heldout_init is not None and heldout_init_hiddens is not None:
-                ho_grads, ho_losses = compute_per_question_gradients(
+                heldout_grad, ho_losses = compute_mean_gradient(
                     model,
                     heldout_init,
                     heldout_init_hiddens,
@@ -841,8 +922,6 @@ def replay_single_outer(
                     precision=precision,
                 )
                 heldout_init_rkl = float(sum(ho_losses) / max(1, len(ho_losses)))
-                keys_g = sorted(ho_grads[0].keys())
-                heldout_grad = {k: sum(g[k].to(torch.float64) for g in ho_grads) / float(len(ho_grads)) for k in keys_g}
 
             heldout_teach_rkl = (
                 _eval_bank_rkl(
@@ -857,16 +936,31 @@ def replay_single_outer(
                 else None
             )
 
-            keys_in = sorted(in_grads[0].keys())
-            mean_in_g = {k: sum(g[k].to(torch.float64) for g in in_grads) / float(len(in_grads)) for k in keys_in}
+            # Reconstruct exact token-mean & clipped batch gradient matching opt.step()
+            batch_g = {
+                k: sum(
+                    (
+                        (ms / float(tot_tokens)) * g[k].to(torch.float64)
+                        for g, ms in zip(in_grads, mask_sums, strict=True)
+                    ),
+                    torch.zeros_like(in_grads[0][k], dtype=torch.float64),
+                )
+                for k in keys_in
+            }
+            if grad_clip > 0.0:
+                total_norm = math.sqrt(sum(float((v * v).sum().item()) for v in batch_g.values()))
+                if total_norm > grad_clip:
+                    clip_scale = grad_clip / (total_norm + 1e-6)
+                    batch_g = {k: v * clip_scale for k, v in batch_g.items()}
+
             cur_w_cpu = params.snapshot_weights_cpu(model)
             if optimizer_kind == "adamw":
                 step_dir, _, _ = compute_adamw_step_direction(
-                    mean_in_g, cur_moms, weights=cur_w_cpu, betas=betas, eps=eps, weight_decay=weight_decay
+                    batch_g, cur_moms, weights=cur_w_cpu, betas=betas, eps=eps, weight_decay=weight_decay
                 )
             elif optimizer_kind == "muon":
                 step_dir = compute_muon_step_direction(
-                    mean_in_g,
+                    batch_g,
                     weights=cur_w_cpu,
                     moments=cur_moms,
                     lr=lr,
@@ -875,7 +969,7 @@ def replay_single_outer(
                     weight_decay=weight_decay,
                 )
             else:
-                step_dir, _ = compute_sgd_step_direction(mean_in_g, weights=cur_w_cpu, weight_decay=weight_decay)
+                step_dir, _ = compute_sgd_step_direction(batch_g, weights=cur_w_cpu, weight_decay=weight_decay)
 
             analysis = compute_replay_alignment_and_coherence(
                 in_grads,

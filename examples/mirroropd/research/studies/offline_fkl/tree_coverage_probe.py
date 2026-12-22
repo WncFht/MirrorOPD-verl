@@ -10,7 +10,8 @@ Measures autoregressive prefix-tree coverage propagation (thm:tree):
   - Eq. (eq:tail) 3-term risk anatomy and prop:lengthrisk path-KL vs token-mean KL comparison
 
 All expectations use absorbing-state padding (zero survivor bias) and pure softmax rollouts
-(temperature=1.0, top_p=1.0, top_k=-1) so sampler and FP32 scorer supports match identically.
+(temperature=1.0, top_p=1.0, top_k=-1) with Layer 2 vLLM/HF/vocab backends preserving exact
+wider-teacher `support_correction` (never truncating teacher vocabulary).
 """
 
 from __future__ import annotations
@@ -19,7 +20,6 @@ import argparse
 import gc
 import json
 import math
-import multiprocessing as mp
 import os
 import random
 import time
@@ -29,7 +29,24 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from examples.mirroropd import paths
-from examples.mirroropd.assets import registry
+from examples.mirroropd.research.backends import hf, vllm_rollout, vocab
+from examples.mirroropd.research.core import io as research_io
+from examples.mirroropd.research.runtime import worker_pool
+from examples.mirroropd.research.studies.offline_fkl._constants import (
+    INST_BASE_ALIAS,
+    RAW_BASE_ALIAS,
+    STOP_TOKEN_IDS,
+    TEACHER_ALIAS,
+)
+from examples.mirroropd.research.studies.offline_fkl._constants import (
+    inst_base_model as _inst_base_model,
+)
+from examples.mirroropd.research.studies.offline_fkl._constants import (
+    raw_base_model as _raw_base_model,
+)
+from examples.mirroropd.research.studies.offline_fkl._constants import (
+    teacher_model as _teacher_model,
+)
 
 if TYPE_CHECKING:
     import numpy as np
@@ -39,10 +56,6 @@ MAIN_QUESTIONS_RELPATH = (
     "runs/qwen-full-rkl-opt-ablation-20261209/multidomain/full-rkl-eps1e-6-b1-0.0-u80/questions.json"
 )
 AIME26_QUESTIONS_RELPATH = "runs/eval-32k-aime24-25-26-sharded-20261210/arm1b-u160-32k-2gpu/questions.json"
-
-INST_BASE_ALIAS = "Qwen3-1.7B"
-RAW_BASE_ALIAS = "Qwen3-1.7B-Base"
-TEACHER_ALIAS = "Qwen3-4B-Instruct-2507"
 
 
 def main_questions_path() -> Path:
@@ -54,22 +67,21 @@ def aime26_questions_path() -> Path:
 
 
 def inst_base_model() -> str:
-    return str(registry.available_model(INST_BASE_ALIAS))
+    return str(_inst_base_model())
 
 
 def raw_base_model() -> str:
-    return str(registry.available_model(RAW_BASE_ALIAS))
+    return str(_raw_base_model())
 
 
 def teacher_model() -> str:
-    return str(registry.available_model(TEACHER_ALIAS))
+    return str(_teacher_model())
 
 
 DEFAULT_DEPTHS: tuple[int, ...] = (0, 1, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192)
 DEFAULT_GAMMAS: tuple[float, ...] = (0.0, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5)
 DEFAULT_FIXED_CS: tuple[float, ...] = (1.0, 2.0, 5.0, 10.0, 50.0)
 DEFAULT_TAUS: tuple[float, ...] = (0.5, 1.0, 2.0, 5.0)
-STOP_TOKEN_IDS: tuple[int, ...] = (151643, 151645)
 
 
 @dataclass(frozen=True)
@@ -222,7 +234,6 @@ def _safe_exp_neg(x: np.ndarray) -> np.ndarray:
     out = np.zeros_like(x, dtype=np.float64)
     finite = np.isfinite(x)
     out[finite] = np.exp(np.clip(-x[finite], -700.0, 700.0))
-    # x == -inf -> exp(-(-inf)) = +inf; handled by min/max upstream
     out[x == -np.inf] = np.inf
     return out
 
@@ -236,10 +247,8 @@ def solve_critical_gamma(lambdas: np.ndarray, depth: int, target: float = 0.5) -
     vals = np.asarray(lambdas, dtype=np.float64)
 
     def excess(g: float) -> float:
-        # 1 - exp(g*d - lam) = 1 - exp(-(lam - g*d))
         diff = vals - g * depth
-        term = np.maximum(0.0, 1.0 - _safe_exp_neg(diff))
-        return float(np.mean(term))
+        return float(np.mean(np.maximum(0.0, 1.0 - _safe_exp_neg(diff))))
 
     if excess(0.0) <= target:
         return 0.0
@@ -269,14 +278,7 @@ def aggregate_tree_metrics(
     fixed_cs: Sequence[float] = DEFAULT_FIXED_CS,
     taus: Sequence[float] = DEFAULT_TAUS,
 ) -> dict[str, Any]:
-    """Exact absorbing-state MC aggregation for thm:tree, Eq. (eq:tail), and prop:lengthrisk.
-
-    Each trajectory dict must contain 1D arrays of length L_i (response length):
-      - lp_s, lp_0, lp_t: selected-token log probabilities under student, S0, teacher
-      - rkl, fkl: exact full-vocab conditional KL(pi||q) and KL(q||pi) at each token
-      - step_ec_s0: shape (len(gammas), L_i), exact E_{e^gamma}(pi_h || mu_s0_h)
-      - step_ec_t:  shape (len(gammas), L_i), exact E_{e^gamma}(pi_h || q_h)
-    """
+    """Exact absorbing-state MC aggregation for thm:tree, Eq. (eq:tail), and prop:lengthrisk."""
     import numpy as np
 
     n = len(trajectories)
@@ -289,8 +291,6 @@ def aggregate_tree_metrics(
     g_arr = np.asarray(gammas, dtype=np.float64)
     n_g = len(g_arr)
 
-    # Precompute cumulative log-density ratios Lambda_d = sum_{t<d} (lp_s[t] - lp_mu[t]) for d=0..L_i
-    # Under absorbing-state padding, for d >= L_i, Lambda_d == Lambda_{L_i}.
     lam_s0_list = []
     lam_t_list = []
     path_rkl = np.zeros(n, dtype=np.float64)
@@ -313,10 +313,6 @@ def aggregate_tree_metrics(
         k50 = min(L, 50)
         p00_50_rkl[i] = float(np.mean(rkl[:k50])) if k50 > 0 else 0.0
 
-    # Cumulative m_j(gamma) sums up to every depth d, for both banks ("s0" and "t").
-    # At step j < L_i, prefix is h_j with Lambda_j = lam_list[i][j], and C_j = exp(gamma * j).
-    # m_j(gamma) = mean_i [ 1{j < L_i} * min(1, exp(gamma*j - Lambda_{i,j})) * step_ec[g, j] ].
-    # Compute cumulative sum over j=0..max_len-1 directly in O(N * max_len * n_g).
     cum_m = {
         "s0": np.zeros((n_g, max_len + 1), dtype=np.float64),
         "t": np.zeros((n_g, max_len + 1), dtype=np.float64),
@@ -327,21 +323,16 @@ def aggregate_tree_metrics(
             L = int(lengths[i])
             if L == 0:
                 continue
-            lam_prefix = lam_list[i][:L]  # j = 0 .. L-1
-            ec = np.asarray(tr[ec_key], dtype=np.float64)  # (n_g, L)
+            lam_prefix = lam_list[i][:L]
+            ec = np.asarray(tr[ec_key], dtype=np.float64)
             j_idx = np.arange(L, dtype=np.float64)
-            # diff = lam_prefix - gamma * j; weight = min(1, exp(-diff))
             diff = lam_prefix[None, :] - g_arr[:, None] * j_idx[None, :]
-            weight = np.minimum(1.0, _safe_exp_neg(diff))
-            m_step_sum[:, :L] += weight * ec
-        m_step_mean = m_step_sum / float(n)
-        cum_m[bank][:, 1:] = np.cumsum(m_step_mean, axis=1)
+            m_step_sum[:, :L] += np.minimum(1.0, _safe_exp_neg(diff)) * ec
+        cum_m[bank][:, 1:] = np.cumsum(m_step_sum / float(n), axis=1)
 
-    # Evaluate at requested depth cuts d (state h_d has d actions 0..d-1; conditional loss is at position d).
     per_depth: dict[str, Any] = {}
     for d in eff_depths:
         survival = float(np.mean(lengths > d))
-        # Absorbing-state conditional loss at depth d: rkl[d] if d < L_i else 0.0
         ell_d = np.array(
             [float(trajectories[i]["rkl"][d]) if d < lengths[i] else 0.0 for i in range(n)], dtype=np.float64
         )
@@ -358,7 +349,6 @@ def aggregate_tree_metrics(
         d_clamped = min(d, max_len)
 
         for bank, lam_list in (("s0", lam_s0_list), ("t", lam_t_list)):
-            # Absorbing state: for d >= L_i, Lambda_d = Lambda_{L_i}
             lam_d = np.array([lam_list[i][min(d, lengths[i])] for i in range(n)], dtype=np.float64)
             finite_lam = lam_d[np.isfinite(lam_d)]
             mean_per_tok_lam = float(np.mean(finite_lam) / d) if (d > 0 and len(finite_lam) > 0) else 0.0
@@ -378,28 +368,21 @@ def aggregate_tree_metrics(
 
             fixed_c_out: dict[str, Any] = {}
             for C in fixed_cs:
-                # E_C = E_p[(1 - C * exp(-lam))_+]
                 e_c = float(np.mean(np.maximum(0.0, 1.0 - C * _safe_exp_neg(lam_d))))
-                # Low-variance exact E_nu[wbar^2] = E_p[min(exp(lam), C^2 * exp(-lam))] <= C
-                exp_pos = np.exp(np.clip(lam_d, -700.0, 700.0))
-                exp_pos = np.where(np.isfinite(lam_d), exp_pos, np.inf)
-                wbar2_integrand = np.minimum(exp_pos, (C * C) * _safe_exp_neg(lam_d))
-                wbar2_integrand = np.minimum(wbar2_integrand, C)  # algebraic upper bound C for safety
+                exp_pos = np.where(np.isfinite(lam_d), np.exp(np.clip(lam_d, -700.0, 700.0)), np.inf)
+                wbar2_integrand = np.minimum(np.minimum(exp_pos, (C * C) * _safe_exp_neg(lam_d)), C)
                 e_nu_wbar2 = float(np.mean(wbar2_integrand))
-                # Covered risk decomposition at each tau
                 tail_anatomy = {}
                 for tau in taus:
                     excess_tail = float(np.mean(np.maximum(0.0, ell_d - tau)))
                     f_clipped = np.minimum(ell_d, tau)
                     covered_w = np.minimum(1.0, C * _safe_exp_neg(lam_d))
-                    covered_exact = float(np.mean(covered_w * f_clipped))
-                    uncovered_exact = float(np.mean((1.0 - covered_w) * f_clipped))
                     tail_anatomy[f"{tau:g}"] = {
                         "E_p_ell": ell_mean,
                         "extreme_tail": excess_tail,
                         "tau_E_C_bound": float(tau * e_c),
-                        "uncovered_clipped_exact": uncovered_exact,
-                        "covered_clipped_exact": covered_exact,
+                        "uncovered_clipped_exact": float(np.mean((1.0 - covered_w) * f_clipped)),
+                        "covered_clipped_exact": float(np.mean(covered_w * f_clipped)),
                     }
                 fixed_c_out[f"{C:g}"] = {
                     "E_C": e_c,
@@ -434,20 +417,22 @@ def aggregate_tree_metrics(
     }
 
 
-def _generate_worker(
-    gpu_str: str,
-    specs: list[CheckpointSpec],
-    panel: list[dict[str, Any]],
-    rollout_dir: Path,
-    max_tokens: int,
-    seed: int,
-) -> None:
-    os.environ["CUDA_VISIBLE_DEVICES"] = gpu_str
-    os.environ["VLLM_WORKER_MULTIPROC_METHOD"] = "spawn"
+def _generate_worker(payload: dict[str, Any]) -> list[str]:
     import torch
+    from transformers import AutoTokenizer
     from vllm import LLM, SamplingParams
     from vllm.inputs import TokensPrompt
 
+    gpu_str: str = payload["gpu_str"]
+    specs: list[CheckpointSpec] = payload["specs"]
+    panel: list[dict[str, Any]] = payload["panel"]
+    rollout_dir = Path(payload["rollout_dir"])
+    max_tokens = int(payload["max_tokens"])
+    seed = int(payload["seed"])
+    arithmetic = vllm_rollout.normalize_arithmetic(str(payload["arithmetic"]))
+    rollout_dtype = str(payload["rollout_dtype"])
+
+    worker_pool.configure_worker_device(allow_tf32=(arithmetic == "tf32"))
     sp = SamplingParams(
         temperature=1.0,
         top_p=1.0,
@@ -457,61 +442,164 @@ def _generate_worker(
         stop_token_ids=list(STOP_TOKEN_IDS),
     )
     prompts = [TokensPrompt(prompt_token_ids=q["prompt_ids"]) for q in panel]
+    completed: list[str] = []
 
     for spec in specs:
         out_path = rollout_dir / f"{spec.name}.jsonl"
         if out_path.is_file() and sum(1 for _ in out_path.open(encoding="utf-8")) == len(panel):
             print(f"[gen gpu={gpu_str}] skip existing {spec.name}", flush=True)
+            completed.append(spec.name)
             continue
         t0 = time.monotonic()
         print(f"[gen gpu={gpu_str}] starting {spec.name} ({spec.path})", flush=True)
-        llm = LLM(
-            model=spec.path,
-            dtype="bfloat16",
-            tensor_parallel_size=1,
+        tok = AutoTokenizer.from_pretrained(spec.path, trust_remote_code=True, local_files_only=True)
+        legal_ids = sorted({int(v) for v in tok.get_vocab().values()})
+        legal_set = set(legal_ids)
+        llm_kwargs = vllm_rollout.build_vllm_engine_kwargs(
+            spec.path,
+            dtype_str=rollout_dtype,
+            max_new_tokens=max_tokens,
             gpu_memory_utilization=0.85,
-            max_model_len=max_tokens + 4096,
-            trust_remote_code=True,
-            enforce_eager=False,
+            arithmetic=arithmetic,
         )
-        outputs = llm.generate(prompts, sp, use_tqdm=False)
+        llm = None
+        try:
+            llm = LLM(**llm_kwargs)
+            llm.collective_rpc("configure_arithmetic", kwargs={"arithmetic": arithmetic})
+            llm.collective_rpc("apply_legal_vocab_mask", kwargs={"legal_token_ids": legal_ids})
+            outputs = llm.generate(prompts, sp, use_tqdm=False)
+        finally:
+            vllm_rollout._shutdown_vllm_engine(llm, torch)
+
         tmp_path = out_path.with_suffix(".jsonl.tmp")
         with tmp_path.open("w", encoding="utf-8") as fh:
             for q, req_out in zip(panel, outputs, strict=True):
                 comp = req_out.outputs[0]
+                rids, fr, sr = vllm_rollout.normalize_vllm_completion(
+                    comp.token_ids,
+                    comp.finish_reason,
+                    comp.stop_reason,
+                    stop_token_ids=STOP_TOKEN_IDS,
+                    max_new_tokens=max_tokens,
+                )
+                bad_toks = [t for t in rids if t not in legal_set]
+                if bad_toks:
+                    raise RuntimeError(f"Illegal token(s) sampled despite GPU vocab mask: {bad_toks[:5]}")
                 rec = {
                     "id": q["id"],
                     "dataset": q["dataset"],
                     "prompt_ids": q["prompt_ids"],
-                    "response_ids": list(comp.token_ids),
-                    "finish_reason": str(comp.finish_reason),
-                    "stop_reason": comp.stop_reason,
+                    "response_ids": rids,
+                    "finish_reason": fr,
+                    "stop_reason": sr,
                 }
                 fh.write(json.dumps(rec) + "\n")
         os.replace(tmp_path, out_path)
-        del llm
-        gc.collect()
-        torch.cuda.empty_cache()
+        completed.append(spec.name)
         print(f"[gen gpu={gpu_str}] finished {spec.name} in {time.monotonic() - t0:.1f}s", flush=True)
+    return completed
 
 
-def _load_bf16_backbone_and_fp32_head(model_path: str, device: torch.device) -> tuple[torch.nn.Module, torch.Tensor]:
+def score_trajectory_from_hiddens(
+    hs: torch.Tensor,
+    h0: torch.Tensor,
+    ht: torch.Tensor,
+    stu_w: torch.Tensor,
+    ref_w: torch.Tensor,
+    tea_w: torch.Tensor,
+    actions: torch.Tensor,
+    *,
+    token_chunk: int = 128,
+    gammas: Sequence[float] = DEFAULT_GAMMAS,
+    precision: str = "fp32_fast",
+) -> dict[str, np.ndarray]:
+    """Score one trajectory on-device via Layer 2 `vocab` with full teacher vocab and 1 host sync.
+
+    Preserves full wider-teacher vocabulary (`V_t >= V_s`) so `rkl` includes exact
+    `support_correction` and `lp_t` / `step_ec_t` normalize over all `V_t` logits.
+    """
+    import numpy as np
     import torch
-    from transformers import AutoModelForCausalLM
 
-    model = AutoModelForCausalLM.from_pretrained(
-        model_path,
-        dtype=torch.bfloat16,
-        attn_implementation="flash_attention_2",
-        trust_remote_code=True,
-        local_files_only=True,
-    )
-    model.eval()
-    model.requires_grad_(False)
-    head_fp32 = model.lm_head.weight.detach().to(device=device, dtype=torch.float32).clone()
-    backbone = model.model.to(device)
-    del model
-    return backbone, head_fp32
+    v_s, v_0, v_t = int(stu_w.shape[0]), int(ref_w.shape[0]), int(tea_w.shape[0])
+    if v_s != v_0:
+        raise ValueError(f"Student vocab ({v_s}) != reference S0 vocab ({v_0})")
+    if v_t < v_s:
+        raise ValueError(f"Teacher vocab ({v_t}) < student vocab ({v_s})")
+
+    L = int(actions.numel())
+    n_g = len(gammas)
+    if L == 0:
+        return {
+            "lp_s": np.zeros(0, dtype=np.float64),
+            "lp_0": np.zeros(0, dtype=np.float64),
+            "lp_t": np.zeros(0, dtype=np.float64),
+            "rkl": np.zeros(0, dtype=np.float64),
+            "fkl": np.zeros(0, dtype=np.float64),
+            "step_ec_s0": np.zeros((n_g, 0), dtype=np.float64),
+            "step_ec_t": np.zeros((n_g, 0), dtype=np.float64),
+        }
+
+    if int(actions.max().item()) >= v_s or int(actions.min().item()) < 0:
+        raise ValueError(f"Sampled token out of student vocab [0, {v_s})")
+
+    dev = hs.device
+    c_vals = [math.exp(float(g)) for g in gammas]
+    # Single packed device buffer [5 + 2*n_g, L] -> ONE .cpu().numpy() transfer per trajectory.
+    packed = torch.empty((5 + 2 * n_g, L), dtype=torch.float64, device=dev)
+
+    with torch.no_grad(), torch.autocast(device_type=dev.type, enabled=False):
+        for start in range(0, L, token_chunk):
+            end = min(start + token_chunk, L)
+            act_c = actions[start:end]
+            zs = vocab.project_student_logits(hs[start:end], stu_w)
+            z0 = vocab.project_student_logits(h0[start:end], ref_w)
+            zt = vocab.project_student_logits(ht[start:end], tea_w)
+
+            pair = vocab.prepare_pair_losses_and_normalizers(
+                zs, zt, act_ids=act_c, modes=("rkl", "fkl"), need_grads=False, precision=precision
+            )
+            norm_s = pair.student.full_normalizer
+            norm_t = pair.teacher_normalizer
+            norm_0 = vocab.prepare_shifted_normalizer(z0)
+
+            assert pair.student.replay_lp is not None and pair.rkl is not None and pair.fkl is not None
+            packed[0, start:end] = pair.student.replay_lp
+            packed[1, start:end] = vocab.replay_log_probs(z0, norm_0, act_c)
+            packed[2, start:end] = vocab.replay_log_probs(zt, norm_t, act_c)
+            packed[3, start:end] = pair.rkl
+            packed[4, start:end] = pair.fkl
+
+            # Exact probabilities on [0..v_s) using FULL normalizers (zero truncation error on teacher).
+            ps = (zs - norm_s.z_max.float().unsqueeze(-1)).exp() / norm_s.z_sum.float().unsqueeze(-1)
+            p0 = (z0 - norm_0.z_max.float().unsqueeze(-1)).exp() / norm_0.z_sum.float().unsqueeze(-1)
+            pt_vs = (zt[:, :v_s] - norm_t.z_max.float().unsqueeze(-1)).exp() / norm_t.z_sum.float().unsqueeze(-1)
+            for ci, c in enumerate(c_vals):
+                packed[5 + ci, start:end] = (ps - c * p0).clamp_min(0.0).sum(dim=-1, dtype=torch.float64)
+                packed[5 + n_g + ci, start:end] = (ps - c * pt_vs).clamp_min(0.0).sum(dim=-1, dtype=torch.float64)
+
+    arr = packed.cpu().numpy()
+    return {
+        "lp_s": arr[0],
+        "lp_0": arr[1],
+        "lp_t": arr[2],
+        "rkl": arr[3],
+        "fkl": arr[4],
+        "step_ec_s0": arr[5 : 5 + n_g],
+        "step_ec_t": arr[5 + n_g : 5 + 2 * n_g],
+    }
+
+
+def _load_model_cached(
+    model_path: str,
+    device: torch.device,
+    *,
+    dtype: str,
+    allow_tf32: bool,
+) -> tuple[torch.nn.Module, torch.Tensor]:
+    model = hf.load(model_path, dtype=dtype, device=device, allow_tf32=allow_tf32, trust_remote_code=True)
+    head_fp32 = model.lm_head.weight.detach().float().contiguous()
+    return model, head_fp32
 
 
 def _score_checkpoint_on_gpu(
@@ -522,117 +610,79 @@ def _score_checkpoint_on_gpu(
     ref_cache: dict[str, tuple[torch.nn.Module, torch.Tensor]],
     token_chunk: int = 128,
     gammas: Sequence[float] = DEFAULT_GAMMAS,
+    score_dtype: str = "fp32",
+    arithmetic: str = vllm_rollout.DEFAULT_ARITHMETIC,
 ) -> dict[str, Any]:
-    import numpy as np
     import torch
-    import torch.nn.functional as F
+
+    allow_tf32 = vllm_rollout.normalize_arithmetic(arithmetic) == "tf32"
+    teacher_dtype = "bf16" if device.type == "cuda" else "fp32"
 
     with torch.no_grad():
         if spec.ref_s0_path not in ref_cache:
-            ref_cache[spec.ref_s0_path] = _load_bf16_backbone_and_fp32_head(spec.ref_s0_path, device)
+            ref_cache[spec.ref_s0_path] = _load_model_cached(
+                spec.ref_s0_path, device, dtype=score_dtype, allow_tf32=allow_tf32
+            )
         if spec.teacher_path not in ref_cache:
-            ref_cache[spec.teacher_path] = _load_bf16_backbone_and_fp32_head(spec.teacher_path, device)
+            ref_cache[spec.teacher_path] = _load_model_cached(
+                spec.teacher_path, device, dtype=teacher_dtype, allow_tf32=allow_tf32
+            )
 
-        ref_bb, ref_w = ref_cache[spec.ref_s0_path]
-        tea_bb, tea_w = ref_cache[spec.teacher_path]
+        ref_mod, ref_w = ref_cache[spec.ref_s0_path]
+        tea_mod, tea_w = ref_cache[spec.teacher_path]
 
         reuse_stu = spec.path in ref_cache
         if reuse_stu:
-            stu_bb, stu_w = ref_cache[spec.path]
+            stu_mod, stu_w = ref_cache[spec.path]
         else:
-            stu_bb, stu_w = _load_bf16_backbone_and_fp32_head(spec.path, device)
+            stu_mod, stu_w = _load_model_cached(spec.path, device, dtype=score_dtype, allow_tf32=allow_tf32)
 
-        vocab_size = min(stu_w.shape[0], ref_w.shape[0], tea_w.shape[0])
-        stu_w_v = stu_w[:vocab_size]
-        ref_w_v = ref_w[:vocab_size]
-        tea_w_v = tea_w[:vocab_size]
-        c_vals = [math.exp(g) for g in gammas]
-
-        scored: list[dict[str, Any]] = []
-        for rec in rollouts:
-            p_ids = rec["prompt_ids"]
-            r_ids = rec["response_ids"]
-            L = len(r_ids)
-            if L == 0:
-                scored.append(
-                    {
-                        "lp_s": np.zeros(0, dtype=np.float64),
-                        "lp_0": np.zeros(0, dtype=np.float64),
-                        "lp_t": np.zeros(0, dtype=np.float64),
-                        "rkl": np.zeros(0, dtype=np.float64),
-                        "fkl": np.zeros(0, dtype=np.float64),
-                        "step_ec_s0": np.zeros((len(c_vals), 0), dtype=np.float64),
-                        "step_ec_t": np.zeros((len(c_vals), 0), dtype=np.float64),
-                    }
+        scored: list[dict[str, Any]] = [None] * len(rollouts)  # type: ignore[list-item]
+        nonempty_idxs: list[int] = []
+        for idx, rec in enumerate(rollouts):
+            if len(rec["response_ids"]) == 0:
+                empty_h = torch.empty((0, 0), device=device)
+                scored[idx] = score_trajectory_from_hiddens(
+                    empty_h,
+                    empty_h,
+                    empty_h,
+                    stu_w,
+                    ref_w,
+                    tea_w,
+                    torch.empty(0, dtype=torch.long, device=device),
+                    token_chunk=token_chunk,
+                    gammas=gammas,
                 )
-                continue
+            else:
+                nonempty_idxs.append(idx)
 
-            seq = p_ids + r_ids
-            p_len = len(p_ids)
-            input_ids = torch.tensor([seq], dtype=torch.long, device=device)
-            pos_ids = torch.arange(len(seq), dtype=torch.long, device=device).unsqueeze(0)
-            actions = torch.tensor(r_ids, dtype=torch.long, device=device)
-            if int(actions.max().item()) >= vocab_size:
-                raise ValueError(f"Sampled token {int(actions.max().item())} >= vocab_size {vocab_size}")
-
-            hs = stu_bb(input_ids=input_ids, position_ids=pos_ids, use_cache=False).last_hidden_state[
-                0, p_len - 1 : p_len - 1 + L
-            ]
-            h0 = ref_bb(input_ids=input_ids, position_ids=pos_ids, use_cache=False).last_hidden_state[
-                0, p_len - 1 : p_len - 1 + L
-            ]
-            ht = tea_bb(input_ids=input_ids, position_ids=pos_ids, use_cache=False).last_hidden_state[
-                0, p_len - 1 : p_len - 1 + L
-            ]
-
-            lp_s_chunks, lp_0_chunks, lp_t_chunks = [], [], []
-            rkl_chunks, fkl_chunks = [], []
-            ec_s0_chunks = [[] for _ in c_vals]
-            ec_t_chunks = [[] for _ in c_vals]
-
-            for start in range(0, L, token_chunk):
-                end = min(start + token_chunk, L)
-                act = actions[start:end, None]
-                with torch.autocast(device_type="cuda", enabled=False):
-                    ls = F.log_softmax(hs[start:end].float() @ stu_w_v.T, dim=-1)
-                    l0 = F.log_softmax(h0[start:end].float() @ ref_w_v.T, dim=-1)
-                    lt = F.log_softmax(ht[start:end].float() @ tea_w_v.T, dim=-1)
-                    ps = ls.exp()
-                    p0 = l0.exp()
-                    pt = lt.exp()
-
-                    lp_s_chunks.append(ls.gather(-1, act).squeeze(-1).cpu().numpy())
-                    lp_0_chunks.append(l0.gather(-1, act).squeeze(-1).cpu().numpy())
-                    lp_t_chunks.append(lt.gather(-1, act).squeeze(-1).cpu().numpy())
-                    rkl_chunks.append((ps * (ls - lt)).sum(dim=-1).clamp_min(0.0).cpu().numpy())
-                    fkl_chunks.append((pt * (lt - ls)).sum(dim=-1).clamp_min(0.0).cpu().numpy())
-
-                    for ci, c in enumerate(c_vals):
-                        ec_s0_chunks[ci].append((ps - c * p0).clamp_min(0.0).sum(dim=-1).cpu().numpy())
-                        ec_t_chunks[ci].append((ps - c * pt).clamp_min(0.0).sum(dim=-1).cpu().numpy())
-
-            scored.append(
-                {
-                    "lp_s": np.concatenate(lp_s_chunks).astype(np.float64),
-                    "lp_0": np.concatenate(lp_0_chunks).astype(np.float64),
-                    "lp_t": np.concatenate(lp_t_chunks).astype(np.float64),
-                    "rkl": np.concatenate(rkl_chunks).astype(np.float64),
-                    "fkl": np.concatenate(fkl_chunks).astype(np.float64),
-                    "step_ec_s0": np.stack([np.concatenate(ch) for ch in ec_s0_chunks], axis=0).astype(np.float64),
-                    "step_ec_t": np.stack([np.concatenate(ch) for ch in ec_t_chunks], axis=0).astype(np.float64),
-                }
-            )
+        # Turbo #7: 1D zero-padding hidden_batched (mirror_packed_fp32) for stu/ref and hidden_packed for BF16 teacher!
+        batch_sz = 4
+        for b0 in range(0, len(nonempty_idxs), batch_sz):
+            batch_idxs = nonempty_idxs[b0 : b0 + batch_sz]
+            batch_recs = [rollouts[i] for i in batch_idxs]
+            hs_batch = hf.hidden_batched(stu_mod, batch_recs, pad_id=0, concat=False)
+            h0_batch = hf.hidden_batched(ref_mod, batch_recs, pad_id=0, concat=False)
+            ht_batch = hf.hidden_packed(tea_mod, batch_recs, pack_cap=16384, concat=False)
+            for idx, rec, hs, h0, ht in zip(batch_idxs, batch_recs, hs_batch, h0_batch, ht_batch, strict=True):
+                actions = torch.tensor(rec["response_ids"], dtype=torch.long, device=device)
+                scored[idx] = score_trajectory_from_hiddens(
+                    hs, h0, ht, stu_w, ref_w, tea_w, actions, token_chunk=token_chunk, gammas=gammas
+                )
 
         if not reuse_stu:
-            del stu_bb, stu_w
+            del stu_mod, stu_w
             gc.collect()
-            torch.cuda.empty_cache()
+            if device.type == "cuda":
+                torch.cuda.empty_cache()
 
         agg = aggregate_tree_metrics(scored, gammas=gammas)
         agg["checkpoint"] = spec.name
         agg["family"] = spec.family
         agg["model_path"] = spec.path
         agg["ref_s0_path"] = spec.ref_s0_path
+        agg["arithmetic"] = arithmetic
+        agg["score_dtype"] = score_dtype
         agg["finish_reasons"] = {
             k: sum(1 for r in rollouts if r["finish_reason"] == k)
             for k in sorted({r["finish_reason"] for r in rollouts})
@@ -640,37 +690,50 @@ def _score_checkpoint_on_gpu(
         return agg
 
 
-def _score_worker(
-    gpu_str: str,
-    specs: list[CheckpointSpec],
-    rollout_dir: Path,
-    results_dir: Path,
-    token_chunk: int,
-) -> None:
+def _score_worker(payload: dict[str, Any]) -> list[str]:
     import torch
 
-    os.environ["CUDA_VISIBLE_DEVICES"] = gpu_str
-    device = torch.device("cuda", 0)
+    gpu_str: str = payload["gpu_str"]
+    specs: list[CheckpointSpec] = payload["specs"]
+    rollout_dir = Path(payload["rollout_dir"])
+    results_dir = Path(payload["results_dir"])
+    token_chunk = int(payload["token_chunk"])
+    score_dtype = str(payload["score_dtype"])
+    arithmetic = str(payload["arithmetic"])
+
+    worker_pool.configure_worker_device(allow_tf32=(vllm_rollout.normalize_arithmetic(arithmetic) == "tf32"))
+    device = torch.device(worker_pool.local_cuda_device(0))
     ref_cache: dict[str, tuple[torch.nn.Module, torch.Tensor]] = {}
+    completed: list[str] = []
+
     for spec in specs:
         out_json = results_dir / f"{spec.name}.json"
         if out_json.is_file():
             print(f"[score gpu={gpu_str}] skip existing {spec.name}", flush=True)
+            completed.append(spec.name)
             continue
         t0 = time.monotonic()
         rollout_path = rollout_dir / f"{spec.name}.jsonl"
         rollouts = [json.loads(line) for line in rollout_path.open(encoding="utf-8") if line.strip()]
         print(f"[score gpu={gpu_str}] scoring {spec.name} ({len(rollouts)} rollouts)", flush=True)
-        res = _score_checkpoint_on_gpu(spec, rollouts, device=device, ref_cache=ref_cache, token_chunk=token_chunk)
-        tmp = out_json.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(res, indent=2) + "\n", encoding="utf-8")
-        os.replace(tmp, out_json)
+        res = _score_checkpoint_on_gpu(
+            spec,
+            rollouts,
+            device=device,
+            ref_cache=ref_cache,
+            token_chunk=token_chunk,
+            score_dtype=score_dtype,
+            arithmetic=arithmetic,
+        )
+        research_io.dump(out_json, res)
+        completed.append(spec.name)
         print(
             f"[score gpu={gpu_str}] finished {spec.name} in {time.monotonic() - t0:.1f}s "
             f"(mean_len={res['mean_length']:.0f}, path_rkl={res['length_risk']['path_total_rkl']:.1f}, "
             f"tok_rkl={res['length_risk']['token_weighted_mean_rkl']:.4f})",
             flush=True,
         )
+    return completed
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
@@ -681,6 +744,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--max-tokens", type=int, default=8192)
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--token-chunk", type=int, default=128)
+    p.add_argument("--arithmetic", choices=("ieee", "tf32"), default=vllm_rollout.DEFAULT_ARITHMETIC)
+    p.add_argument("--rollout-dtype", choices=("fp32", "bf16"), default="fp32")
+    p.add_argument("--score-dtype", choices=("fp32", "bf16"), default="fp32")
     p.add_argument("--checkpoints", nargs="*", default=None, help="Optional subset of checkpoint names")
     return p.parse_args(argv)
 
@@ -706,36 +772,33 @@ def main(argv: list[str] | None = None) -> None:
         panel = json.loads(panel_path.read_text(encoding="utf-8"))
     else:
         panel = build_panel_256(seed=args.seed, total=args.n_prompts)
-        panel_path.write_text(json.dumps(panel, indent=2) + "\n", encoding="utf-8")
+        research_io.dump(panel_path, panel)
 
-    (out_dir / "protocol.json").write_text(
-        json.dumps(
-            {
-                "n_prompts": len(panel),
-                "max_tokens": args.max_tokens,
-                "seed": args.seed,
-                "temperature": 1.0,
-                "top_p": 1.0,
-                "top_k": -1,
-                "stop_token_ids": list(STOP_TOKEN_IDS),
-                "depths": list(DEFAULT_DEPTHS),
-                "gammas": list(DEFAULT_GAMMAS),
-                "fixed_cs": list(DEFAULT_FIXED_CS),
-                "taus": list(DEFAULT_TAUS),
-                "checkpoints": [s.name for s in specs],
-            },
-            indent=2,
-        )
-        + "\n",
-        encoding="utf-8",
+    research_io.dump(
+        out_dir / "protocol.json",
+        {
+            "n_prompts": len(panel),
+            "max_tokens": args.max_tokens,
+            "seed": args.seed,
+            "temperature": 1.0,
+            "top_p": 1.0,
+            "top_k": -1,
+            "arithmetic": args.arithmetic,
+            "rollout_dtype": args.rollout_dtype,
+            "score_dtype": args.score_dtype,
+            "stop_token_ids": list(STOP_TOKEN_IDS),
+            "depths": list(DEFAULT_DEPTHS),
+            "gammas": list(DEFAULT_GAMMAS),
+            "fixed_cs": list(DEFAULT_FIXED_CS),
+            "taus": list(DEFAULT_TAUS),
+            "checkpoints": [s.name for s in specs],
+        },
     )
 
-    vis_raw = os.environ.get("CUDA_VISIBLE_DEVICES", "").strip()
-    if vis_raw:
-        gpu_ids = [tok.strip() for tok in vis_raw.split(",") if tok.strip()]
-    else:
-        gpu_ids = [str(i) for i in range(args.gpus)]
-    n_gpus = min(args.gpus, len(gpu_ids), len(specs))
+    visible_gpus = worker_pool.resolve_visible_gpu_tokens()
+    gpu_ids = visible_gpus[: args.gpus] if visible_gpus else worker_pool.resolve_visible_gpu_tokens(args.gpus)
+    n_gpus = worker_pool.compute_shard_count(len(specs), len(gpu_ids))
+
     # Contiguous slicing keeps Inst and Base checkpoints grouped per GPU so ref_cache stays compact.
     buckets: list[list[CheckpointSpec]] = []
     base_sz, rem = divmod(len(specs), n_gpus)
@@ -745,46 +808,73 @@ def main(argv: list[str] | None = None) -> None:
         buckets.append(specs[cursor : cursor + take])
         cursor += take
 
-    ctx = mp.get_context("spawn")
     t_gen = time.monotonic()
-    procs = [
-        ctx.Process(
-            target=_generate_worker,
-            args=(gpu_ids[g], buckets[g], panel, rollout_dir, args.max_tokens, args.seed),
-        )
+    vllm_env = vllm_rollout.build_vllm_env(args.arithmetic)
+    gen_payloads = [
+        {
+            "gpu_str": gpu_ids[g],
+            "specs": buckets[g],
+            "panel": panel,
+            "rollout_dir": str(rollout_dir),
+            "max_tokens": args.max_tokens,
+            "seed": args.seed,
+            "arithmetic": args.arithmetic,
+            "rollout_dtype": args.rollout_dtype,
+        }
         for g in range(n_gpus)
     ]
-    for p in procs:
-        p.start()
-    for p in procs:
-        p.join()
-        if p.exitcode != 0:
-            raise RuntimeError(f"Generation worker failed with exitcode {p.exitcode}")
+    gen_envs = [{**vllm_env, "CUDA_VISIBLE_DEVICES": gpu_ids[g]} for g in range(n_gpus)]
+    worker_pool.run_pool_fail_fast(_generate_worker, gen_payloads, env_overrides=gen_envs)
     print(f"[tree_probe] Phase A generation complete in {time.monotonic() - t_gen:.1f}s", flush=True)
 
     t_score = time.monotonic()
-    procs = [
-        ctx.Process(
-            target=_score_worker,
-            args=(gpu_ids[g], buckets[g], rollout_dir, results_dir, args.token_chunk),
-        )
+    score_payloads = [
+        {
+            "gpu_str": gpu_ids[g],
+            "specs": buckets[g],
+            "rollout_dir": str(rollout_dir),
+            "results_dir": str(results_dir),
+            "token_chunk": args.token_chunk,
+            "score_dtype": args.score_dtype,
+            "arithmetic": args.arithmetic,
+        }
         for g in range(n_gpus)
     ]
-    for p in procs:
-        p.start()
-    for p in procs:
-        p.join()
-        if p.exitcode != 0:
-            raise RuntimeError(f"Scoring worker failed with exitcode {p.exitcode}")
+    score_envs = [{"CUDA_VISIBLE_DEVICES": gpu_ids[g]} for g in range(n_gpus)]
+    worker_pool.run_pool_fail_fast(_score_worker, score_payloads, env_overrides=score_envs)
     print(f"[tree_probe] Phase B scoring complete in {time.monotonic() - t_score:.1f}s", flush=True)
 
-    summary = {}
-    for s in specs:
-        summary[s.name] = json.loads((results_dir / f"{s.name}.json").read_text(encoding="utf-8"))
+    summary = {s.name: json.loads((results_dir / f"{s.name}.json").read_text(encoding="utf-8")) for s in specs}
     summary_path = out_dir / "summary.json"
-    summary_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    research_io.dump(summary_path, summary)
     print(f"[tree_probe] Wrote unified summary to {summary_path}", flush=True)
 
+
+__all__ = [
+    "AIME26_QUESTIONS_RELPATH",
+    "CheckpointSpec",
+    "DEFAULT_DEPTHS",
+    "DEFAULT_FIXED_CS",
+    "DEFAULT_GAMMAS",
+    "DEFAULT_TAUS",
+    "INST_BASE_ALIAS",
+    "MAIN_QUESTIONS_RELPATH",
+    "RAW_BASE_ALIAS",
+    "STOP_TOKEN_IDS",
+    "TEACHER_ALIAS",
+    "aggregate_tree_metrics",
+    "aime26_questions_path",
+    "build_panel_256",
+    "default_checkpoint_specs",
+    "inst_base_model",
+    "main",
+    "main_questions_path",
+    "parse_args",
+    "raw_base_model",
+    "score_trajectory_from_hiddens",
+    "solve_critical_gamma",
+    "teacher_model",
+]
 
 if __name__ == "__main__":
     main()

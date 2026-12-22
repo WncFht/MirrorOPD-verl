@@ -3,15 +3,14 @@
 """Calibrated OPD Scaling, Noise-Floor & Stability Predictor.
 
 A lightweight, self-contained CLI tool calibrated on MirrorOPD-verl datasets:
-  1. `forecast`: Fit anchored FSL L(u) = L_inf + (L_0 - L_inf)*(1 + u/t_0)^(-alpha) on early
-     held-out KL snapshots (e.g., u <= 128) to forecast plateau height, irreducible floor L_inf,
-     and late-transfer risk before burning full training budget.
-  2. `predict-noise`: Predict steady-state AdamW noise floor N(eta, B, sigma_inf), SNR regime,
+  1. `validate`: Reproduce the 39-pair out-of-time blind forecast benchmark (u<=128 -> u=320)
+     using the `fit_early_and_forecast` anchored-FSL Python helper.
+  2. `audit-coherence`: Run `predict-noise` across all untested divergences/settings in
+     `coherence.csv` to produce falsifiable pre-registered predictions.
+  3. `predict-noise`: Predict steady-state AdamW noise floor N(eta, B, sigma_inf), SNR regime,
      safe max LR under state-occupancy staleness (L_bar * S * eta < c_1 * L_ref), and expected
      WSD cooldown gain from a single 64-prompt gradient variance probe.
-  3. `audit-coherence`: Run `predict-noise` across all untested divergences/settings in
-     `coherence.csv` to produce falsifiable pre-registered predictions.
-  4. `validate`: Reproduce the 39-pair out-of-time blind forecast benchmark (u<=128 -> u=320).
+  4. `plan-wsd`: Estimate WSD cooldown gain vs equivalent constant-LR training budget.
 
 Usage:
   python3 opd_scaling_predictor.py validate
@@ -172,7 +171,7 @@ def cmd_validate(metrics_csv: Path = METRICS_CSV) -> None:
             out = fit_early_and_forecast(u[early], y[early], target_u=320.0)
             preds.append(out["pred_target"])
             actuals.append(float(y[-1]))
-        except Exception:
+        except (RuntimeError, ValueError, FloatingPointError):
             continue
     preds_arr, act_arr = np.array(preds), np.array(actuals)
     r_p, _ = pearsonr(act_arr, preds_arr)

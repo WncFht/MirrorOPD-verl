@@ -2,27 +2,27 @@
 # SPDX-License-Identifier: Apache-2.0
 """P0 offline teacher trajectory generator using MirrorOPD's OfflineCheckpointEngine.
 
-Audit-hardened fixes:
+Audit-hardened invariants:
 - Separates --prompt-tokenizer (student model, e.g. Qwen3-1.7B, enable_thinking=False)
   from --teacher-model (Qwen3-4B-Instruct-2507) and asserts identical vocabularies.
-- Enforces protocol binding on resume via shard metadata; truncates partial crash tail lines.
-- Validates non-empty response_ids, binary response_mask, and valid finish_reason.
-- Uses launchers.runtime.resolve_python() when launching local multi-GPU pools.
+- Enforces protocol binding on resume via shard metadata; streams JSONL and truncates
+  half-written crash tail lines without buffering the entire file in memory.
+- Uses Layer 2 worker_pool.run_pool_fail_fast + core.io.dump atomic JSON writes.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
-import os
-import subprocess
 import time
 from collections import Counter
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from examples.mirroropd.launchers.runtime import resolve_python
+from examples.mirroropd.research.core import io as research_io
 from examples.mirroropd.research.core.artifacts import file_hash
+from examples.mirroropd.research.runtime import worker_pool
 
 if TYPE_CHECKING:
     from examples.mirroropd.research.studies.offline_fkl.dataset import PromptTask
@@ -35,42 +35,43 @@ def _checkpoint_identity(model_path: str | Path) -> str:
 
 
 def _load_existing_jsonl(jsonl_path: Path, *, allow_truncate_corrupt_tail: bool = True) -> dict[str, dict[str, Any]]:
-    """Load completed records; if the very last line was half-written on crash, safely truncate it."""
+    """Stream completed JSONL records; safely truncate a half-written final line on crash."""
     from examples.mirroropd.research.studies.offline_fkl.dataset import validate_trajectory_record
 
     completed: dict[str, dict[str, Any]] = {}
     if not jsonl_path.is_file():
         return completed
-    raw_lines = jsonl_path.read_text(encoding="utf-8").splitlines(keepends=True)
+    file_size = jsonl_path.stat().st_size
     valid_bytes = 0
     truncated_tail = False
-    for idx, raw in enumerate(raw_lines):
-        line = raw.strip()
-        if not line:
-            valid_bytes += len(raw.encode("utf-8"))
-            continue
-        is_last = idx == len(raw_lines) - 1
-        try:
-            rec = json.loads(line)
-        except json.JSONDecodeError as exc:
-            if is_last and allow_truncate_corrupt_tail:
-                truncated_tail = True
-                break
-            raise RuntimeError(f"Corrupt JSON at {jsonl_path}:{idx + 1}: {exc}") from exc
-        if is_last and not raw.endswith("\n"):
-            if allow_truncate_corrupt_tail:
-                truncated_tail = True
-                break
-            raise RuntimeError(f"Unterminated final line at {jsonl_path}:{idx + 1}")
-        try:
-            validate_trajectory_record(rec)
-        except Exception as exc:
-            raise RuntimeError(f"Invalid trajectory at {jsonl_path}:{idx + 1}: {exc}") from exc
-        tid = str(rec["trajectory_id"])
-        if tid in completed:
-            raise RuntimeError(f"Duplicate trajectory_id {tid!r} in {jsonl_path}")
-        completed[tid] = rec
-        valid_bytes += len(raw.encode("utf-8"))
+    with jsonl_path.open("rb") as fb:
+        for idx, raw_bytes in enumerate(fb):
+            next_offset = valid_bytes + len(raw_bytes)
+            is_last = next_offset >= file_size
+            if not raw_bytes.strip():
+                valid_bytes = next_offset
+                continue
+            if is_last and not raw_bytes.endswith(b"\n"):
+                if allow_truncate_corrupt_tail:
+                    truncated_tail = True
+                    break
+                raise RuntimeError(f"Unterminated final line at {jsonl_path}:{idx + 1}")
+            try:
+                rec = json.loads(raw_bytes.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                if is_last and allow_truncate_corrupt_tail:
+                    truncated_tail = True
+                    break
+                raise RuntimeError(f"Corrupt JSON at {jsonl_path}:{idx + 1}: {exc}") from exc
+            try:
+                validate_trajectory_record(rec)
+            except Exception as exc:
+                raise RuntimeError(f"Invalid trajectory at {jsonl_path}:{idx + 1}: {exc}") from exc
+            tid = str(rec["trajectory_id"])
+            if tid in completed:
+                raise RuntimeError(f"Duplicate trajectory_id {tid!r} in {jsonl_path}")
+            completed[tid] = rec
+            valid_bytes = next_offset
     if truncated_tail:
         with jsonl_path.open("r+b") as fb:
             fb.truncate(valid_bytes)
@@ -112,7 +113,7 @@ def _check_or_write_protocol(meta_path: Path, expected: dict[str, Any], has_exis
     elif has_existing_data:
         raise RuntimeError(f"Found existing shard data without protocol metadata {meta_path}; refusing unsafe resume.")
     else:
-        meta_path.write_text(json.dumps(expected, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        research_io.dump(meta_path, expected)
 
 
 def run_shard(
@@ -200,7 +201,6 @@ def run_shard(
         sampling_meta=sampling_meta,
         max_prompts=max_prompts,
     )
-    # Check protocol BEFORE mutating/truncating any existing shard file.
     _check_or_write_protocol(
         proto_path, proto, has_existing_data=shard_path.is_file() and shard_path.stat().st_size > 0
     )
@@ -212,7 +212,6 @@ def run_shard(
     response_tokens_now = 0
 
     if pending:
-        max_model_len = max_prompt_tokens + max_response_tokens
         gen_cfg = OfflineGenerationConfig(
             max_num_seqs=max_num_seqs,
             max_num_batched_tokens=max_num_batched_tokens,
@@ -220,7 +219,7 @@ def run_shard(
             gpu_memory_utilization=gpu_memory_utilization,
             kv_cache_dtype=kv_cache_dtype,
             enforce_eager=enforce_eager,
-            max_model_len=max_model_len,
+            max_model_len=max_prompt_tokens + max_response_tokens,
             safetensors_load_strategy="prefetch",
         )
         engine = OfflineCheckpointEngine(teacher_model, teacher_tokenizer, gen_cfg)
@@ -270,19 +269,21 @@ def run_shard(
             engine.close()
 
     elapsed = max(time.monotonic() - started, 1e-6)
-    stats = {
-        "shard_index": shard_index,
-        "num_shards": num_shards,
-        "assigned": len(my_tasks),
-        "resumed": len(existing),
-        "generated_now": generated_now,
-        "response_tokens_now": response_tokens_now,
-        "elapsed_seconds": elapsed,
-        "tokens_per_second": response_tokens_now / elapsed if generated_now else 0.0,
-        "teacher_checkpoint_identity": teacher_id,
-        "prompt_tokenizer_identity": prompt_tok_id,
-    }
-    stats_path.write_text(json.dumps(stats, indent=2) + "\n", encoding="utf-8")
+    research_io.dump(
+        stats_path,
+        {
+            "shard_index": shard_index,
+            "num_shards": num_shards,
+            "assigned": len(my_tasks),
+            "resumed": len(existing),
+            "generated_now": generated_now,
+            "response_tokens_now": response_tokens_now,
+            "elapsed_seconds": elapsed,
+            "tokens_per_second": response_tokens_now / elapsed if generated_now else 0.0,
+            "teacher_checkpoint_identity": teacher_id,
+            "prompt_tokenizer_identity": prompt_tok_id,
+        },
+    )
     return shard_path
 
 
@@ -306,11 +307,9 @@ def merge_shards(
     for idx in range(num_shards):
         shard_path = output_dir / f"shard_{idx:02d}_of_{num_shards:02d}.jsonl"
         proto_path = output_dir / f"shard_{idx:02d}_of_{num_shards:02d}.protocol.json"
+        protocols.append(json.loads(proto_path.read_text(encoding="utf-8")))
         if not shard_path.is_file():
             raise FileNotFoundError(f"Missing shard file: {shard_path}")
-        if not proto_path.is_file():
-            raise FileNotFoundError(f"Missing shard protocol metadata: {proto_path}")
-        protocols.append(json.loads(proto_path.read_text(encoding="utf-8")))
         shard_map = _load_existing_jsonl(shard_path, allow_truncate_corrupt_tail=False)
         for tid, rec in shard_map.items():
             if tid in seen:
@@ -330,101 +329,68 @@ def merge_shards(
     parquet_path = output_dir / "trajectories_shuffled.parquet"
     save_trajectories_parquet(shuffled, parquet_path)
 
-    manifest = {
-        "schema": 1,
-        "num_trajectories": len(shuffled),
-        "num_shards": num_shards,
-        "shuffle_seed": shuffle_seed,
-        "protocol": protocols[0] if protocols else None,
-        "total_prompt_tokens": total_prompt_tokens,
-        "total_response_tokens": total_resp_tokens,
-        "mean_response_tokens": total_resp_tokens / max(len(shuffled), 1),
-        "finish_reason_counts": dict(finish_counts),
-        "parquet_path": str(parquet_path.resolve()),
-        "parquet_sha256": file_hash(parquet_path),
-    }
-    (output_dir / "manifest.json").write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    research_io.dump(
+        output_dir / "manifest.json",
+        {
+            "schema": 1,
+            "num_trajectories": len(shuffled),
+            "num_shards": num_shards,
+            "shuffle_seed": shuffle_seed,
+            "protocol": protocols[0] if protocols else None,
+            "total_prompt_tokens": total_prompt_tokens,
+            "total_response_tokens": total_resp_tokens,
+            "mean_response_tokens": total_resp_tokens / max(len(shuffled), 1),
+            "finish_reason_counts": dict(finish_counts),
+            "parquet_path": str(parquet_path.resolve()),
+            "parquet_sha256": file_hash(parquet_path),
+        },
     )
     return parquet_path
 
 
+def _pool_shard_worker(payload: dict[str, Any]) -> str:
+    kwargs = dict(payload)
+    kwargs["output_dir"] = Path(kwargs["output_dir"])
+    return str(run_shard(**kwargs))
+
+
 def _launch_local_pool(args: argparse.Namespace) -> None:
     if args.gpus.strip().lower() == "auto":
-        env_gpus = os.environ.get("CUDA_VISIBLE_DEVICES", "").strip()
-        gpu_ids = [g.strip() for g in env_gpus.split(",") if g.strip()] if env_gpus else [str(i) for i in range(8)]
+        gpu_ids = worker_pool.resolve_visible_gpu_tokens() or worker_pool.resolve_visible_gpu_tokens(8)
     else:
-        gpu_ids = [g.strip() for g in args.gpus.split(",") if g.strip()]
+        gpu_ids = worker_pool.resolve_visible_gpu_tokens(env_value=args.gpus)
     num_shards = len(gpu_ids)
-    py_exe = str(resolve_python())
-    procs: list[tuple[int, subprocess.Popen]] = []
-    for shard_idx, gpu_id in enumerate(gpu_ids):
-        cmd = [
-            py_exe,
-            "-m",
-            "examples.mirroropd.research.studies.offline_fkl.generate_teacher",
-            "--mode",
-            "shard",
-            "--teacher-model",
-            args.teacher_model,
-            "--prompt-tokenizer",
-            args.prompt_tokenizer,
-            "--prompt-parquet",
-            args.prompt_parquet,
-            "--output-dir",
-            args.output_dir,
-            "--shard-index",
-            str(shard_idx),
-            "--num-shards",
-            str(num_shards),
-            "--samples-per-prompt",
-            str(args.samples_per_prompt),
-            "--base-seed",
-            str(args.base_seed),
-            "--temperature",
-            str(args.temperature),
-            "--top-p",
-            str(args.top_p),
-            "--top-k",
-            str(args.top_k),
-            "--repetition-penalty",
-            str(args.repetition_penalty),
-            "--max-prompt-tokens",
-            str(args.max_prompt_tokens),
-            "--max-response-tokens",
-            str(args.max_response_tokens),
-            "--max-num-seqs",
-            str(args.max_num_seqs),
-            "--request-window",
-            str(args.request_window),
-            "--max-num-batched-tokens",
-            str(args.max_num_batched_tokens),
-            "--gpu-memory-utilization",
-            str(args.gpu_memory_utilization),
-            "--kv-cache-dtype",
-            str(args.kv_cache_dtype),
-        ]
-        if args.enable_thinking:
-            cmd.append("--enable-thinking")
-        if args.expected_parquet_sha256 is not None:
-            cmd.extend(["--expected-parquet-sha256", args.expected_parquet_sha256])
-        if args.expected_prompts is not None:
-            cmd.extend(["--expected-prompts", str(args.expected_prompts)])
-        if args.max_prompts is not None:
-            cmd.extend(["--max-prompts", str(args.max_prompts)])
-        if args.enforce_eager:
-            cmd.append("--enforce-eager")
-        env = dict(os.environ, CUDA_VISIBLE_DEVICES=gpu_id)
-        procs.append((shard_idx, subprocess.Popen(cmd, env=env)))
-
-    failed = []
-    for shard_idx, proc in procs:
-        rc = proc.wait()
-        if rc != 0:
-            failed.append((shard_idx, rc))
-    if failed:
-        raise RuntimeError(f"Shard generation failed: {failed}")
-
+    payloads = [
+        {
+            "teacher_model": args.teacher_model,
+            "prompt_tokenizer_model": args.prompt_tokenizer,
+            "prompt_parquet": args.prompt_parquet,
+            "output_dir": str(args.output_dir),
+            "shard_index": shard_idx,
+            "num_shards": num_shards,
+            "samples_per_prompt": args.samples_per_prompt,
+            "base_seed": args.base_seed,
+            "temperature": args.temperature,
+            "top_p": args.top_p,
+            "top_k": args.top_k,
+            "repetition_penalty": args.repetition_penalty,
+            "max_prompt_tokens": args.max_prompt_tokens,
+            "max_response_tokens": args.max_response_tokens,
+            "enable_thinking": args.enable_thinking,
+            "expected_parquet_sha256": args.expected_parquet_sha256,
+            "expected_prompts": args.expected_prompts,
+            "max_prompts": args.max_prompts,
+            "max_num_seqs": args.max_num_seqs,
+            "request_window": args.request_window,
+            "max_num_batched_tokens": args.max_num_batched_tokens,
+            "gpu_memory_utilization": args.gpu_memory_utilization,
+            "kv_cache_dtype": args.kv_cache_dtype,
+            "enforce_eager": args.enforce_eager,
+        }
+        for shard_idx in range(num_shards)
+    ]
+    env_overrides = [{"CUDA_VISIBLE_DEVICES": gpu_id} for gpu_id in gpu_ids]
+    worker_pool.run_pool_fail_fast(_pool_shard_worker, payloads, env_overrides=env_overrides)
     merge_shards(
         output_dir=Path(args.output_dir),
         num_shards=num_shards,
@@ -436,13 +402,13 @@ def _launch_local_pool(args: argparse.Namespace) -> None:
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Offline teacher rollout generator (P0) for Full-FKL distillation.")
     p.add_argument("--mode", choices=("pool", "shard", "merge"), default="pool")
-    p.add_argument("--teacher-model", required=True)
+    p.add_argument("--teacher-model", default=None)
     p.add_argument(
         "--prompt-tokenizer",
-        required=True,
+        default=None,
         help="Student tokenizer path used to render chat template (must match teacher vocab, e.g. Qwen3-1.7B)",
     )
-    p.add_argument("--prompt-parquet", required=True)
+    p.add_argument("--prompt-parquet", default=None)
     p.add_argument("--output-dir", required=True)
     p.add_argument(
         "--gpus",
@@ -476,6 +442,18 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
+    if args.mode in ("pool", "shard"):
+        missing = [
+            flag
+            for flag, val in (
+                ("--teacher-model", args.teacher_model),
+                ("--prompt-tokenizer", args.prompt_tokenizer),
+                ("--prompt-parquet", args.prompt_parquet),
+            )
+            if not val
+        ]
+        if missing:
+            raise ValueError(f"--mode {args.mode} requires {', '.join(missing)}")
     if args.mode == "pool":
         _launch_local_pool(args)
     elif args.mode == "shard":
@@ -513,6 +491,15 @@ def main(argv: list[str] | None = None) -> None:
             expected_total=args.expected_total,
         )
 
+
+__all__ = [
+    "file_hash",
+    "main",
+    "merge_shards",
+    "parse_args",
+    "resolve_python",
+    "run_shard",
+]
 
 if __name__ == "__main__":
     main()

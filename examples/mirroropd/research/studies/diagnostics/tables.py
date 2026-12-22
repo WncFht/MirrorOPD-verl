@@ -215,7 +215,15 @@ def render_evaluations(inventory_doc: Mapping[str, Any]) -> str:
 def _logs_git_head(logs: Path) -> str:
     if not (logs / ".git").exists():
         return "unversioned"
-    return subprocess.check_output(["git", "-C", str(logs), "rev-parse", "HEAD"], text=True).strip()
+    try:
+        return subprocess.check_output(
+            ["git", "-C", str(logs), "rev-parse", "HEAD"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=10,
+        ).strip()
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+        return "unversioned"
 
 
 def refresh_tables(

@@ -56,16 +56,30 @@ def commands() -> dict[str, str]:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--all",
+        action="store_true",
+        help="List all discoverable commands, including offline_fkl.plotting.* scripts",
+    )
     parser.add_argument("command", nargs="?", help="Dotted command name; omit to list commands")
     parser.add_argument("arguments", nargs=argparse.REMAINDER)
     args = parser.parse_args()
     all_cmds = commands()
     if args.command is None:
-        active = [name for name in CURATED_COMMANDS if name in all_cmds]
-        print("\n".join(active))
+        curated = [name for name in CURATED_COMMANDS if name in all_cmds]
+        extras = sorted(name for name in all_cmds if name not in CURATED_COMMANDS)
+        if args.all:
+            print("\n".join([*curated, *extras]))
+        else:
+            print("\n".join(curated))
+            if extras:
+                print(
+                    f"\n# +{len(extras)} additional commands (offline_fkl.plotting.*); "
+                    f"pass --all to list all {len(all_cmds)}"
+                )
         return
     if args.command not in all_cmds:
-        parser.error(f"Unknown command {args.command!r}; omit command to list available commands")
+        parser.error(f"Unknown command {args.command!r}; omit command or pass --all to list available commands")
     previous = sys.argv
     try:
         sys.argv = [all_cmds[args.command], *args.arguments]
