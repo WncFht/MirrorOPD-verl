@@ -168,10 +168,6 @@ outputs
 /examples/mirroropd/docs/**/data/**/inputs/
 
 # Existing large summaries externalized during the 2026-10-27 history cleanup.
-/examples/mirroropd/docs/archive/evidence/root-data/e15-krkmq098-20261023/analysis.json
-/examples/mirroropd/docs/archive/evidence/root-data/five-run-comparison-20261024/analysis.json
-/examples/mirroropd/docs/archive/evidence/root-data/five-run-comparison-20261024/metric-catalog.csv
-/examples/mirroropd/docs/infra/model-compatibility/termination/data/figure-data.json
 /examples/mirroropd/docs/experiments/teacher-transfer/cross-origin/polaris/data/forward-kl-study-20261027/gradient-diagnostics.json
 /examples/mirroropd/docs/experiments/teacher-transfer/cross-origin/polaris/data/forward-kl-study-20261027/run-statistics.json
 /examples/mirroropd/docs/experiments/teacher-transfer/transfer-mechanism/data/intersection-study-20261027/baseline-justrl/fixed.json
@@ -226,8 +222,6 @@ outputs
 # Search command diagnostics and intermediate monitoring snapshots remain local.
 /examples/mirroropd/docs/**/paper-search-stderr.txt
 /examples/mirroropd/docs/experiments/rollout-policy/data/prefix-40x16-20261030/snapshot-*/
-# Full long-run update snapshots are rebuilt locally; commit curated figures and summaries.
-/examples/mirroropd/docs/infra/model-compatibility/qwen-e54/figures/e55-e57-20261031/data.json
 
 # Rebuild large diagnostic tables locally; source bundles retain summaries and provenance.
 /examples/mirroropd/docs/experiments/teacher-transfer/figures/fixed-state-clean-20261107/all-panel-trajectories.csv

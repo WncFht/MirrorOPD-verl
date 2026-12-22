@@ -716,3 +716,79 @@ def test_manage_prepare_models_all_and_content_revision_download_guard(tmp_path:
             ]
         )
     assert not registry.registered_model("alpha", root=partial_dest, registry_path=custom_registry).exists()
+
+
+def test_registry_cache_and_manage_hardlink_readonly_and_download_cleanup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    # 1. registry() caches JSON parse by stat metadata, returns isolated copies, and invalidates on modification.
+    reg_file = tmp_path / "cached_registry.json"
+    reg_file.write_text(json.dumps({"models": [{"id": "a"}]}), encoding="utf-8")
+    parse_calls = 0
+    real_loads = registry.json.loads
+
+    def counting_loads(text: str):
+        nonlocal parse_calls
+        parse_calls += 1
+        return real_loads(text)
+
+    monkeypatch.setattr(registry.json, "loads", counting_loads)
+    first = registry.registry(path=reg_file)
+    second = registry.registry(path=reg_file)
+    assert first == second and first is not second
+    assert parse_calls == 1
+    # Mutating a returned dict must NOT poison subsequent cached calls!
+    first["models"].clear()
+    assert len(registry.registry(path=reg_file)["models"]) == 1
+    assert parse_calls == 1
+    reg_file.write_text(json.dumps({"models": [{"id": "a"}, {"id": "b"}]}), encoding="utf-8")
+    third = registry.registry(path=reg_file)
+    assert len(third["models"]) == 2 and parse_calls == 2
+    monkeypatch.setattr(registry.json, "loads", real_loads)
+
+    # 2. model_registry.json historical source provenance is commit-prefixed (ff7b2ecd0:).
+    live_reg = registry.registry()
+    absorption = next(m for m in live_reg["models"] if "Qwen3-Base-AbsorptionProtocol" in m.get("aliases", ()))
+    assert absorption["origin"]["sources"] == ["ff7b2ecd0:examples/mirroropd/assets/stage_protocols.py"]
+
+    # 3. prepare_models(source_root=...) hardlinks weights WITHOUT mutating source_root file permissions!
+    src_root = tmp_path / "src_models"
+    dst_root = tmp_path / "dst_models"
+    src_model = registry.registered_model("Qwen3-0.6B", root=src_root)
+    make_tiny_model(src_model)
+    manage.prepare_models(model_root=dst_root, models=["Qwen3-0.6B"], source_root=src_root)
+    dst_model = registry.registered_model("Qwen3-0.6B", root=dst_root)
+    assert (dst_model / "model.safetensors").stat().st_ino == (src_model / "model.safetensors").stat().st_ino
+    assert ((src_model / "model.safetensors").stat().st_mode & 0o200) != 0
+    assert (dst_model.stat().st_mode & 0o200) != 0
+
+    # 3b. prepare_models(download=True) marks owned files read-only (0o444) while keeping directory writable (0o755).
+    dl_root = tmp_path / "dl_models"
+    fake_hub = type(sys)("huggingface_hub")
+
+    def fake_snapshot_download(*, repo_id, revision, local_dir, allow_patterns):
+        make_tiny_model(Path(local_dir))
+        return str(local_dir)
+
+    fake_hub.snapshot_download = fake_snapshot_download
+    monkeypatch.setitem(sys.modules, "huggingface_hub", fake_hub)
+    manage.prepare_models(model_root=dl_root, models=["Qwen3-0.6B"], download=True)
+    dl_model = registry.registered_model("Qwen3-0.6B", root=dl_root)
+    assert (dl_model.stat().st_mode & 0o200) != 0
+    assert ((dl_model / "model.safetensors").stat().st_mode & 0o222) == 0
+    paths.make_writable_tree(dl_model)
+
+    # 4. _download_atomic passes timeout to urlopen and cleans up unique .part file on error.
+    seen_timeouts: list[float] = []
+
+    def failing_urlopen(url: str, *, timeout: float):
+        seen_timeouts.append(timeout)
+        raise OSError("simulated timeout")
+
+    monkeypatch.setattr(manage.urllib.request, "urlopen", failing_urlopen)
+    dl_dir = tmp_path / "dl"
+    dl_dir.mkdir()
+    with pytest.raises(OSError, match="simulated timeout"):
+        manage._download_atomic("https://example.invalid/file.parquet", dl_dir / "file.parquet", timeout=15.0)
+    assert seen_timeouts == [15.0]
+    assert list(dl_dir.iterdir()) == []

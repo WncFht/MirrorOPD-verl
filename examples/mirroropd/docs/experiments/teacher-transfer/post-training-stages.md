@@ -263,7 +263,7 @@ E91 测试已完成 SFT 的 student 对同源 direct-RL teacher 的吸收；`SFT
 
 E91 已并入下方[MiMo 终点结果](#mimo-e71-early)的 RKL 表、accuracy 表及五分支对比图。E72 与 E91 使用同一 direct-RL teacher，分别从 Base 和 SFT 初始化；二者均训练 320 次更新、2560 道题。E91 独立生成评估轨迹并开启重复停止，比较时保留这一协议差异。
 
-E91 的实际配置、源码合同和队列状态保留在 `examples/mirroropd/research-evidence/mimo-stage-transfer/e91-mimo-rlzero-sft-20261107/`；绘图与复算入口为 `examples/mirroropd/research/legacy/pipeline/report_e91_snapshot.py`。E72/E73 是对应的 Base-student 对照。
+E91 的实际配置、源码合同和队列状态保留在归档证据清单（原路径 `examples/mirroropd/research-evidence/mimo-stage-transfer/e91-mimo-rlzero-sft-20261107/`）；历史绘图与复算入口归档于 `aac6a5070:examples/mirroropd/research/studies/pipeline/report_e91_snapshot.py`（于 `ff7b2ecd0` 重构前退役）。E72/E73 是对应的 Base-student 对照。
 
 <a id="mimo-2-共同训练设置"></a>
 

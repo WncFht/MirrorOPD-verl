@@ -12,13 +12,13 @@ Polaris 权重已下载到仓库同级 `model/hub/POLARIS-Project--Polaris-7B-Pr
 
 ## 启动与独立评测
 
-在仓库根目录先设置本机路径。以下只打印配置，不启动 GPU 任务：
+在仓库根目录先设置本机路径。以下只打印并校验配置，不启动 GPU 任务（历史 `E48` shell 入口已锚定于 `ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`）：
 
 ```bash
-export PYTHON_BIN=/root/.local/share/mirroropd/venvs/profile-cu128/bin/python
 export MODEL_ROOT="$PWD/../model"
 export DATA_ROOT="$PWD/../MD-OPD/data"
-DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E48
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name polaris-e48 --config-yaml /path/to/e48_config.yaml --dry-run
 ```
 
 原始 student/teacher 的独立评测选择器分别是`E48-valid-student`和`E48-valid-teacher`。正式训练前应在同一验证协议下测量教师，不能直接用论文或模型卡分数作为本实验的教师参考。

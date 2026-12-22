@@ -4,7 +4,7 @@
 
 ## 配置入口
 
-`统一实验入口` (`ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`) 用 E 编号选择包含默认算法的完整预设，`custom` 使用公共默认；`--method` 可覆盖为 sampled、Full-KL、MDPO 或 BPO。环境、方法选项与末尾 Hydra 参数按优先级覆盖。算法设置只由 `_distillation_args.sh` (`ff7b2ecd0:examples/mirroropd/launchers/_distillation_args.sh`) 构造，公共 launcher 管理数据、资源、teacher、optimizer 和运行记录。Math 只保留统一训练入口，预设和参数合并由标准库 `math_experiment.py` (`ff7b2ecd0:examples/mirroropd/launchers/math_experiment.py`) 负责。E44–E47 已登记完整 Full-KL/MDPO/BPO 对照，可直接调用编号；模型、预算、验证和保存设置见[正式对照表](../training/launch.md#launcher-mirror-comparison)。E 编号及自动名称表示预设来源，覆盖后的真实设置以 `resolved_config.yaml` 为准，当前尚未实现对所有覆盖项的自动衍生标记。
+当前训练统一经 [train.py](../../../launchers/train.py)（`python -m examples.mirroropd.launchers.train run --name <exp> --config-yaml <config.yaml>`）与 [policy.py](../../../launchers/policy.py) 校验并启动，多检查点与评测流水线由 [hq.py](../../../launchers/hq.py) 编排；历史 2026-10/11 的 shell 入口与 E1–E47 编号预设已于 Wave 4 退役并锚定于基线提交 `ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`（历史 E44–E47 预算表见 [正式对照表](../training/launch.md#launcher-mirror-comparison)）。最终生效配置一律以实验目录落盘的 `config.yaml` / `resolved_config.yaml` 为准。
 
 | 配置层                                                       | 决定的行为                                                                     | 核对入口                                                                                         |
 | ------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
@@ -24,17 +24,17 @@
 
 公共 launcher 的 sampled 默认是 `k1 + use_policy_gradient=True + policy_loss_mode=vanilla + advantage_source=current`，`use_task_rewards=False`，两个 clamp 为 `null`。Full-KL 入口设置 `use_policy_gradient=False`、`policy_loss_mode=vanilla`，关闭 rollout log-prob 收集与 actor entropy 计算。Full-KL 中这个 `vanilla` 值只是兼容字段，执行时按 resolved spec 进入 head-loss endpoint；full BPO/MDPO 也不调用 sampled vanilla loss；sampled MDPO 使用自己的 token-IS 分支。
 
-默认预算和实验预设仍由[训练配方](../../settings/训练设置.md)维护。只看单个 dataclass 的默认值无法还原实验：公共 launcher 已覆盖通用默认，预设和末尾 Hydra 参数还可继续覆盖。可在仓库根目录检查最终命令：
+默认预算和配置说明仍由 [训练配方](../../settings/训练设置.md) 维护。只看单个 dataclass 的默认值无法还原实验：YAML 配置与末尾 Hydra 参数决定最终生效配置。可在仓库根目录无副作用校验配置（不启动 Ray 或 GPU）：
 
 ```bash
-DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh custom --method sampled
-DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh custom --method sampled --policy-loss token_is --advantage current
-DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E13
-DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E45
-CONFIG_ONLY=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E46
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name my-exp --config-yaml /path/to/config.yaml --dry-run
+
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name smoke-check --tmp --smoke-profile full_rkl --dry-run
 ```
 
-`DRY_RUN` 只打印命令，不做完整配置验收。`CONFIG_ONLY=1` 会调用原生 Python 解析 Hydra 配置；实际 worker、模型和运行时校验仍在后续阶段执行。
+`--dry-run` 执行 `validate_run_policy()` 与路径校验而不创建实验目录或占用 GPU；实际 worker、模型与运行时校验仍在后续阶段执行。
 
 ## 初始化与 loss 注册
 

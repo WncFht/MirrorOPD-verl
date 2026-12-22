@@ -165,26 +165,24 @@ dpkg-deb -x runs/environment-setup/cuda-compat-13-0.deb .venv-vllm028/cuda-compa
 
 `packages/mirroropd-native-deps-20261020.zip` 是历史离线补充包，仅含 TransferQueue／Liger 等纯 Python 资产，不再作为完整环境安装或当前检查器来源。[^transferqueue] [^liger] 离线部署应提前准备锁文件对应的 uv cache／wheel，不继承未知版本的系统 GPU 包。
 
-公共配方默认仍使用 `.venv-native/bin/python`；使用本机新环境时显式保留上述 `PYTHON_BIN`。先以 `DRY_RUN=1` 和 `CONFIG_ONLY=1` 核对配方与 worker 解释器，再启动训练。
+公共配方默认仍使用 `.venv-native/bin/python`；使用本机新环境时显式保留上述 `PYTHON_BIN`。启动前先通过 `python -m examples.mirroropd.launchers.train run --name <exp> --config-yaml <config.yaml> --dry-run` 核对配置与策略，再提交训练。
 
 ## 提交 8 卡任务
 
-开发机安装、数据检查完成，且本地已有 `hope/mirroropd/mirroropd.hope` 后，在仓库根目录执行 `make opd-submit`。它提交接收端保留的 Hope 配置，默认由集群 worker 使用现有 `.venv-native` 执行单机共享 8 卡训练：student rollout、冻结 teacher 评分、actor 更新顺序共池执行，student 推理 TP=1。旧 4+4 可通过 `DISTILLATION_EXECUTION_MODE=standalone` 选择。`hope/` 不随源码同步，调度配置由开发机本地维护；worker 直接执行随源码更新的领域脚本。旧入口的一次性迁移见[Hope 直连入口](../examples/mirroropd/docs/infra/training/runtime.md#hope-直连入口)。
+开发机安装、数据检查完成，且本地已有 `hope/mirroropd/mirroropd.hope` 后，在仓库根目录执行 `make opd-submit`。它提交接收端保留的 Hope 配置，默认由集群 worker 使用现有 `.venv-native`（可通过 `PYTHON_BIN` 覆盖）调用 `python -m examples.mirroropd.launchers.train run --name "${EXP_NAME}" --config-yaml "${CONFIG_YAML}"` 执行单机共享 8 卡训练：student rollout、冻结 teacher 评分、actor 更新顺序共池执行，student 推理 TP=1。`hope/` 不随源码同步，调度配置由开发机本地维护；旧壳脚本迁移说明见 [Hope 直连入口](../examples/mirroropd/docs/infra/training/runtime.md#hope-直连入口)。
 
 ## 模型与数据布局
 
-模型和数据统一放在源码仓库相邻的 `model/`（单数）与 `data/`，供开发机和训练任务共享。开发机基目录为 `/home/hadoop-hmart-poistar/dolphinfs_hdd_hadoop-hmart-poistar/fanghaotian/`。本机模型已迁移到 `model/hub/` 和 `model/checkpoints/`；其他机器可继续加载 `model/<模型名>/` 平铺目录，无需创建兼容链接。数据目录不随模型迁移改变。
+模型和数据统一放在源码仓库相邻的 `model/`（单数）与 `data/`，供开发机和训练任务共享。开发机基目录为 `/home/hadoop-hmart-poistar/dolphinfs_hdd_hadoop-hmart-poistar/fanghaotian/`。本机模型已迁移到 `model/hub/` 和 `model/checkpoints/`；其他机器可继续加载 `model/<模型名>/` 平铺目录，无需创建兼容链接。模型身份注册表随源码维护在 `examples/mirroropd/assets/model_registry.json`。数据目录不随模型迁移改变。
 
 ```text
 fanghaotian/
 ├── MirrorOPD-verl/
 │   ├── .venv-native/
-│   ├── outputs/
-│   └── wandb/
+│   └── examples/mirroropd/assets/model_registry.json
 ├── model/
 │   ├── hub/<组织--仓库>/<revision>/
-│   ├── checkpoints/<实验相对路径>/
-│   └── registry.json
+│   └── checkpoints/<实验相对路径>/
 └── data/
     ├── math_manifest.json
     └── math/
@@ -200,7 +198,7 @@ fanghaotian/
 
 模型和数据准备后执行 `make assets-check`；模型按前述加载规则选择目录并检查必要文件，重点检查四份数据的字段、行数、空答案、重复题、题面重叠和 prompt 长度。只查数据可用 `make assets-check ASSET_CHECK_ARGS=--data-only`，会跳过模型与 token 长度计算。检查报告写到 `data/asset_check.json`。准备方式及检查范围见 [数学资产说明](../examples/mirroropd/docs/infra/training/资产准备.md)。这些检查在 CPU 完成，不加载模型 tensor，不启动 GPU 训练。
 
-正式领域脚本将权重与完整恢复 bundle 默认写到 `model/checkpoints/production/<run-relative>/checkpoints`；`RUN_DIR` 继续保存日志、配置和验证输出。`CHECKPOINT_DIR` 可显式覆盖恢复目录，新运行拒绝覆盖非空的 checkpoint 目录；`DRY_RUN` 和 `CONFIG_ONLY` 不创建这些目录。
+正式训练通过 `python -m examples.mirroropd.launchers.train run --name <exp> --config-yaml <config.yaml>` 将日志、解析配置、验证输出与 FSDP2/HF checkpoint 统一写入 `$MIRROROPD_STORE/models/<exp>/`（临时 smoke 加 `--tmp` 写入 `$MIRROROPD_STORE/tmp/<exp>/`），新运行拒绝覆盖非空 checkpoint 目录；`--dry-run` 只做配置与策略校验，不创建这些目录。
 
 `make archive-pack` 只负责源码；上述模型和数据需要另行准备并人工传输一次。已有文件无需随每次代码同步重传。
 

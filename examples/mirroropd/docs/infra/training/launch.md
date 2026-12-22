@@ -1,12 +1,36 @@
 # 实验入口与方法选择
 
-从仓库根目录使用统一 launcher。模型资产与运行环境见[资产准备](资产准备.md)及[运行指南](runtime.md)，公共参数含义见[训练设置](../../settings/训练设置.md)。下列预算是预设说明，实际实验的 resolved config 与原报告保持独立。
+从仓库根目录使用统一 Python 启动器 [train.py](../../../launchers/train.py)、[eval.py](../../../launchers/eval.py) 与 [hq.py](../../../launchers/hq.py)。模型资产与运行环境见 [资产准备](资产准备.md) 及 [运行指南](runtime.md)，公共参数含义见 [训练设置](../../settings/训练设置.md)。下列编号预算是历史实验说明，实际实验的 resolved config 与原报告保持独立。
+
+## 当前统一入口（Wave 4+）
+
+```bash
+# 无副作用校验训练配置与运行策略（不启动 Ray / GPU，不创建实验目录）
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name my-exp --config-yaml /path/to/config.yaml --dry-run
+
+# 正式训练（写入 $MIRROROPD_STORE/models/my-exp/，校验 SwanLab online 与 checkpoint）
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name my-exp --config-yaml /path/to/config.yaml
+
+# --tmp 临时 smoke（内置 sampled / full_rkl / full_fkl / mirror profile，仅 console 日志）
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name smoke-rkl --tmp --smoke-profile full_rkl --dry-run
+
+# 独立离线评测与多 checkpoint HQ 编排
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.eval \
+  --model /path/to/hf --suite all --name my-exp --step u160 --gpus 8
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.hq submit \
+  --name my-exp --steps 80,160 --config-yaml /path/to/config.yaml --eval-gpus 8 --dry-run
+```
+
+> 历史提示：下文 E1–E49 / coding / IF 的 shell 脚本命令已于 Wave 4 退役并锚定于基线提交 `ff7b2ecd0:examples/mirroropd/`（原 `run_math_opd_ablation_fsdp2.sh`、`run_code_deepseek_r1_1_5b_fsdp2.sh`、`run_if_deepseek_r1_1_5b_fsdp2.sh`、`run_math_validation_fsdp2.sh`），仅保留为历史预算与配方记录，不再作为当前仓库可执行入口。
 
 <a id="launcher-实验预设与运行记录"></a>
 
-## 实验预设与运行记录
+## 历史实验预设与运行记录（`ff7b2ecd0` 基线）
 
-训练实验统一从 `run_math_opd_ablation_fsdp2.sh` (`ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`) 进入。E1–E47 提供模型、长度、学习率、reuse、验证和保存预算及默认方法；`--method` 只切换算法，`custom` 使用公共配方而不加载编号预算。
+历史 2026-10/11 编号实验曾通过已退役的 `run_math_opd_ablation_fsdp2.sh` (`ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`) 进入。E1–E47 记录模型、长度、学习率、reuse、验证和保存预算及默认方法；当前复现请使用导出后的 YAML/JSON 配置配合 `examples.mirroropd.launchers.train run`（或 `launchers.hq submit`）启动。
 
 | 方法              | 配置与含义                                                                 | 可用选项                                                                            |
 | ----------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
@@ -19,20 +43,9 @@
 旧 sampled 的 frozen、PPO、NoIS 不是 MDPO 的 eta=1 特例。Current token-IS 只在旧 ±20 ratio guard 未触发时与 sampled MDPO eta=1 相同。入口统一复用代码，保留这些不同目标和估计器的语义。
 
 ```bash
-# 原编号默认不变：E15 sampled vanilla，E13 普通 Full-KL。
-bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E15
-bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E13
-
-# 同一 E17 模型与 16 次 reuse 预算，比较 MDPO/BPO。
-bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E17 --method mdpo --kappa 0.5 --eta 0.3
-bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E17 --method bpo --kappa 0.5 --eta 0.3
-
-# 使用 E13 的模型和预算，换成 sampled MDPO。
-bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E13 --method mdpo --estimator sampled --eta 0.3
-
-# 不加载编号预算；通过环境或 Hydra 明确自己的实验设置。
-PPO_EPOCHS=4 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh custom --method full_kl
-DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E28 --method bpo --eta 0.5
+# 以下为历史 ff7b2ecd0 基线命令记录（脚本已退役，当前请改用 launchers.train run --config-yaml）：
+# git show ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh
+# E15: sampled vanilla；E13: 普通 Full-KL；E17: reuse=16 MDPO/BPO 对照
 ```
 
 优先级为预设默认值 < 环境变量 < 方法选项 < 末尾 Hydra overrides。环境方法变量是 `EXPERIMENT_METHOD`，mirror 参数沿用 `MIRROR_ESTIMATOR/KAPPA/ETA/DIAGNOSTICS`；旧 sampled 沿用 `OPD_ADVANTAGE_SOURCE/POLICY_LOSS_MODE/CLIP_EPS`。CLI 的 `--kappa/--eta` 只适用于 MDPO/BPO，sampled 专用选项只适用于 `--method sampled`，冲突组合在启动前报错。
@@ -52,13 +65,7 @@ Math 训练只维护一个公共入口。`math_experiment.py` (`ff7b2ecd0:exampl
 | 4096 次更新的等预算对照与原始师生验证 | [E18–E20](../../experiments/reuse-budget/budget.md#equal-updates)             |
 | 模型／长度失败复现与 reuse16          | [实验矩阵](../../experiments/teacher-transfer/failure-reproduction.md#matrix) |
 
-```bash
-# 每条命令对应一个独立作业；使用调度器分配的 GPU。
-STUDENT_GPUS=8 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E13
-CONFIG_ONLY=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E13
-```
-
-环境变量、方法选项与末尾 Hydra 参数可覆盖预设，Hydra 参数优先。各系列区分当前默认与历史实际配置：例如 E13–E17 当前默认 250 outer、开启初始验证，已归档主 run 为 200 outer、无初始验证。运行后以实际 config 和成功更新数登记[实验记录](../../experiments/运行记录.md)。
+当前训练通过 [train.py](../../../launchers/train.py) 与 [policy.py](../../../launchers/policy.py) 统一启动和校验；独立评测通过 [eval.py](../../../launchers/eval.py) 执行。各系列区分当前默认与历史实际配置：例如 E13–E17 历史主 run 为 200 outer、无初始验证。运行后以实际 config 和成功更新数登记[实验记录](../../experiments/运行记录.md)。
 
 Full-KL 的 `FULL_KL_BACKEND`、token/vocab chunk、async write/prefetch 开关见[当前实现接口](../architecture/full-vocab.md)。同一对照保持 backend 一致；图表横轴与有效预算按[指标口径](../../settings/指标口径.md)解释。资源覆盖与 checkpoint 恢复见[运行与架构](runtime.md#验证执行配置与四卡八卡启动)。
 
@@ -70,27 +77,13 @@ E48 将 E20 的教师替换为 `Polaris-7B-Preview`，学生保持 `DeepSeek-R1-
 
 Teacher FSDP 评分预算沿用 32768，未降低。Backend 保留`precompute`、token chunk512、vocab chunk8192，async write/prefetch开启。资源池默认8卡；本机四卡短测通过`STUDENT_GPUS=4`覆盖，实际 GPU 由调用者明确分配。短测配置与结果见[E48 四卡验收](../../experiments/teacher-transfer/appendix/polaris-long-run.md)。
 
-```bash
-# 原始师生独立评测也使用同一验证协议；每条命令是一个独立作业。
-bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E48-valid-student
-bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E48-valid-teacher
-bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E48
-```
-
-上述命令还需设置当前机器的`CUDA_VISIBLE_DEVICES`、`STUDENT_GPUS`、`PYTHON_BIN`、`MODEL_ROOT`和`DATA_ROOT`。Teacher 独立生成评测默认并发 32；这不改变训练阶段 FSDP teacher 评分预算 32768。
+历史 E48 / E49 / E44–E47 与 coding / IF 的原始 shell 命令记录已封存于基线提交 `ff7b2ecd0`；当前同构实验请直接构造 YAML 配置并经 `python -m examples.mirroropd.launchers.train run --name <exp> --config-yaml <config.yaml>`（训练）与 `python -m examples.mirroropd.launchers.eval`（独立评测）执行。
 
 <a id="launcher-polaris-forward-kl-对照-e49"></a>
 
 ### Polaris Forward KL 对照 E49
 
-E49 从 E48 复制模型、batch64、reuse16、256 outer、学习率和完整验证预算，使用`full_forward_kl`与`precompute_fused`。Teacher 显式条件化到 student 输出行，同时记录原生 RKL、FKL、两套位置桶、entropy、JS、TV 和支持集外质量。实现与内存说明见[Forward KL](../numerics/full-vocab/forward-kl.md)，数据与实验入口见[Polaris 系列](../../experiments/teacher-transfer/appendix/polaris-long-run.md)。
-
-```bash
-DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E49
-bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E49
-```
-
-和 E48 做同版本对照时，建议显式给两组设置`FULL_KL_BACKEND=precompute_fused FULL_KL_TOKEN_CHUNK=512`。不要把历史 E48 与新代码的全部差异都归因于 KL 方向。
+E49 从 E48 复制模型、batch64、reuse16、256 outer、学习率和完整验证预算，使用`full_forward_kl`与`precompute_fused`。Teacher 显式条件化到 student 输出行，同时记录原生 RKL、FKL、两套位置桶、entropy、JS、TV 和支持集外质量。实现与内存说明见[Forward KL](../numerics/full-vocab/forward-kl.md)，数据与实验入口见[Polaris 系列](../../experiments/teacher-transfer/appendix/polaris-long-run.md)。和 E48 做同版本对照时，建议显式给两组配置统一设置 `full_vocab.backend=precompute_fused` 与 `token_chunk_size=512`。不要把历史 E48 与新代码的全部差异都归因于 KL 方向。
 
 <a id="launcher-full-kl--mdpo--bpo-正式对照-e44e47"></a>
 
@@ -124,16 +117,7 @@ bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E49
 
 κ=0 时，E45 的实际训练目标为 $\mathrm{KL}(p\Vert T)+(1/\eta-1)\mathrm{KL}(p\Vert q)$。E46 使用同一个冻结目标 b，但优化 q 加权残差方差；E47 改变融合形状。各目标均保留规定的 $1/\eta$ 缩放，具体定义见[实现方案](../../archive/engineering/2026-11-01-Mirror实现方案与历史验收.md#kernels)。不同 objective 的原始 loss 不直接横向排名，比较任务验证、teacher KL、anchor 漂移和相同更新预算下的实际耗时。
 
-```bash
-# 配置检查不启动 Ray 或训练。
-CONFIG_ONLY=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E45
-
-# 按实际分配的卡启动；E44/E46/E47 只需替换编号。
-CUDA_VISIBLE_DEVICES=0,1,2,3 STUDENT_GPUS=4 \
-  bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E45
-```
-
-师生资产和原生 Python 路径遵循仓库运行约定；本机旧目录可用 MODEL_ROOT、DATA_ROOT、PYTHON_BIN 显式指定。卡数属于运行资源，不改变默认 global batch 和更新预算。正式长序列运行前仍需验证容量：已有 1.5B smoke 的 response cap 为 64，不能作为 7168 长度下的显存保证。
+当前配置校验与正式运行请经 `python -m examples.mirroropd.launchers.train run --name <exp> --config-yaml <config.yaml> [--dry-run]`（或经 `launchers.hq submit` 提交）。师生资产和原生 Python 路径遵循仓库运行约定；卡数属于运行资源，不改变默认 global batch 和更新预算。正式长序列运行前仍需验证容量：已有 1.5B smoke 的 response cap 为 64，不能作为 7168 长度下的显存保证。
 
 E44–E47 沿用现有覆盖优先级：预设 < 环境变量 < 方法选项 < Hydra。直接调用编号即得到上表配置；覆盖方法、预算或评测参数后应按衍生设置登记，最终以 resolved_config.yaml 为准。现有命名还没有实现对所有覆盖项的自动衍生标记，不能仅凭 E 编号推断实际配置。E44 与历史 E20 的 backend、chunk、保存间隔不同，需要重新运行作为同版本对照。
 
@@ -151,14 +135,7 @@ E44–E47 沿用现有覆盖优先级：预设 < 环境变量 < 方法选项 < H
 | `coding` (`ff7b2ecd0:examples/mirroropd/run_code_deepseek_r1_1_5b_fsdp2.sh`) | `DeepCoder-1.5B-Preview` | `code/TACO/train.parquet`          | `code/LCBv6/test.parquet`               |
 | `IF` (`ff7b2ecd0:examples/mirroropd/run_if_deepseek_r1_1_5b_fsdp2.sh`)       | `UltraData-IF-1.5B`      | `if/MultiIF/train.parquet`，第一轮 | 关闭；正式 MultiIF 需要独立三轮评测     |
 
-模型默认放在仓库同级 `model/`，数据默认放在同级 `data/`；已有目录可用 `MODEL_ROOT`、`DATA_ROOT` 指定。coding 可用 `CODE_VAL_FILE` 选择另一份单轮验证 parquet。现有 `prepare_models.py`、`prepare_math_data.py` 和 `make assets-check` 仍用于数学资产；coding / IF 的 teacher 和 parquet 需要另行准备。训练启动前会检查选中领域的数据文件。
-
-```bash
-bash examples/mirroropd/run_code_deepseek_r1_1_5b_fsdp2.sh
-
-OPENCOMPASS_ROOT=/共享目录/opencompass NLTK_DATA=/共享目录/nltk_data \
-  bash examples/mirroropd/run_if_deepseek_r1_1_5b_fsdp2.sh
-```
+模型默认放在仓库同级 `model/`，数据默认放在同级 `data/`；已有目录可用 `MODEL_ROOT`、`DATA_ROOT` 指定。数学资产统一由 `python -m examples.mirroropd.assets.manage {prepare-models,prepare-data,check}` 与 `make assets-check` 管理；coding / IF 的历史入口已退役并留存于基线提交 `ff7b2ecd0`，如需复现请将对应配置转为 YAML 后经 `examples.mirroropd.launchers.train run` 启动，并在运行 IF 时传入 `OPENCOMPASS_ROOT` 与可选的 `NLTK_DATA`。
 
 IF 默认设置 `data.val_files=[]`、`TEST_FREQ=-1` 和 `trainer.val_before_train=False`，不会把三轮数据当作单轮验证。V1 支持这种只训练的配置；空验证列表配合启用验证的选项会报错。MultiIF checker 仍会对训练回答计算诊断分数，因此 IF 启动时会检查 `OPENCOMPASS_ROOT` 并加载 checker；该变量和可选的 `NLTK_DATA` 会显式传给 Ray worker。依赖见[判分器与依赖](../evaluation/判分器与依赖.md)。完整三轮生成程序尚未迁入本仓，不能把训练分数当作正式 MultiIF 评测结果。
 
@@ -181,14 +158,12 @@ Hope 仍通过 `make opd-submit` 提交，worker 直接调用带领域前缀的�
 新增 `verify_math_update_budget.py` (`ff7b2ecd0:examples/mirroropd/tools/verify_math_update_budget.py`)，只读现有日志导出，不重新实现 .wandb 解码。它检查最终配置、完整逐更新记录、每个 outer 的完成记录，以及验证节点的成功更新坐标。出现跳步、非有限 KL、缺失末步汇总或缺失最终验证时返回非零状态。
 
 ```bash
-# 日志先通过既有本地导出流程处理；替换 RUN_ID 和新输出目录。
-python3 -m examples.mirroropd.research.studies.pipeline.analyze_run export \
+# 日志先通过本地 diagnostics.inventory 导出；替换 RUN_ID 和新输出目录。
+python3 -m examples.mirroropd.research.studies.diagnostics.inventory export \
   --run wncfht/MirrorOPD-verl/RUN_ID --out ../wandb-logs/derived/MirrorOPD-verl/RUN_ID-analysis
 
-"${PYTHON_BIN:-.venv-native/bin/python}" examples/mirroropd/tools/verify_math_update_budget.py \
-  --config ../wandb-logs/derived/MirrorOPD-verl/RUN_ID-analysis/config.json \
-  --history ../wandb-logs/derived/MirrorOPD-verl/RUN_ID-analysis/history.jsonl \
-  --expected-updates 4096
+# 更新预算校验脚本已退役至 ff7b2ecd0:examples/mirroropd/tools/verify_math_update_budget.py；
+# 当前运行由 launchers.checkpoints / launchers.train 在落盘 TRAIN_COMPLETE 前校验实际更新进度。
 ```
 
 也接受 `resolved_config.yaml` 和未压缩 `history.jsonl`。导出文件的实际扩展名以导出目录为准。只有成功更新数相等，才把三组标记为等更新预算；验收不证明 checkpoint 文件完整、数据唯一或模型效果收敛。效果比较继续同时看 update、生成 token 和实际耗时，相同 update 数不等于相同算力消耗。
@@ -213,16 +188,7 @@ python3 -m examples.mirroropd.research.studies.pipeline.analyze_run export \
 
 数据仍是原始 `math/DAPO/train.parquet`，没有派生去重文件。已有 17917 条记录，当前长度配置过滤后数量不变，最多 279 个完整 batch。E20 的 256 个 batch 消费 16384 条，留有 1533 条余量。三组使用同一文件、同一 data seed、`train_max_samples=-1` 和现有独立随机 sampler，较短实验读取较长实验的题目序列前缀；相同题目后续生成的回答不要求一致。
 
-```bash
-# 三条命令分别用于独立作业，不自动申请或争用同一组 GPU。
-STUDENT_GPUS=8 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E18
-STUDENT_GPUS=8 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E19
-STUDENT_GPUS=8 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E20
-
-CONFIG_ONLY=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E20
-```
-
-所有预设仍允许环境变量及末尾 Hydra 覆盖，方便小规模 smoke。覆盖 batch、epochs、outer 或数据后，原表的 4096 updates 和单遍容量不再自动成立，应重新计算。没有增加通用 trainer 预算约束，也没有改变数据耗尽后的既有行为；正常预设通过单数据 epoch 和足够的样本容量避免回绕。
+历史 E18–E20 的旧壳命令已归档于 `ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`；当前请使用对应 YAML 配置并经 `examples.mirroropd.launchers.train run --name <exp> --config-yaml <config.yaml> [--dry-run]` 校验或运行。所有配置仍允许末尾 Hydra 覆盖，方便小规模 smoke。覆盖 batch、epochs、outer 或数据后，原表的 4096 updates 和单遍容量不再自动成立，应重新计算。没有增加通用 trainer 预算约束，也没有改变数据耗尽后的既有行为；正常预设通过单数据 epoch 和足够的样本容量避免回绕。
 
 <a id="original-model-validation"></a>
 
@@ -230,36 +196,13 @@ CONFIG_ONLY=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E20
 
 ## 原始 Student 与 Teacher 的独立验证
 
-新增 `run_math_validation_fsdp2.sh` (`ff7b2ecd0:examples/mirroropd/run_math_validation_fsdp2.sh`)，调用既有数学公共脚本和 V1 `_validate()`。`student` 选择 `STUDENT_MODEL`，`teacher` 选择 `TEACHER_MODEL`，然后把所选模型放到 `actor_rollout_ref.model.path` 作为生成模型。默认路径分别为 `MODEL_ROOT/DeepSeek-R1-Distill-Qwen-1.5B` 和 `MODEL_ROOT/JustRL-DeepSeek-1.5B`。
-
-包装脚本设置 `distillation.enabled=False`、`trainer.val_only=True`、`trainer.val_before_train=True`、`trainer.resume_mode=disable`、`trainer.save_freq=-1`；没有蒸馏 teacher worker，也不执行 optimizer 更新。资源变量 `STUDENT_GPUS` 在这里表示被评测模型的共享资源池。沿用现有 trainer 初始化，不新增另一套生成或评分实现。
-
-默认评测预算仍是 MATH-500/AMC23/AIME25 的 500/40/30 题，每题 16 条回答，temperature=0.7、top-p=0.9、回答上限 31744。全量提交、CUDA Graph、TP1、每副本并发 128、显存比例 0.65、调度 token 预算 8192，来自已有公共数学配置，包装脚本不复制这些默认值。
-
-采集现有 mean accuracy、pass@k、majority@k、长度统计、停止原因、截断/答案缺失和完整性指标。逐回答结果沿用 `RUN_DIR/validation/records/0.jsonl`，其他输出及原生环境见[运行与架构](runtime.md)。生成阶段保持不返回训练专用 log-prob；本轮没有新增 hidden/head 分块或概率重放。
-
-从仓库根目录，在各自已分配 GPU 的作业中运行：
+历史验证壳脚本 `run_math_validation_fsdp2.sh` (`ff7b2ecd0:examples/mirroropd/run_math_validation_fsdp2.sh`) 已于 Wave 4 退役，当前统一由 [eval.py](../../../launchers/eval.py)（单作业多卡分片）与 [eval_pool.py](../../../launchers/eval_pool.py)（多检查点 8 卡无栅栏评测池）承担原始模型与训练 checkpoint 的离线评测：
 
 ```bash
-# CUDA_VISIBLE_DEVICES 使用作业实际获分配的设备；STUDENT_GPUS 与数量一致。
-STUDENT_GPUS=8 bash examples/mirroropd/run_math_validation_fsdp2.sh student
-STUDENT_GPUS=8 bash examples/mirroropd/run_math_validation_fsdp2.sh teacher
-
-# 检查最终命令或解析配置，不启动 Ray/GPU。
-DRY_RUN=1 bash examples/mirroropd/run_math_validation_fsdp2.sh teacher
-CONFIG_ONLY=1 bash examples/mirroropd/run_math_validation_fsdp2.sh student
+# 对任意 HF 模型、注册别名或 FSDP2 checkpoint 执行离线评测（--suite {math5_n32,ood3,all}）
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.eval \
+  --model DeepSeek-R1-Distill-Qwen-1.5B --suite math5_n32 \
+  --name baseline-student --step u0 --gpus 8
 ```
 
-本机原有模型、数据、Python 不在默认资产位置时，显式设置：
-
-```bash
-export MODEL_ROOT=/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/model
-export DATA_ROOT=/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/MD-OPD/data
-export PYTHON_BIN=/root/.local/share/mirroropd/venvs/profile-cu128/bin/python
-export VERL_USE_UV=0
-# 仅在 GPU0–3 空闲、已获得共享使用权时运行本机四卡任务。
-export CUDA_VISIBLE_DEVICES=0,1,2,3
-export STUDENT_GPUS=4
-```
-
-自定义权重可以用 `STUDENT_MODEL` / `TEACHER_MODEL`，或末尾 `actor_rollout_ref.model.path=...` 覆盖。末尾 Hydra 参数仍有最高优先级，包括 val-only 等开关；修改后按实际合成配置判断作业行为。两个模型使用独立实验目录，避免覆盖结果。既有初始化依赖仍会读取训练数据，因此纯 valid 入口也要求正常的数据资产。
+若需要经 V1 `_validate()` 复现历史 trainer 内部验证路径，可通过 `examples.mirroropd.launchers.train run` 传入对应配置与 `distillation.enabled=False trainer.val_only=True trainer.val_before_train=True` 覆盖。自定义权重可用 `--model`（离线评测）或 `actor_rollout_ref.model.path=...`（trainer 覆盖）指定。

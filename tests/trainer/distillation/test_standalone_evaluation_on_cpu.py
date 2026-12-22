@@ -310,3 +310,58 @@ def test_lcb_parquet_fixture_materialization_and_batch_chunking(tmp_path):
     assert [r["score"] for r in scored] == [1.0, 0.0, 1.0, 0.0]
     events = [json.loads(line) for line in (slot_dir / "events.jsonl").read_text().splitlines()]
     assert len({e["supervisor_pid"] for e in events}) == 2
+
+
+def test_configure_tokenizer_support_sorts_and_deduplicates_legal_token_ids():
+    from unittest.mock import MagicMock
+
+    from verl.trainer.evaluation.offline import configure_tokenizer_support
+
+    engine = MagicMock()
+    tokenizer = MagicMock()
+    tokenizer.get_vocab.return_value = {"b": 5, "a": 2, "dup": 5, "z": 0}
+
+    configure_tokenizer_support(engine, tokenizer)
+
+    engine.collective_rpc.assert_called_once_with(
+        "monkey_patch_model",
+        kwargs={"legal_token_ids": [0, 2, 5]},
+    )
+
+
+def test_init_and_close_grader_lifecycle_and_cuda_guard(monkeypatch):
+    import multiprocessing.util
+    import os
+    from unittest.mock import MagicMock
+
+    from verl.trainer.evaluation import math_grading
+    from verl.utils.reward_score import math_verify
+
+    configure_pool = MagicMock()
+    close_pool = MagicMock()
+    finalize = MagicMock()
+    monkeypatch.setattr(math_verify, "configure_pool", configure_pool)
+    monkeypatch.setattr(math_verify, "close_pool", close_pool)
+    monkeypatch.setattr(multiprocessing.util, "Finalize", finalize)
+
+    for method in ("fork", "forkserver"):
+        monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
+        with pytest.raises(ValueError, match="CUDA hidden"):
+            math_grading.init_grader(math_start_method=method)
+
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "")
+    monkeypatch.delenv("OMP_NUM_THREADS", raising=False)
+    math_grading.init_grader(math_start_method="forkserver")
+    assert os.environ["CUDA_VISIBLE_DEVICES"] == ""
+    assert os.environ["OMP_NUM_THREADS"] == "1"
+    finalize.assert_called_once_with(None, math_grading.close_grader, exitpriority=20)
+    configure_pool.assert_called_once_with(start_method="forkserver", max_workers=1)
+
+    math_grading.close_grader()
+    close_pool.assert_called_once_with()
+
+    configure_pool.reset_mock()
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "0")
+    math_grading.init_grader(math_start_method=None)
+    assert os.environ["CUDA_VISIBLE_DEVICES"] == ""
+    configure_pool.assert_not_called()

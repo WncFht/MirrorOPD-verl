@@ -1,6 +1,6 @@
 # Rollout 组合启动说明
 
-日常训练使用 `examples/mirroropd/run_math_opd_ablation_fsdp2.sh`。模型引用见[统一语义](semantics.md)，实际通过范围见[支持与验收](support.md)，开发目录见[工作区维护](../maintenance/workspaces.md)。
+日常训练使用 `python -m examples.mirroropd.launchers.train run`（历史 shell 入口已锚定于 `ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`）。模型引用见[统一语义](semantics.md)，实际通过范围见[支持与验收](support.md)，开发目录见[工作区维护](../maintenance/workspaces.md)。
 
 ## 编号实验入口
 
@@ -8,25 +8,28 @@ Qwen3-1.7B non-thinking ← Qwen3-4B-Instruct-2507 的新八卡对照使用公�
 
 ## 配置入口
 
-下面的命令通过 `CONFIG_ONLY=1` 解析最终配置，不分配 GPU。真实运行时去掉该变量，并设置分配给作业的 `CUDA_VISIBLE_DEVICES`、`STUDENT_GPUS` 和持久环境的 `PYTHON_BIN`。共享机器使用已有资源保护入口管理 GPU 锁；训练入口本身不选择或抢占 GPU。
+下面的命令通过 `--dry-run` 解析并校验最终配置，不分配 GPU。真实运行时去掉该参数，并设置分配给作业的 `CUDA_VISIBLE_DEVICES`。共享机器使用已有资源保护入口管理 GPU 锁；训练入口本身不选择或抢占 GPU。
 
 默认行为是 current student 单模型生成，fusion 配置不会改变验证引擎：
 
 ```bash
-CONFIG_ONLY=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E20 --method full_kl
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name rollout-current --config-yaml /path/to/config.yaml --dry-run
 ```
 
 固定 initial 生成：
 
 ```bash
-CONFIG_ONLY=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E20 --method full_kl \
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name rollout-initial --config-yaml /path/to/config.yaml --dry-run \
   'rollout_policy.model={kind:initial}'
 ```
 
 Current 与监督 teacher 的概率融合：
 
 ```bash
-CONFIG_ONLY=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E20 --method full_kl \
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name rollout-prob-mix --config-yaml /path/to/config.yaml --dry-run \
   'rollout_policy.mode=token_mixture' \
   'rollout_policy.left={kind:current}' \
   'rollout_policy.right={kind:teacher}' \

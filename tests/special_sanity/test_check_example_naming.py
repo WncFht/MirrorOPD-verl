@@ -123,13 +123,18 @@ def test_synthetic_violation_fails(tmp_path):
     assert rc == 1
 
 
-def test_local_evidence_exempt_but_active_launchers_checked(tmp_path):
+def test_mirroropd_docs_exempt_but_active_launchers_checked(tmp_path):
     examples = tmp_path / "examples"
-    evidence = examples / "mirroropd" / "research-evidence" / "old-run"
-    evidence.mkdir(parents=True)
-    (evidence / "command.sh").write_text("#!/bin/bash\n")
+    docs = examples / "mirroropd" / "docs" / "old-run"
+    docs.mkdir(parents=True)
+    (docs / "command.sh").write_text("#!/bin/bash\n")
     args = ["--root", str(examples), "--repo-root", str(tmp_path)]
     assert main(args) == 0
+    retired_evidence = examples / "mirroropd" / "research-evidence" / "old-run"
+    retired_evidence.mkdir(parents=True)
+    (retired_evidence / "command.sh").write_text("#!/bin/bash\n")
+    assert main(args) == 1
+    (retired_evidence / "command.sh").unlink()
     active = examples / "grpo_trainer"
     active.mkdir()
     (active / "command.sh").write_text("#!/bin/bash\n")

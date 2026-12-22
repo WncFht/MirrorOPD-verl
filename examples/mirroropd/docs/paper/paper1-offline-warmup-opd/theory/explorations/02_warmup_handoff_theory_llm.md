@@ -560,7 +560,7 @@ $$
 | u640   |                                                     180,234,858 |                     73,335,843 | 4 份             |
 | u960   |                                                     270,820,292 |                    110,395,547 | 4 份             |
 
-每条日志有 1,058 个不同 step。已逐项核对表中 16 个 `ckpts/u{步数}/hf/model.safetensors` 文件及相邻 `trainer_state.json` 的 `actor_optimizer_step`、`hf_bf16` 标志，未加载权重张量。T 的另两个中间点 u480、u800 可用于复查。早三点未见于主目录的保存计划，见[保存与归约实现](../../../../../research/studies/offline_fkl/train_fkl.py)和[批次及保存测试](../../../../../../../tests/examples/research/test_offline_fkl_train_on_cpu.py)。若取得同谱系快照，三个点使用下述完全相同协议。否则需按原始样本次序和配置独立重放至 u160，额外保存早三点，并核对 u160 的权重或固定输入 logits。不能复现时标为新轨迹。不能用插值、后期检查点或 `train_rkl_diag` 填补。
+每条日志有 1,058 个不同 step。已逐项核对表中 16 个 `ckpts/u{步数}/hf/model.safetensors` 文件及相邻 `trainer_state.json` 的 `actor_optimizer_step`、`hf_bf16` 标志，未加载权重张量。T 的另两个中间点 u480、u800 可用于复查。早三点未见于主目录的保存计划，见[保存与归约实现](../../../../../research/studies/offline_fkl/train_fkl.py)和[批次及保存测试](../../../../../../../tests/examples/research/test_offline_fkl_pipeline_on_cpu.py)。若取得同谱系快照，三个点使用下述完全相同协议。否则需按原始样本次序和配置独立重放至 u160，额外保存早三点，并核对 u160 的权重或固定输入 logits。不能复现时标为新轨迹。不能用插值、后期检查点或 `train_rkl_diag` 填补。
 
 两个历史库位于 `../mirroropd_store/analyses/` 的 `offline-fkl-qwen4b-4x`、`offline-fkl-qwen1p7b-inst-s0-4x`，使用 `trajectories_shuffled.parquet`。各自 `manifest.json` 记录 67,676 条、每题四条、相同提示文件与提示 tokenizer 标识、温度 1、top-p 1、top-k 关闭、上限 16,384。缓存生成细节见[生成实现](../../../../../research/studies/offline_fkl/generate_teacher.py)。生成协议的每个细节都应与线上逐项对齐，包括重复检测、合法动作、模板和过滤。manifest 没有证明两种行为律完全相同。历史 $S_0$ 的 (24) 应实测基线偏移。Base 没有在此清单中找到同协议的初始学生 FKL 预热主线，不能用 Inst 的 $S_0$ 代替。
 

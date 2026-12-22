@@ -92,9 +92,8 @@ DEFAULT_IGNORE_DIRS = (
     # MTP scripts encode async/multinode dispatch in the filename; they pre-
     # date this convention. Migrate separately rather than block this hook.
     "examples/mtp_trainer",
-    # Research evidence and docs have their own entry/record names.
+    # Research docs have their own entry/record names.
     "examples/mirroropd/docs",
-    "examples/mirroropd/research-evidence",
 )
 
 # Individual files that are exempt. Use sparingly and document why.

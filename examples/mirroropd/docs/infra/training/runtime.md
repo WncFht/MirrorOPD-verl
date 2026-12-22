@@ -32,68 +32,44 @@ Hopper dense Qwen3、FSDP2/SP1、vLLM 0.28 TP1 的历史对齐验收、CPU 初�
 
 ## 启动与配置
 
-环境和模型数据准备完成后，从仓库根目录运行：
+环境和模型数据准备完成后，从仓库根目录经统一启动器 [train.py](../../../launchers/train.py) 或 [hq.py](../../../launchers/hq.py) 运行：
 
 ```bash
-# 默认 shared_sync，共享八卡。
-DISTILLATION_EXECUTION_MODE=shared_sync STUDENT_GPUS=8 TEACHER_GPUS=0 \
+# 1. 无副作用配置与策略校验（不启动 Ray/GPU、不创建实验目录）
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name my-exp --config-yaml /path/to/config.yaml --dry-run
+
+# 2. 共享八卡正式训练（产物统一写入 $MIRROROPD_STORE/models/my-exp/）
 CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
-  bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh custom --method sampled
+  .venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name my-exp --config-yaml /path/to/config.yaml
 
-# 恢复 standalone 4+4。
-DISTILLATION_EXECUTION_MODE=standalone STUDENT_GPUS=4 TEACHER_GPUS=4 \
-  CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
-  bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh custom --method sampled
-
-# 不启动 GPU/Ray、不创建实验目录的配置预览。
-DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh custom --method sampled
-CONFIG_ONLY=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh custom --method sampled
+# 3. --tmp 临时 smoke（内置 sampled / full_rkl / full_fkl / mirror profile）
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name smoke-rkl --tmp --smoke-profile full_rkl --dry-run
 ```
 
-Math、code、IF 共用 `_run_single_teacher_fsdp2.sh` (`ff7b2ecd0:examples/mirroropd/launchers/_run_single_teacher_fsdp2.sh`)。领域入口、数据、verifier 和训练/验证预算只在[训练配方](../../settings/训练设置.md)维护。系统切换保持所选配方的算法和工作预算不变。
-
-代码领域直接使用 `run_code_deepseek_r1_1_5b_fsdp2.sh`，选择 DeepCoder teacher、TACO 和 LCBv6。2026-10-21 本机仅完成资产与 CONFIG_ONLY 检查：原始 TACO24701 行、LCBv6 175 行；未执行该领域的 GPU 训练。代码判分还含 CPU 程序执行成本，数学生成的测量不能代替 code 验收。
+> 历史提示：旧领域 shell 入口已于 Wave 4 退役并锚定于基线提交 `ff7b2ecd0:examples/mirroropd/`（原 `_run_single_teacher_fsdp2.sh`、`run_math_opd_ablation_fsdp2.sh`、`run_code_deepseek_r1_1_5b_fsdp2.sh`、`run_if_deepseek_r1_1_5b_fsdp2.sh`）。领域预算与训练设置仍在 [训练设置](../../settings/训练设置.md) 维护。
 
 ### 验证执行配置与四卡八卡启动
 
-领域默认值与速度/显存 profile 统一见[训练配方](../../settings/训练设置.md#推理执行配置)，E 系列编号和预算见[消融预设](../../experiments/learning-signal/sampled-controls.md)。本节只维护资源覆盖与执行方法。数学默认由公共脚本派生，不需要在任务脚本重复导出一套训练和验证参数。
+领域默认值与速度/显存 profile 统一见 [训练配方](../../settings/训练设置.md#推理执行配置)，E 系列编号和预算见 [消融预设](../../experiments/learning-signal/sampled-controls.md)。本节只维护资源覆盖与执行方法。
 
 ```bash
-# 八卡 shared-sync；只填写已经分配给作业的设备。
-export CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7
-export STUDENT_GPUS=8
-export TEACHER_GPUS=0
-export DISTILLATION_EXECUTION_MODE=shared_sync
-export VERL_USE_UV=0
-export ROLLOUT_TP=1
+# 仅做初始模型或 checkpoint 离线评测时，使用统一 eval / eval_pool 入口：
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.eval \
+  --model /path/to/hf --suite all --name my-exp --step u0 --gpus 8
 
-# 检查同一作业的命令和合成配置，不启动 Ray/GPU。
-DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E10
-CONFIG_ONLY=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E10
-
-# 正常训练；更换编号时读取配方中的相应预算。
-bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E10
+# 四卡训练通过末尾 Hydra override 调整设备数与低显存推理参数：
+CUDA_VISIBLE_DEVICES=0,1,2,3 \
+  .venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name my-exp-4gpu --config-yaml /path/to/config.yaml \
+  trainer.n_gpus_per_node=4 \
+  actor_rollout_ref.rollout.max_num_seqs=96 \
+  actor_rollout_ref.rollout.gpu_memory_utilization=0.5
 ```
 
-仅做初始模型验证时，沿用资源环境并显式开启 val-only；这些 trainer 开关不放入正常训练环境：
-
-```bash
-bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh custom --method sampled \
-  trainer.val_only=True trainer.val_before_train=True
-```
-
-四卡运行只调整资源；数学低显存 profile 另显式覆盖两个推理参数：
-
-```bash
-export CUDA_VISIBLE_DEVICES=0,1,2,3
-export STUDENT_GPUS=4
-
-# 可选：数学低显存 profile，保持题目、采样数和长度预算。
-export ROLLOUT_MAX_NUM_SEQS=96
-export ROLLOUT_GPU_MEMORY_UTILIZATION=0.5
-```
-
-`VAL_BATCH_SIZE` 接受 `null` 或正整数；前者全量提交，后者按窗口提交。末尾 `data.val_batch_size=...` 仍是原生 Hydra 覆盖。Graph capture sizes 根据并发上限生成 2 的幂并包含上限；末尾 Hydra 参数可覆盖现有字段。不要同时维护相互矛盾的环境变量和任务脚本默认值。
+`data.val_batch_size` 接受 `null` 或正整数；前者全量提交，后者按窗口提交。Graph capture sizes 根据并发上限生成 2 的幂并包含上限；末尾 Hydra 参数可覆盖现有字段。不要同时维护相互矛盾的环境变量和任务脚本默认值。
 
 | 资源或工作量                                     | 四卡到八卡的迁移规则                     |
 | ------------------------------------------------ | ---------------------------------------- |
@@ -110,17 +86,18 @@ export ROLLOUT_GPU_MEMORY_UTILIZATION=0.5
 
 默认使用本仓库 `.venv-vllm028/bin/python` 的绝对路径，同时设置 driver 和 Ray worker 的解释器，无需依赖终端是否激活环境。已有其他独立环境可设置 `PYTHON_BIN=/absolute/path/to/python`；环境需具备当前 verl 的 V1/TransferQueue 和 verifier 依赖。上游锁文件环境只在显式设置 `VERL_USE_UV=1` 时启用。正式启动要求显式设置 `CUDA_VISIBLE_DEVICES`，并检查所选领域的数据文件；数学默认对应一个训练 parquet 和三个验证 parquet。
 
-`RUN_DIR` 必须是新目录，默认在 `outputs/` 下，保存实际命令、Git commit、相对 HEAD 的工作区 patch、解析配置和验证输出。模型 checkpoint 由独立的 `CHECKPOINT_DIR` 管理：默认是 `$MODEL_ROOT/checkpoints/production/<RUN_DIR 相对 outputs 的路径>/checkpoints`；显式设置 `CHECKPOINT_DIR` 可覆盖。正式运行拒绝已有的非空 checkpoint 目录，`DRY_RUN=1`／`CONFIG_ONLY=1` 不创建这些目录。CLI 末尾参数仍是原生 Hydra overrides。改变训练步数时还要给足 `TOTAL_EPOCHS`，因为外层训练同时受 epoch 与 total step 限制。
+每次正式运行的实际命令、Git commit、解析配置、验证输出与 checkpoint 统一落在 `$MIRROROPD_STORE/models/<exp_name>/`（临时 smoke 加 `--tmp` 落在 `$MIRROROPD_STORE/tmp/<exp_name>/`）；正式运行拒绝已有的非空 checkpoint 目录，`--dry-run` 不创建这些目录。CLI 末尾参数仍是原生 Hydra overrides；改变训练步数时需同步调整 `trainer.total_epochs` 与 `trainer.total_training_steps`。
 
-自定义 `RUN_DIR` 位于本 checkout 的 outputs 之外时，默认使用 `production/custom/<run 名>-<绝对 RUN_DIR 摘要前 16 位>/checkpoints`，区分同名实验。可以只查询计算后的目录，不启动训练：
+外部存储与模型目录由 [paths.py](../../../paths.py) 与 [registry.py](../../../assets/registry.py) 统一解析（所有运行时产物落在 `$MIRROROPD_STORE/models/<exp_name>/` 或 `$MIRROROPD_STORE/tmp/<exp_name>/`，源码仓库内不留 `outputs/` 或 `ckpts/`）：
 
 ```bash
-python -m examples.mirroropd.assets.paths --run-dir "$PWD/outputs/example-run" --repo-root "$PWD"
+# 查询模型资产的规范或本地加载路径：
+python3 -S -m examples.mirroropd.assets.registry --alias Qwen3-1.7B
 ```
 
-完整资产合同与历史 checkpoint 的当前位置见[统一资产维护方案](../../archive/engineering/2026-10-30-资产与引擎迁移方案.md)。FSDP 恢复使用包含 optimizer／extra state 的完整 checkpoint，不把 actor 的 HF 导出当作完整恢复单元。
+完整外部存储布局见 [外部存储与代码架构规范](../architecture/workspace-and-codebase-layout.md)。FSDP 恢复使用包含 optimizer／extra state 的完整 checkpoint，不把 actor 的 HF 导出当作完整恢复单元；离线分叉与 HF 导出统一使用 `python -m examples.mirroropd.launchers.train {fork,export}`。
 
-正式运行会将 stdout/stderr 同时显示在终端并保存到 `$RUN_DIR/train.log`，默认路径为 `outputs/<实验名>/train.log`。Python 使用无缓冲输出；训练失败时保留非零退出码。启动时打印日志的完整路径，可用 `tail -f <日志完整路径>` 跟踪。`DRY_RUN=1` 和 `CONFIG_ONLY=1` 不创建日志或实验目录。
+正式运行会将 stdout/stderr 同时显示在终端并保存到 `$MIRROROPD_STORE/models/<exp_name>/train.log`。Python 使用无缓冲输出；训练失败时保留非零退出码。启动时打印日志的完整路径，可用 `tail -f <日志完整路径>` 跟踪。`--dry-run` 不创建日志或实验目录。
 
 通过人工源码包部署、没有 `.git` 的目录同样可以启动；此时 `source_commit.txt` 标记版本不可用，`source_changes.patch` 为空。开发机已有本地 Hope 配置时，可通过 `make opd-submit` 提交单机 8 卡任务；`hope/` 不随源码包同步，完整操作见 [提交说明](../../../../../meituan/README.md#提交-8-卡任务)。
 
@@ -130,13 +107,14 @@ python -m examples.mirroropd.assets.paths --run-dir "$PWD/outputs/example-run" -
 
 检查 `trainer.n_gpus_per_node`、teacher 池、TP、验证窗口和 Graph 尺寸时，同时核对[配方预算](../../settings/训练设置.md)。已有同名环境变量会覆盖脚本预设；最终 Hydra 参数优先级最高。
 
-带计数的 checkpoint 恢复例子如下。路径须替换为自己的已保存目录；恢复后的 E 编号和预算应与实验设计一致。
+带计数的 checkpoint 恢复例子如下。路径须替换为已保存目录；恢复后的配置和预算应与实验设计一致：
 
 ```bash
-TOTAL_TRAINING_STEPS=200 \
-  bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E1 \
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name my-exp-resumed --config-yaml /path/to/config.yaml \
+  trainer.total_training_steps=200 \
   trainer.resume_mode=resume_path \
-  trainer.resume_from_path=/共享模型根目录/checkpoints/production/实验名/checkpoints/global_step_32
+  trainer.resume_from_path="$MIRROROPD_STORE/models/my-exp/ckpts/global_step_32"
 ```
 
 计数恢复与旧 checkpoint 的兼容边界见[实施记录](../../archive/engineering/2026-10-21-优势与更新计数原方案.md#6-日志scheduler-与-checkpoint)。
@@ -167,21 +145,15 @@ Standalone 的 student 与 teacher 资源相加；默认 4+4，也可通过 `TEA
 
 ## Hope 直连入口
 
-**决策：Hope 直接执行随源码发布的领域脚本，不再维护 `hope/mirroropd/run.sh`。** 旧包装脚本固定导出 4+4，曾与新默认 shared_sync 冲突；由于 `hope/` 不进入源码包，解包代码不能修正接收端旧包装脚本。
+**决策：Hope 直接调用统一训练启动器 `examples.mirroropd.launchers.train run`，不再维护 `hope/mirroropd/run.sh` 或已退役的 `run_*_fsdp2.sh` 壳脚本。**
 
-在开发机本地 `hope/mirroropd/mirroropd.hope` 的 `[roles]` 中一次性替换：
+在开发机本地 `hope/mirroropd/mirroropd.hope` 的 `[roles]` 中配置：
 
 ```ini
-worker.script = bash -lc 'CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}" VERL_USE_UV=0 exec bash "/mnt/dolphinfs/hdd_pool/docker/user/hadoop-hmart-poistar/fanghaotian/MirrorOPD-verl/examples/mirroropd/run_${DOMAIN:-math}_deepseek_r1_1_5b_fsdp2.sh"'
+worker.script = bash -lc 'cd "/mnt/dolphinfs/hdd_pool/docker/user/hadoop-hmart-poistar/fanghaotian/MirrorOPD-verl" && CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0,1,2,3,4,5,6,7}" VERL_USE_UV=0 exec "${PYTHON_BIN:-.venv-native/bin/python}" -m examples.mirroropd.launchers.train run --name "${EXP_NAME:?EXP_NAME is required}" --config-yaml "${CONFIG_YAML:?CONFIG_YAML is required}"'
 ```
 
-这是任务容器内的共享挂载路径，不是本机 `/mnt/tidalfs-bdsz01/...` 路径。脚本自行定位仓库，无需依赖平台工作目录。已有 `CUDA_VISIBLE_DEVICES` 原样保留，缺省时使用该八卡作业内的逻辑设备 `0..7`；原生模式固定 `VERL_USE_UV=0`。
-
-Hope 只维护队列、镜像、资源申请、挂载路径、领域和显式实验覆盖。默认领域为 math；在 worker 环境设置 `afo.role.worker.env.DOMAIN = code` 或 `if` 可切换领域，IF 另需 `OPENCOMPASS_ROOT` 和 `NLTK_DATA`。Standalone 对照设置 `DISTILLATION_EXECUTION_MODE=standalone`。公共配方维护 `.venv-native/bin/python`、默认离线 W&B、`TOKENIZERS_PARALLELISM=false`、`OMP_NUM_THREADS=1` 和训练日志，支持既有显式环境覆盖。
-
-依赖检查用 `make native-check`，资产检查用 `make assets-check`；更换镜像或环境后在目标 GPU 容器单独验收 GPU 运算。旧包装脚本的依赖解压和逐卡矩阵乘法不再每次自动执行。
-
-接收新版源码后，检查本地 `.hope` 已直连，移除不属于 standalone 实验的固定 `STUDENT_GPUS=4` / `TEACHER_GPUS=4` 覆盖，再执行 `make opd-submit`。旧 `run.sh` 不再被调用，可以删除；源码解包保留 `hope/`，不会替用户完成这次修改。后续入口更新随源码发布，通常不再改 worker 命令。打包/解包与日志上传统一见[人工传输说明](../../../../../meituan/README.md)。
+这是任务容器内的共享挂载路径，不是本机 `/mnt/tidalfs-bdsz01/...` 路径。已有 `CUDA_VISIBLE_DEVICES` 原样保留，缺省时使用该八卡作业内的逻辑设备 `0..7`；原生模式固定 `VERL_USE_UV=0`。Hope 只维护队列、镜像、资源申请、挂载路径与实验环境变量（`EXP_NAME`、`CONFIG_YAML`、`PYTHON_BIN` 等）。依赖检查用 `make native-check`，资产检查用 `make assets-check`；打包/解包与日志上传统一见 [人工传输说明](../../../../../meituan/README.md)。
 
 ## 共享训练调度
 

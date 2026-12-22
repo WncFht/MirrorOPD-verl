@@ -4,11 +4,11 @@
 
 ## 1. 架构边界与防 Slop 铁律
 
-1. **不魔改 HQ 调度内核**：集群运行已打 `consumer-wakeup.patch` 的 `hyperqueue-v0.27.0-consumer-wakeup-1`；所有实验编排、pre-flight 校验、多卡打包与幂等续跑统一收敛在 hq.py（`../../launchers/hq.py`）与 run_task.py（`../../launchers/run_task.py`）。
-2. **禁止新建一次性提交脚本**：严禁再手写 `submit_*.py` 复制 `_toml_env` / `_task_block` / `hq job submit-file`。所有新实验必须通过 hq.py（`../../launchers/hq.py`）的 `submit` / `resume` 提交，或编写纯声明式 `jobs.toml`。
-3. **严格单向依赖 DAG**：`paths.py` ← `launchers/` ← `tools/` & `research/`。`launchers/` 绝不反向 import `tools/` 或 `research/`（由 `tests/examples/test_architecture_on_cpu.py` 强制门禁）。
+1. **不魔改 HQ 调度内核**：集群运行已打 `consumer-wakeup.patch` 的 `hyperqueue-v0.27.0-consumer-wakeup-1`；所有实验编排、pre-flight 校验、多卡打包与幂等续跑统一收敛在 [hq.py](../../launchers/hq.py) 与 [runtime.py](../../launchers/runtime.py)。
+2. **禁止新建一次性提交脚本**：严禁再手写 `submit_*.py` 复制 `_toml_env` / `_task_block` / `hq job submit-file`。所有新实验必须通过 [hq.py](../../launchers/hq.py) 的 `submit` / `resume` 提交，或编写纯声明式 `jobs.toml`。
+3. **严格单向依赖 DAG**：`paths.py` & `assets/` ← `launchers/` ← `research/` & `benchmarks/`，`tools/maintenance/` 独立依赖 `paths.py`。`launchers/` 绝不反向 import `tools/` 或 `research/`（由 `tests/examples/test_architecture_on_cpu.py` 强制门禁）。
 4. **外部存储唯一事实源**：所有模型、ckpt、日志与评测产物落在 `MIRROROPD_STORE`（默认工作区同级 `mirroropd_store/`），源码仓库内不留运行时产物（详见 [外部存储与代码架构规范](architecture/workspace-and-codebase-layout.md)）。
-5. **TOML 零明文密钥**：严禁把 `SWANLAB_API_KEY` 写入 `workflow.toml` 或源码；由 run_task.py（`../../launchers/run_task.py`）在任务启动时通过 `paths.load_swanlab_key` 注入。正式实验强制 SwanLab online，`--tmp` 试跑强制禁用 SwanLab。
+5. **TOML 零明文密钥**：严禁把 `SWANLAB_API_KEY` 写入 `workflow.toml` 或源码；由 [runtime.py](../../launchers/runtime.py) 在任务启动时通过 `paths.load_swanlab_key` 注入。正式实验强制 SwanLab online，`--tmp` 试跑强制禁用 SwanLab。
 
 ## 2. 集群拓扑与资源配额
 
@@ -118,8 +118,8 @@ python3 -m examples.mirroropd.launchers.hq eval-pool \
 
 ## 4. 晚绑定运行入口与按 Step 独立 DAG
 
-- **为何不再受「TOML 冻结」困扰**：HQ 提交的任务命令统一调用 run_task.py（`../../launchers/run_task.py`）。科学参数与 GPU 数量在提交时冻结；而 `/tmp/venv-vllm028` 同步切换（local_venv.py（`../../launchers/local_venv.py`））、`RAY_enable_worker_prestart=1`、`VLLM_PLUGINS=mirroropd_fusion` 自动识别以及 `SWANLAB_API_KEY` 注入全部在任务**真正拿到卡启动那一刻**解析。
-- **按 Checkpoint 拆分独立 DAG**：当 `steps = [80, 160, 240]` 时，hq.py（`../../launchers/hq.py`）为每个 step 生成独立的 `export_u<s> -> eval_generate_u<s> -> eval_score_u<s>` 链条。即使 `u240` 缺失导致其自身失败，也不会 `ABORT` `u80` 和 `u160` 的评测。
+- **为何不再受「TOML 冻结」困扰**：HQ 提交的任务命令统一调用 [runtime.py](../../launchers/runtime.py)。科学参数与 GPU 数量在提交时冻结；而节点本地 `/tmp/venv-vllm028` 同步切换、`RAY_enable_worker_prestart=1`、`VLLM_PLUGINS=mirroropd_fusion` 自动识别以及 `SWANLAB_API_KEY` 注入全部在任务**真正拿到卡启动那一刻**解析。
+- **按 Checkpoint 拆分独立 DAG**：当 `steps = [80, 160, 240]` 时，[hq.py](../../launchers/hq.py) 为每个 step 生成独立的 `export_u<s> -> eval_generate_u<s> -> eval_score_u<s>` 链条。即使 `u240` 缺失导致其自身失败，也不会 `ABORT` `u80` 和 `u160` 的评测。
 
 ## 5. 常见故障排查速查表
 
@@ -127,6 +127,6 @@ python3 -m examples.mirroropd.launchers.hq eval-pool \
 | :------------------------------------------------------ | :----------------------------------------------------- | :------------------------------------------------------------------------------------- |
 | `Reuse checkpoint budget or optimizer progress differs` | 续训 `update_budget.total` 小于原 ckpt                 | 修改 `config.yaml` 中 `trainer.update_budget.total` 并跑 `hq.py submit --dry-run` 验证 |
 | `AssertionError: max_token_len < max_seq_len`           | `ppo_max_token_len_per_gpu` 未覆盖 `prompt + response` | `hq.py submit` pre-flight 会直接拦截；调大至 `>= max_prompt + max_response`            |
-| `MirrorOPDFusionForCausalLM not supported`              | `VLLM_PLUGINS` 未设为 `mirroropd_fusion`               | 使用 run_task.py（`../../launchers/run_task.py`）启动，会自动读取 `config.json` 注入   |
+| `MirrorOPDFusionForCausalLM not supported`              | `VLLM_PLUGINS` 未设为 `mirroropd_fusion`               | 使用 [runtime.py](../../launchers/runtime.py) 启动，会自动读取 `config.json` 注入      |
 | 某卡 `gpu_guard` 长期 `reclaiming` 或阻塞               | 外部进程占卡                                           | `hq.py status` 查看占卡状态，确认无残留外部进程                                        |
 | `eval_score` 抢占 8 卡 Worker 5                         | `score_cpus > 12` 无法落到 Worker 6                    | 保持 `score_cpus <= 12`（默认 `12`）                                                   |

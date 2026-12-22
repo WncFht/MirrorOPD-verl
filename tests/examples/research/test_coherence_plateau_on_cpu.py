@@ -1,21 +1,16 @@
 # Copyright 2026 MirrorOPD-verl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""CPU unit tests for Wave 3B refactored coherence_plateau entrypoints."""
+"""CPU unit tests for the coherence_plateau study modules."""
 
 from __future__ import annotations
 
-import ast
 import json
 import math
-import os
-import subprocess
-import sys
-from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 import torch
-from transformers import Qwen3Config, Qwen3ForCausalLM
+from transformers import Qwen3ForCausalLM
 
 from examples.mirroropd import paths
 from examples.mirroropd.research.backends import hf, params
@@ -25,29 +20,19 @@ from examples.mirroropd.research.studies.coherence_plateau import (
     optimizer_replay,
     token_analysis,
 )
+from tests.examples._helpers import MockDTensor, MockShard, save_tiny_qwen3_hf, tiny_qwen3_config
+from verl.trainer.distillation.numerics import log_softmax as verl_log_softmax
 
 # ---------------------------------------------------------------------------
 # Synthetic Fixtures: Tiny Qwen3 Models, Fake Tokenizer, Fake FSDP2 Shards
 # ---------------------------------------------------------------------------
 
 
-@dataclass
-class _MockShard:
-    dim: int
-
-
-class _MockDTensor:
-    def __init__(self, local_tensor: torch.Tensor, full_shape: tuple[int, ...], placement: object) -> None:
-        self._local_tensor = local_tensor
-        self.shape = full_shape
-        self.placements = (placement,)
-
-    def to_local(self) -> torch.Tensor:
-        return self._local_tensor
-
-
-def _tiny_qwen3_config(*, tie_word_embeddings: bool = True, vocab_size: int = 32) -> Qwen3Config:
-    return Qwen3Config(
+def _save_tiny_qwen3(dst: Path, *, seed: int = 7, tie_word_embeddings: bool = True, vocab_size: int = 32) -> Path:
+    save_tiny_qwen3_hf(
+        dst,
+        seed=seed,
+        tie_word_embeddings=tie_word_embeddings,
         vocab_size=vocab_size,
         hidden_size=16,
         intermediate_size=32,
@@ -55,23 +40,47 @@ def _tiny_qwen3_config(*, tie_word_embeddings: bool = True, vocab_size: int = 32
         num_attention_heads=4,
         num_key_value_heads=2,
         head_dim=4,
-        tie_word_embeddings=tie_word_embeddings,
         rope_theta=1000000.0,
         attention_dropout=0.0,
         eos_token_id=2,
         bos_token_id=1,
         pad_token_id=0,
+        write_tokenizer_config=True,
     )
-
-
-def _save_tiny_qwen3(dst: Path, *, seed: int = 7, tie_word_embeddings: bool = True, vocab_size: int = 32) -> Path:
-    torch.manual_seed(seed)
-    cfg = _tiny_qwen3_config(tie_word_embeddings=tie_word_embeddings, vocab_size=vocab_size)
-    model = Qwen3ForCausalLM(cfg).eval()
-    model.save_pretrained(dst)
-    # Minimal tokenizer config file so compute_tokenizer_identity works deterministically.
-    io.dump(dst / "tokenizer_config.json", {"model_max_length": 1024, "eos_token": "<eos>", "seed": seed})
     return dst
+
+
+def _write_jsonl(path: Path, rows: list[dict[str, object]]) -> None:
+    io.write_text(path, "".join(json.dumps(row) + "\n" for row in rows))
+
+
+def _write_panel(path: Path, trajs: list[coherence.Trajectory]) -> Path:
+    io.dump(
+        path,
+        [
+            {"q": t.uid, "bank": "initial", "prompt": list(t.prompt_ids), "response": list(t.response_ids)}
+            for t in trajs
+        ],
+    )
+    return path
+
+
+class _FakeTokenizer:
+    def __init__(self, *, eos_token_id: int = 2, vocab_size: int = 32, reported_len: int = 152064) -> None:
+        self.eos_token_id = eos_token_id
+        self._vocab_size = vocab_size
+        self._reported_len = reported_len
+        self.decoded_ids: list[int] = []
+
+    def __len__(self) -> int:
+        return self._reported_len
+
+    def get_vocab(self) -> dict[str, int]:
+        return {f"t{i}": i for i in range(self._vocab_size)}
+
+    def decode(self, ids: list[int], skip_special_tokens: bool = False) -> str:
+        self.decoded_ids.extend(ids)
+        return "so" if ids[0] == 7 else f"tok{ids[0]}"
 
 
 def _build_fake_fsdp2_checkpoint(
@@ -102,7 +111,7 @@ def _build_fake_fsdp2_checkpoint(
             mid = rows // 2
             sl = slice(0, mid) if rank == 0 else slice(mid, rows)
             local_w = tensor[sl].clone()
-            model_shard[f"_fsdp_wrapped_module.{name}"] = _MockDTensor(local_w, full_shape, _MockShard(0))
+            model_shard[f"_fsdp_wrapped_module.{name}"] = MockDTensor(local_w, full_shape, MockShard(0))
 
             # Construct deterministic per-parameter first and second moments
             g_seed = abs(hash((name, 2026))) % 10000
@@ -116,8 +125,8 @@ def _build_fake_fsdp2_checkpoint(
             param_names.append(f"_fsdp_wrapped_module.{name}")
             opt_state[idx] = {
                 "step": torch.tensor(adam_step),
-                "exp_avg": _MockDTensor(full_m[sl].clone(), full_shape, _MockShard(0)),
-                "exp_avg_sq": _MockDTensor(full_v[sl].clone(), full_shape, _MockShard(0)),
+                "exp_avg": MockDTensor(full_m[sl].clone(), full_shape, MockShard(0)),
+                "exp_avg_sq": MockDTensor(full_v[sl].clone(), full_shape, MockShard(0)),
             }
 
         torch.save(model_shard, actor / f"model_world_size_2_rank_{rank}.pt")
@@ -187,108 +196,7 @@ def _sample_trajectories() -> list[coherence.Trajectory]:
 
 
 # ---------------------------------------------------------------------------
-# 1. Pure-Stdlib `python3 -S --help` & Static Hygiene Contracts
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize(
-    "module_name",
-    [
-        "examples.mirroropd.research.studies.coherence_plateau.coherence",
-        "examples.mirroropd.research.studies.coherence_plateau.token_analysis",
-        "examples.mirroropd.research.studies.coherence_plateau.optimizer_replay",
-    ],
-)
-def test_entrypoints_help_under_python_dash_s(module_name: str) -> None:
-    proc = subprocess.run(
-        ["python3", "-S", "-m", module_name, "--help"],
-        cwd=str(paths.REPO_ROOT),
-        capture_output=True,
-        text=True,
-        timeout=30,
-        check=False,
-    )
-    assert proc.returncode == 0, f"{module_name} --help failed:\nstdout={proc.stdout}\nstderr={proc.stderr}"
-    assert "usage:" in proc.stdout.lower()
-
-
-def test_zero_heavy_top_level_imports() -> None:
-    code = (
-        "import sys; "
-        "import examples.mirroropd.research.studies.coherence_plateau.coherence; "
-        "import examples.mirroropd.research.studies.coherence_plateau.token_analysis; "
-        "import examples.mirroropd.research.studies.coherence_plateau.optimizer_replay; "
-        "heavy = ('torch', 'numpy', 'transformers', 'vllm', 'matplotlib', 'verl'); "
-        "loaded = [m for m in heavy if m in sys.modules]; "
-        "assert not loaded, f'Heavy top-level imports detected: {loaded}'; "
-        "print('CLEAN')"
-    )
-    proc = subprocess.run(
-        [sys.executable, "-c", code],
-        cwd=str(paths.REPO_ROOT),
-        capture_output=True,
-        text=True,
-        timeout=30,
-        env={**os.environ, "CUDA_VISIBLE_DEVICES": ""},
-        check=False,
-    )
-    assert proc.returncode == 0, f"Heavy import check failed:\nstdout={proc.stdout}\nstderr={proc.stderr}"
-    assert proc.stdout.strip() == "CLEAN"
-
-
-def test_static_hygiene_and_retired_import_ban() -> None:
-    slash = chr(47)
-    forbidden_literals = (
-        "." + "parents[",
-        "sys" + ".path",
-        slash + "mnt" + slash,
-        slash + "root" + slash,
-        slash + "home" + slash,
-    )
-    retired_modules = {
-        "coherence_probe",
-        "coherence_and_sharpness_probe",
-        "batch_weighting_probe",
-        "pregen_rollout_cache",
-        "token_coherence_probe",
-        "plateau_token_anatomy",
-        "single_outer_coherence_probe",
-        "hf_models",
-        "hf_rkl",
-        "solver_optimizers",
-        "fsdp",
-        "vllm_rollout",
-    }
-
-    target_files = [
-        Path(coherence.__file__),
-        Path(token_analysis.__file__),
-        Path(optimizer_replay.__file__),
-        Path(__file__),
-    ]
-    for fpath in target_files:
-        src = fpath.read_text(encoding="utf-8")
-        assert "Copyright 2026 MirrorOPD-verl contributors" in src, f"Missing copyright in {fpath}"
-        assert "SPDX-License-Identifier: Apache-2.0" in src, f"Missing SPDX header in {fpath}"
-        for needle in forbidden_literals:
-            assert needle not in src, f"Forbidden literal {needle!r} found in {fpath}"
-
-        tree = ast.parse(src, filename=str(fpath))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Import):
-                for alias in node.names:
-                    parts = set(alias.name.split("."))
-                    assert not (parts & retired_modules), f"Retired import {alias.name!r} in {fpath}"
-                    assert "launchers.eval" not in alias.name, f"Direct launchers.eval import in {fpath}"
-            elif isinstance(node, ast.ImportFrom):
-                mod = node.module or ""
-                parts = set(mod.split(".")) | {a.name for a in node.names}
-                assert not (parts & retired_modules), f"Retired import {mod!r} in {fpath}"
-                assert "launchers.eval" not in mod, f"Direct launchers.eval import in {fpath}"
-
-
-# ---------------------------------------------------------------------------
-# 2. coherence.py Tests: measure, batch-weight, rollout-cache
+# 1. coherence.py Tests: measure, streaming Gram, batch-weight, rollout-cache
 # ---------------------------------------------------------------------------
 
 
@@ -390,6 +298,29 @@ def test_measure_coherence_and_sharpness_on_tiny_qwen3(tmp_path: Path) -> None:
     assert res_sft["mean_loss"] > 0.0
 
 
+def test_streaming_coherence_matches_exact_blas_gram(tmp_path: Path) -> None:
+    s_dir = _save_tiny_qwen3(tmp_path / "stream_s", seed=83)
+    t_dir = _save_tiny_qwen3(tmp_path / "stream_t", seed=89)
+    student = hf.load(s_dir, dtype="fp32", device="cpu", trainable=True)
+    teacher = hf.load(t_dir, dtype="fp32", device="cpu", trainable=False)
+    trajs = _sample_trajectories()
+    t_hiddens, t_head = coherence.extract_teacher_hiddens(teacher, trajs)
+
+    meas_blas = coherence.measure_coherence(
+        student, trajs, t_hiddens, t_head, objective="rkl", n_bootstrap=0, max_grad_bank_bytes=10**9
+    )
+    meas_stream = coherence.measure_coherence(
+        student, trajs, t_hiddens, t_head, objective="rkl", n_bootstrap=0, max_grad_bank_bytes=0
+    )
+    assert meas_blas["gradient_spectrum"]["mode"] == "exact_blas"
+    assert meas_stream["gradient_spectrum"]["mode"] == "streaming_countsketch"
+    for field in ("D_Q", "E_norm2", "signal_norm2", "var_trace", "cos_half_split", "mean_pairwise_cos"):
+        assert meas_stream["raw"]["all"][field] == pytest.approx(meas_blas["raw"]["all"][field], rel=1e-6, abs=1e-6)
+        assert meas_stream["raw"]["backbone"][field] == pytest.approx(
+            meas_blas["raw"]["backbone"][field], rel=1e-6, abs=1e-6
+        )
+
+
 def test_batch_weighting_causality_invariance_and_model_run(tmp_path: Path) -> None:
     torch.manual_seed(23)
     zs = torch.randn(10, 16, dtype=torch.float32)
@@ -484,43 +415,33 @@ def test_rollout_cache_isolation_identity_rejection_and_both_eval_layouts(tmp_pa
         cur_eval / "inputs.json",
         {"inputs": {"model": "sha256-current-model"}, "protocols": {"math": {"temperature": 0.6}}},
     )
-    io.write_text(
+    _write_jsonl(
         cur_eval / "responses.jsonl",
-        "\n".join(
-            [
-                json.dumps(
-                    {
-                        "id": "r0",
-                        "dataset": "MATH-500",
-                        "source_id": "m0",
-                        "sample_index": 0,
-                        "response_ids": [8, 9, 2],
-                        "finish_reason": "stop",
-                    }
-                ),
-                json.dumps(
-                    {
-                        "id": "r1",
-                        "dataset": "MATH-500",
-                        "source_id": "m1",
-                        "sample_index": 0,
-                        "response_ids": [10, 11, 12],
-                        "finish_reason": "length",
-                    }
-                ),
-            ]
-        )
-        + "\n",
+        [
+            {
+                "id": "r0",
+                "dataset": "MATH-500",
+                "source_id": "m0",
+                "sample_index": 0,
+                "response_ids": [8, 9, 2],
+                "finish_reason": "stop",
+            },
+            {
+                "id": "r1",
+                "dataset": "MATH-500",
+                "source_id": "m1",
+                "sample_index": 0,
+                "response_ids": [10, 11, 12],
+                "finish_reason": "length",
+            },
+        ],
     )
-    io.write_text(
+    _write_jsonl(
         cur_eval / "scores.jsonl",
-        "\n".join(
-            [
-                json.dumps({"id": "r0", "dataset": "MATH-500", "source_id": "m0", "sample_index": 0, "score": 1.0}),
-                json.dumps({"id": "r1", "dataset": "MATH-500", "source_id": "m1", "sample_index": 0, "score": 0.0}),
-            ]
-        )
-        + "\n",
+        [
+            {"id": "r0", "dataset": "MATH-500", "source_id": "m0", "sample_index": 0, "score": 1.0},
+            {"id": "r1", "dataset": "MATH-500", "source_id": "m1", "sample_index": 0, "score": 0.0},
+        ],
     )
     cur_trajs, cur_meta = coherence.load_eval_trajectories(cur_eval, benchmarks_root=broot)
     assert cur_meta["layout"] == "current"
@@ -532,41 +453,16 @@ def test_rollout_cache_isolation_identity_rejection_and_both_eval_layouts(tmp_pa
     hist_eval = tmp_path / "eval_historical"
     (hist_eval / "results").mkdir(parents=True)
     io.dump(hist_eval / "questions.json", questions)
-    io.write_text(
+    _write_jsonl(
         hist_eval / "results" / "responses.jsonl",
-        "\n".join(
-            [
-                json.dumps(
-                    {
-                        "uid": "h0",
-                        "dataset": "MATH-500",
-                        "source_id": "m0",
-                        "sample_index": 0,
-                        "response_ids": [13, 14, 2],
-                    }
-                ),
-                json.dumps(
-                    {
-                        "uid": "h1",
-                        "dataset": "MATH-500",
-                        "source_id": "m1",
-                        "sample_index": 0,
-                        "response_ids": [15, 16, 2],
-                    }
-                ),
-            ]
-        )
-        + "\n",
+        [
+            {"uid": "h0", "dataset": "MATH-500", "source_id": "m0", "sample_index": 0, "response_ids": [13, 14, 2]},
+            {"uid": "h1", "dataset": "MATH-500", "source_id": "m1", "sample_index": 0, "response_ids": [15, 16, 2]},
+        ],
     )
-    io.write_text(
+    _write_jsonl(
         hist_eval / "results" / "scores.jsonl",
-        "\n".join(
-            [
-                json.dumps({"uid": "h0", "score": 1.0}),
-                json.dumps({"uid": "h1", "score": 0.0}),
-            ]
-        )
-        + "\n",
+        [{"uid": "h0", "score": 1.0}, {"uid": "h1", "score": 0.0}],
     )
     hist_trajs, hist_meta = coherence.load_eval_trajectories(hist_eval)
     assert hist_meta["layout"] == "historical"
@@ -622,39 +518,39 @@ def test_rollout_cache_isolation_identity_rejection_and_both_eval_layouts(tmp_pa
     assert all(1 <= t.resp_len <= 4 for t in gen_trajs)
 
 
-def test_p1_4_eval_loader_strict_dataset_source_id_matching_and_duplicate_rejection(tmp_path: Path) -> None:
+def test_sampling_protocol_and_hf_stop_token_forwarding(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    s_dir = _save_tiny_qwen3(tmp_path / "gen_s", seed=83)
+    seen_gen_kwargs: list[dict[str, object]] = []
+    orig_generate = Qwen3ForCausalLM.generate
+
+    def _spy_generate(self: Qwen3ForCausalLM, *args: object, **kwargs: object) -> torch.Tensor:
+        seen_gen_kwargs.append(dict(kwargs))
+        return orig_generate(self, *args, **kwargs)
+
+    monkeypatch.setattr(Qwen3ForCausalLM, "generate", _spy_generate)
+    proto = coherence.normalize_sampling_protocol(
+        {"engine": "hf", "dtype": "fp32", "temperature": 0.0, "max_new_tokens": 3, "stop_token_ids": [2, 9]}
+    )
+    coherence._generate_rollouts_hf(s_dir, [{"uid": "g0", "prompt_ids": [1, 4, 5]}], proto, device="cpu")
+    assert seen_gen_kwargs and seen_gen_kwargs[0]["eos_token_id"] == [2, 9]
+
+    vllm_proto = coherence.normalize_sampling_protocol(
+        {"engine": "vllm", "gpu_memory_utilization": 0.72, "max_new_tokens": 128}
+    )
+    assert vllm_proto["gpu_memory_utilization"] == pytest.approx(0.72)
+
+
+def test_eval_loader_strict_dataset_source_id_matching_and_duplicate_rejection(tmp_path: Path) -> None:
     # 1. Cross-dataset prompt fallback MUST NOT happen when datasets exist
     eval_cross_prompt = tmp_path / "eval_cross_prompt"
     eval_cross_prompt.mkdir()
-    io.dump(
-        eval_cross_prompt / "questions.json",
-        [{"id": "0", "dataset": "MATH-500", "prompt_ids": [1, 10, 11]}],
-    )
-    io.write_text(
+    io.dump(eval_cross_prompt / "questions.json", [{"id": "0", "dataset": "MATH-500", "prompt_ids": [1, 10, 11]}])
+    _write_jsonl(
         eval_cross_prompt / "responses.jsonl",
-        "\n".join(
-            [
-                json.dumps(
-                    {
-                        "id": "r_math",
-                        "dataset": "MATH-500",
-                        "source_id": "0",
-                        "sample_index": 0,
-                        "response_ids": [20, 21, 2],
-                    }
-                ),
-                json.dumps(
-                    {
-                        "id": "r_aime",
-                        "dataset": "AIME24",
-                        "source_id": "0",
-                        "sample_index": 0,
-                        "response_ids": [30, 31, 2],
-                    }
-                ),
-            ]
-        )
-        + "\n",
+        [
+            {"id": "r_math", "dataset": "MATH-500", "source_id": "0", "sample_index": 0, "response_ids": [20, 21, 2]},
+            {"id": "r_aime", "dataset": "AIME24", "source_id": "0", "sample_index": 0, "response_ids": [30, 31, 2]},
+        ],
     )
     trajs_cp, _ = coherence.load_eval_trajectories(eval_cross_prompt, benchmarks_root=tmp_path / "empty_bench")
     assert [(t.dataset, t.source_id) for t in trajs_cp] == [("MATH-500", "0")]
@@ -669,35 +565,16 @@ def test_p1_4_eval_loader_strict_dataset_source_id_matching_and_duplicate_reject
             {"id": "0", "dataset": "AIME24", "prompt_ids": [1, 20, 21]},
         ],
     )
-    io.write_text(
+    _write_jsonl(
         eval_cross_score / "responses.jsonl",
-        "\n".join(
-            [
-                json.dumps(
-                    {
-                        "id": "0",
-                        "dataset": "MATH-500",
-                        "source_id": "0",
-                        "sample_index": 0,
-                        "response_ids": [20, 21, 2],
-                    }
-                ),
-                json.dumps(
-                    {
-                        "id": "0",
-                        "dataset": "AIME24",
-                        "source_id": "0",
-                        "sample_index": 0,
-                        "response_ids": [30, 31, 2],
-                    }
-                ),
-            ]
-        )
-        + "\n",
+        [
+            {"id": "0", "dataset": "MATH-500", "source_id": "0", "sample_index": 0, "response_ids": [20, 21, 2]},
+            {"id": "0", "dataset": "AIME24", "source_id": "0", "sample_index": 0, "response_ids": [30, 31, 2]},
+        ],
     )
-    io.write_text(
+    _write_jsonl(
         eval_cross_score / "scores.jsonl",
-        json.dumps({"id": "0", "dataset": "MATH-500", "source_id": "0", "sample_index": 0, "score": 1.0}) + "\n",
+        [{"id": "0", "dataset": "MATH-500", "source_id": "0", "sample_index": 0, "score": 1.0}],
     )
     trajs_cs, _ = coherence.load_eval_trajectories(eval_cross_score, benchmarks_root=tmp_path / "empty_bench")
     by_ds = {t.dataset: t for t in trajs_cs}
@@ -708,15 +585,12 @@ def test_p1_4_eval_loader_strict_dataset_source_id_matching_and_duplicate_reject
     eval_dup = tmp_path / "eval_dup"
     eval_dup.mkdir()
     io.dump(eval_dup / "questions.json", [{"id": "0", "dataset": "MATH-500", "prompt_ids": [1, 10, 11]}])
-    io.write_text(
+    _write_jsonl(
         eval_dup / "responses.jsonl",
-        "\n".join(
-            [
-                json.dumps({"dataset": "MATH-500", "source_id": "0", "sample_index": 0, "response_ids": [20, 2]}),
-                json.dumps({"dataset": "MATH-500", "source_id": "0", "sample_index": 0, "response_ids": [21, 2]}),
-            ]
-        )
-        + "\n",
+        [
+            {"dataset": "MATH-500", "source_id": "0", "sample_index": 0, "response_ids": [20, 2]},
+            {"dataset": "MATH-500", "source_id": "0", "sample_index": 0, "response_ids": [21, 2]},
+        ],
     )
     with pytest.raises(ValueError, match="Duplicate response row"):
         coherence.load_eval_trajectories(eval_dup, benchmarks_root=tmp_path / "empty_bench")
@@ -725,16 +599,16 @@ def test_p1_4_eval_loader_strict_dataset_source_id_matching_and_duplicate_reject
     eval_nods = tmp_path / "eval_nods"
     eval_nods.mkdir()
     io.dump(eval_nods / "questions.json", [{"id": "q0", "prompt_ids": [1, 2, 3]}])
-    io.write_text(
+    _write_jsonl(
         eval_nods / "responses.jsonl",
-        json.dumps({"source_id": "q0", "sample_index": 0, "response_ids": [4, 5, 2]}) + "\n",
+        [{"source_id": "q0", "sample_index": 0, "response_ids": [4, 5, 2]}],
     )
     trajs_nods, _ = coherence.load_eval_trajectories(eval_nods, benchmarks_root=tmp_path / "empty_bench")
     assert len(trajs_nods) == 1 and trajs_nods[0].prompt_ids == (1, 2, 3)
 
 
 # ---------------------------------------------------------------------------
-# 3. token_analysis.py Tests: coherence & anatomy
+# 2. token_analysis.py Tests: coherence, anatomy, vocab mismatch, streaming
 # ---------------------------------------------------------------------------
 
 
@@ -894,14 +768,7 @@ def test_token_anatomy_categories_dynamics_and_bootstrap_cis(tmp_path: Path) -> 
     assert abs(ta_res["prompt_cluster_cis"]["paired_rkl_delta"]["delta"]) < 1e-12
 
     # CLI smoke tests for coherence.py measure and token_analysis.py {coherence,anatomy}
-    panel_file = tmp_path / "mini_panel.json"
-    io.dump(
-        panel_file,
-        [
-            {"q": t.uid, "bank": "initial", "prompt": list(t.prompt_ids), "response": list(t.response_ids)}
-            for t in trajs
-        ],
-    )
+    panel_file = _write_panel(tmp_path / "mini_panel.json", trajs)
     out_meas = tmp_path / "cli_measure.json"
     coherence.main(
         [
@@ -967,8 +834,188 @@ def test_token_anatomy_categories_dynamics_and_bootstrap_cis(tmp_path: Path) -> 
     assert io.read(out_ta)["n_prompts"] == 3
 
 
+def test_mismatched_student_teacher_vocab_and_prob_margin_exactness() -> None:
+    # 1. V_student > V_teacher handled safely in BOTH token_analysis and coherence
+    torch.manual_seed(101)
+    zs_wide = torch.randn(8, 24, dtype=torch.float32)
+    zt_narrow = torch.randn(8, 20, dtype=torch.float32)
+    targets_wide = torch.randint(0, 20, (8,))
+
+    dec = token_analysis.decompose_logit_gradient(zs_wide, zt_narrow, targets_wide, top_k=4)
+    assert dec["full"].shape == (8, 24)
+    assert (dec["y_t"] + dec["top_k_other"] + dec["tail"] - dec["full"]).abs().max().item() < 1e-12
+    assert dec["full"][:, 20:].abs().max().item() == 0.0
+
+    anat_wide = token_analysis.compute_token_anatomy_from_logits(
+        [{"uid": "w0", "student_logits": zs_wide, "teacher_logits": zt_narrow, "targets": targets_wide}],
+        illegal_ids=[19, 21, 22],
+        n_bootstrap=0,
+    )
+    assert anat_wide["total_tokens"] == 8 and math.isfinite(anat_wide["summary"]["mean_rkl"])
+
+    prim_wide = coherence.compute_token_weighting_primitives(zs_wide, zt_narrow, targets_wide)
+    assert prim_wide["rkl"].shape == (8,) and torch.isfinite(prim_wide["excess_r"]).all()
+
+    # 2. V_teacher > V_student exact full-teacher normalization (teacher argmax outside student vocab!)
+    torch.manual_seed(11)
+    zs = torch.randn(4, 8, dtype=torch.float32)
+    zt = torch.randn(4, 16, dtype=torch.float32)
+    zt[:, 12] += 10.0  # teacher peak lies strictly beyond V_s=8
+    targets = torch.tensor([0, 3, 5, 7], dtype=torch.long)
+
+    lp_ref = verl_log_softmax(zs.double())
+    lq_full_ref = verl_log_softmax(zt.double())
+    p_ref = lp_ref.exp()
+    p_ref = p_ref / p_ref.sum(dim=-1, keepdim=True)
+    q_full_ref = lq_full_ref.exp()
+    q_full_ref = q_full_ref / q_full_ref.sum(dim=-1, keepdim=True)
+    ent_t_ref = -(q_full_ref * lq_full_ref).sum(dim=-1)
+    surp_t_ref = -lq_full_ref[:, :8].gather(-1, targets.unsqueeze(-1)).squeeze(-1)
+    q_max_ref, q_arg_ref = q_full_ref.max(dim=-1)
+    u_exc_ref = (-lq_full_ref - ent_t_ref.unsqueeze(-1)).clamp_min(0.0)
+    exc_ref = ((p_ref * u_exc_ref[:, :8]).sum(dim=-1) - (q_full_ref * u_exc_ref).sum(dim=-1)).clamp_min(0.0)
+    cross_ent_ref = -(p_ref * lq_full_ref[:, :8]).sum(dim=-1)
+    excess_r_ref = (cross_ent_ref - ent_t_ref).clamp_min(0.0)
+    pos_ratio_ref = (
+        lp_ref.gather(-1, targets.unsqueeze(-1)).squeeze(-1)
+        - lq_full_ref[:, :8].gather(-1, targets.unsqueeze(-1)).squeeze(-1)
+    ).clamp_min(0.0)
+
+    scored = token_analysis._score_anatomy_prompt(zs, zt, targets, is_illegal=None, precision="fp32_fast")
+    assert torch.allclose(scored["surp_t"], surp_t_ref, atol=1e-12, rtol=1e-12)
+    assert torch.allclose(scored["q_max"], q_max_ref, atol=1e-12, rtol=1e-12)
+    assert scored["q_arg"].tolist() == q_arg_ref.tolist() == [12, 12, 12, 12]
+    assert torch.allclose(scored["p_at_qstar"], torch.zeros(4, dtype=torch.float64), atol=0.0)
+    assert torch.allclose(scored["exc"], exc_ref, atol=1e-12, rtol=1e-12)
+
+    prim = coherence.compute_token_weighting_primitives(zs, zt, targets, precision="fp32_fast")
+    assert torch.allclose(prim["excess_r"], excess_r_ref, atol=1e-12, rtol=1e-12)
+    assert torch.allclose(prim["pos_ratio"], pos_ratio_ref, atol=1e-12, rtol=1e-12)
+
+    # 3. _prob_margin exactness vs full-vocab FP64 softmax
+    p_sorted = torch.sort(p_ref, dim=-1, descending=True).values
+    margin_ref = p_sorted[:, 0] - p_sorted[:, 1]
+    assert torch.allclose(token_analysis._prob_margin(zs), margin_ref, atol=1e-13, rtol=1e-13)
+
+
+def test_chunked_streaming_empty_chunks_and_observed_only_decoding(tmp_path: Path) -> None:
+    s_dir = _save_tiny_qwen3(tmp_path / "stream_s", seed=83)
+    t_dir = _save_tiny_qwen3(tmp_path / "stream_t", seed=89)
+    student = hf.load(s_dir, dtype="fp32", device="cpu", trainable=True)
+    teacher = hf.load(t_dir, dtype="fp32", device="cpu", trainable=False)
+    trajs = _sample_trajectories()
+
+    # 1. Chunked streaming == unchunked exactness + observed-only tokenizer decoding
+    tok_c = _FakeTokenizer(eos_token_id=2, vocab_size=32, reported_len=152064)
+    observed = {tid for t in trajs for tid in t.response_ids}
+    tc_chunked = token_analysis.run_token_coherence(
+        student, teacher, trajs, tokenizer=tok_c, top_k=4, block_size=2, chunk_size=2, n_bootstrap=0
+    )
+    tc_full = token_analysis.run_token_coherence(
+        student, teacher, trajs, tokenizer=tok_c, top_k=4, block_size=2, chunk_size=1024, n_bootstrap=0
+    )
+    assert set(tok_c.decoded_ids) == observed
+    assert len(tok_c.decoded_ids) == 2 * len(observed)
+    assert tc_chunked["mean_rkl"] == pytest.approx(tc_full["mean_rkl"], abs=1e-10)
+    assert tc_chunked["logit_origin"]["full"]["D_Q"] == pytest.approx(tc_full["logit_origin"]["full"]["D_Q"], abs=1e-10)
+
+    tok_a = _FakeTokenizer(eos_token_id=2, vocab_size=32, reported_len=152064)
+    ta_chunked = token_analysis.run_token_anatomy(
+        student, teacher, trajs, baseline_student=student, tokenizer=tok_a, chunk_size=2, n_bootstrap=0
+    )
+    ta_full = token_analysis.run_token_anatomy(
+        student, teacher, trajs, baseline_student=student, tokenizer=tok_a, chunk_size=1024, n_bootstrap=0
+    )
+    assert set(tok_a.decoded_ids) == observed
+    assert ta_chunked["summary"]["mean_rkl"] == pytest.approx(ta_full["summary"]["mean_rkl"], abs=1e-10)
+    assert ta_chunked["axis_G"] == ta_full["axis_G"]
+
+    # 2. --baseline-student FSDP2 receives --base-hf-model in token_analysis.main
+    fsdp_base = _build_fake_fsdp2_checkpoint(tmp_path / "fsdp_baseline", student, adam_step=4)
+    panel_file = _write_panel(tmp_path / "p_fsdp.json", trajs)
+    out_fsdp = tmp_path / "fsdp_anatomy.json"
+    token_analysis.main(
+        [
+            "anatomy",
+            "--student",
+            str(s_dir),
+            "--base-hf-model",
+            str(s_dir),
+            "--baseline-student",
+            str(fsdp_base),
+            "--teacher",
+            str(t_dir),
+            "--panel-path",
+            str(panel_file),
+            "--n-questions",
+            "2",
+            "--n-bootstrap",
+            "0",
+            "--out",
+            str(out_fsdp),
+        ]
+    )
+    assert io.read(out_fsdp)["n_prompts"] == 2
+
+    # 3. Empty chunk handling + zero-length prompt skipping
+    empty_sc = token_analysis._concat_scored_chunks([])
+    assert empty_sc["rkl"].numel() == 0 and empty_sc["targets"].dtype == torch.long
+    torch.manual_seed(11)
+    zs = torch.randn(4, 8, dtype=torch.float32)
+    zt = torch.randn(4, 16, dtype=torch.float32)
+    targets = torch.tensor([0, 3, 5, 7], dtype=torch.long)
+    coh_res = token_analysis.analyze_token_coherence_from_logits(
+        [
+            {"student_logits": zs[:0], "teacher_logits": zt[:0], "targets": targets[:0]},
+            {"student_logits": zs, "teacher_logits": zt, "targets": targets},
+            {"student_logits": zs * 0.9, "teacher_logits": zt, "targets": targets},
+        ],
+        n_bootstrap=20,
+    )
+    assert coh_res["n_prompts"] == 2
+
+    # 4. Smaller baseline_student vocab in run_token_anatomy
+    cfg_main = tiny_qwen3_config(
+        vocab_size=16,
+        hidden_size=8,
+        intermediate_size=16,
+        num_hidden_layers=1,
+        num_attention_heads=2,
+        num_key_value_heads=2,
+        head_dim=4,
+        tie_word_embeddings=True,
+    )
+    cfg_small_base = tiny_qwen3_config(
+        vocab_size=12,
+        hidden_size=8,
+        intermediate_size=16,
+        num_hidden_layers=1,
+        num_attention_heads=2,
+        num_key_value_heads=2,
+        head_dim=4,
+        tie_word_embeddings=True,
+    )
+    torch.manual_seed(17)
+    s_mod = Qwen3ForCausalLM(cfg_main).eval()
+    t_mod = Qwen3ForCausalLM(cfg_main).eval()
+    base_small = Qwen3ForCausalLM(cfg_small_base).eval()
+    short_trajs = [
+        coherence.Trajectory(uid="q0", prompt_ids=[1, 2], response_ids=[3, 4, 5]),
+        coherence.Trajectory(uid="q1", prompt_ids=[2, 3], response_ids=[4, 5, 6, 7, 8, 9, 10]),
+    ]
+    anat_small = token_analysis.run_token_anatomy(
+        s_mod,
+        t_mod,
+        short_trajs,
+        baseline_student=base_small,
+        tokenizer=_FakeTokenizer(eos_token_id=1, vocab_size=11, reported_len=11),
+        n_bootstrap=20,
+    )
+    assert "matrix_G_x_D_rkl" in anat_small and anat_small["total_tokens"] == 10
+
+
 # ---------------------------------------------------------------------------
-# 4. optimizer_replay.py Tests: Real FSDP2 Moments, AdamW/Muon/SGD & Groups
+# 3. optimizer_replay.py Tests: Real FSDP2 Moments, AdamW/Muon/SGD & Stability
 # ---------------------------------------------------------------------------
 
 
@@ -1125,3 +1172,96 @@ def test_optimizer_replay_fsdp2_moments_adamw_muon_sgd_and_group_projections(tmp
     ins_data = io.read(out_ins)
     assert ins_data["summary"]["adam_step"] == 16
     assert "early_attn" in ins_data["per_group"]
+
+
+def test_optimizer_step_direction_weight_decay_momentum_and_numerical_stability(tmp_path: Path) -> None:
+    s_dir = _save_tiny_qwen3(tmp_path / "wd_student", seed=83)
+    student = hf.load(s_dir, dtype="fp32", device="cpu", trainable=True)
+    fsdp_base = _build_fake_fsdp2_checkpoint(tmp_path / "fsdp_wd", student, adam_step=4)
+
+    # 1. AdamW weight_decay=0.0 overrides moments weight_decay; None inherits it
+    moments = optimizer_replay.load_optimizer_moments(
+        fsdp_base, reference_param_names=[n for n, _ in student.named_parameters()], config=student.config
+    )
+    grads_zero = {n: torch.zeros_like(p, device="cpu") for n, p in student.named_parameters()}
+    weights_cpu = params.snapshot_weights_cpu(student)
+    dir_wd0, _, _ = optimizer_replay.compute_adamw_step_direction(
+        grads_zero, moments, weights=weights_cpu, weight_decay=0.0, reset_momentum=True
+    )
+    dir_wd_inherit, _, _ = optimizer_replay.compute_adamw_step_direction(
+        grads_zero, moments, weights=weights_cpu, weight_decay=None, reset_momentum=True
+    )
+    assert max(float(v.abs().max().item()) for v in dir_wd0.values()) == 0.0
+    assert max(float(v.abs().max().item()) for v in dir_wd_inherit.values()) > 0.0
+
+    # 2. Muon momentum_buffer restoration: reset_momentum=False vs True must differ on 2D hidden weights!
+    grads_unit = {n: torch.ones_like(p, device="cpu") * 0.1 for n, p in student.named_parameters()}
+    muon_keep = optimizer_replay.compute_muon_step_direction(
+        grads_unit, weights=weights_cpu, moments=moments, lr=1e-3, reset_momentum=False
+    )
+    muon_reset = optimizer_replay.compute_muon_step_direction(
+        grads_unit, weights=weights_cpu, moments=moments, lr=1e-3, reset_momentum=True
+    )
+    hidden_2d = [n for n, p in student.named_parameters() if p.ndim == 2 and params.classify_param_group(n)[0] != "emb"]
+    assert any((muon_keep[k] - muon_reset[k]).abs().max().item() > 1e-4 for k in hidden_2d)
+
+    # 3. Cancellation-free Muon step direction at lr=1e-6 with large weights & aux_lr ratio
+    torch.manual_seed(11)
+    g_map = {
+        "model.layers.0.self_attn.q_proj.weight": torch.randn(4, 4, dtype=torch.float32),
+        "model.embed_tokens.weight": torch.randn(8, 4, dtype=torch.float32),
+    }
+    w_large = {k: torch.full_like(v, 100.0) for k, v in g_map.items()}
+    d_small_lr = optimizer_replay.compute_muon_step_direction(
+        g_map, weights=w_large, lr=1e-6, aux_lr=2e-6, weight_decay=0.05
+    )
+    d_unit_lr = optimizer_replay.compute_muon_step_direction(
+        g_map, weights=w_large, lr=1.0, aux_lr=2.0, weight_decay=0.05
+    )
+    for k in g_map:
+        assert torch.allclose(d_small_lr[k], d_unit_lr[k], atol=1e-5, rtol=1e-5)
+
+    # 4. Muon replay_single_outer preserves _current_moments() (non-null momentum alignment) & unequal-length clipping
+    cfg = tiny_qwen3_config(
+        vocab_size=16,
+        hidden_size=8,
+        intermediate_size=16,
+        num_hidden_layers=1,
+        num_attention_heads=2,
+        num_key_value_heads=2,
+        head_dim=4,
+        tie_word_embeddings=True,
+    )
+    torch.manual_seed(17)
+    s_mod = Qwen3ForCausalLM(cfg).eval()
+    t_mod = Qwen3ForCausalLM(cfg).eval()
+    trajs = [
+        coherence.Trajectory(uid="q0", prompt_ids=[1, 2], response_ids=[3, 4, 5]),
+        coherence.Trajectory(uid="q1", prompt_ids=[2, 3], response_ids=[4, 5, 6, 7, 8, 9, 10]),
+    ]
+    t_hids, t_head = coherence.extract_teacher_hiddens(t_mod, trajs)
+    rep = optimizer_replay.replay_single_outer(
+        s_mod,
+        trajs,
+        t_hids,
+        t_head,
+        optimizer_kind="muon",
+        lr=1e-3,
+        grad_clip=0.05,
+        steps=2,
+        eval_steps=(0, 1, 2),
+        n_bootstrap=20,
+    )
+    snap1 = [s for s in rep["snapshots"] if s["inner"] == 1][0]
+    assert snap1["alignments"]["cos_momentum_vs_raw_grad"] is not None
+    assert math.isfinite(snap1["alignments"]["cos_momentum_vs_raw_grad"])
+
+    # 5. Large preconditioner_metric diagonal (1e20 -> d^2 = 1e40 overflows FP32!) stays finite in FP64
+    big_d = {k: torch.full_like(v, 1e20, dtype=torch.float64) for k, v in g_map.items()}
+    big_metric = params.Metric(big_d)
+    per_q = [g_map, {k: v * 0.8 + 0.05 for k, v in g_map.items()}]
+    coh_big = optimizer_replay.compute_replay_alignment_and_coherence(
+        per_q, preconditioner_metric=big_metric, n_bootstrap=20
+    )
+    assert math.isfinite(coh_big["precond_coherence"]["D_Q"])
+    assert math.isfinite(coh_big["step_space_coherence"]["D_Q"])

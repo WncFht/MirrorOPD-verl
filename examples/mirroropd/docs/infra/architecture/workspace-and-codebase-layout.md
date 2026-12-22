@@ -48,35 +48,33 @@ $MIRROROPD_WORKSPACE/
 ## 2. 单向代码分层与依赖契约
 
 ```text
-examples/mirroropd/paths.py          (纯标准库路径与凭据解析，0 内部依赖)
+examples/mirroropd/paths.py & assets/  (Layer 1a：纯标准库路径、凭据与模型注册表，0 上游内部依赖)
         ▲
         │
-examples/mirroropd/launchers/        (唯一生产级入口：配置合成、训练/分叉/导出、标准评测、HQ DAG 生成)
+examples/mirroropd/launchers/          (Layer 1b：唯一生产级入口：策略校验、训练/分叉/导出、标准评测、HQ DAG 编排)
         ▲
-        ├── examples/mirroropd/tools/    (纯运维工具：docs 检查、SwanLab/看板同步、独立日志校验；禁止 import studies)
-        └── examples/mirroropd/research/ (科学分析与画图：复用 launchers 协议，绝不反向被 launchers import)
+        ├── examples/mirroropd/tools/maintenance/ (Layer 1c：纯仓库文档与契约维护，禁止 import launchers/research)
+        ├── examples/mirroropd/benchmarks/        (Layer 3a：8 个活跃原生性能与算子验收基准)
+        └── examples/mirroropd/research/          (Layer 2 core/runtime/backends + Layer 3b studies，绝不反向被 launchers import)
 ```
 
 ### 2.1 `launchers/` 核心模块结构
 
-| 模块                | 唯一职责                                                                                                                                                                                                             |
-| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `presets.py`        | 不可变 `ModelPair` / `Budget` / `Preset` 数据表，零执行逻辑                                                                                                                                                          |
-| `config_builder.py` | 纯 Python 配置合成与 `AGENTS.md` 策略校验（正式实验强制 SwanLab online、outer-only RKL+FKL、raw rollout；`--tmp` 强制 console）                                                                                      |
-| `train.py`          | `run_train()`（按需清理宿主 `RAY_ADDRESS*` 并注入运行期密钥）、`fork_checkpoint()`、`export_hf()`                                                                                                                    |
-| `eval.py`           | 唯一标准离线评测（`--suite {math5_n32, ood3, all}`，`bf16_fast` 高吞吐默认参数，`--gpus K` 原生多卡分片，`--seed-from` 槽位复用）                                                                                    |
-| `eval_pool.py`      | 原子 8-GPU 无栅栏 work-stealing 评测池（多 ckpt/多题库 GSS 动态领题、断点续跑、CPU 并行判分）                                                                                                                        |
-| `local_venv.py`     | 将项目 `.venv-vllm028` 同步至节点本地 `/tmp/venv-vllm028` 并提供 `resolve_python()`                                                                                                                                  |
-| `run_task.py`       | HQ 晚绑定运行入口：任务启动时解析 `/tmp` venv、自动识别 `VLLM_PLUGINS`、注入 `SWANLAB_API_KEY`、幂等跳过已完成节点                                                                                                   |
-| `hq.py`             | 统一 HQ 编排与状态 CLI（`submit` / `resume` / `status`）：无副作用 pre-flight 校验、按 step 拆分独立 DAG、默认 8 卡评测打包、`gpu_guard` 集成（详见 [HQ 队列编排与防 Slop 规范](../hq-workflow-and-conventions.md)） |
+| 模块             | 唯一职责                                                                                                                                                                                                                                            |
+| :--------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `policy.py`      | 纯 Python 策略校验与 `--tmp` smoke 配置合成（正式实验强制 SwanLab online、白名单 `EvaluationCoordinator` / `PerInnerReadout`、拒绝已退役 `compact_panel`；`--tmp` 强制 console）                                                                    |
+| `checkpoints.py` | FSDP2 分片校验、`resolve_checkpoint()`、`publish_checkpoints()`、`fork_checkpoint()`、`export_hf()`（含 `export_source.json` 校验）与 `TRAIN_COMPLETE` 绑定核验                                                                                     |
+| `callbacks.py`   | 生产训练回调 `PerInnerReadout`（显式 `heldout_cadence ∈ {"outer", "inner"}` 与步轴映射）                                                                                                                                                            |
+| `train.py`       | 统一训练入口 `run` / `fork` / `export`（接受 `--config-yaml` / `--config-json` / `--tmp --smoke-profile`，清理宿主 `RAY_ADDRESS*`、注入运行期密钥、校验全部 checkpoint 并落盘 `TRAIN_COMPLETE`）                                                    |
+| `eval.py`        | 唯一标准离线评测（`--suite {math5_n32, ood3, all}`，`--gpus K` 多卡分片，`--seed-from` 槽位复用，权威只读 `is_eval_complete()`）                                                                                                                    |
+| `eval_pool.py`   | 原子 8-GPU 无栅栏 work-stealing 评测池（多 ckpt/多题库长连接动态领题、租约围栏、断点续跑、CPU 并行判分）                                                                                                                                            |
+| `runtime.py`     | HQ 晚绑定运行入口与本地 venv 同步（同步 `.venv-vllm028` 至节点本地 `/tmp/venv-vllm028`、识别 `VLLM_PLUGINS`、注入 `SWANLAB_API_KEY`、提供标准库 `exclusive_lock`、幂等跳过已完成节点）                                                              |
+| `hq.py`          | 统一 HQ 编排与状态 CLI（`submit` / `resume` / `status` / `reprioritize` / `eval-pool`）：无副作用 pre-flight 校验、按 step 拆分独立 DAG、默认 8 卡评测打包、`gpu_guard` 集成（详见 [HQ 队列编排与防 Slop 规范](../hq-workflow-and-conventions.md)） |
 
-### 2.2 `research/studies/` 六大研究域
+### 2.2 `research/studies/` 三大活跃研究域
 
-研究包按以下 6 个研究域组织。`python -m examples.mirroropd.research` 默认列出精选可执行命令；其余带 `__main__` 入口的模块可通过完整研究命令名调用。历史删除的脚本从 Git 历史查阅。
+研究包采用两层结构：Layer 2 公共底座（`core/`、`runtime/`、`backends/`）与 Layer 3 三个活跃研究专题。`python3 -S -m examples.mirroropd.research` 默认列出 14 个精选可执行命令，加 `--all` 列出全部 29 个可发现命令（含 15 个 `offline_fkl.plotting.*` 出图脚本）。八个已完结的 2026-10/11 历史研究域（`teacher_transfer/`、`fixed_transfer/`、`rkl_optimizers/`、`reuse_budget/`、`rollout_sources/`、`learning_signal/`、`feature_learning/`、`weighted_targets/`）已退役并永久锚定于基线提交 `ff7b2ecd0`。
 
-1. `coherence_plateau/`：跨题/单 outer/token 级梯度相干性、`G×D×F` 平台解剖与主报告出图；
-2. `learning_signal/`：KL 方向与 `f`-散度变体、weighted targets（TOP-D）、off-policy 修正与归一化；
-3. `reuse_budget/`：批内 reuse 效率、prefix 漂移与更新预算分析；
-4. `rollout_sources/`：state 覆盖、rollout 来源组合、能力筛选与隐状态分析；
-5. `teacher_transfer/`：固定状态迁移、跨批/跨教师吸收动力学、权重谱分析与边界对照；
-6. `diagnostics/`：TIM 执行一致性、数值精度、终止长度诊断与总表刷新。
+1. `offline_fkl/`：零验证器离线 Full-FKL 预热、P0 四臂配置与原始 rollout 审计、原生算子标定/交叉评估/响应与弦扫描、泛函缩放律预测与出图；
+2. `coherence_plateau/`：跨题/单 outer/token 级梯度相干性、批加权杠杆、`G×D×F` 平台解剖与优化器动量重放探针；
+3. `diagnostics/`：训练步时与 CUDA decode trace 汇总、policy 运行分析/对比与出图、实验清单与本地 `wandb-logs` 总表刷新。

@@ -24,7 +24,7 @@ make maintenance-check
 扫描 `examples/mirroropd` 的维护 Markdown，包括未提交文件和 `.agents`。排除 archive/history、data/sources、原始模型卡、Notes 封存、依赖目录和符号链接。格式化与检查共享同一选择规则；可用下面的命令查看实际输入：
 
 ```bash
-python examples/mirroropd/tools/maintenance/pipeline.py list
+python3 -m examples.mirroropd.tools.maintenance.pipeline list
 ```
 
 相邻 `wandb-logs`、`MirrorOPD`、`model`/`models` 可作为明确声明的仓外证据。当前机器缺少的证据计为未核验引用。`data/` 和 `archive/evidence/` 中未随源码发布的原始记录也单独计数；当前源码、文档、图片与锚点的缺失仍失败。检查不访问外部网站，不启动训练或 GPU，也不验证数学和实验解释的正确性。

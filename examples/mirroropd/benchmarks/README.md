@@ -1,12 +1,13 @@
 # MirrorOPD 执行与数值性能基准
 
-本目录维护八个活跃文件，覆盖有界 CUDA 算子验收、八卡共享池外环训练计时、离线评测 GPU/CPU 流水线基准以及纯 CPU 回放工具。正式训练与通用评测由 `examples/mirroropd/launchers/` 和 `verl/` 承担；长程科学比较归 [research/](../research/README.md)。当前有效性能基线、实测结论与归档边界见[性能总览](../docs/infra/performance/README.md)，运行产物不写回源码目录。
+本目录维护九个活跃文件，覆盖有界 CUDA 算子验收、八卡共享池外环训练计时、离线评测 GPU/CPU 流水线基准以及纯 CPU 回放工具。正式训练与通用评测由 `examples/mirroropd/launchers/` 和 `verl/` 承担；长程科学比较归 [research/](../research/README.md)。当前有效性能基线、实测结论与归档边界见[性能总览](../docs/infra/performance/README.md)，运行产物不写回源码目录。
 
 ## 活跃文件清单
 
 | 文件                                               | 运行环境 | 主要用途与边界                                                                                              | 关联文档                                                                  |
 | -------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | [`__init__.py`](__init__.py)                       | CPU      | 包初始化声明                                                                                                | —                                                                         |
+| [`_common.py`](_common.py)                         | CPU      | 基准公共输出路径安全校验（`safe_output`）、`LD_LIBRARY_PATH` 组装与评测附加指标（`extra_metrics`）          | —                                                                         |
 | [`_cuda.py`](_cuda.py)                             | CUDA     | 公共 CUDA event 同步与计时辅助（`sync_time_ms`、`benchmark_cuda_fn`）                                       | —                                                                         |
 | [`operators_cuda.py`](operators_cuda.py)           | CUDA     | 统一 CUDA 算子基准：`robust-prox`、`vllm-aligned`、`prefix-budget` 三个子命令                               | [算子性能](../docs/infra/performance/full-vocab/operators.md)             |
 | [`outer_training_8gpu.py`](outer_training_8gpu.py) | 8×GPU    | 独立共享池 8 卡 outer 循环计时基准，覆盖 `sampled`/`full_vocab`/`rprox` profile；`--dry-run` 不启动 trainer | [训练性能](../docs/infra/performance/full-vocab/training.md)              |
@@ -37,10 +38,10 @@ python3 -S -m examples.mirroropd.benchmarks.replay_packing --help
 
 ## 依赖边界与验证
 
-`benchmarks/` 位于 Layer 3，只向上调用 `verl/` 主线接口、Layer 0 `paths.py` 与 Layer 1 `assets/`、`launchers/`，不反向被 `verl/` 或 Layer 1 导入。CPU 契约回归集中在 [test_benchmarks_v2_on_cpu.py](../../../tests/examples/benchmarks/test_benchmarks_v2_on_cpu.py)：
+`benchmarks/` 位于 Layer 3，只向上调用 `verl/` 主线接口、Layer 0 `paths.py` 与 Layer 1 `assets/`、`launchers/`，不反向被 `verl/` 或 Layer 1 导入。CPU 契约回归集中在 [test_benchmarks_on_cpu.py](../../../tests/examples/benchmarks/test_benchmarks_on_cpu.py)：
 
 ```bash
-CUDA_VISIBLE_DEVICES='' .venv-native/bin/python -m pytest -q tests/examples/benchmarks/test_benchmarks_v2_on_cpu.py
+CUDA_VISIBLE_DEVICES='' .venv-native/bin/python -m pytest -q tests/examples/benchmarks/test_benchmarks_on_cpu.py
 ```
 
 CPU 回归仅校验 CLI、配置组合、dry-run 契约与回放确定性，不替代 GPU 硬件性能与数值容差验收。

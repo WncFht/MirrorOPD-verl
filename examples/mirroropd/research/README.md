@@ -7,8 +7,11 @@
 `research/__main__.py` 仅通过 AST 扫描源码发现可执行研究入口，不导入 `torch`、CUDA 或模型后端，可在纯标准库环境下执行：
 
 ```bash
-# 列出全部 14 个可执行研究命令
+# 默认列出 14 个精选研究入口（并提示额外 15 个 plotting 命令）
 python3 -S -m examples.mirroropd.research
+
+# 列出全部 29 个可发现研究命令（14 个精选入口 + 15 个 offline_fkl.plotting.* 脚本）
+python3 -S -m examples.mirroropd.research --all
 
 # 查看各专题子命令参数（纯标准库顶层）
 python3 -S -m examples.mirroropd.research offline_fkl.run_study --help
@@ -33,11 +36,11 @@ python3 -S -m examples.mirroropd.research.studies.offline_fkl.p0_runs --help
 
 ## Layer 3：活跃研究专题
 
-| 研究专题                     | 活跃模块与命令                                                                                                                                                                         | 主要用途                                                                                                             | 文档入口                                                                |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `studies/offline_fkl/`       | `run_study`、`p0_runs`、`generate_teacher`、`train_fkl`、`tree_coverage_probe`、`opd_scaling_predictor`，以及 `dataset.py`、`operators.py`、`scoring.py`、`plotting/`（17 个绘图脚本） | 零验证器离线 Full-FKL 预热、P0 四臂配置与原始 rollout 审计、原生算子标定/交叉评估/响应与弦扫描、泛函缩放律预测与出图 | [离线 FKL 预热](../docs/experiments/offline-fkl-warmup/README.md)       |
-| `studies/coherence_plateau/` | `coherence`、`token_analysis`、`optimizer_replay`                                                                                                                                      | 相干度测量与批加权杠杆、token 级梯度/logit 解剖、单 outer 优化器动量重放探针                                         | [前缀反馈与平台](../docs/experiments/rollout-policy/prefix-feedback.md) |
-| `studies/diagnostics/`       | `pipeline_analysis`、`policy`、`tables`、`inventory`、`logs`                                                                                                                           | 训练步时与 CUDA decode trace 汇总、policy 运行对比与出图、实验清单与本地日志刷新表                                   | [实验维护说明](../docs/experiments/维护说明.md)                         |
+| 研究专题                     | 活跃模块与命令                                                                                                                                                                                                                                                                                                                                                                                      | 主要用途                                                                                                             | 文档入口                                                                |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `studies/offline_fkl/`       | `run_study`、`p0_runs`、`generate_teacher`、`train_fkl`、`tree_coverage_probe`、`opd_scaling_predictor`，以及 `_constants.py`、`_orchestration.py`、`calibration.py`、`chord_analysis.py`、`dataset.py`、`jvp_scoring.py`、`operators.py`、`pair_registry.py`、`raw_rollout_audit.py`、`response_engine.py`、`scoring.py`、`stats.py`、`plotting/`（15 个可执行绘图脚本 + `_powerlaw.py` 辅助模块） | 零验证器离线 Full-FKL 预热、P0 四臂配置与原始 rollout 审计、原生算子标定/交叉评估/响应与弦扫描、泛函缩放律预测与出图 | [离线 FKL 预热](../docs/experiments/offline-fkl-warmup/README.md)       |
+| `studies/coherence_plateau/` | `coherence`、`token_analysis`、`optimizer_replay`                                                                                                                                                                                                                                                                                                                                                   | 相干度测量与批加权杠杆、token 级梯度/logit 解剖、单 outer 优化器动量重放探针                                         | [前缀反馈与平台](../docs/experiments/rollout-policy/prefix-feedback.md) |
+| `studies/diagnostics/`       | `pipeline_analysis`、`policy`、`tables`、`inventory`、`logs`                                                                                                                                                                                                                                                                                                                                        | 训练步时与 CUDA decode trace 汇总、policy 运行对比与出图、实验清单与本地日志刷新表                                   | [实验维护说明](../docs/experiments/维护说明.md)                         |
 
 八个已完结的 2026-10/11 历史研究域（`teacher_transfer/`、`fixed_transfer/`、`rkl_optimizers/`、`reuse_budget/`、`rollout_sources/`、`learning_signal/`、`feature_learning/`、`weighted_targets/`）以及旧 `checks/`、`state_analysis/` 已在重构终切时退役，完整源码永久锚定于基线提交 `ff7b2ecd0`；未入 Git 的历史原始证据目录已归档并在 [evidence-manifest.json](../docs/archive/evidence-manifest.json) 登记。
 

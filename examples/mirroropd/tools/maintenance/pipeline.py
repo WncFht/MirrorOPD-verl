@@ -45,12 +45,20 @@ def lint_paths(root, paths):
     return run(["node", str(executable), "--config", str(TOOL / "markdownlint.cjs"), *map(str, paths)], root=root)
 
 
+def _normalize_returncode(rc: int) -> int:
+    if rc == 0:
+        return 0
+    return 128 + abs(rc) if rc < 0 else rc
+
+
 def check(root, *, history=None):
     resolved_root = Path(root).resolve()
     paths = policy.markdown_files(resolved_root)
     status = 0
     for action in (lambda: format_paths(resolved_root, paths), lambda: lint_paths(resolved_root, paths)):
-        status = max(status, action())
+        rc = _normalize_returncode(action())
+        if rc != 0:
+            status = max(status, rc)
     counts, errors = check_docs.check_pages(paths, root=resolved_root)
     rule_errors, warnings = contracts.check(resolved_root, history)
     for warning in warnings:
@@ -60,7 +68,7 @@ def check(root, *, history=None):
     print("Document coverage:", ", ".join(f"{key}={value}" for key, value in counts.items()))
     if counts.get("unavailable_evidence"):
         print("Referenced external/frozen artifacts unavailable here were not validated for content or existence.")
-    return max(status, int(bool(errors or rule_errors)))
+    return status or int(bool(errors or rule_errors))
 
 
 def staged(repo):
@@ -74,37 +82,26 @@ def staged(repo):
         return check(snapshot, history=repo)
 
 
-def _discover_test_files(root: Path) -> list[Path]:
-    files: list[Path] = []
-    canonical = root / "tests/examples/test_docs_maintenance_on_cpu.py"
-    if canonical.is_file():
-        files.append(canonical)
-    return files
-
-
 def run_tests(root: Path) -> int:
     """Discover and run maintenance tests; fail explicitly if zero tests are collected."""
     resolved_root = Path(root).resolve()
-    test_files = _discover_test_files(resolved_root)
-    if not test_files:
+    test_file = resolved_root / "tests/examples/test_docs_maintenance_on_cpu.py"
+    if not test_file.is_file():
         print(f"No maintenance test files discovered under {resolved_root}", file=sys.stderr)
         return 1
 
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
-    loaded_names: list[str] = []
+    module_name = f"_mirroropd_maintenance_test_{id(suite)}_{test_file.stem}"
     try:
-        for index, test_file in enumerate(test_files):
-            module_name = f"_mirroropd_maintenance_test_{id(suite)}_{index}_{test_file.stem}"
-            spec = importlib.util.spec_from_file_location(module_name, test_file)
-            if spec is None or spec.loader is None:
-                print(f"Could not load maintenance test module: {test_file}", file=sys.stderr)
-                return 1
-            module = importlib.util.module_from_spec(spec)
-            sys.modules[module_name] = module
-            loaded_names.append(module_name)
-            spec.loader.exec_module(module)
-            suite.addTests(loader.loadTestsFromModule(module))
+        spec = importlib.util.spec_from_file_location(module_name, test_file)
+        if spec is None or spec.loader is None:
+            print(f"Could not load maintenance test module: {test_file}", file=sys.stderr)
+            return 1
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[module_name] = module
+        spec.loader.exec_module(module)
+        suite.addTests(loader.loadTestsFromModule(module))
 
         if suite.countTestCases() == 0:
             print(f"Zero maintenance test cases collected under {resolved_root}", file=sys.stderr)
@@ -112,13 +109,9 @@ def run_tests(root: Path) -> int:
 
         result = unittest.TextTestRunner(verbosity=2).run(suite)
     finally:
-        for module_name in loaded_names:
-            sys.modules.pop(module_name, None)
+        sys.modules.pop(module_name, None)
 
-    if result.testsRun == 0:
-        print(f"Zero maintenance tests executed under {resolved_root}", file=sys.stderr)
-        return 1
-    return 0 if result.wasSuccessful() else 1
+    return 0 if result.testsRun > 0 and result.wasSuccessful() else 1
 
 
 def main():

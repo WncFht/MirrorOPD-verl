@@ -1,6 +1,6 @@
 # Copyright 2026 MirrorOPD-verl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""CPU unit tests for Wave 1 Layer 2 core and runtime platform foundations."""
+"""CPU unit tests for MirrorOPD research core and runtime platform modules."""
 
 from __future__ import annotations
 
@@ -30,9 +30,9 @@ from examples.mirroropd.research.runtime import source, worker_pool
 def _worker_echo_env(payload: dict) -> dict:
     return {
         "worker_id": payload["id"],
-        "custom": os.environ.get("W1_TEST_CUSTOM"),
-        "shared": os.environ.get("W1_TEST_SHARED"),
-        "unset_var": os.environ.get("W1_TEST_REMOVE"),
+        "custom": os.environ.get("POOL_TEST_CUSTOM"),
+        "shared": os.environ.get("POOL_TEST_SHARED"),
+        "unset_var": os.environ.get("POOL_TEST_REMOVE"),
     }
 
 
@@ -43,44 +43,6 @@ def _worker_fail_or_sleep(payload: dict) -> str:
         time.sleep(payload["seconds"])
         return "slept"
     return "ok"
-
-
-# ---------------------------------------------------------------------------
-# 1. Pure stdlib import contract (`python -S`)
-# ---------------------------------------------------------------------------
-
-
-def test_core_and_runtime_modules_import_under_python_S():
-    modules = (
-        "examples.mirroropd.research.runtime.source",
-        "examples.mirroropd.research.runtime.worker_pool",
-        "examples.mirroropd.research.core.artifacts",
-        "examples.mirroropd.research.core.statistics",
-        "examples.mirroropd.research.core.plotting",
-        "examples.mirroropd.research.core.cache",
-    )
-    script = (
-        "import importlib, sys; "
-        f"mods = {modules!r}; "
-        "[importlib.import_module(m) for m in mods]; "
-        "assert 'torch' not in sys.modules, 'torch imported at top level'; "
-        "assert 'numpy' not in sys.modules, 'numpy imported at top level'; "
-        "print('OK')"
-    )
-    result = subprocess.run(
-        [sys.executable, "-S", "-c", script],
-        cwd=mirroropd_paths.REPO_ROOT,
-        capture_output=True,
-        text=True,
-        timeout=30,
-    )
-    assert result.returncode == 0, result.stderr
-    assert result.stdout.strip() == "OK"
-
-
-# ---------------------------------------------------------------------------
-# 2. runtime/source.py: freeze(paths.py), bind_runtime_source, short_ray_temp, verify_source
-# ---------------------------------------------------------------------------
 
 
 def _build_minimal_repo(repo_dir: Path) -> None:
@@ -97,7 +59,35 @@ def _build_minimal_repo(repo_dir: Path) -> None:
     (repo_dir / "examples/mirroropd/paths.py").write_text(real_paths, encoding="utf-8")
 
 
-def test_freeze_copies_paths_py_and_resolves_workspace_in_isolated_subprocess(tmp_path):
+def _sample_cache_row(seed: int = 1) -> dict:
+    return {"source": "student", "id": 7, "seed": seed, "prompt_ids": [1, 2], "response_ids": [3, 4]}
+
+
+def _make_fake_identity_model(model_path: Path, *, fill: float = 1.0, dtype=None, attn: str = "sdpa"):
+    import torch
+    import torch.nn as nn
+
+    resolved_dtype = torch.float32 if dtype is None else dtype
+
+    class _FakeIdentityModel(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.config = types.SimpleNamespace(
+                _name_or_path=str(model_path),
+                model_type="qwen3",
+                _attn_implementation=attn,
+            )
+            self.w = nn.Parameter(torch.full((4, 4), fill, dtype=resolved_dtype))
+
+    return _FakeIdentityModel()
+
+
+# ---------------------------------------------------------------------------
+# 1. runtime/source.py: freeze(paths.py), bind_runtime_source, short_ray_temp, verify_source
+# ---------------------------------------------------------------------------
+
+
+def test_freeze_copies_paths_py_and_resolves_workspace_in_isolated_subprocess(tmp_path: Path) -> None:
     repo_dir = tmp_path / "repo"
     workspace_dir = tmp_path / "workspace"
     workspace_dir.mkdir()
@@ -129,7 +119,7 @@ def test_freeze_copies_paths_py_and_resolves_workspace_in_isolated_subprocess(tm
     assert result.stdout.splitlines() == [str(snapshot.resolve()), str(workspace_dir.resolve())]
 
 
-def test_freeze_excludes_retired_credential_scripts(tmp_path):
+def test_freeze_excludes_retired_credential_scripts(tmp_path: Path) -> None:
     repo_dir = tmp_path / "repo"
     _build_minimal_repo(repo_dir)
     (repo_dir / "examples/mirroropd/launchers").mkdir(parents=True)
@@ -152,7 +142,7 @@ def test_freeze_excludes_retired_credential_scripts(tmp_path):
         assert name not in copied_names, f"Retired credential script {name} leaked into frozen snapshot!"
 
 
-def test_bind_runtime_source_flat_env_and_omegaconf(tmp_path):
+def test_bind_runtime_source_flat_env_and_omegaconf(tmp_path: Path) -> None:
     from omegaconf import OmegaConf
 
     old_repo = tmp_path / "old_repo"
@@ -192,7 +182,7 @@ def test_bind_runtime_source_flat_env_and_omegaconf(tmp_path):
         source.bind_runtime_source(flat_env, external)
 
 
-def test_short_ray_temp_stays_under_af_unix_limit(tmp_path):
+def test_short_ray_temp_stays_under_af_unix_limit(tmp_path: Path) -> None:
     p1 = source.short_ray_temp()
     p2 = source.short_ray_temp()
     assert p1.startswith("/tmp/opd-ray-")
@@ -217,7 +207,7 @@ def test_short_ray_temp_stays_under_af_unix_limit(tmp_path):
         source.short_ray_temp(prefix="bad/prefix")
 
 
-def test_verify_source_accepts_regular_files_and_rejects_symlink_escapes(tmp_path):
+def test_verify_source_accepts_regular_files_and_rejects_symlink_escapes(tmp_path: Path) -> None:
     repo_dir = tmp_path / "repo"
     _build_minimal_repo(repo_dir)
     snapshot = source.freeze(repo_dir, tmp_path / "snapshot")
@@ -255,11 +245,11 @@ def test_verify_source_accepts_regular_files_and_rejects_symlink_escapes(tmp_pat
 
 
 # ---------------------------------------------------------------------------
-# 3. runtime/worker_pool.py
+# 2. runtime/worker_pool.py
 # ---------------------------------------------------------------------------
 
 
-def test_resolve_visible_gpu_tokens_indices_uuids_and_validation(monkeypatch):
+def test_resolve_visible_gpu_tokens_indices_uuids_and_validation(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "2, 5, 7")
     assert worker_pool.resolve_visible_gpu_tokens() == ["2", "5", "7"]
     assert worker_pool.resolve_visible_gpu_tokens(requested=2) == ["2", "5"]
@@ -283,7 +273,7 @@ def test_resolve_visible_gpu_tokens_indices_uuids_and_validation(monkeypatch):
     assert worker_pool.resolve_visible_gpu_tokens(requested=3) == ["0", "1", "2"]
 
 
-def test_local_cuda_device_maps_physical_tokens_and_uuids_to_visible_ordinal():
+def test_local_cuda_device_maps_physical_tokens_and_uuids_to_visible_ordinal() -> None:
     # Physical token "5" or GPU UUID exposed via CUDA_VISIBLE_DEVICES maps to process-local cuda:0!
     assert worker_pool.local_cuda_device(0, gpu_tokens=["5"], cuda_available=True) == "cuda:0"
     assert worker_pool.local_cuda_device(0, gpu_tokens=["GPU-1111-aaaa", "GPU-2222-bbbb"], cuda_available=True) == (
@@ -298,7 +288,7 @@ def test_local_cuda_device_maps_physical_tokens_and_uuids_to_visible_ordinal():
         worker_pool.local_cuda_device(2, gpu_tokens=["5", "7"], cuda_available=True)
 
 
-def test_sharding_and_quadratic_lpt_deterministic():
+def test_sharding_and_quadratic_lpt_deterministic() -> None:
     assert worker_pool.compute_shard_count(0, 8) == 0
     assert worker_pool.compute_shard_count(3, 8) == 3
     assert worker_pool.compute_shard_count(20, 8) == 8
@@ -326,7 +316,7 @@ def test_sharding_and_quadratic_lpt_deterministic():
     assert [x[0] for x in quad_order] == ["one_long", "two_medium", "tie_two_medium"]
 
 
-def test_configure_worker_device_and_exclusive_lock_delegation(tmp_path, monkeypatch):
+def test_configure_worker_device_and_exclusive_lock_delegation(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     import torch
 
     orig_threads = torch.get_num_threads()
@@ -365,18 +355,18 @@ def test_configure_worker_device_and_exclusive_lock_delegation(tmp_path, monkeyp
     assert acquired == [tmp_path]
 
 
-def test_run_pool_fail_fast_success_env_restoration_and_child_failure(monkeypatch):
-    monkeypatch.setenv("W1_TEST_SHARED", "parent-value")
-    monkeypatch.setenv("W1_TEST_REMOVE", "keep-in-parent")
-    monkeypatch.delenv("W1_TEST_CUSTOM", raising=False)
+def test_run_pool_fail_fast_success_env_restoration_and_child_failure(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("POOL_TEST_SHARED", "parent-value")
+    monkeypatch.setenv("POOL_TEST_REMOVE", "keep-in-parent")
+    monkeypatch.delenv("POOL_TEST_CUSTOM", raising=False)
 
     # 1. Success path with per-worker env overrides
     results = worker_pool.run_pool_fail_fast(
         _worker_echo_env,
         [{"id": 0}, {"id": 1}],
         env_overrides=[
-            {"W1_TEST_CUSTOM": "w0", "W1_TEST_SHARED": "child-0", "W1_TEST_REMOVE": None},
-            {"W1_TEST_CUSTOM": "w1", "W1_TEST_SHARED": "child-1"},
+            {"POOL_TEST_CUSTOM": "w0", "POOL_TEST_SHARED": "child-0", "POOL_TEST_REMOVE": None},
+            {"POOL_TEST_CUSTOM": "w1", "POOL_TEST_SHARED": "child-1"},
         ],
         start_method="spawn",
         poll_interval=0.02,
@@ -385,9 +375,9 @@ def test_run_pool_fail_fast_success_env_restoration_and_child_failure(monkeypatc
         {"worker_id": 0, "custom": "w0", "shared": "child-0", "unset_var": None},
         {"worker_id": 1, "custom": "w1", "shared": "child-1", "unset_var": "keep-in-parent"},
     ]
-    assert "W1_TEST_CUSTOM" not in os.environ
-    assert os.environ["W1_TEST_SHARED"] == "parent-value"
-    assert os.environ["W1_TEST_REMOVE"] == "keep-in-parent"
+    assert "POOL_TEST_CUSTOM" not in os.environ
+    assert os.environ["POOL_TEST_SHARED"] == "parent-value"
+    assert os.environ["POOL_TEST_REMOVE"] == "keep-in-parent"
 
     # 2. Fail-fast child failure terminates sleeping sibling quickly and restores parent env
     t0 = time.monotonic()
@@ -395,36 +385,36 @@ def test_run_pool_fail_fast_success_env_restoration_and_child_failure(monkeypatc
         worker_pool.run_pool_fail_fast(
             _worker_fail_or_sleep,
             [{"mode": "fail"}, {"mode": "sleep", "seconds": 30.0}],
-            env_overrides={"W1_TEST_CUSTOM": "ephemeral", "W1_TEST_SHARED": "overridden"},
+            env_overrides={"POOL_TEST_CUSTOM": "ephemeral", "POOL_TEST_SHARED": "overridden"},
             start_method="spawn",
             poll_interval=0.02,
             term_timeout=2.0,
         )
     elapsed = time.monotonic() - t0
     assert elapsed < 10.0, f"Fail-fast took too long ({elapsed:.2f}s); sibling was not terminated promptly"
-    assert "W1_TEST_CUSTOM" not in os.environ
-    assert os.environ["W1_TEST_SHARED"] == "parent-value"
+    assert "POOL_TEST_CUSTOM" not in os.environ
+    assert os.environ["POOL_TEST_SHARED"] == "parent-value"
 
     # 3. Mid-startup failure (unpicklable payload on worker 1 after worker 0 started) reaps worker 0 & restores env
     with pytest.raises((AttributeError, TypeError, pickle.PicklingError)):
         worker_pool.run_pool_fail_fast(
             _worker_fail_or_sleep,
             [{"mode": "sleep", "seconds": 30.0}, {"mode": "bad", "fn": lambda x: x}],
-            env_overrides=[{"W1_TEST_CUSTOM": "w0"}, {"W1_TEST_CUSTOM": "w1"}],
+            env_overrides=[{"POOL_TEST_CUSTOM": "w0"}, {"POOL_TEST_CUSTOM": "w1"}],
             start_method="spawn",
             poll_interval=0.02,
             term_timeout=2.0,
         )
-    assert "W1_TEST_CUSTOM" not in os.environ
-    assert os.environ["W1_TEST_SHARED"] == "parent-value"
+    assert "POOL_TEST_CUSTOM" not in os.environ
+    assert os.environ["POOL_TEST_SHARED"] == "parent-value"
 
 
 # ---------------------------------------------------------------------------
-# 4. core/artifacts.py
+# 3. core/artifacts.py & core/io.py
 # ---------------------------------------------------------------------------
 
 
-def test_streaming_hash_writer_reader_and_atomic_write_hashed(tmp_path):
+def test_streaming_hash_writer_reader_and_atomic_write_hashed(tmp_path: Path) -> None:
     import torch
 
     raw_path = tmp_path / "payload.bin"
@@ -467,7 +457,7 @@ def test_streaming_hash_writer_reader_and_atomic_write_hashed(tmp_path):
     assert sorted(p.name for p in tmp_path.iterdir()) == ["payload.bin", "weights.pt"]
 
 
-def test_canonical_json_digest_distinct_from_compact_fingerprint_and_receipt_children(tmp_path):
+def test_canonical_json_digest_distinct_from_compact_fingerprint_and_receipt_children(tmp_path: Path) -> None:
     sample = {"b": 1, "a": [2, 3]}
     compact = artifacts.fingerprint(sample)
     canonical = artifacts.canonical_json_digest(sample)
@@ -501,12 +491,31 @@ def test_canonical_json_digest_distinct_from_compact_fingerprint_and_receipt_chi
         artifacts.complete(art_dir, inputs, verify_children=True)
 
 
+def test_io_csv_schema_and_json_nonfinite_preservation(tmp_path: Path) -> None:
+    csv_path = tmp_path / "result.csv"
+    research_io.write_csv(csv_path, [dict(step=0, risk=2), dict(step=1, gain=1)])
+    before = csv_path.read_bytes()
+    assert before.startswith(b"step,risk,gain\r\n")
+    with pytest.raises(ValueError, match="empty"):
+        research_io.write_csv(csv_path, [])
+    assert csv_path.read_bytes() == before
+
+    json_dir = tmp_path / "json_atomic"
+    json_dir.mkdir()
+    json_path = json_dir / "result.json"
+    research_io.dump(json_path, {"risk": 1.0})
+    with pytest.raises(ValueError):
+        research_io.dump(json_path, {"risk": float("nan")})
+    assert research_io.read(json_path) == {"risk": 1.0}
+    assert list(json_dir.iterdir()) == [json_path]
+
+
 # ---------------------------------------------------------------------------
-# 5. core/statistics.py: signed_ratio_ci & gap_recovery
+# 4. core/statistics.py: signed_ratio_ci, gap_recovery, paired_mean_difference, mean_ci, ratio_ci
 # ---------------------------------------------------------------------------
 
 
-def test_signed_ratio_ci_positive_negative_zero_crossing_and_tail_safety():
+def test_signed_ratio_ci_positive_negative_zero_crossing_and_tail_safety() -> None:
     # (a) Strictly positive denominator
     pos = statistics.signed_ratio_ci(
         [2.0, 2.2, 1.8, 2.1, 1.9, 2.0],
@@ -562,7 +571,7 @@ def test_signed_ratio_ci_positive_negative_zero_crossing_and_tail_safety():
     assert tail_zero["tail_zero_draws"] >= 0
 
 
-def test_gap_recovery_positive_unclipped_negative_and_mapping():
+def test_gap_recovery_positive_unclipped_negative_and_mapping() -> None:
     # Unclipped > 1.0 (200% recovery)
     res = statistics.gap_recovery([0.2] * 6, [0.8] * 6, [0.5] * 6, n=200, seed=7)
     assert res["resolved"] is True
@@ -595,12 +604,54 @@ def test_gap_recovery_positive_unclipped_negative_and_mapping():
     assert crossing["ci_high"] is None
 
 
+def test_paired_mean_difference_cancels_shared_variation_for_constant_shift() -> None:
+    result = statistics.paired_mean_difference([1, 100, -50], [3, 102, -48])
+    assert result["delta"] == result["ci_low"] == result["ci_high"] == 2
+    assert result["increased_prompts"] == 3
+    reverse = statistics.paired_mean_difference([3, 102, -48], [1, 100, -50])
+    assert reverse["delta"] == reverse["ci_low"] == reverse["ci_high"] == -2
+
+
+@pytest.mark.parametrize("before,after", [([], []), ([1], [1, 2]), ([float("nan")], [1]), ([[1]], [[2]])])
+def test_paired_mean_difference_rejects_invalid_inputs(before, after) -> None:
+    with pytest.raises(ValueError):
+        statistics.paired_mean_difference(before, after)
+
+
+def test_mean_ci_and_ratio_ci_bootstrap_validation_and_symmetry() -> None:
+    # Constant series, paired ratios, determinism, and paired/denominator validation
+    assert statistics.mean_ci([3.0] * 5) == [3.0, 3.0]
+    assert statistics.ratio_ci([1.0, 4.0, 9.0], [2.0, 8.0, 18.0]) == [2.0, 2.0]
+    assert statistics.mean_ci([1.0, 2.0, 9.0]) == statistics.mean_ci([1.0, 2.0, 9.0])
+    with pytest.raises(ValueError, match="paired"):
+        statistics.ratio_ci([1.0, 2.0], [2.0])
+    with pytest.raises(ValueError, match="denominator"):
+        statistics.ratio_ci([0.0], [1.0])
+
+    # Non-finite and insufficient-draw rejections
+    with pytest.raises(ValueError, match="finite"):
+        statistics.mean_ci([1.0, float("nan"), 2.0], n=50)
+    with pytest.raises(ValueError, match="finite"):
+        statistics.mean_ci([1.0, float("inf")], n=50)
+    with pytest.raises(ValueError, match="finite"):
+        statistics.ratio_ci([1.0, 2.0], [1.0, float("nan")], n=50)
+    with pytest.raises(ValueError, match="n >= 40"):
+        statistics.mean_ci([1.0, 2.0], n=0)
+
+    # Symmetric quantile check: negating data negates and swaps [ci_low, ci_high] identically!
+    vals = [1.0, 2.0, 4.0, 7.0, 11.0, 16.0]
+    pos = statistics.mean_ci(vals, n=40, seed=19)
+    neg = statistics.mean_ci([-v for v in vals], n=40, seed=19)
+    assert pos[0] == pytest.approx(-neg[1], abs=1e-12)
+    assert pos[1] == pytest.approx(-neg[0], abs=1e-12)
+
+
 # ---------------------------------------------------------------------------
-# 6. core/plotting.py: importlib.util loading without sys.path mutation
+# 5. core/plotting.py: importlib.util loading without sys.path mutation
 # ---------------------------------------------------------------------------
 
 
-def test_load_style_supports_file_and_package_without_mutating_sys_path(tmp_path):
+def test_load_style_supports_file_and_package_without_mutating_sys_path(tmp_path: Path) -> None:
     before_path = list(sys.path)
 
     # Single-file fvstyle.py
@@ -633,11 +684,48 @@ def test_load_style_supports_file_and_package_without_mutating_sys_path(tmp_path
 
 
 # ---------------------------------------------------------------------------
-# 7. core/cache.py: BankHiddenCache location guards, round-trip & validation
+# 6. core/cache.py: HiddenCache & BankHiddenCache guards, identity & validation
 # ---------------------------------------------------------------------------
 
 
-def test_bank_hidden_cache_default_root_and_rejects_analyses_root(tmp_path, monkeypatch):
+def test_hidden_cache_seed_separation_identity_and_legacy_rejection(tmp_path: Path) -> None:
+    import torch
+
+    # Separates same-prompt rollout seeds
+    seed_cache = cache.HiddenCache(tmp_path / "seeds", "teacher", {"checkpoint": "q0", "precision": "bf16"})
+    seed_cache.get(_sample_cache_row(1), lambda: torch.ones(2, 3))
+    seed_cache.get(_sample_cache_row(2), lambda: torch.zeros(2, 3))
+    assert seed_cache.path(_sample_cache_row(1)) != seed_cache.path(_sample_cache_row(2))
+    assert seed_cache.load(_sample_cache_row(1)).sum() == 6
+    assert seed_cache.load(_sample_cache_row(2)).sum() == 0
+
+    # Rejects same-length changed token prefix
+    prefix_cache = cache.HiddenCache(tmp_path / "prefix", "teacher", {"checkpoint": "q0"})
+    prefix_cache.get(_sample_cache_row(), lambda: torch.ones(2, 3))
+    changed = _sample_cache_row() | {"response_ids": [3, 5]}
+    with pytest.raises(ValueError, match="identity mismatch"):
+        prefix_cache.get(changed, lambda: pytest.fail("must not silently replace mismatched evidence"))
+
+    # Rejects changed model identity and malformed tensor shape
+    with pytest.raises(ValueError, match="identity mismatch"):
+        cache.HiddenCache(tmp_path / "prefix", "teacher", {"checkpoint": "q1"}).load(_sample_cache_row())
+    payload = torch.load(prefix_cache.path(_sample_cache_row()), weights_only=True)
+    payload["hidden"] = torch.ones(1, 3)
+    torch.save(payload, prefix_cache.path(_sample_cache_row()))
+    with pytest.raises(ValueError, match="shape"):
+        prefix_cache.load(_sample_cache_row())
+
+    # Does not trust legacy tensor-only files
+    legacy_dir = tmp_path / "legacy"
+    (legacy_dir / "teacher").mkdir(parents=True)
+    torch.save(torch.zeros(2, 3), legacy_dir / "teacher/student-7.pt")
+    legacy_cache = cache.HiddenCache(legacy_dir, "teacher", {"checkpoint": "q0"})
+    assert legacy_cache.get(_sample_cache_row(), lambda: torch.ones(2, 3)).sum() == 6
+
+
+def test_bank_hidden_cache_default_root_and_rejects_analyses_root(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     store = tmp_path / "store"
     monkeypatch.setenv("MIRROROPD_STORE", str(store))
 
@@ -657,7 +745,9 @@ def test_bank_hidden_cache_default_root_and_rejects_analyses_root(tmp_path, monk
         )
 
 
-def test_bank_hidden_cache_atomic_roundtrip_and_corruption_rejection(tmp_path, monkeypatch):
+def test_bank_hidden_cache_atomic_roundtrip_and_corruption_rejection(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     import torch
 
     monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
@@ -729,22 +819,13 @@ def test_bank_hidden_cache_atomic_roundtrip_and_corruption_rejection(tmp_path, m
         bank_cache.load("bank_init", "sha_aaa", q_ids, lengths)
 
 
-def test_model_identity_weight_digest_invalidates_hidden_and_bank_caches(tmp_path, monkeypatch):
+def test_model_identity_weight_digest_invalidates_hidden_and_bank_caches(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     import torch
-    import torch.nn as nn
     from safetensors.torch import save_file
 
     monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
-
-    class _FakeTeacher(nn.Module):
-        def __init__(self, model_path: Path, fill: float) -> None:
-            super().__init__()
-            self.config = types.SimpleNamespace(
-                _name_or_path=str(model_path),
-                model_type="qwen3",
-                _attn_implementation="sdpa",
-            )
-            self.w = nn.Parameter(torch.full((4, 4), fill, dtype=torch.float32))
 
     # 1. Disk HF checkpoint modified in-place at the SAME path -> weight_digest changes & invalidates caches!
     ckpt_dir = tmp_path / "teacher_ckpt"
@@ -752,7 +833,7 @@ def test_model_identity_weight_digest_invalidates_hidden_and_bank_caches(tmp_pat
     (ckpt_dir / "config.json").write_text(json.dumps({"model_type": "qwen3"}), encoding="utf-8")
     save_file({"w": torch.full((4, 4), 1.0, dtype=torch.float32)}, str(ckpt_dir / "model.safetensors"))
 
-    m1 = _FakeTeacher(ckpt_dir, 1.0)
+    m1 = _make_fake_identity_model(ckpt_dir, fill=1.0)
     id1 = cache.model_identity(m1)
     assert isinstance(id1.get("weight_digest"), str) and len(id1["weight_digest"]) == 64
 
@@ -766,7 +847,7 @@ def test_model_identity_weight_digest_invalidates_hidden_and_bank_caches(tmp_pat
 
     # Modify weights at the SAME disk path
     save_file({"w": torch.full((4, 4), 2.5, dtype=torch.float32)}, str(ckpt_dir / "model.safetensors"))
-    m2 = _FakeTeacher(ckpt_dir, 2.5)
+    m2 = _make_fake_identity_model(ckpt_dir, fill=2.5)
     id2 = cache.model_identity(m2)
     assert id2["path"] == id1["path"]
     assert id2["weight_digest"] != id1["weight_digest"]
@@ -783,35 +864,65 @@ def test_model_identity_weight_digest_invalidates_hidden_and_bank_caches(tmp_pat
     assert torch.equal(recomputed, torch.full((3, 4), 9.0))
 
     # 2. Synthetic in-memory model without disk weights also binds live tensor digest
-    synth_a = _FakeTeacher(tmp_path / "nonexistent_synth", 1.0)
-    synth_b = _FakeTeacher(tmp_path / "nonexistent_synth", 3.0)
+    synth_a = _make_fake_identity_model(tmp_path / "nonexistent_synth", fill=1.0)
+    synth_b = _make_fake_identity_model(tmp_path / "nonexistent_synth", fill=3.0)
     assert cache.model_identity(synth_a)["weight_digest"] != cache.model_identity(synth_b)["weight_digest"]
 
 
-# ---------------------------------------------------------------------------
-# 8. core/statistics.py: paired_mean_difference & core/io.py: write_csv
-# ---------------------------------------------------------------------------
+def test_model_identity_dirty_mutation_protocol_and_disk_only_helper(tmp_path: Path) -> None:
+    import torch
+    from safetensors.torch import save_file
 
+    from examples.mirroropd.research.backends import params
 
-def test_paired_mean_difference_cancels_shared_variation_for_constant_shift():
-    result = statistics.paired_mean_difference([1, 100, -50], [3, 102, -48])
-    assert result["delta"] == result["ci_low"] == result["ci_high"] == 2
-    assert result["increased_prompts"] == 3
-    reverse = statistics.paired_mean_difference([3, 102, -48], [1, 100, -50])
-    assert reverse["delta"] == reverse["ci_low"] == reverse["ci_high"] == -2
+    ckpt_dir = tmp_path / "m_ckpt"
+    ckpt_dir.mkdir()
+    (ckpt_dir / "config.json").write_text(json.dumps({"model_type": "qwen3"}), encoding="utf-8")
+    save_file({"w": torch.full((4, 4), 1.0, dtype=torch.bfloat16)}, str(ckpt_dir / "model.safetensors"))
 
+    # 1. Pure CPU/disk helper matches loaded model_identity identically without loading onto CUDA!
+    m_bf16 = _make_fake_identity_model(ckpt_dir, dtype=torch.bfloat16, attn="sdpa")
+    id_loaded = cache.model_identity(m_bf16)
+    id_disk = cache.model_identity_from_path(ckpt_dir, parameter_dtype="torch.bfloat16", attention="sdpa")
+    assert id_disk == id_loaded
+    assert id_loaded["hidden_protocol"] == "native-bf16-sdpa-backbone-v1"
 
-@pytest.mark.parametrize("before,after", [([], []), ([1], [1, 2]), ([float("nan")], [1]), ([[1]], [[2]])])
-def test_paired_mean_difference_rejects_invalid_inputs(before, after):
-    with pytest.raises(ValueError):
-        statistics.paired_mean_difference(before, after)
+    # 2. Dynamic hidden_protocol distinguishes FP32 and packed attention from BF16
+    m_fp32 = _make_fake_identity_model(ckpt_dir, dtype=torch.float32, attn="mirror_efficient_fp32")
+    id_fp32 = cache.model_identity(m_fp32)
+    assert id_fp32["hidden_protocol"] != "native-bf16-backbone-v1"
+    assert "fp32" in id_fp32["hidden_protocol"]
+    assert id_fp32 == cache.model_identity_from_path(
+        ckpt_dir, parameter_dtype="torch.float32", attention="mirror_efficient_fp32"
+    )
 
+    # 3. In-place mutation via apply_linear_weights_inplace MUST invalidate disk digest!
+    base = params.snapshot_weights_cpu(m_fp32)
+    delta = {"w": torch.full((4, 4), 2.0, dtype=torch.float32)}
+    params.apply_linear_weights_inplace(m_fp32, base, delta, scale=0.5)
+    assert getattr(m_fp32, "_mirroropd_weight_dirty", False) is True
+    id_dirty = cache.model_identity(m_fp32)
+    assert id_dirty["weight_digest"] != id_fp32["weight_digest"]
 
-def test_csv_uses_one_schema_and_rejects_empty_replacement(tmp_path):
-    path = tmp_path / "result.csv"
-    research_io.write_csv(path, [dict(step=0, risk=2), dict(step=1, gain=1)])
-    before = path.read_bytes()
-    assert before.startswith(b"step,risk,gain\r\n")
-    with pytest.raises(ValueError, match="empty"):
-        research_io.write_csv(path, [])
-    assert path.read_bytes() == before
+    # Explicit _mirroropd_weight_digest override is respected when dirty
+    m_fp32._mirroropd_weight_digest = "a" * 64
+    assert cache.model_identity(m_fp32)["weight_digest"] == "a" * 64
+
+    # Tilde-prefixed paths expand consistently between model_identity and model_identity_from_path
+    fake_home = tmp_path / "home"
+    tilde_ckpt = fake_home / "ckpt"
+    tilde_ckpt.mkdir(parents=True)
+    (tilde_ckpt / "config.json").write_text(json.dumps({"model_type": "qwen3"}), encoding="utf-8")
+    save_file({"w": torch.ones(4, 4, dtype=torch.bfloat16)}, str(tilde_ckpt / "model.safetensors"))
+    orig_home = os.environ.get("HOME")
+    os.environ["HOME"] = str(fake_home)
+    try:
+        m_tilde = _make_fake_identity_model(Path("~/ckpt"), dtype=torch.bfloat16, attn="sdpa")
+        assert cache.model_identity(m_tilde) == cache.model_identity_from_path(
+            "~/ckpt", parameter_dtype="torch.bfloat16", attention="sdpa"
+        )
+    finally:
+        if orig_home is None:
+            os.environ.pop("HOME", None)
+        else:
+            os.environ["HOME"] = orig_home

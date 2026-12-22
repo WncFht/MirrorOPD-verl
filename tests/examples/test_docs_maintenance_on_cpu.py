@@ -560,6 +560,71 @@ class CheckDocsTests(unittest.TestCase):
         self.assertEqual(len(errors), 1)
         self.assertIn("research-evidence", errors[0])
 
+    def test_pipeline_negative_signal_returncode_is_never_treated_as_success(self):
+        self.assertEqual(pipeline._normalize_returncode(0), 0)
+        self.assertEqual(pipeline._normalize_returncode(-9), 137)
+        self.assertEqual(pipeline._normalize_returncode(2), 2)
+        doc = self.tmp_path / "examples/mirroropd/README.md"
+        doc.parent.mkdir(parents=True, exist_ok=True)
+        doc.write_text("# Readme\n", encoding="utf-8")
+        with (
+            mock.patch.object(pipeline, "format_paths", return_value=-9),
+            mock.patch.object(pipeline, "lint_paths", return_value=0),
+            mock.patch.object(check_docs, "check_pages", return_value=({"pages": 1}, [])),
+            mock.patch.object(contracts, "check", return_value=([], [])),
+        ):
+            self.assertEqual(pipeline.check(self.tmp_path), 137)
+
+    def test_html_link_line_numbers_mirroropd_store_and_active_doc_retired_scanner(self):
+        # 1. HTML link error reports real line number (not line 1) and mirroropd_store is an allowed external root.
+        page = self.tmp_path / "examples/mirroropd/docs/infra/guide.md"
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text(
+            "# Guide\n\n"
+            "[store](../../../../../mirroropd_store/models/exp/metrics.json)\n\n"
+            '<a href="missing_html_target.md">Broken HTML</a>\n',
+            encoding="utf-8",
+        )
+        counts, errors = check_docs.check_pages([page], root=self.tmp_path)
+        self.assertEqual(counts["unavailable_evidence"], 1)
+        self.assertEqual(len(errors), 1)
+        self.assertIn(f"{page}:5:", errors[0])
+
+        # 2. Active docs/infra/ and docs/settings/ flag retired scripts/paths in backticks & bash blocks,
+        #    while skipping archive/ and ff7b2ecd0:-annotated lines.
+        infra_doc = self.tmp_path / "examples/mirroropd/docs/infra/launch.md"
+        infra_doc.write_text(
+            "# Launch\n\n"
+            "Use `run_math_opd_ablation_fsdp2.sh` or `local_venv.py`.\n"
+            "Historical commit `ff7b2ecd0:examples/mirroropd/launchers/run_task.py` is allowed.\n"
+            "```bash\n"
+            "bash run_math_validation_fsdp2.sh\n"
+            "# ff7b2ecd0: research/legacy/old.py\n"
+            "```\n",
+            encoding="utf-8",
+        )
+        _, infra_errors = check_docs.check_pages([infra_doc], root=self.tmp_path)
+        joined = "\n".join(infra_errors)
+        self.assertIn(f"{infra_doc}:3:", joined)
+        self.assertIn("run_math_opd_ablation_fsdp2.sh", joined)
+        self.assertIn("local_venv.py", joined)
+        self.assertIn(f"{infra_doc}:6:", joined)
+        self.assertIn("run_math_validation_fsdp2.sh", joined)
+        self.assertNotIn("run_task.py", joined)
+        self.assertNotIn("research/legacy/", joined)
+
+        settings_doc = self.tmp_path / "examples/mirroropd/docs/settings/env.md"
+        settings_doc.parent.mkdir(parents=True, exist_ok=True)
+        settings_doc.write_text("# Env\n\nBad `assets.paths` and `file:///tmp/x`.\n", encoding="utf-8")
+        _, settings_errors = check_docs.check_pages([settings_doc], root=self.tmp_path)
+        self.assertEqual(len(settings_errors), 2)
+
+        archive_doc = self.tmp_path / "examples/mirroropd/docs/infra/archive/old.md"
+        archive_doc.parent.mkdir(parents=True, exist_ok=True)
+        archive_doc.write_text("# Old\n\n`run_task.py` and `local_venv.py`\n", encoding="utf-8")
+        _, archive_errors = check_docs.check_pages([archive_doc], root=self.tmp_path)
+        self.assertEqual(archive_errors, [])
+
 
 if __name__ == "__main__":
     unittest.main()

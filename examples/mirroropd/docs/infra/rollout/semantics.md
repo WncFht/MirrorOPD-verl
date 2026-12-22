@@ -2,7 +2,7 @@
 
 本文维护当前统一模型引用与组合契约，核对基线为 main `00e8af30`。已实现能力与实际验收由[支持范围](support.md)维护；冻结实验保持原代码与原配置。开发目录与冻结执行目录见[工作区维护](../maintenance/workspaces.md)。
 
-目标是从现有 `examples/mirroropd/run_math_opd_ablation_fsdp2.sh` 启动训练，通过少量 rollout 配置选择模型来源与组合方式。研究队列、基准脚本和自动失败恢复不应成为普通启动的前置操作。
+目标是从统一入口 `python -m examples.mirroropd.launchers.train run`（历史 shell 入口锚定于 `ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`）启动训练，通过少量 rollout 配置选择模型来源与组合方式。研究队列、基准脚本和自动失败恢复不应成为普通启动的前置操作。
 
 ## 1. 模型来源与组合方式正交
 

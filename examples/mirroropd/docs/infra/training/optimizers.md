@@ -6,7 +6,7 @@
 
 ## 编号化 SGD 平台对照
 
-`run_math_opd_ablation_fsdp2.sh E124` 和 `E125` 使用 E102 的 Qwen3-1.7B ← Qwen3-4B-Instruct-2507 配对，分别默认 SGD LR=0.01 和 0.03，零动量、零 weight decay；完整预算为 40 outer × reuse16。编号独立于历史 AdamW E102。环境变量仍可覆盖 LR，实际运行以 resolved config 为准。
+历史编号 `E124` 和 `E125`（锚定于 `ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`）使用 E102 的 Qwen3-1.7B ← Qwen3-4B-Instruct-2507 配对，分别默认 SGD LR=0.01 和 0.03，零动量、零 weight decay；完整预算为 40 outer × reuse16。编号独立于历史 AdamW E102。实际运行一律以 resolved config 为准。
 
 在线记录显式设置 `WANDB_MODE=online`，使用机器已有 netrc；连通性失败不能自动当作 offline 成功。开发集与正式 math 面板同时评分时，读取 `eval/rkl/public_initial/dataset/development_math/question_mean` 与 `dataset/math/question_mean`，教师 bank 同理。原有 `math` domain 聚合包含该域全部 dataset，不能当作独立的正式面板。
 
@@ -119,7 +119,7 @@ SGD 全程触发 norm=1 梯度裁剪的比例为 99.7%／100%，AdamW 为 25.5%�
 
 ## LR 矩阵入口与几何读出
 
-运行 `bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh --optimizer-matrix`，只显示配对×优化器×LR 矩阵及完整编号展开，不启动训练。矩阵、`--overview`和 shell 顶部注释均由公共 launcher catalog 生成。单元格中的 `E158(E136)` 表示新 attempt 编号和旧协议编号，不表示两个运行同时有效；实时状态仍以 dashboard 和各 study 为准。辅助 AdamW LR、WD 与历史默认值分别标注，环境变量覆盖后的实际值以 resolved config 为准。
+历史脚本 `ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh --optimizer-matrix` 曾用于显示配对×优化器×LR 矩阵及完整编号展开，不启动训练。矩阵、`--overview`和 shell 顶部注释均由历史 launcher catalog 生成。单元格中的 `E158(E136)` 表示新 attempt 编号和旧协议编号，不表示两个运行同时有效；实时状态仍以 dashboard 和各 study 为准。辅助 AdamW LR、WD 与历史默认值分别标注，环境变量覆盖后的实际值以 resolved config 为准。
 
 已完成的优化器配置可复用 checkpoint-dynamics 的精确 FP64 SVD。`optimizer_geometry.py prepare --catalog <catalog.json> --output <manifest.json>` 审核完整训练凭据、41 个 RKL 事件、所选时刻的导出验收与权重文件，清点真正保留的 actor 分片，生成供现有 `spectral.trajectory` 使用的全层任务。原始 global_step 目录可能只剩 data／trainer 状态；只有 actor 模型及 optimizer 分片仍在的目录才可作为恢复候选。存在分片不等于已经验证连续恢复。
 

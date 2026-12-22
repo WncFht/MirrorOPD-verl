@@ -516,11 +516,4 @@ CUDA_VISIBLE_DEVICES='' OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 \
 
 后续非连续监督选择的文献依据见[梯度选择调研](../../../literature/learning-signal/token-gradient-selection.md)，算法定义见[任意 token mask](../../../theory/token-gradient-mask.md)。已有标量信号不能直接恢复参数梯度对齐，新方法尚无本页模型上的训练结果。
 
-R 权重预览复算：
-
-```bash
-.venv-vllm028/bin/python examples/mirroropd/research/legacy/rkl_optimizers/teacher_excess_weight_report.py \
-  --root runs/prefix-budget-followup-20261201 \
-  --output examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/figures/teacher-excess \
-  --signal r --budget 512
-```
+R 权重预览历史复算入口已退役并归档于 `ff7b2ecd0:examples/mirroropd/research/studies/rkl_optimizers/teacher_excess_weight_report.py`（输入参数：`--root runs/prefix-budget-followup-20261201 --output examples/mirroropd/docs/experiments/reuse-budget/prefix-budget/figures/teacher-excess --signal r --budget 512`）。

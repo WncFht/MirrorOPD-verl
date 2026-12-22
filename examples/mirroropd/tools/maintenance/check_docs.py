@@ -27,9 +27,21 @@ DOCS = Path("examples/mirroropd/docs")
 RESEARCH_EVIDENCE = Path("examples/mirroropd/research-evidence")
 ARCHIVE_EVIDENCE = Path("examples/mirroropd/docs/archive/evidence")
 EVIDENCE_MANIFEST = Path("examples/mirroropd/docs/archive/evidence-manifest.json")
-LINK = re.compile(r"!?\[([^\]\n]+)\]\((<[^>]+>|[^)\n]+)\)")
 SYMBOL = re.compile(r"[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*")
 SHA256_HEX = re.compile(r"[0-9a-f]{64}")
+INLINE_CODE_RE = re.compile(r"`([^`\n]+)`")
+BASH_FENCE_LANGS = frozenset({"sh", "bash", "shell", "zsh"})
+RETIRED_DOC_TOKENS = (
+    "run_math_opd_ablation_fsdp2.sh",
+    "run_code_deepseek_r1_1_5b_fsdp2.sh",
+    "run_if_deepseek_r1_1_5b_fsdp2.sh",
+    "run_math_validation_fsdp2.sh",
+    "local_venv.py",
+    "run_task.py",
+    "assets.paths",
+    "research/legacy/",
+    "file:///",
+)
 ARTIFACT_SUFFIXES = frozenset(
     {
         ".json",
@@ -46,9 +58,9 @@ ARTIFACT_SUFFIXES = frozenset(
 )
 
 
-def markdown_parts(text):
-    """Return prose with source line numbers preserved, and fenced Python examples."""
-    prose, examples, block = [], [], []
+def _extract_markdown_sections(text: str):
+    """Return prose (with line numbers preserved), fenced Python examples, and fenced shell blocks."""
+    prose, python_examples, shell_blocks, block = [], [], [], []
     fence = None
     language = ""
     start = 0
@@ -60,8 +72,11 @@ def markdown_parts(text):
             prose.append("")
         elif fence is not None:
             if match and match[1][0] == fence[0] and len(match[1]) >= len(fence) and not match[2].strip():
-                if language == "python":
-                    examples.append((start, "\n".join(block)))
+                lang_key = language.split()[0].lower() if language else ""
+                if lang_key == "python":
+                    python_examples.append((start, "\n".join(block)))
+                elif lang_key in BASH_FENCE_LANGS:
+                    shell_blocks.append((start, list(block)))
                 fence = None
             else:
                 block.append(line)
@@ -70,7 +85,13 @@ def markdown_parts(text):
             prose.append(line)
     if fence is not None:
         raise ValueError(f"unclosed code fence at line {start - 1}")
-    return "\n".join(prose), examples
+    return "\n".join(prose), python_examples, shell_blocks
+
+
+def markdown_parts(text):
+    """Return prose with source line numbers preserved, and fenced Python examples."""
+    prose, python_examples, _ = _extract_markdown_sections(text)
+    return prose, python_examples
 
 
 def markdown_anchors(text):
@@ -98,9 +119,17 @@ def maintained_pages(root):
 
 
 def references(prose):
-    """Keep display labels for AST checks; parse reference links and authored HTML."""
+    """Keep display labels for AST checks; parse reference links and authored HTML with real line numbers."""
     tokens = doc_checks.markdown_parser().parse(prose)
     for token in tokens:
+        line_no = (token.map or [0])[0] + 1
+        if token.type == "html_block":
+            parser = doc_checks.HTMLReferences()
+            parser.feed(token.content)
+            parser.close()
+            for target in parser.links:
+                yield "", target, line_no
+            continue
         children = token.children or []
         for index, child in enumerate(children):
             if child.type == "link_open":
@@ -110,11 +139,51 @@ def references(prose):
                         break
                     if following.type in {"text", "code_inline"}:
                         label.append(following.content)
-                yield "".join(label), child.attrGet("href"), (token.map or [0])[0] + 1
+                yield "".join(label), child.attrGet("href"), line_no
             elif child.type == "image":
-                yield child.content, child.attrGet("src"), (token.map or [0])[0] + 1
-    for target in doc_checks.html_references(tokens).links:
-        yield "", target, 1
+                yield child.content, child.attrGet("src"), line_no
+            elif child.type == "html_inline":
+                parser = doc_checks.HTMLReferences()
+                parser.feed(child.content)
+                parser.close()
+                for target in parser.links:
+                    yield "", target, line_no
+
+
+def _check_retired_active_doc_refs(
+    page: Path,
+    resolved_page: Path,
+    resolved_root: Path,
+    prose: str,
+    shell_blocks: list[tuple[int, list[str]]],
+) -> list[str]:
+    """Flag retired scripts/paths in backticks or bash fences under active docs/infra/ and docs/settings/."""
+    if not resolved_page.is_relative_to(resolved_root):
+        return []
+    rel = resolved_page.relative_to(resolved_root)
+    if "archive" in rel.parts or not (rel.is_relative_to(DOCS / "infra") or rel.is_relative_to(DOCS / "settings")):
+        return []
+
+    found: list[str] = []
+    for line_no, line in enumerate(prose.splitlines(), 1):
+        if not line or "ff7b2ecd0:" in line:
+            continue
+        spans = INLINE_CODE_RE.findall(line)
+        if not spans:
+            continue
+        for token in RETIRED_DOC_TOKENS:
+            if any(token in span for span in spans):
+                found.append(f"{page}:{line_no}: retired path/script in active doc backticks: {token}")
+    for start_line, lines in shell_blocks:
+        for offset, line in enumerate(lines):
+            if "ff7b2ecd0:" in line:
+                continue
+            for token in RETIRED_DOC_TOKENS:
+                if token in line:
+                    found.append(
+                        f"{page}:{start_line + offset}: retired path/script in active doc shell block: {token}"
+                    )
+    return found
 
 
 def _validate_manifest_entry(raw_key: object, record: object, *, archive_root: str) -> str:
@@ -243,7 +312,10 @@ def check_pages(pages, root=None, *, evidence_manifest=None):
 
     docs_root = resolved_root / DOCS
     run_roots = (resolved_root / "runs", resolved_root.parent / "runs")
-    outside = tuple(resolved_root.parent / name for name in ("wandb-logs", "MirrorOPD", "model", "models", "runs"))
+    outside = tuple(
+        resolved_root.parent / name
+        for name in ("wandb-logs", "MirrorOPD", "model", "models", "runs", "mirroropd_store")
+    )
 
     errors, source_cache, anchor_cache = [], {}, {}
     counts = {"pages": 0, "local_links": 0, "symbols": 0, "python_examples": 0, "unavailable_evidence": 0}
@@ -268,10 +340,11 @@ def check_pages(pages, root=None, *, evidence_manifest=None):
         counts["pages"] += 1
         resolved_page = page.resolve()
         try:
-            prose, examples = markdown_parts(resolved_page.read_text(encoding="utf-8"))
+            prose, examples, shell_blocks = _extract_markdown_sections(resolved_page.read_text(encoding="utf-8"))
         except (OSError, ValueError) as exc:
             errors.append(f"{page}: {exc}")
             continue
+        errors.extend(_check_retired_active_doc_refs(page, resolved_page, resolved_root, prose, shell_blocks))
         for line, example in examples:
             counts["python_examples"] += 1
             try:

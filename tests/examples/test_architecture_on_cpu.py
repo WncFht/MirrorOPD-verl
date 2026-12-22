@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import ast
 import importlib.util
+import json
 import os
 import re
 import subprocess
@@ -17,6 +18,72 @@ import pytest
 
 from examples.mirroropd.paths import MIRROROPD_ROOT, REPO_ROOT
 from examples.mirroropd.research.__main__ import CURATED_COMMANDS as _CURATED_COMMANDS
+from tests.examples._helpers import formal_cfg
+
+_STDLIB_ONLY_MODULES: tuple[str, ...] = (
+    "examples.mirroropd.paths",
+    "examples.mirroropd.assets.registry",
+    "examples.mirroropd.research.core.io",
+    "examples.mirroropd.research.core.artifacts",
+    "examples.mirroropd.research.core.cache",
+    "examples.mirroropd.research.core.statistics",
+    "examples.mirroropd.research.core.plotting",
+    "examples.mirroropd.research.runtime.source",
+    "examples.mirroropd.research.runtime.worker_pool",
+    "examples.mirroropd.research.backends.hf",
+    "examples.mirroropd.research.backends.params",
+    "examples.mirroropd.research.backends.vocab",
+    "examples.mirroropd.research.backends.qwen3_jvp",
+    "examples.mirroropd.research.backends.vllm_rollout",
+    "examples.mirroropd.research.backends._vllm_worker",
+    "examples.mirroropd.research.studies.coherence_plateau.coherence",
+    "examples.mirroropd.research.studies.coherence_plateau.token_analysis",
+    "examples.mirroropd.research.studies.coherence_plateau.optimizer_replay",
+    "examples.mirroropd.research.studies.diagnostics.pipeline_analysis",
+    "examples.mirroropd.research.studies.diagnostics.policy",
+    "examples.mirroropd.research.studies.diagnostics.tables",
+    "examples.mirroropd.research.studies.diagnostics.inventory",
+    "examples.mirroropd.research.studies.diagnostics.logs",
+    "examples.mirroropd.research.studies.offline_fkl._constants",
+    "examples.mirroropd.research.studies.offline_fkl._orchestration",
+    "examples.mirroropd.research.studies.offline_fkl.stats",
+    "examples.mirroropd.research.studies.offline_fkl.chord_analysis",
+    "examples.mirroropd.research.studies.offline_fkl.operators",
+    "examples.mirroropd.research.studies.offline_fkl.jvp_scoring",
+    "examples.mirroropd.research.studies.offline_fkl.response_engine",
+    "examples.mirroropd.research.studies.offline_fkl.calibration",
+    "examples.mirroropd.research.studies.offline_fkl.scoring",
+    "examples.mirroropd.research.studies.offline_fkl.pair_registry",
+    "examples.mirroropd.research.studies.offline_fkl.raw_rollout_audit",
+    "examples.mirroropd.research.studies.offline_fkl.p0_runs",
+    "examples.mirroropd.research.studies.offline_fkl.run_study",
+    "examples.mirroropd.research.studies.offline_fkl.dataset",
+    "examples.mirroropd.research.studies.offline_fkl.train_fkl",
+    "examples.mirroropd.research.studies.offline_fkl.tree_coverage_probe",
+    "examples.mirroropd.research.studies.offline_fkl.generate_teacher",
+    "examples.mirroropd.research.studies.offline_fkl.opd_scaling_predictor",
+)
+_HEAVY_TOP_LEVEL_MODULES = (
+    "torch",
+    "numpy",
+    "triton",
+    "transformers",
+    "safetensors",
+    "vllm",
+    "matplotlib",
+    "pandas",
+    "wandb",
+    "swanlab",
+    "verl",
+    "gpu_guard",
+)
+_PURE_NUMPY_OFFLINE_FKL_FILES = ("operators.py", "stats.py", "chord_analysis.py")
+_BACKEND_NO_STUDY_CONSTANTS_FILES = (
+    "research/backends/vocab.py",
+    "research/backends/_vocab_triton.py",
+    "research/backends/qwen3_jvp.py",
+    "research/backends/_jvp_triton.py",
+)
 
 _SKIP_TOP_DIRS = frozenset({"docs", ".agents", "research-evidence", "outputs", "__pycache__"})
 _SKIP_ANY_DIRS = frozenset({"__pycache__", "node_modules", ".pytest_cache", ".ruff_cache", ".mypy_cache"})
@@ -40,8 +107,6 @@ _MIT_MAINTENANCE_FILES = frozenset(
     }
 )
 
-_ACTIVE_STUDIES = ("offline_fkl", "coherence_plateau", "diagnostics")
-
 _RETIRED_FQNS = (
     "examples.mirroropd.assets.paths",
     "examples/mirroropd/rewards/reward.py",
@@ -50,12 +115,40 @@ _RETIRED_FQNS = (
     "ScientificReadout",
 )
 
+_RETIRED_CONFIG_PATTERNS = (
+    *_RETIRED_FQNS,
+    "run_math_opd_ablation_fsdp2.sh",
+    "run_math5_n32_eval.py",
+    "run_task.py",
+    "local_venv.py",
+    "config_builder.py",
+    "presets.py",
+)
+
+# Guardrail/doc-lint modules that intentionally enumerate retired script names to ban them.
+_RETIRED_PATTERN_GUARD_FILES = frozenset(
+    {
+        "tools/maintenance/check_docs.py",
+        "research/runtime/source.py",
+    }
+)
+
+_HARDCODED_HOST_PATH_RE = re.compile(r"(?:^|[^A-Za-z0-9_./])(?:/mnt/|/root/|/home/)")
+
 _SECRET_PREFIX_RE = re.compile(
-    r"\b(?:sk-[A-Za-z0-9]{20,}|hf_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|wandb_v1_[A-Za-z0-9]{20,})\b"
+    r"\b(?:"
+    r"sk-proj-[A-Za-z0-9_\-]{20,}"
+    r"|sk-ant-[A-Za-z0-9_\-]{20,}"
+    r"|sk-[A-Za-z0-9]{20,}"
+    r"|hf_[A-Za-z0-9]{20,}"
+    r"|ghp_[A-Za-z0-9]{20,}"
+    r"|github_pat_[A-Za-z0-9_]{20,}"
+    r"|wandb_v1_[A-Za-z0-9]{20,}"
+    r")\b"
 )
 _SECRET_LINE_RE = re.compile(
     r"(?:SWANLAB_API_KEY|WANDB_API_KEY|OPENAI_API_KEY|ANTHROPIC_API_KEY|HF_TOKEN)"
-    r"\s*(?:=|:)\s*['\"][A-Za-z0-9_\-]{16,}['\"]"
+    r"\s*(?:=|:)\s*(['\"])([A-Za-z0-9_\-]{16,})\1"
 )
 _SECRET_KEY_NAMES = frozenset(
     {
@@ -69,7 +162,18 @@ _SECRET_KEY_NAMES = frozenset(
 _SECRET_PLACEHOLDERS = frozenset({"REDACTED", "[REDACTED]", "DUMMY", "TEST", "EXAMPLE"})
 
 
-def _iter_active_py_files() -> list[Path]:
+def _discover_studies() -> tuple[str, ...]:
+    studies_root = MIRROROPD_ROOT / "research" / "studies"
+    return tuple(
+        sorted(
+            p.name
+            for p in studies_root.iterdir()
+            if p.is_dir() and p.name not in _SKIP_ANY_DIRS and not p.name.startswith((".", "_"))
+        )
+    )
+
+
+def _iter_active_files(suffixes: tuple[str, ...]) -> list[Path]:
     files: list[Path] = []
     for dirpath, dirnames, filenames in os.walk(MIRROROPD_ROOT):
         rel_dir = Path(dirpath).relative_to(MIRROROPD_ROOT)
@@ -79,9 +183,17 @@ def _iter_active_py_files() -> list[Path]:
             if name not in _SKIP_ANY_DIRS and not (rel_dir == Path(".") and name in _SKIP_TOP_DIRS)
         ]
         for filename in sorted(filenames):
-            if filename.endswith(".py"):
+            if filename.endswith(suffixes):
                 files.append(Path(dirpath) / filename)
     return files
+
+
+def _iter_active_py_files() -> list[Path]:
+    return _iter_active_files((".py",))
+
+
+def _iter_active_config_files() -> list[Path]:
+    return _iter_active_files((".yaml", ".yml", ".sh", ".toml"))
 
 
 def _imported_and_referenced_modules(path: Path) -> list[str]:
@@ -107,7 +219,7 @@ def _matches_prefix(module: str, prefix: str) -> bool:
     return module == prefix or module.startswith(prefix + ".")
 
 
-def _forbidden_prefixes(rel: str) -> tuple[str, ...]:
+def _forbidden_prefixes(rel: str, studies: tuple[str, ...]) -> tuple[str, ...]:
     if rel == "paths.py" or rel.startswith("assets/"):
         return (
             "examples.mirroropd.launchers",
@@ -121,7 +233,7 @@ def _forbidden_prefixes(rel: str) -> tuple[str, ...]:
             "examples.mirroropd.research",
             "examples.mirroropd.benchmarks",
         )
-    if rel.startswith("tools/maintenance/"):
+    if rel.startswith("tools/"):
         return (
             "examples.mirroropd.launchers",
             "examples.mirroropd.research",
@@ -150,9 +262,9 @@ def _forbidden_prefixes(rel: str) -> tuple[str, ...]:
         )
     if rel.startswith("research/studies/"):
         parts = Path(rel).parts
-        if len(parts) >= 3 and parts[2] in _ACTIVE_STUDIES:
+        if len(parts) >= 3 and parts[2] in studies:
             study = parts[2]
-            other_studies = tuple(f"examples.mirroropd.research.studies.{s}" for s in _ACTIVE_STUDIES if s != study)
+            other_studies = tuple(f"examples.mirroropd.research.studies.{s}" for s in studies if s != study)
             return (*other_studies, "examples.mirroropd.benchmarks", "examples.mirroropd.tools")
         return ("examples.mirroropd.benchmarks", "examples.mirroropd.tools")
     if rel.startswith("research/"):
@@ -162,12 +274,61 @@ def _forbidden_prefixes(rel: str) -> tuple[str, ...]:
     return ()
 
 
+def _find_sys_path_mutations(source: str) -> list[int]:
+    """Return 1-based line numbers performing any sys.path mutation."""
+    tree = ast.parse(source)
+    sys_aliases: set[str] = {"sys"}
+    path_aliases: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "sys":
+                    sys_aliases.add(alias.asname or "sys")
+        elif isinstance(node, ast.ImportFrom) and node.module == "sys":
+            for alias in node.names:
+                if alias.name == "path":
+                    path_aliases.add(alias.asname or "path")
+
+    def _is_sys_path(expr: ast.AST) -> bool:
+        return (
+            isinstance(expr, ast.Attribute)
+            and expr.attr == "path"
+            and isinstance(expr.value, ast.Name)
+            and expr.value.id in sys_aliases
+        ) or (isinstance(expr, ast.Name) and expr.id in path_aliases)
+
+    hits: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            if _is_sys_path(node.func.value) and node.func.attr in {
+                "insert",
+                "append",
+                "extend",
+                "__iadd__",
+                "__setitem__",
+            }:
+                hits.add(node.lineno)
+        elif isinstance(node, ast.AugAssign) and _is_sys_path(node.target):
+            hits.add(node.lineno)
+        elif isinstance(node, ast.Assign):
+            for target in node.targets:
+                if _is_sys_path(target) or (isinstance(target, ast.Subscript) and _is_sys_path(target.value)):
+                    hits.add(node.lineno)
+    return sorted(hits)
+
+
+def _is_literal_secret_value(raw: str) -> bool:
+    val = raw.strip()
+    return len(val) >= 16 and val.upper() not in _SECRET_PLACEHOLDERS and " " not in val
+
+
 def _find_literal_secrets(source: str) -> list[int]:
     """Return 1-based line numbers containing literal API keys or secrets (never env-var lookups)."""
     hits: set[int] = set()
     for lineno, line in enumerate(source.splitlines(), 1):
-        if _SECRET_LINE_RE.search(line) and "REDACTED" not in line and "load_swanlab_key" not in line:
-            hits.add(lineno)
+        for match in _SECRET_LINE_RE.finditer(line):
+            if _is_literal_secret_value(match.group(2)):
+                hits.add(lineno)
 
     tree = ast.parse(source)
     for node in ast.walk(tree):
@@ -177,8 +338,7 @@ def _find_literal_secrets(source: str) -> list[int]:
         elif (
             isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)
         ):
-            val = node.value.value.strip()
-            if len(val) >= 16 and val.upper() not in _SECRET_PLACEHOLDERS and " " not in val:
+            if _is_literal_secret_value(node.value.value):
                 for target in node.targets:
                     if isinstance(target, ast.Name) and target.id.upper() in _SECRET_KEY_NAMES:
                         hits.add(node.lineno)
@@ -189,6 +349,22 @@ def _find_literal_secrets(source: str) -> list[int]:
                         and target.slice.value.upper() in _SECRET_KEY_NAMES
                     ):
                         hits.add(node.lineno)
+        elif (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.value, ast.Constant)
+            and isinstance(node.value.value, str)
+            and _is_literal_secret_value(node.value.value)
+        ):
+            target = node.target
+            if isinstance(target, ast.Name) and target.id.upper() in _SECRET_KEY_NAMES:
+                hits.add(node.lineno)
+            elif (
+                isinstance(target, ast.Subscript)
+                and isinstance(target.slice, ast.Constant)
+                and isinstance(target.slice.value, str)
+                and target.slice.value.upper() in _SECRET_KEY_NAMES
+            ):
+                hits.add(node.lineno)
         elif isinstance(node, ast.Dict):
             for k, v in zip(node.keys, node.values, strict=True):
                 if (
@@ -197,11 +373,28 @@ def _find_literal_secrets(source: str) -> list[int]:
                     and k.value.upper() in _SECRET_KEY_NAMES
                     and isinstance(v, ast.Constant)
                     and isinstance(v.value, str)
+                    and _is_literal_secret_value(v.value)
                 ):
-                    val = v.value.strip()
-                    if len(val) >= 16 and val.upper() not in _SECRET_PLACEHOLDERS and " " not in val:
-                        hits.add(v.lineno)
+                    hits.add(v.lineno)
+        elif (
+            isinstance(node, ast.keyword)
+            and node.arg
+            and node.arg.upper() in _SECRET_KEY_NAMES
+            and isinstance(node.value, ast.Constant)
+            and isinstance(node.value.value, str)
+            and _is_literal_secret_value(node.value.value)
+        ):
+            hits.add(node.value.lineno)
     return sorted(hits)
+
+
+def _find_retired_config_refs(text: str) -> list[tuple[int, str]]:
+    hits: list[tuple[int, str]] = []
+    for lineno, line in enumerate(text.splitlines(), 1):
+        for pattern in _RETIRED_CONFIG_PATTERNS:
+            if pattern in line:
+                hits.append((lineno, pattern))
+    return hits
 
 
 # ---------------------------------------------------------------------------
@@ -210,10 +403,12 @@ def _find_literal_secrets(source: str) -> list[int]:
 
 
 def test_guardrail_1_strict_four_layer_one_way_dag() -> None:
+    studies = _discover_studies()
+    assert len(studies) >= 3, f"Expected >=3 active studies, discovered: {studies}"
     violations: list[str] = []
     for path in _iter_active_py_files():
         rel = path.relative_to(MIRROROPD_ROOT).as_posix()
-        forbidden = _forbidden_prefixes(rel)
+        forbidden = _forbidden_prefixes(rel, studies)
         if not forbidden:
             continue
         for mod in _imported_and_referenced_modules(path):
@@ -239,18 +434,23 @@ def test_guardrail_2_no_parents_index_outside_paths_py() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Guardrail 3: Zero hardcoded /mnt/ paths
+# Guardrail 3: Zero hardcoded /mnt/, /root/, or /home/ paths
 # ---------------------------------------------------------------------------
 
 
 def test_guardrail_3_no_hardcoded_mnt_paths() -> None:
+    assert _HARDCODED_HOST_PATH_RE.search('p = "/mnt/data/run"')
+    assert _HARDCODED_HOST_PATH_RE.search('p = "/root/.cache"')
+    assert _HARDCODED_HOST_PATH_RE.search('p = "/home/user/repo"')
+    assert not _HARDCODED_HOST_PATH_RE.search("Refuses system/home/workspace roots")
+
     offenders: list[str] = []
     for path in _iter_active_py_files():
         rel = path.relative_to(MIRROROPD_ROOT).as_posix()
         for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if "/mnt/" in line:
+            if _HARDCODED_HOST_PATH_RE.search(line):
                 offenders.append(f"{rel}:{lineno}")
-    assert not offenders, "Hardcoded /mnt/ path found:\n" + "\n".join(offenders)
+    assert not offenders, "Hardcoded /mnt/, /root/, or /home/ path found:\n" + "\n".join(offenders)
 
 
 # ---------------------------------------------------------------------------
@@ -259,12 +459,22 @@ def test_guardrail_3_no_hardcoded_mnt_paths() -> None:
 
 
 def test_guardrail_4_no_sys_path_mutation() -> None:
+    probe = (
+        "import sys\n"
+        "sys.path.insert(0, 'a')\n"
+        "sys.path.append('b')\n"
+        "sys.path.extend(['c'])\n"
+        "sys.path += ['d']\n"
+        "sys.path[0:0] = ['e']\n"
+        "_ = len(sys.path)\n"
+    )
+    assert _find_sys_path_mutations(probe) == [2, 3, 4, 5, 6]
+
     offenders: list[str] = []
     for path in _iter_active_py_files():
         rel = path.relative_to(MIRROROPD_ROOT).as_posix()
-        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
-            if "sys.path.insert" in line or "sys.path.append" in line:
-                offenders.append(f"{rel}:{lineno}")
+        for lineno in _find_sys_path_mutations(path.read_text(encoding="utf-8")):
+            offenders.append(f"{rel}:{lineno}")
     assert not offenders, "sys.path mutation found:\n" + "\n".join(offenders)
 
 
@@ -274,9 +484,15 @@ def test_guardrail_4_no_sys_path_mutation() -> None:
 
 
 def test_guardrail_5_no_literal_secrets_or_api_keys() -> None:
-    # Self-check: detector catches literal keys while allowing runtime env lookups.
+    # Self-check: detector catches literal keys, prefixes, kwargs, and comment-bypass attempts.
     assert _find_literal_secrets('SWANLAB_API_KEY = "abcd1234efgh5678ijkl"\n') == [1]
+    assert _find_literal_secrets('SWANLAB_API_KEY: str = "abcd1234efgh5678ijkl"\n') == [1]
+    assert _find_literal_secrets('SWANLAB_API_KEY = "abcd1234efgh5678ijkl"  # REDACTED\n') == [1]
     assert _find_literal_secrets('env = {"SWANLAB_API_KEY": "abcd1234efgh5678ijkl"}\n') == [1]
+    assert _find_literal_secrets('login(WANDB_API_KEY="abcd1234efgh5678ijkl")\n') == [1]
+    assert _find_literal_secrets('k = "sk-proj-abcdefghijklmnopqrstuvwx"\n') == [1]
+    assert _find_literal_secrets('k = "sk-ant-abcdefghijklmnopqrstuvwx"\n') == [1]
+    assert _find_literal_secrets('k = "github_pat_1234567890abcdefghij"\n') == [1]
     assert _find_literal_secrets('key = os.environ.get("SWANLAB_API_KEY", "").strip()\n') == []
 
     offenders: list[str] = []
@@ -324,51 +540,23 @@ def test_guardrail_7_hydra_callback_policy_whitelist_and_no_retired_fqns(
     store = tmp_path / "store"
     monkeypatch.setenv("MIRROROPD_STORE", str(store))
 
-    def _formal_cfg(target: str, extra_eval: dict | None = None) -> dict:
-        evaluation = {
-            "_target_": target,
-            "output": str(store / "models/exp/eval"),
-            "bootstrap": str(store / "models/exp/bootstrap"),
-            "datasets": [
-                {
-                    "name": "math500",
-                    "domain": "math",
-                    "path": str(store / "models/exp/math500.parquet"),
-                    "verifier": "math",
-                    "n": 1,
-                    "protocol": "public",
-                    "panel_ids": ["q0"],
-                }
-            ],
-            "protocols": {"public": {"temperature": 1.0, "max_new_tokens": 512, "prompt_limit": 256}},
-            "schedules": {"banks": {"at": [0], "every": 1, "start": 1}},
-        }
-        if extra_eval:
-            evaluation.update(extra_eval)
-        return {
-            "trainer": {
-                "use_v1": True,
-                "logger": ["console", "swanlab"],
-                "default_local_dir": str(store / "models/exp/ckpts"),
-                "rollout_data_dir": str(store / "models/exp/rollouts"),
-                "evaluation": evaluation,
-            }
-        }
+    def _cfg(target: str, extra_eval: dict | None = None) -> dict:
+        return formal_cfg(store, target=target, extra_eval=extra_eval, exp_subdir=True)
 
     # Accepted formal evaluation targets.
-    validate_run_policy(_formal_cfg(COORDINATOR_TARGET), mode="formal", env={"SWANLAB_MODE": "cloud"})
-    validate_run_policy(_formal_cfg(PER_INNER_TARGET), mode="formal", env={"SWANLAB_MODE": "cloud"})
+    validate_run_policy(_cfg(COORDINATOR_TARGET), mode="formal", env={"SWANLAB_MODE": "cloud"})
+    validate_run_policy(_cfg(PER_INNER_TARGET), mode="formal", env={"SWANLAB_MODE": "cloud"})
 
     # Retired PerInnerReadout options rejected.
     with pytest.raises(ValueError, match="compact_panel"):
         validate_run_policy(
-            _formal_cfg(PER_INNER_TARGET, {"compact_panel": True}),
+            _cfg(PER_INNER_TARGET, {"compact_panel": True}),
             mode="formal",
             env={"SWANLAB_MODE": "cloud"},
         )
     with pytest.raises(ValueError, match="branch_start_update"):
         validate_run_policy(
-            _formal_cfg(PER_INNER_TARGET, {"branch_start_update": 10}),
+            _cfg(PER_INNER_TARGET, {"branch_start_update": 10}),
             mode="formal",
             env={"SWANLAB_MODE": "cloud"},
         )
@@ -382,12 +570,13 @@ def test_guardrail_7_hydra_callback_policy_whitelist_and_no_retired_fqns(
         "examples/mirroropd/rewards/reward.py",
     ):
         with pytest.raises(ValueError, match="trainer.evaluation._target_"):
-            validate_run_policy(_formal_cfg(retired_target), mode="formal", env={"SWANLAB_MODE": "cloud"})
+            validate_run_policy(_cfg(retired_target), mode="formal", env={"SWANLAB_MODE": "cloud"})
 
-    # Zero AST imports or literal strings referencing retired FQNs across active source files.
+    # Zero AST imports or literal strings referencing retired FQNs / deleted scripts across active source files.
     stale_refs: list[str] = []
     for path in _iter_active_py_files():
         rel = path.relative_to(MIRROROPD_ROOT).as_posix()
+        patterns = _RETIRED_FQNS if rel in _RETIRED_PATTERN_GUARD_FILES else _RETIRED_CONFIG_PATTERNS
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             candidates: list[str] = []
@@ -399,15 +588,31 @@ def test_guardrail_7_hydra_callback_policy_whitelist_and_no_retired_fqns(
             elif isinstance(node, ast.Constant) and isinstance(node.value, str):
                 candidates = [node.value]
             for text in candidates:
-                for retired in _RETIRED_FQNS:
+                for retired in patterns:
                     if retired in text:
                         stale_refs.append(f"{rel}:{getattr(node, 'lineno', 0)} -> {retired}")
-    assert not stale_refs, "Retired FQN references remain in active source:\n" + "\n".join(stale_refs)
+
+    # Active .yaml/.yml/.sh/.toml config/script files must also be free of retired targets/scripts.
+    assert _find_retired_config_refs("_target_: examples.mirroropd.assets.paths\npython run_task.py\n") == [
+        (1, "examples.mirroropd.assets.paths"),
+        (2, "run_task.py"),
+    ]
+    for path in _iter_active_config_files():
+        rel = path.relative_to(MIRROROPD_ROOT).as_posix()
+        for lineno, retired in _find_retired_config_refs(path.read_text(encoding="utf-8")):
+            stale_refs.append(f"{rel}:{lineno} -> {retired}")
+    assert not stale_refs, "Retired FQN/script references remain in active source/configs:\n" + "\n".join(stale_refs)
 
 
 # ---------------------------------------------------------------------------
 # Guardrail 8: AST-resolved intra-mirroropd imports, CURATED_COMMANDS, stdlib CLI
 # ---------------------------------------------------------------------------
+
+
+def _is_type_checking_guard(test: ast.expr) -> bool:
+    return (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING") or (
+        _dotted_attr_name(test) == "typing.TYPE_CHECKING"
+    )
 
 
 def _collect_top_level_exports(stmts: list[ast.stmt]) -> set[str]:
@@ -426,7 +631,8 @@ def _collect_top_level_exports(stmts: list[ast.stmt]) -> set[str]:
                     if isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Store):
                         names.add(sub.id)
         elif isinstance(node, ast.If):
-            names |= _collect_top_level_exports(node.body)
+            if not _is_type_checking_guard(node.test):
+                names |= _collect_top_level_exports(node.body)
             names |= _collect_top_level_exports(node.orelse)
         elif isinstance(node, ast.Try):
             names |= _collect_top_level_exports(node.body)
@@ -599,7 +805,16 @@ def test_guardrail_8_mirroropd_ast_imports_and_curated_commands() -> None:
     assert len(CURATED_COMMANDS) == len(set(CURATED_COMMANDS))
     assert set(CURATED_COMMANDS) <= set(commands().keys())
 
-    # Self-check: AST resolver catches dangling absolute, relative, and attribute references.
+    # Self-check: AST resolver catches dangling refs and ignores TYPE_CHECKING-only imports as runtime exports.
+    tc_tree = ast.parse(
+        "from typing import TYPE_CHECKING\n"
+        "if TYPE_CHECKING:\n"
+        "    from examples.mirroropd.alpha import TypeOnly\n"
+        "def ok_fn(): ...\n"
+    )
+    assert "TypeOnly" not in _collect_top_level_exports(tc_tree.body)
+    assert "ok_fn" in _collect_top_level_exports(tc_tree.body)
+
     probe_exports = {
         "examples.mirroropd": {"__path__"},
         "examples.mirroropd.alpha": {"ok_fn"},
@@ -646,18 +861,133 @@ def test_guardrail_8_mirroropd_ast_imports_and_curated_commands() -> None:
     assert not failures, f"Unresolved intra-mirroropd imports/attributes: {failures}"
 
 
-@pytest.mark.parametrize("command", [None, *_CURATED_COMMANDS])
-def test_guardrail_8_stdlib_only_research_discovery_and_cli_help(command: str | None) -> None:
-    args = [sys.executable, "-S", "-m", "examples.mirroropd.research"]
-    if command is not None:
-        args += [command, "--help"]
-    result = subprocess.run(args, cwd=REPO_ROOT, capture_output=True, text=True, timeout=30)
+def test_guardrail_8_batch_stdlib_only_imports_and_module_hygiene() -> None:
+    """Single-subprocess python3 -S batch check for all stdlib-only modules + zero-torch AST guard."""
+    script = (
+        "import importlib, json, sys\n"
+        "mods = json.loads(sys.argv[1])\n"
+        "heavy_set = set(json.loads(sys.argv[2]))\n"
+        "for mod in mods:\n"
+        "    importlib.import_module(mod)\n"
+        "leaked = sorted(heavy_set & set(sys.modules))\n"
+        "assert not leaked, f'Heavy top-level imports leaked: {leaked}'\n"
+        "print(f'STDLIB_OK:{len(mods)}')\n"
+    )
+    clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"} | {"CUDA_VISIBLE_DEVICES": ""}
+    for exe in (sys.executable, "python3"):
+        res = subprocess.run(
+            [exe, "-S", "-c", script, json.dumps(_STDLIB_ONLY_MODULES), json.dumps(_HEAVY_TOP_LEVEL_MODULES)],
+            cwd=REPO_ROOT,
+            env=clean_env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+        assert res.returncode == 0, f"{exe} -S batch import failed:\n{res.stderr}"
+        assert res.stdout.strip() == f"STDLIB_OK:{len(_STDLIB_ONLY_MODULES)}"
+
+    # Verify offline_fkl pure-numpy analysis modules contain ZERO torch/cuda imports anywhere in AST.
+    offline_fkl_dir = MIRROROPD_ROOT / "research" / "studies" / "offline_fkl"
+    torch_violations: list[str] = []
+    for filename in _PURE_NUMPY_OFFLINE_FKL_FILES:
+        tree = ast.parse((offline_fkl_dir / filename).read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    if alias.name.startswith(("torch", "cuda")):
+                        torch_violations.append(f"{filename}:{node.lineno} -> {alias.name}")
+            elif isinstance(node, ast.ImportFrom) and node.module and node.module.startswith(("torch", "cuda")):
+                torch_violations.append(f"{filename}:{node.lineno} -> {node.module}")
+    assert not torch_violations, "Forbidden torch/cuda import in pure-numpy module:\n" + "\n".join(torch_violations)
+
+    # Verify vocab/JVP backends carry no gpu_guard or hardcoded study token IDs, and coherence_plateau
+    # never imports launchers.eval directly.
+    for rel in _BACKEND_NO_STUDY_CONSTANTS_FILES:
+        src = (MIRROROPD_ROOT / rel).read_text(encoding="utf-8")
+        for token in ("gpu_guard", "151643", "151645"):
+            assert token not in src, f"Forbidden token {token!r} found in {rel}"
+    for cp_file in sorted((MIRROROPD_ROOT / "research" / "studies" / "coherence_plateau").glob("*.py")):
+        for mod in _imported_and_referenced_modules(cp_file):
+            assert "launchers.eval" not in mod, f"Direct launchers.eval import in {cp_file.name}: {mod}"
+
+
+def test_guardrail_8_stdlib_only_research_discovery_and_cli_help() -> None:
+    """Batch-verify research CLI discovery, curated commands, and offline_fkl subcommands under python3 -S."""
+    from examples.mirroropd.research.__main__ import commands
+
+    clean_env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"} | {"CUDA_VISIBLE_DEVICES": ""}
+    res_default = subprocess.run(
+        ["python3", "-S", "-m", "examples.mirroropd.research"],
+        cwd=REPO_ROOT,
+        env=clean_env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert res_default.returncode == 0, res_default.stderr
+    listed = [line for line in res_default.stdout.splitlines() if line.strip() and not line.startswith("#")]
+    assert set(listed) == set(_CURATED_COMMANDS)
+    assert "--all" in res_default.stdout
+
+    res_all = subprocess.run(
+        ["python3", "-S", "-m", "examples.mirroropd.research", "--all"],
+        cwd=REPO_ROOT,
+        env=clean_env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert res_all.returncode == 0, res_all.stderr
+    assert set(res_all.stdout.splitlines()) == set(commands().keys())
+
+    # Batch all --help checks inside a single python3 -S subprocess to avoid 20+ process startups.
+    cli_checks: list[list[str]] = [[cmd, "--help"] for cmd in _CURATED_COMMANDS]
+    for sub in ("calibrate", "operators", "cross-eval", "response", "scan-chord"):
+        cli_checks.append(["offline_fkl.run_study", sub, "--help"])
+    batch_help_script = (
+        "import contextlib, io, json, runpy, sys\n"
+        "for argv in json.loads(sys.argv[1]):\n"
+        "    buf = io.StringIO()\n"
+        "    sys.argv = ['examples.mirroropd.research', *argv]\n"
+        "    with contextlib.redirect_stdout(buf):\n"
+        "        try:\n"
+        "            runpy.run_module('examples.mirroropd.research', run_name='__main__')\n"
+        "        except SystemExit as exc:\n"
+        "            assert exc.code in (0, None), f'{argv} exited {exc.code}'\n"
+        "    out = buf.getvalue()\n"
+        "    assert 'usage:' in out.lower(), f'Missing usage in {argv}: {out[:120]!r}'\n"
+        "    if argv == ['offline_fkl.p0_runs', '--help']:\n"
+        "        assert 'prepare-runs' in out and 'analyze-raw-rollouts' in out\n"
+        "        assert 'probe-local-gamma' not in out\n"
+        "print('HELP_OK')\n"
+    )
+    res_help = subprocess.run(
+        ["python3", "-S", "-c", batch_help_script, json.dumps(cli_checks)],
+        cwd=REPO_ROOT,
+        env=clean_env,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    assert res_help.returncode == 0, f"Batch CLI --help failed:\n{res_help.stderr}"
+    assert res_help.stdout.strip() == "HELP_OK"
+
+
+def test_guardrail_8_all_discovered_research_commands_import_cleanly() -> None:
+    from examples.mirroropd.research.__main__ import commands
+
+    all_cmds = commands()
+    extra_mods = sorted(mod for name, mod in all_cmds.items() if name not in _CURATED_COMMANDS)
+    assert len(extra_mods) >= 15, f"Expected >=15 extra plotting commands, found {len(extra_mods)}"
+    script = "import importlib, json, sys\nfor mod in json.loads(sys.argv[1]):\n    importlib.import_module(mod)\n"
+    result = subprocess.run(
+        [sys.executable, "-c", script, json.dumps(extra_mods)],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
     assert result.returncode == 0, result.stderr
-    if command is None:
-        listed = set(result.stdout.splitlines())
-        assert listed == set(_CURATED_COMMANDS)
-    else:
-        assert "usage:" in result.stdout.lower()
 
 
 # ---------------------------------------------------------------------------
@@ -678,6 +1008,14 @@ def test_guardrail_9_spdx_headers_no_legacy_dirs_no_misplaced_tests() -> None:
             missing_license.append(rel)
         if path.name.startswith("test_"):
             misplaced_tests.append(rel)
+
+    tests_root = REPO_ROOT / "tests" / "examples"
+    for path in sorted(tests_root.rglob("*.py")):
+        if "__pycache__" in path.parts:
+            continue
+        header = "\n".join(path.read_text(encoding="utf-8").splitlines()[:15])
+        if "SPDX-License-Identifier: Apache-2.0" not in header:
+            missing_license.append(path.relative_to(REPO_ROOT).as_posix())
 
     legacy_dirs: list[str] = []
     for dirpath, dirnames, _ in os.walk(MIRROROPD_ROOT):

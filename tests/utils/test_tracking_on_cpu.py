@@ -18,7 +18,13 @@ from unittest.mock import MagicMock, call, patch
 
 import pytest
 
-from verl.utils.tracking import DapoFilteredRewardTableLogger, Tracking, ValidationGenerationsLogger
+from verl.utils.tracking import (
+    DapoFilteredRewardTableLogger,
+    Tracking,
+    ValidationGenerationsLogger,
+    _SwanlabMetricAdapter,
+    swanlab_metric_name,
+)
 
 
 @pytest.mark.parametrize("inherited_mode", ["offline", "local", "disabled", "cloud"])
@@ -124,3 +130,31 @@ def test_validation_generations_logger_logs_trackio_traces():
     assert trace_kwargs["metadata"]["score"] == 0.5
     mock_trackio.log.assert_called_once()
     assert mock_trackio.log.call_args.kwargs["step"] == 7
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        ("distill/prefix_selection/budget", "prefix/budget"),
+        ("eval/rkl_256_64/question_mean", "heldout/question_mean"),
+        ("eval/fkl_256_64/question_mean", "heldout_fkl/question_mean"),
+        ("optim/actor/loss", "train/loss"),
+        ("perf/timing/outer_step_seconds", "timing/outer_step_seconds"),
+        ("distill/full_kl", "distillation/full_kl"),
+        ("eval/math500/acc/mean", "eval/math500/acc/mean"),
+        ("step/outer", "step/outer"),
+    ],
+)
+def test_swanlab_metric_name_prefix_mapping(source, expected):
+    assert swanlab_metric_name(source) == expected
+
+
+def test_swanlab_metric_adapter_applies_prefix_mapping_and_detects_collisions():
+    backend = MagicMock()
+    adapter = _SwanlabMetricAdapter(backend, rules={})
+
+    adapter.log({"optim/actor/loss": 0.5, "distill/prefix_selection/len": 32, "step/outer": 1}, step=1)
+    backend.log.assert_called_once_with(data={"train/loss": 0.5, "prefix/len": 32, "step/outer": 1}, step=1)
+
+    with pytest.raises(ValueError, match="collision"):
+        adapter.log({"optim/actor/loss": 0.5, "train/loss": 0.4}, step=2)

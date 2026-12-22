@@ -1,19 +1,12 @@
 # Copyright 2026 MirrorOPD-verl contributors
 # SPDX-License-Identifier: Apache-2.0
-"""Validate constant LR overrides and mainline MuonAdamW parameter-group partitions."""
+"""Validate constant LR schedules and mainline MuonAdamW parameter-group partitions."""
 
 import pytest
 import torch
 
 from verl.utils.fsdp_optimizers import MuonAdamW, muon_parameter_groups
 from verl.utils.torch_functional import get_constant_schedule_with_warmup
-
-
-def _constant_scheduler(optimizer):
-    """Preserve explicit per-group LR overrides when constructing a constant schedule."""
-    for group in optimizer.param_groups:
-        group["initial_lr"] = group["lr"]
-    return get_constant_schedule_with_warmup(optimizer, num_warmup_steps=0)
 
 
 class _TinyLM(torch.nn.Module):
@@ -31,18 +24,27 @@ class _TinyLM(torch.nn.Module):
         return self.lm_head
 
 
-def test_constant_schedule_keeps_restored_group_lr_override():
-    p = torch.nn.Parameter(torch.ones(2))
-    opt = torch.optim.AdamW([p], lr=1e-6)
-    torch.optim.lr_scheduler.LambdaLR(opt, lambda _: 1.0)
-    assert opt.param_groups[0]["initial_lr"] == 1e-6
-    opt.param_groups[0]["lr"] = 1e-7
-    scheduler = _constant_scheduler(opt)
-    assert opt.param_groups[0]["lr"] == 1e-7
-    p.grad = torch.ones_like(p)
-    opt.step()
-    scheduler.step()
-    assert opt.param_groups[0]["lr"] == 1e-7
+def test_constant_schedule_with_warmup_ramps_and_holds_group_lrs():
+    p_fast = torch.nn.Parameter(torch.ones(2))
+    p_slow = torch.nn.Parameter(torch.ones(2))
+    opt = torch.optim.AdamW([{"params": [p_fast], "lr": 1e-4}, {"params": [p_slow], "lr": 1e-6}])
+    scheduler = get_constant_schedule_with_warmup(opt, num_warmup_steps=2)
+
+    assert [g["lr"] for g in opt.param_groups] == [0.0, 0.0]
+    for expected in ([5e-5, 5e-7], [1e-4, 1e-6], [1e-4, 1e-6]):
+        p_fast.grad = torch.ones_like(p_fast)
+        p_slow.grad = torch.ones_like(p_slow)
+        opt.step()
+        scheduler.step()
+        assert [g["lr"] for g in opt.param_groups] == pytest.approx(expected)
+
+    zero_warmup_opt = torch.optim.AdamW([torch.nn.Parameter(torch.ones(2))], lr=1e-7)
+    zero_warmup = get_constant_schedule_with_warmup(zero_warmup_opt, num_warmup_steps=0)
+    assert zero_warmup_opt.param_groups[0]["lr"] == pytest.approx(1e-7)
+    zero_warmup_opt.param_groups[0]["params"][0].grad = torch.ones(2)
+    zero_warmup_opt.step()
+    zero_warmup.step()
+    assert zero_warmup_opt.param_groups[0]["lr"] == pytest.approx(1e-7)
 
 
 @pytest.mark.skipif(not hasattr(torch.optim, "Muon"), reason="Native Muon unavailable")
@@ -58,18 +60,14 @@ def test_muon_partition_excludes_embeddings_heads_and_norms():
     assert aux_ids == {id(model.embed_tokens.weight), id(model.lm_head.weight), id(model.norm_weight)}
     assert opt.auxiliary.state is opt.state
 
-    # Constant LR schedule preserves explicit group LR overrides after restoration.
-    torch.optim.lr_scheduler.LambdaLR(opt, lambda _: 1.0)
-    assert [g["initial_lr"] for g in opt.param_groups] == [0.01, 0.001]
-    opt.param_groups[0]["lr"] = 0.005
-    opt.param_groups[1]["lr"] = 0.0005
-    scheduler = _constant_scheduler(opt)
-    assert [g["lr"] for g in opt.param_groups] == [0.005, 0.0005]
+    # Constant LR schedule preserves distinct Muon and auxiliary group LRs across steps.
+    scheduler = get_constant_schedule_with_warmup(opt, num_warmup_steps=0)
+    assert [g["lr"] for g in opt.param_groups] == [0.01, 0.001]
     for p in model.parameters():
         p.grad = torch.ones_like(p)
     opt.step()
     scheduler.step()
-    assert [g["lr"] for g in opt.param_groups] == [0.005, 0.0005]
+    assert [g["lr"] for g in opt.param_groups] == [0.01, 0.001]
 
     # Auxiliary state remains bound to parent optimizer state across state_dict reload.
     opt.load_state_dict(opt.state_dict())

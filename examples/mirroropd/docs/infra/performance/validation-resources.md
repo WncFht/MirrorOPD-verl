@@ -191,7 +191,7 @@ $$
 
 公共脚本原来把 student 窗口算成 `prompt + max(train_response, valid_response) + 1`。D/E 即使使用 1024 prompt 和 31744 valid response，也会得到 32769，超过 Base 模型的 32768 上限。现已取消 student 的额外 1；teacher 的独立 vLLM 评分需要在完整训练序列后申请一个 dummy token，其余量仍保留。启动器回归加入了 `1024 + 31744 == 32768` 检查。
 
-真实验证使用 GPU 0–3，通过现有 `run_math_validation_fsdp2.sh student` 执行。每个验证集取前两题，每题 16 回答，共 **6 题、96 回答**；response cap 保持 **31744**，T=0.7、top-p=0.9、TP1、Graph、每引擎 `max_num_seqs=128`、GPU memory utilization=0.65、token budget=8192。C 用 R1-1.5B、prompt cap4096；D/E 共用 Qwen3-1.7B-Base、prompt cap1024、non-thinking、追加停止 ID151645。两组均直接从统一模型目录加载初始权重，不执行 optimizer 更新。
+真实验证当时使用 GPU 0–3，通过历史验证脚本 `ff7b2ecd0:examples/mirroropd/run_math_validation_fsdp2.sh` 执行。每个验证集取前两题，每题 16 回答，共 **6 题、96 回答**；response cap 保持 **31744**，T=0.7、top-p=0.9、TP1、Graph、每引擎 `max_num_seqs=128`、GPU memory utilization=0.65、token budget=8192。C 用 R1-1.5B、prompt cap4096；D/E 共用 Qwen3-1.7B-Base、prompt cap1024、non-thinking、追加停止 ID151645。两组均直接从统一模型目录加载初始权重，不执行 optimizer 更新。
 
 D/E 只在 teacher 不同。学生验证不加载 teacher，因此共用同一次结果；本节覆盖 student 的 val-only 资源，teacher 独立生成及训练评分/反传需要各自测量。
 
@@ -234,16 +234,14 @@ D/E 的真实四卡验证日志显示，每卡约 47.35 GiB 可用 KV cache、�
 
 这是一次不同 GPU 上的对照，不据此宣称某个值全局最优。D/E 建议先用 **12**；更保守可用 8。C 的 128 默认值在本轮子集通过，且同一 student 的既有全量调优支持该默认。保留 `gpu_memory_utilization=0.65`、token budget8192、Graph 和 valid n=16。`n` 控制每题样本数，`max_num_seqs` 控制每引擎同时执行的回答数，降低后者不会减少验证样本数。
 
-运行 D/E 学生验证时，除了正常模型路径，还要显式指定 Qwen 协议与 32K 窗口预算：
+运行 D/E 学生验证时，除了通过统一注册表解析模型路径，还要显式指定 Qwen 协议与 32K 窗口预算（历史 shell 入口锚定于 `ff7b2ecd0:examples/mirroropd/run_math_validation_fsdp2.sh`）：
 
 ```bash
-CUDA_VISIBLE_DEVICES=0,1,2,3 STUDENT_GPUS=4 \
-STUDENT_MODEL="$(python -m examples.mirroropd.assets.paths --alias Qwen3-1.7B-Base)" \
-MAX_PROMPT_LENGTH=1024 CONTINUOUS_TOKEN_MODEL_FAMILY=qwen3 \
-ROLLOUT_MAX_NUM_SEQS=12 \
-bash examples/mirroropd/run_math_validation_fsdp2.sh student \
-  +data.apply_chat_template_kwargs.enable_thinking=False \
-  actor_rollout_ref.rollout.stop_token_ids='[151645]'
+STUDENT_MODEL="$(.venv-vllm028/bin/python -c \
+  "from examples.mirroropd.assets.registry import resolve_model_path; print(resolve_model_path('Qwen3-1.7B-Base'))")"
+CUDA_VISIBLE_DEVICES=0,1,2,3 \
+  .venv-vllm028/bin/python -m examples.mirroropd.launchers.eval \
+  --model "$STUDENT_MODEL" --suite math --name qwen3-1p7b-base --step u0 --gpus 4
 ```
 
 `MODEL_ROOT`、`DATA_ROOT`、`PYTHON_BIN` 按机器实际目录设置；完整验证仍为 570×16。并发 12 的四卡完整负载尚缺复测，单卡合成压力测试用于容量参考。
@@ -257,9 +255,12 @@ bash examples/mirroropd/run_math_validation_fsdp2.sh student \
 压力测试脚本为 `probe_rollout_capacity.py` (`ff7b2ecd0:examples/mirroropd/benchmarks/probe_rollout_capacity.py`)，原始结果为[128](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/stress-c128.json)、[12](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/stress-c12.json)、[8](../../archive/engineering/model-compatibility/probes/data/validation-resources-20261024/stress-c8.json)。例如：
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=1 PYTHONPATH=. "$PYTHON_BIN" \
-  examples/mirroropd/benchmarks/probe_rollout_capacity.py \
-  --model "$(python -m examples.mirroropd.assets.paths --alias Qwen3-1.7B-Base)" --max-num-seqs 12 \
+# 历史脚本已退役，源码见 ff7b2ecd0:examples/mirroropd/benchmarks/probe_rollout_capacity.py
+MODEL_PATH="$(.venv-vllm028/bin/python -c \
+  "from examples.mirroropd.assets.registry import resolve_model_path; print(resolve_model_path('Qwen3-1.7B-Base'))")"
+CUDA_VISIBLE_DEVICES=0 OMP_NUM_THREADS=1 .venv-vllm028/bin/python \
+  probe_rollout_capacity.py \
+  --model "$MODEL_PATH" --max-num-seqs 12 \
   --output /tmp/rollout-capacity-12.json
 ```
 

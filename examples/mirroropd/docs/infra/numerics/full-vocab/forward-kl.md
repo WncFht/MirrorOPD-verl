@@ -66,36 +66,44 @@ Forward 暂不接入`cached/streaming/liger`；不支持终止 token 类别合�
 
 ## 运行 E49
 
-在源码仓库根目录，开发机使用已有 `.venv-native`、同级`model/`与`data/`时：
+在源码仓库根目录，开发机使用已有 `.venv-vllm028`、同级`model/`与`data/`时（历史 `E48`/`E49` shell 入口已锚定于 `ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`）：
 
 ```bash
-# 查看最终命令，不启动训练。
-DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E49
+# 查看最终命令并校验配置，不启动训练。
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name polaris-e49 --config-yaml /path/to/e49_config.yaml --dry-run
 
-# 与历史E48相同的8卡、batch和更新预算。
-CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 STUDENT_GPUS=8 \
-  bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E49
+# 与历史 E48 相同的 8 卡、batch 和更新预算。
+CUDA_VISIBLE_DEVICES=0,1,2,3,4,5,6,7 \
+  .venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name polaris-e49 --config-yaml /path/to/e49_config.yaml
 ```
 
-本机四卡运行需要明确解释器和数据目录：
+本机四卡运行需要明确数据目录并覆盖卡数：
 
 ```bash
-export PYTHON_BIN=/root/.local/share/mirroropd/venvs/profile-cu128/bin/python
 export MODEL_ROOT="$PWD/../model"
 export DATA_ROOT="$PWD/../MD-OPD/data"
-export VERL_USE_UV=0
-CUDA_VISIBLE_DEVICES=0,1,2,3 STUDENT_GPUS=4 \
-  bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E49
+CUDA_VISIBLE_DEVICES=0,1,2,3 \
+  .venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name polaris-e49-4gpu --config-yaml /path/to/e49_config.yaml \
+  trainer.n_gpus_per_node=4
 ```
 
 同版本公平对照可分别运行以下两条；不要在同一组 GPU 上同时启动：
 
 ```bash
-export CUDA_VISIBLE_DEVICES=0,1,2,3 STUDENT_GPUS=4
-FULL_KL_BACKEND=precompute_fused FULL_KL_TOKEN_CHUNK=512 \
-  bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E48
-FULL_KL_BACKEND=precompute_fused FULL_KL_TOKEN_CHUNK=512 \
-  bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E49
+export CUDA_VISIBLE_DEVICES=0,1,2,3
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name polaris-e48-cmp --config-yaml /path/to/e48_config.yaml \
+  trainer.n_gpus_per_node=4 \
+  distillation.distillation_loss.full_vocab.backend=precompute_fused \
+  distillation.distillation_loss.full_vocab.token_chunk_size=512
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name polaris-e49-cmp --config-yaml /path/to/e49_config.yaml \
+  trainer.n_gpus_per_node=4 \
+  distillation.distillation_loss.full_vocab.backend=precompute_fused \
+  distillation.distillation_loss.full_vocab.token_chunk_size=512
 ```
 
 E48 历史 run 使用更早的代码与`precompute`。和历史曲线比较有参考价值，但不能把新旧代码、backend、卡数等差异全归因于 KL 方向。`E48 --method full_forward_kl`也可用，但不自动选择支持条件化；不等 head 需显式设置`FULL_KL_FORWARD_TEACHER_SUPPORT=student`。直接使用 E49 最省步骤。

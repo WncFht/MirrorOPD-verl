@@ -73,26 +73,32 @@ actor_rollout_ref:
 
 ## 启动、关闭与覆盖
 
-从仓库根目录执行。下面使用 `DRY_RUN=1` 查看命令，不启动 GPU；实际训练时去掉它，并按已有约定配置设备和模型路径。
+从仓库根目录执行。下面使用 `--dry-run` 校验配置与命令，不启动 GPU；实际训练时去掉它，并按已有约定配置设备和模型路径（历史 E56/E61 shell 入口已锚定于 `ff7b2ecd0:examples/mirroropd/run_math_opd_ablation_fsdp2.sh`）。
 
 ```bash
 # 正常训练：训练与 valid 自动使用 16–128/8。
-DRY_RUN=1 bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E56
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name rep-default --config-yaml /path/to/config.yaml --dry-run
 
 # 显式开启训练重复停止；valid 保持默认开启。
-DRY_RUN=1 TRAIN_REPETITION_DETECTION=true \
-  bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E61
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name rep-train-on --config-yaml /path/to/config.yaml --dry-run \
+  '+actor_rollout_ref.rollout.repetition_detection={min_pattern_tokens:16,max_pattern_tokens:128,min_count:8}'
 
-# 独立验证：使用相同默认值。
-DRY_RUN=1 bash examples/mirroropd/run_math_validation_fsdp2.sh student
+# 独立验证：使用统一 eval 入口。
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.eval \
+  --model /path/to/hf --suite all --name rep-eval --step u0 --gpus 8 --dry-run
 
 # 不含启发式停止的对照。
-DRY_RUN=1 TRAIN_REPETITION_DETECTION=false VAL_REPETITION_DETECTION=false \
-  bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E56
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name rep-off --config-yaml /path/to/config.yaml --dry-run \
+  actor_rollout_ref.rollout.repetition_detection=null \
+  actor_rollout_ref.rollout.val_kwargs.repetition_detection=null
 
 # 参数研究：显式扩大到 256，保持其他参数。
-DRY_RUN=1 VAL_REPETITION_MAX_PATTERN=256 \
-  bash examples/mirroropd/run_math_opd_ablation_fsdp2.sh E56
+.venv-vllm028/bin/python -m examples.mirroropd.launchers.train run \
+  --name rep-256 --config-yaml /path/to/config.yaml --dry-run \
+  actor_rollout_ref.rollout.val_kwargs.repetition_detection.max_pattern_tokens=256
 ```
 
 统一评估器将 `repetition_detection` 放入 `GenerationProtocol` 的采样元数据、协议哈希与 artifact 身份。MiMo、阶段链和 Qwen prefix launcher 将 `VAL_REPETITION_*` 同步写入各生成协议；直接配置统一评估器时使用 `trainer.evaluation.protocols.<name>.repetition_detection`。显式 `null` 保留自然终止；切换规则后须生成新的 bootstrap，旧 artifact 的身份校验不允许跨协议复用。

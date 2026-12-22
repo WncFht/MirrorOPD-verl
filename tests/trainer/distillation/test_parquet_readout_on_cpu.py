@@ -13,6 +13,7 @@ from transfer_queue import KVBatchMeta
 
 from verl.trainer.evaluation import source_history as readout
 from verl.trainer.evaluation.artifacts import ArtifactStore
+from verl.trainer.evaluation.metrics import readout_metrics, summarize_rkl
 from verl.trainer.ppo.readout_callback import build_readout_callback
 
 
@@ -357,12 +358,6 @@ def test_manual_validation_does_not_bypass_task_frequency(runtime):
     assert not (callback.root / "scores/outer-001").exists()
 
 
-def _mean_rkl(rows, *, question_mean=False):
-    if question_mean:
-        return sum(r["rkl_sum"] / r["tokens"] for r in rows) / len(rows)
-    return sum(r["rkl_sum"] for r in rows) / sum(r["tokens"] for r in rows)
-
-
 def _audit_readout_artifacts(root, *, outers, reuse):
     import hashlib
     import math
@@ -376,7 +371,9 @@ def _audit_readout_artifacts(root, *, outers, reuse):
     bank_rows = bank_store.read_rows("trajectories.parquet")
     held_ids = {r["source_id"] for r in bank_rows}
 
-    trajectories, seen, readouts = {}, set(), []
+    trajectories, seen = {}, set()
+    initial_source = None
+    final_metrics = None
     for outer in range(outers + 1):
         history = []
         if outer:
@@ -402,12 +399,14 @@ def _audit_readout_artifacts(root, *, outers, reuse):
             assert row["tokens"] == sum(by_id[row["id"]]["response_mask"])
             assert math.isfinite(row["rkl_sum"])
         source = [r for r in scored_rows if r["bank"] == "source_heldout"]
-        readouts.append(_mean_rkl(source, question_mean=True))
+        if outer == 0:
+            initial_source = source
+        final_metrics = readout_metrics(scored_rows, baseline=initial_source)
 
     return {
         "aggregation": "question_mean",
         "unique_training_questions": len(seen),
-        "source_rkl_reduction_percent": 100 * (1 - readouts[-1] / readouts[0]),
+        "source_rkl_reduction_percent": final_metrics["eval/rkl/source_heldout/reduction_percent"],
     }
 
 
@@ -424,9 +423,10 @@ def test_acceptance_auditor_reads_new_artifacts_without_changing_legacy_mean(run
     assert summary["aggregation"] == "question_mean"
     assert summary["source_rkl_reduction_percent"] == pytest.approx(100 * 2 / 3)
     assert summary["unique_training_questions"] == 4
-    old = [dict(rkl_sum=1, tokens=1), dict(rkl_sum=300, tokens=100)]
-    assert _mean_rkl(old) == 301 / 101
-    assert _mean_rkl(old, question_mean=True) == 2
+    rows = [dict(id="q0", rkl_sum=1.0, tokens=1), dict(id="q1", rkl_sum=300.0, tokens=100)]
+    prod_summary = summarize_rkl(rows)
+    assert prod_summary["mean"] == pytest.approx(2.0)
+    assert prod_summary["tokens"] == 101
 
 
 def test_source_bank_reuse_rejects_changed_weights(runtime, tmp_path):
