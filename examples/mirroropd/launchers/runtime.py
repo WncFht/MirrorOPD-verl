@@ -20,6 +20,7 @@ from examples.mirroropd import paths
 
 RAY_AMBIENT_EXACT_VARS = frozenset({"RAY_ADDRESS", "RAY_NAMESPACE", "RAY_JOB_ID"})
 RAY_ADDRESS_PREFIX = "RAY_ADDRESS_"
+VENV_MANAGED_SENTINEL = ".mirroropd-venv-managed"
 
 
 @contextmanager
@@ -88,44 +89,125 @@ def _write_text_atomic(path: Path, content: str) -> None:
             os.unlink(tmp_path)
 
 
+def _forbidden_venv_roots() -> list[tuple[str, Path]]:
+    roots: list[tuple[str, Path]] = [
+        ("filesystem root", Path("/")),
+        ("system temp root", Path("/tmp").resolve()),
+        ("workspace root", paths.workspace_root().resolve()),
+        ("repository root", paths.REPO_ROOT.resolve()),
+        ("store root", paths.store_root().resolve()),
+        ("tmp root", paths.tmp_root().resolve()),
+        ("model root", paths.model_root().resolve()),
+        ("data root", paths.data_root().resolve()),
+    ]
+    try:
+        roots.append(("home directory", Path.home().resolve()))
+    except RuntimeError:
+        pass
+    return roots
+
+
+def validate_venv_sync_paths(
+    src: str | os.PathLike[str],
+    dst: str | os.PathLike[str],
+) -> tuple[Path, Path]:
+    """Validate ``src`` and ``dst`` before any destructive ``rsync --delete`` mirror operation.
+
+    Refuses symlinks as destination, system/home/workspace/repo/store roots (or their parents),
+    overlapping ``src``/``dst`` paths, and any existing non-empty directory lacking the
+    ``.mirroropd-venv-managed`` ownership sentinel.
+    """
+    src_raw = Path(src).expanduser()
+    dst_raw = Path(dst).expanduser()
+    if dst_raw.is_symlink():
+        raise ValueError(f"Refusing symlink MIRROROPD_VENV_DST: {dst_raw}")
+
+    src_resolved = src_raw.resolve()
+    dst_resolved = dst_raw.resolve()
+
+    for label, forbidden in _forbidden_venv_roots():
+        if dst_resolved == forbidden or forbidden.is_relative_to(dst_resolved):
+            raise ValueError(
+                f"Refusing unsafe MIRROROPD_VENV_DST={dst_resolved} (matches or contains {label} {forbidden})"
+            )
+
+    if (
+        dst_resolved == src_resolved
+        or dst_resolved.is_relative_to(src_resolved)
+        or src_resolved.is_relative_to(dst_resolved)
+    ):
+        raise ValueError(f"Refusing overlapping virtualenv sync paths: src={src_resolved} dst={dst_resolved}")
+
+    if dst_resolved.exists():
+        if not dst_resolved.is_dir():
+            raise ValueError(f"Refusing non-directory MIRROROPD_VENV_DST: {dst_resolved}")
+        sentinel = dst_resolved / VENV_MANAGED_SENTINEL
+        if not sentinel.is_file() and any(dst_resolved.iterdir()):
+            raise ValueError(
+                f"Refusing unmanaged non-empty MIRROROPD_VENV_DST={dst_resolved}; "
+                f"destination must not exist, be empty, or contain {VENV_MANAGED_SENTINEL}"
+            )
+
+    return src_resolved, dst_resolved
+
+
 def ensure_local_venv(
     src: str | os.PathLike[str] | None = None,
     dst: str | os.PathLike[str] | None = None,
 ) -> Path:
-    """Sync ``src`` virtualenv to node-local ``dst`` when missing or stale; fall back to ``src`` on error."""
+    """Sync ``src`` virtualenv to node-local ``dst`` when missing or stale; fall back to ``src`` on I/O error."""
     src_path = default_venv_src() if src is None else Path(src).expanduser()
     dst_path = default_venv_dst() if dst is None else Path(dst).expanduser()
-    if not (src_path / "bin" / "python").exists():
-        return src_path
+    src_resolved, dst_resolved = validate_venv_sync_paths(src_path, dst_path)
 
-    stamp = _build_venv_stamp(src_path)
-    stamp_file = dst_path / ".sync_stamp"
+    if not (src_resolved / "bin" / "python").exists():
+        return src_resolved
+
+    stamp = _build_venv_stamp(src_resolved)
+    stamp_file = dst_resolved / ".sync_stamp"
+    sentinel_file = dst_resolved / VENV_MANAGED_SENTINEL
     if (
-        (dst_path / "bin" / "python").exists()
+        sentinel_file.is_file()
+        and (dst_resolved / "bin" / "python").exists()
         and stamp_file.is_file()
         and stamp_file.read_text(encoding="utf-8").strip() == stamp
     ):
-        return dst_path
+        return dst_resolved
 
-    lock_path = dst_path.parent / f"{dst_path.name}.sync.lock"
+    lock_path = dst_resolved.parent / f"{dst_resolved.name}.sync.lock"
     try:
         with exclusive_lock(lock_path):
+            # Re-verify path ownership inside the lock before any destructive rsync.
+            validate_venv_sync_paths(src_resolved, dst_resolved)
             if (
-                (dst_path / "bin" / "python").exists()
+                sentinel_file.is_file()
+                and (dst_resolved / "bin" / "python").exists()
                 and stamp_file.is_file()
                 and stamp_file.read_text(encoding="utf-8").strip() == stamp
             ):
-                return dst_path
-            dst_path.mkdir(parents=True, exist_ok=True)
+                return dst_resolved
+            dst_resolved.mkdir(parents=True, exist_ok=True)
+            _write_text_atomic(sentinel_file, "mirroropd-managed-venv\n")
             subprocess.run(
-                ["rsync", "-a", "--delete", "--info=stats1", f"{src_path}/", f"{dst_path}/"],
+                [
+                    "rsync",
+                    "-a",
+                    "--delete",
+                    f"--filter=P {VENV_MANAGED_SENTINEL}",
+                    "--info=stats1",
+                    f"{src_resolved}/",
+                    f"{dst_resolved}/",
+                ],
                 check=True,
             )
             _write_text_atomic(stamp_file, stamp + "\n")
-        return dst_path
-    except Exception as exc:
-        print(f"[runtime] Warning: failed to sync {src_path} -> {dst_path} ({exc}); falling back to {src_path}")
-        return src_path
+        return dst_resolved
+    except (OSError, subprocess.SubprocessError) as exc:
+        print(
+            f"[runtime] Warning: failed to sync {src_resolved} -> {dst_resolved} ({exc}); "
+            f"falling back to {src_resolved}"
+        )
+        return src_resolved
 
 
 def resolve_python(
@@ -223,32 +305,25 @@ def maybe_reexec_local_venv(
     return False
 
 
-def _infer_final_update(config: Mapping[str, Any]) -> int | None:
-    trainer = config.get("trainer")
-    if not isinstance(trainer, Mapping):
-        return None
-    budget = trainer.get("update_budget")
-    if isinstance(budget, Mapping) and type(budget.get("total")) is int:
-        return int(budget["total"])
-    total_steps = trainer.get("total_training_steps")
-    if type(total_steps) is int:
-        return int(total_steps)
-    return None
-
-
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="Late-bound runtime CLI for MirrorOPD train/export/eval tasks")
     parser.add_argument("--no-local-venv", action="store_true", help="Do not re-exec into the node-local virtualenv")
     sub = parser.add_subparsers(dest="action", required=True)
 
-    p_train = sub.add_parser("train", help="Compose config, check completion binding, and delegate to train.run_train")
+    p_train = sub.add_parser(
+        "train",
+        help="Delegate training composition, policy, binding, and launch to train.run_train",
+    )
     p_train.add_argument("--name", required=True)
     p_train.add_argument("--config-json", type=Path, default=None)
     p_train.add_argument("--config-yaml", type=Path, default=None)
+    p_train.add_argument("--smoke-profile", default=None)
     p_train.add_argument("--tmp", action="store_true")
     p_train.add_argument("--parent", default=None)
     p_train.add_argument("--model-path", default=None)
+    p_train.add_argument("--teacher-model-path", default=None)
     p_train.add_argument("--local-guard", action="store_true")
+    p_train.add_argument("--allow-inner-readout", action="store_true")
     p_train.add_argument("--dry-run", action="store_true")
     p_train.add_argument("--skip-if-done", action=argparse.BooleanOptionalAction, default=True)
     p_train.add_argument("overrides", nargs="*", help="Extra Hydra overrides")
@@ -303,12 +378,22 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.action == "eval":
         apply_runtime_env(args.model)
+        from examples.mirroropd.launchers import checkpoints
         from examples.mirroropd.launchers import eval as evaluation
 
         out_dir = paths.eval_dir(args.name, args.step, args.suite, tmp=args.tmp)
-        if args.skip_if_done and (out_dir / "summary.json").is_file():
-            print(f"[runtime] skip eval (already complete): {out_dir / 'summary.json'}")
-            return 0
+        if args.skip_if_done:
+            resolved_model_id = evaluation.resolve_expected_model_identity(
+                args.model,
+                export_dir=checkpoints.canonical_hf_dir(paths.ckpt_dir(args.name, args.step, tmp=args.tmp)),
+            )
+            if resolved_model_id is not None and evaluation.is_eval_complete(
+                out_dir,
+                suite=args.suite,
+                expected_model=resolved_model_id,
+            ):
+                print(f"[runtime] skip eval (authoritatively verified): {out_dir}")
+                return 0
         evaluation.run_eval(
             model=args.model,
             suite=args.suite,
@@ -339,42 +424,37 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.action == "train":
         config_source = args.config_yaml or args.config_json
         apply_runtime_env(config_source)
-        from examples.mirroropd.launchers import checkpoints, policy, train
+        from examples.mirroropd.launchers import train
 
-        exp_dir = paths.model_dir(args.name, tmp=args.tmp).resolve()
-        if config_source is not None:
-            composed_cfg = policy.compose_training_config(config_source, overrides=args.overrides)
-        elif args.tmp:
-            composed_cfg = policy.compose_training_config(
-                {
-                    "trainer": {
-                        "logger": ["console"],
-                        "default_local_dir": str(exp_dir / "ckpts"),
-                        "rollout_data_dir": str(exp_dir / "rollouts"),
-                    }
-                },
-                overrides=args.overrides,
-            )
-        else:
-            parser.error("formal training requires --config-yaml or --config-json")
-
-        if args.skip_if_done:
-            expected_binding = checkpoints.train_complete_binding(
-                args.name,
-                composed_cfg,
-                _infer_final_update(composed_cfg),
-            )
-            if checkpoints.is_train_complete(exp_dir, expected_binding=expected_binding):
-                print(f"[runtime] skip train (binding verified): {exp_dir / checkpoints.TRAIN_COMPLETE_FILENAME}")
-                return 0
+        # Delegate ALL composition, validation, overrides, completion binding, and skip/recovery
+        # strictly once to train.run_train() — zero premature skip checks in runtime.py.
+        fallback_tmp_cfg: dict[str, Any] | None = None
+        if config_source is None and args.smoke_profile is None:
+            if not args.tmp:
+                parser.error("formal training requires --config-yaml or --config-json")
+            exp_dir = paths.model_dir(args.name, tmp=True).resolve()
+            fallback_tmp_cfg = {
+                "trainer": {
+                    "logger": ["console"],
+                    "default_local_dir": str(exp_dir / "ckpts"),
+                    "rollout_data_dir": str(exp_dir / "rollouts"),
+                }
+            }
 
         train.run_train(
             args.name,
-            composed_cfg,
+            fallback_tmp_cfg,
+            config_json=args.config_json,
+            config_yaml=args.config_yaml,
+            smoke_profile=args.smoke_profile,
             tmp=args.tmp,
             parent=args.parent,
             model_path=args.model_path,
+            teacher_model_path=args.teacher_model_path,
             local_guard=args.local_guard,
+            allow_inner_readout=args.allow_inner_readout,
+            overrides=args.overrides,
+            skip_if_done=args.skip_if_done,
             dry_run=args.dry_run,
         )
         return 0

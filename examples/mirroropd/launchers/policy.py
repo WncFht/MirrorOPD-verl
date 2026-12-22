@@ -116,6 +116,11 @@ def validate_run_policy(
         for field_name, candidate in output_candidates:
             if candidate and not _is_under(candidate, tmp_base):
                 raise ValueError(f"tmp/smoke output path {field_name}={candidate!r} must be under {tmp_base}")
+        tmp_eval = trainer.get("evaluation")
+        if isinstance(tmp_eval, Mapping):
+            tmp_target = tmp_eval.get("_target_")
+            if isinstance(tmp_target, str) and tmp_target in ALLOWED_EVAL_TARGETS:
+                _validate_native_evaluation_preconditions(cfg, trainer, tmp_target)
         return
 
     # mode == "formal"
@@ -151,6 +156,8 @@ def validate_run_policy(
             f"formal heldout requires trainer.evaluation._target_ in {sorted(ALLOWED_EVAL_TARGETS)}, got {target!r}"
         )
 
+    _validate_native_evaluation_preconditions(cfg, trainer, target)
+
     from verl.trainer.evaluation.config import EvaluationConfig
 
     options = {k: v for k, v in evaluation.items() if k != "_target_"}
@@ -168,6 +175,61 @@ def validate_run_policy(
     banks = parsed.schedules["banks"]
     if not (banks.due(0, 1) and banks.every == 1 and banks.start <= 1):
         raise ValueError("formal heldout banks must run initially and every outer")
+
+    actor_ref = cfg.get("actor_rollout_ref")
+    actor_cfg = actor_ref.get("actor") if isinstance(actor_ref, Mapping) else None
+    ckpt_cfg = actor_cfg.get("checkpoint") if isinstance(actor_cfg, Mapping) else None
+    if isinstance(ckpt_cfg, Mapping) and "save_contents" in ckpt_cfg and "load_contents" in ckpt_cfg:
+        from omegaconf import OmegaConf
+
+        from verl.trainer.evaluation.checkpoint import validate_checkpoint_policy
+
+        validate_checkpoint_policy(OmegaConf.create(cfg), final_export=parsed.final_export)
+
+
+def _validate_native_evaluation_preconditions(
+    cfg: Mapping[str, Any],
+    trainer: Mapping[str, Any],
+    target: str,
+) -> None:
+    """Enforce native ``EvaluationCoordinator`` / ``PerInnerReadout`` fresh-run & sync preconditions."""
+    if "val_before_train" in trainer and trainer["val_before_train"] is not True:
+        raise ValueError(f"{target} requires trainer.val_before_train=True, got {trainer['val_before_train']!r}")
+
+    resume_mode = trainer.get("resume_mode", "disable")
+    if resume_mode != "disable":
+        raise ValueError(f"{target} requires a fresh run with trainer.resume_mode='disable', got {resume_mode!r}")
+
+    if trainer.get("resume_from_path"):
+        raise ValueError(
+            f"{target} requires a fresh run without trainer.resume_from_path={trainer.get('resume_from_path')!r}"
+        )
+
+    test_freq = trainer.get("test_freq")
+    if test_freq is not None and int(test_freq) > 0:
+        raise ValueError(f"{target} owns schedules and requires trainer.test_freq <= 0, got {test_freq!r}")
+
+    v1_cfg = trainer.get("v1")
+    if isinstance(v1_cfg, Mapping) and "trainer_mode" in v1_cfg and v1_cfg["trainer_mode"] != "sync":
+        raise ValueError(
+            f"{target} requires synchronous training (trainer.v1.trainer_mode='sync'), got {v1_cfg['trainer_mode']!r}"
+        )
+
+    distill = cfg.get("distillation")
+    if isinstance(distill, Mapping) and "execution_mode" in distill and distill["execution_mode"] != "shared_sync":
+        raise ValueError(
+            f"{target} requires shared-teacher synchronous training (distillation.execution_mode='shared_sync'), "
+            f"got {distill['execution_mode']!r}"
+        )
+
+    actor_ref = cfg.get("actor_rollout_ref")
+    if isinstance(actor_ref, Mapping):
+        rollout = actor_ref.get("rollout")
+        if isinstance(rollout, Mapping) and "n" in rollout and rollout["n"] != 1:
+            raise ValueError(
+                f"{target} requires one training trajectory per question (actor_rollout_ref.rollout.n=1), "
+                f"got {rollout['n']!r}"
+            )
 
 
 def _compose_from_dir(
@@ -239,6 +301,42 @@ def compose_training_config(
         return _compose_from_dir(tmp_dir, "config", overrides=overrides, env=env)
 
 
+def compose_on_ppo_base(
+    config_overrides: Mapping[str, Any],
+    *,
+    overrides: Sequence[str] = (),
+    env: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    """Compose ``config_overrides`` on top of canonical ``verl/trainer/config/ppo_trainer.yaml`` via Hydra."""
+    from omegaconf import OmegaConf
+
+    plain = _to_plain(config_overrides, resolve=False)
+    if not isinstance(plain, Mapping):
+        raise TypeError(f"config_overrides must be a mapping, got {type(config_overrides).__name__}")
+
+    ppo_config_dir = (paths.REPO_ROOT / "verl" / "trainer" / "config").resolve()
+    if not (ppo_config_dir / "ppo_trainer.yaml").is_file():
+        raise FileNotFoundError(f"Canonical PPO base config not found: {ppo_config_dir / 'ppo_trainer.yaml'}")
+
+    payload = dict(plain)
+    existing_hydra = payload.get("hydra")
+    hydra_block: dict[str, Any] = dict(existing_hydra) if isinstance(existing_hydra, Mapping) else {}
+    existing_searchpath = hydra_block.get("searchpath")
+    is_seq = isinstance(existing_searchpath, Sequence) and not isinstance(existing_searchpath, str | bytes)
+    searchpath = list(existing_searchpath) if is_seq else []
+    ppo_search = f"file://{ppo_config_dir}"
+    if ppo_search not in searchpath:
+        searchpath.append(ppo_search)
+    hydra_block["searchpath"] = searchpath
+    payload["hydra"] = hydra_block
+    payload["defaults"] = ["ppo_trainer", "_self_"]
+
+    with tempfile.TemporaryDirectory() as temporary:
+        tmp_dir = Path(temporary)
+        OmegaConf.save(OmegaConf.create(payload), tmp_dir / "config.yaml")
+        return _compose_from_dir(tmp_dir, "config", overrides=overrides, env=env)
+
+
 def smoke_profile_config(
     profile: str,
     *,
@@ -246,7 +344,7 @@ def smoke_profile_config(
     student_model: str | os.PathLike[str],
     teacher_model: str | os.PathLike[str] | None = None,
 ) -> dict[str, Any]:
-    """Build a policy-validated ``--tmp`` smoke training config for one distillation profile."""
+    """Build a policy-validated ``--tmp`` smoke training config composed on canonical ``ppo_trainer.yaml``."""
     if profile not in SMOKE_PROFILES:
         raise ValueError(f"Unsupported smoke profile {profile!r}; expected one of {sorted(SMOKE_PROFILES)}")
 
@@ -341,7 +439,7 @@ def smoke_profile_config(
         calculate_entropy = False
         n_gpus = 2
 
-    cfg: dict[str, Any] = {
+    profile_overrides: dict[str, Any] = {
         "hydra": {"run": {"dir": str(exp_dir / "logs")}},
         "data": {
             "train_batch_size": 2 * n_gpus,
@@ -353,15 +451,18 @@ def smoke_profile_config(
             "seed": 42,
         },
         "actor_rollout_ref": {
+            "hybrid_engine": True,
             "model": {
                 "path": student,
                 "use_remove_padding": True,
+                "use_fused_kernels": False,
                 "enable_gradient_checkpointing": True,
             },
             "actor": {
                 "strategy": "fsdp2",
                 "ppo_mini_batch_size": 2 * n_gpus,
                 "ppo_epochs": ppo_epochs,
+                "ppo_micro_batch_size": None,
                 "ppo_micro_batch_size_per_gpu": 1,
                 "use_dynamic_bsz": True,
                 "ppo_max_token_len_per_gpu": 4096,
@@ -421,7 +522,9 @@ def smoke_profile_config(
             "default_local_dir": str(exp_dir / "ckpts"),
             "rollout_data_dir": str(exp_dir / "rollouts"),
             "validation_data_dir": str(exp_dir / "validation"),
+            "evaluation": None,
         },
     }
+    cfg = compose_on_ppo_base(profile_overrides)
     validate_run_policy(cfg, mode="tmp")
     return cfg

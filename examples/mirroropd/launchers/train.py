@@ -378,7 +378,8 @@ def run_train(
         if not hydra_run_dir.is_relative_to(exp_dir):
             raise ValueError(f"hydra.run.dir={str(hydra_run_dir)!r} must be inside {exp_dir}")
 
-    # Deterministic completion binding excludes ephemeral per-attempt receipt paths.
+    # Deterministic completion binding uses the composed immutable input config ONLY
+    # (before per-attempt MIRROROPD_RUN_RECEIPT or node-local py_executable overrides).
     expected_final_update = _infer_final_update(effective_cfg)
     expected_binding = checkpoints.train_complete_binding(exp_name, effective_cfg, expected_final_update)
 
@@ -386,7 +387,11 @@ def run_train(
         print(f"[train] skip train (binding verified): {exp_dir / checkpoints.TRAIN_COMPLETE_FILENAME}")
         return exp_dir
 
-    # Load SwanLab secret only after policy checks pass and never serialize it into config.yaml.
+    # Dry-run validates composition, policy, containment, and binding with ZERO disk side effects.
+    if dry_run:
+        return exp_dir
+
+    # Load SwanLab secret only after policy checks pass and never serialize it into launch configs.
     if not tmp:
         run_env["SWANLAB_API_KEY"] = paths.load_swanlab_key(run_env)
 
@@ -403,9 +408,12 @@ def run_train(
         launch_cfg["hydra"] = {"run": {"dir": str(exp_dir / "logs")}}
 
     attempt_id = f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:12]}"
+    attempt_dir = exp_dir / "attempts" / attempt_id
+    attempt_dir.mkdir(parents=True, exist_ok=False)
+
     receipt_path: Path | None = None
     if not tmp:
-        receipt_path = exp_dir / "logs" / f"swanlab_receipt.{attempt_id}.json"
+        receipt_path = attempt_dir / "swanlab_receipt.json"
         if receipt_path.exists():
             raise RuntimeError(f"Attempt receipt path already exists: {receipt_path}")
         run_env["MIRROROPD_RUN_RECEIPT"] = str(receipt_path)
@@ -418,7 +426,9 @@ def run_train(
     ckpts_dir = Path(str(trainer["default_local_dir"])).expanduser().resolve()
     ckpts_dir.mkdir(parents=True, exist_ok=True)
 
-    _write_text_atomic(exp_dir / "config.yaml", _dump_yaml(launch_cfg))
+    # Serialize per-attempt launch config in its own directory; NEVER overwrite immutable exp_dir/config.yaml.
+    launch_config_path = attempt_dir / "launch_config.yaml"
+    _write_text_atomic(launch_config_path, _dump_yaml(launch_cfg))
 
     meta: dict[str, Any] = {
         "name": exp_name,
@@ -428,21 +438,19 @@ def run_train(
         "created_at": datetime.now(timezone.utc).isoformat(),
         "model_path": str(model_path or actor_model),
         "attempt_id": attempt_id,
+        "launch_config": str(launch_config_path),
         "config_sha256": expected_binding["config_sha256"],
     }
     _write_text_atomic(exp_dir / "meta.json", json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
-
-    if dry_run:
-        return exp_dir
 
     cmd = [
         sys.executable,
         "-m",
         "verl.trainer.main_ppo",
         "--config-path",
-        str(exp_dir),
+        str(attempt_dir),
         "--config-name",
-        "config",
+        "launch_config",
     ]
     subprocess.run(cmd, cwd=str(paths.REPO_ROOT), env=run_env, check=True)
 
@@ -492,7 +500,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     p_train.add_argument("--local-guard", action="store_true", help="Preserve local Ray guard env vars")
     p_train.add_argument("--allow-inner-readout", action="store_true", help="Explicitly allow inner heldout readout")
     p_train.add_argument("--skip-if-done", action=argparse.BooleanOptionalAction, default=True)
-    p_train.add_argument("--dry-run", action="store_true", help="Validate and write artifacts without launching")
+    p_train.add_argument("--dry-run", action="store_true", help="Validate without writing files or launching")
     p_train.add_argument("overrides", nargs="*", help="Extra Hydra overrides")
 
     p_fork = sub.add_parser("fork", help="Fork FSDP checkpoint via hardlinks")

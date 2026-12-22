@@ -347,13 +347,14 @@ def build_workflow_tasks(
         ckpt_dir = _step_dir(exp_name, s, tmp=tmp)
         hf_dir = checkpoints.canonical_hf_dir(ckpt_dir)
         eval_dir = paths.eval_dir(exp_name, s, suite, tmp=tmp)
-        if skip_completed and evaluation.is_eval_complete(eval_dir, suite=suite):
-            continue
-
         suffix = "" if single_step else f"_u{s}"
+
+        # Strictly separate HF export completion from evaluation completion:
+        # NEVER skip an HF export step based on an existing evaluation directory!
         export_done = checkpoints.is_hf_export_complete(ckpt_dir, hf_dir)
+        skip_export = skip_completed and train_task_id is None and export_done
         export_id: int | None = None
-        if not (skip_completed and export_done):
+        if not skip_export:
             export_cmd = [
                 py,
                 "-m",
@@ -382,6 +383,20 @@ def build_workflow_tasks(
             )
 
         if mode == "train_export":
+            continue
+
+        # Only skip evaluation when the current HF export is already complete and its content
+        # identity matches the authoritatively verified evaluation directory!
+        eval_done = False
+        if skip_export:
+            current_model_id = evaluation.resolve_expected_model_identity(hf_dir)
+            if current_model_id is not None:
+                eval_done = evaluation.is_eval_complete(
+                    eval_dir,
+                    suite=suite,
+                    expected_model=current_model_id,
+                )
+        if eval_done:
             continue
 
         # Internal single-step eval invocation uses --step <s_update> for the runtime eval subcommand.

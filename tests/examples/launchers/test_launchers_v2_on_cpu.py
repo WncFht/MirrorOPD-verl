@@ -38,11 +38,16 @@ def _formal_cfg(tmp_path: Path, *, target: str = policy.COORDINATOR_TARGET, extr
         "trainer": {
             "logger": ["console", "swanlab"],
             "use_v1": True,
+            "val_before_train": True,
+            "resume_mode": "disable",
+            "test_freq": -1,
+            "v1": {"trainer_mode": "sync"},
             "default_local_dir": str(tmp_path / "models" / "exp" / "ckpts"),
             "rollout_data_dir": str(tmp_path / "models" / "exp" / "rollouts"),
             "evaluation": evaluation,
         },
-        "actor_rollout_ref": {"model": {"path": "student"}},
+        "distillation": {"execution_mode": "shared_sync"},
+        "actor_rollout_ref": {"model": {"path": "student"}, "rollout": {"n": 1}},
     }
 
 
@@ -244,6 +249,175 @@ def test_policy_strict_target_option_validation(monkeypatch: pytest.MonkeyPatch,
         policy.validate_run_policy(unknown_cfg, mode="formal")
 
 
+def test_policy_enforces_native_evaluation_coordinator_preconditions(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
+    store = tmp_path / "store"
+
+    for target in (policy.COORDINATOR_TARGET, policy.PER_INNER_TARGET):
+        base = _formal_cfg(store, target=target)
+        policy.validate_run_policy(base, mode="formal", env={"SWANLAB_MODE": "cloud"})
+
+        # P0-2: val_before_train=False and non-disable resume_mode MUST be rejected!
+        with pytest.raises(ValueError, match="val_before_train=True"):
+            policy.validate_run_policy(
+                {**base, "trainer": {**base["trainer"], "val_before_train": False}},
+                mode="formal",
+                env={"SWANLAB_MODE": "cloud"},
+            )
+        for bad_resume in ("auto", "resume_path", None):
+            with pytest.raises(ValueError, match="resume_mode='disable'"):
+                policy.validate_run_policy(
+                    {**base, "trainer": {**base["trainer"], "resume_mode": bad_resume}},
+                    mode="formal",
+                    env={"SWANLAB_MODE": "cloud"},
+                )
+        with pytest.raises(ValueError, match="resume_from_path"):
+            policy.validate_run_policy(
+                {**base, "trainer": {**base["trainer"], "resume_from_path": "/tmp/ckpt"}},
+                mode="formal",
+                env={"SWANLAB_MODE": "cloud"},
+            )
+        with pytest.raises(ValueError, match="test_freq <= 0"):
+            policy.validate_run_policy(
+                {**base, "trainer": {**base["trainer"], "test_freq": 1}},
+                mode="formal",
+                env={"SWANLAB_MODE": "cloud"},
+            )
+        with pytest.raises(ValueError, match="trainer_mode='sync'"):
+            policy.validate_run_policy(
+                {**base, "trainer": {**base["trainer"], "v1": {"trainer_mode": "separate_async"}}},
+                mode="formal",
+                env={"SWANLAB_MODE": "cloud"},
+            )
+        with pytest.raises(ValueError, match="execution_mode='shared_sync'"):
+            policy.validate_run_policy(
+                {**base, "distillation": {"execution_mode": "standalone"}},
+                mode="formal",
+                env={"SWANLAB_MODE": "cloud"},
+            )
+        with pytest.raises(ValueError, match="rollout.n=1"):
+            policy.validate_run_policy(
+                {**base, "actor_rollout_ref": {"model": {"path": "student"}, "rollout": {"n": 2}}},
+                mode="formal",
+                env={"SWANLAB_MODE": "cloud"},
+            )
+
+        # Native preconditions also enforced if EvaluationCoordinator/PerInnerReadout is configured in tmp mode.
+        tmp_exp = paths.model_dir("tmp-eval-precond", tmp=True)
+        tmp_with_eval = {
+            "trainer": {
+                "logger": ["console"],
+                "default_local_dir": str(tmp_exp / "ckpts"),
+                "rollout_data_dir": str(tmp_exp / "rollouts"),
+                "val_before_train": False,
+                "resume_mode": "auto",
+                "evaluation": base["trainer"]["evaluation"],
+            }
+        }
+        with pytest.raises(ValueError, match="val_before_train=True"):
+            policy.validate_run_policy(tmp_with_eval, mode="tmp")
+
+
+def test_p0_runs_formal_configs_and_fresh_fork_continuation_match_coordinator_contract(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from examples.mirroropd.research.studies.offline_fkl import p0_runs
+    from verl.trainer.evaluation.checkpoint import validate_checkpoint_policy
+    from verl.trainer.evaluation.config import EvaluationConfig
+    from verl.trainer.evaluation.generation_contract import require_current_generation
+    from verl.trainer.ppo.readout_callback import readout_definition
+    from verl.trainer.ppo.utils import need_critic, need_reference_policy
+    from verl.utils.config import validate_config
+
+    monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
+    monkeypatch.setenv("MODEL_ROOT", str(tmp_path / "models"))
+    _make_hf_model(p0_runs.b3_weak_hf())
+    _make_hf_model(p0_runs.b3_strong_hf())
+
+    for arm in p0_runs.select_p0_arms("all"):
+        cfg = p0_runs.build_p0_arm_config(arm, mode="formal", validate_distillation=True, validate_policy=True)
+        assert cfg["trainer"]["val_before_train"] is True
+        assert cfg["trainer"]["resume_mode"] == "disable"
+        assert cfg["trainer"]["resume_from_path"] is None
+        assert cfg["trainer"]["test_freq"] == -1
+        assert cfg["actor_rollout_ref"]["rollout"]["n"] == 1
+
+        oc = OmegaConf.create(cfg)
+        # Verify real verl PPO validation + EvaluationCoordinator preconditions!
+        validate_config(oc, use_reference_policy=need_reference_policy(oc), use_critic=need_critic(oc))
+        cb_cls, cb_opts = readout_definition(oc)
+        assert cb_cls is EvaluationCoordinator
+        require_current_generation(oc, independent_engine=True)
+        parsed_eval = EvaluationConfig.parse(cb_opts)
+        assert oc.trainer.v1.trainer_mode == "sync" and oc.distillation.execution_mode == "shared_sync"
+        assert oc.trainer.test_freq <= 0 and oc.trainer.get("resume_mode", "disable") == "disable"
+        assert oc.trainer.val_before_train and oc.actor_rollout_ref.rollout.n == 1
+        validate_checkpoint_policy(oc, final_export=parsed_eval.final_export)
+
+        # Trying to force incompatible resume_mode or val_before_train=false via overrides MUST fail policy!
+        with pytest.raises(ValueError, match="resume_mode='disable'"):
+            p0_runs.build_p0_arm_config(arm, mode="formal", overrides=["trainer.resume_mode=auto"])
+        with pytest.raises(ValueError, match="val_before_train=True"):
+            p0_runs.build_p0_arm_config(arm, mode="formal", overrides=["trainer.val_before_train=false"])
+
+    # Explicit --resume-from fresh-fork continuation: accepts HF or exported FSDP, rejects unexported FSDP.
+    ckpt_dir = _make_full_ckpt(tmp_path / "parent_run" / "ckpts" / "global_step_1", global_step=1, update=16)
+    arm0 = p0_runs.select_p0_arms("weak_rkl")[0]
+    with pytest.raises(ValueError, match="exported HF checkpoint"):
+        p0_runs.build_p0_arm_config(arm0, mode="formal", exp_name_override="p0-fork", resume_from=ckpt_dir)
+
+    exported_hf = _make_hf_model(checkpoints.canonical_hf_dir(ckpt_dir))
+    (exported_hf / "export_source.json").write_text(
+        json.dumps(checkpoints._export_manifest(ckpt_dir)), encoding="utf-8"
+    )
+    fork_cfg = p0_runs.build_p0_arm_config(arm0, mode="formal", exp_name_override="p0-fork", resume_from=ckpt_dir)
+    assert fork_cfg["actor_rollout_ref"]["model"]["path"] == str(exported_hf.resolve())
+    assert fork_cfg["trainer"]["val_before_train"] is True
+    assert fork_cfg["trainer"]["resume_mode"] == "disable"
+    assert fork_cfg["trainer"]["resume_from_path"] is None
+
+    # CLI prepare-runs --resume-from requires single arm and --run-suffix.
+    with pytest.raises(ValueError, match="single P0 arm"):
+        p0_runs.cmd_prepare_runs(
+            p0_runs.build_parser().parse_args(
+                [
+                    "prepare-runs",
+                    "--arms",
+                    "all",
+                    "--resume-from",
+                    str(exported_hf),
+                    "--run-suffix",
+                    "cont1",
+                    "--dry-run",
+                ]
+            )
+        )
+    with pytest.raises(ValueError, match="--run-suffix"):
+        p0_runs.cmd_prepare_runs(
+            p0_runs.build_parser().parse_args(
+                ["prepare-runs", "--arms", "weak_rkl", "--resume-from", str(exported_hf), "--dry-run"]
+            )
+        )
+    manifest = p0_runs.cmd_prepare_runs(
+        p0_runs.build_parser().parse_args(
+            [
+                "prepare-runs",
+                "--arms",
+                "weak_rkl",
+                "--resume-from",
+                str(ckpt_dir),
+                "--run-suffix",
+                "cont1",
+                "--dry-run",
+            ]
+        )
+    )
+    assert manifest[0]["continuation_mode"] == "fresh_fork"
+    assert manifest[0]["init_hf_path"] == str(exported_hf.resolve())
+
+
 def test_compose_training_config_preserves_hydra_defaults_and_mapping(tmp_path: Path) -> None:
     extra = tmp_path / "extra_search"
     extra.mkdir()
@@ -282,6 +456,10 @@ def test_compose_training_config_preserves_hydra_defaults_and_mapping(tmp_path: 
 def test_smoke_profile_config_and_real_pkg_reward_loader(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, profile: str
 ) -> None:
+    from verl.trainer.ppo.utils import need_critic, need_reference_policy
+    from verl.utils.config import validate_config
+    from verl.workers.config.execution import prepare_execution
+
     monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
     cfg = policy.smoke_profile_config(
         profile,
@@ -297,6 +475,19 @@ def test_smoke_profile_config_and_real_pkg_reward_loader(
         "name": policy.REWARD_FUNC_NAME,
     }
     assert cfg["distillation"]["teacher_models"]["teacher_model"]["model_path"] == str(tmp_path / "teacher")
+
+    # P0-3: Verify canonical PPO base composition and real verl PPO preflight contract!
+    oc = OmegaConf.create(cfg)
+    assert "reward_model" in cfg["reward"]
+    assert oc.reward.reward_model.enable is False
+    assert isinstance(oc.reward.reward_model.rollout.full_determinism, bool)
+    assert isinstance(oc.actor_rollout_ref.rollout.full_determinism, bool)
+    assert "transfer_queue" in cfg and isinstance(oc.transfer_queue.enable, bool)
+    assert oc.actor_rollout_ref.rollout.prompt_length == 256
+    assert oc.actor_rollout_ref.rollout.response_length == 128
+    assert "ray_kwargs" in cfg and "global_profiler" in cfg and "skip" in cfg
+    prepare_execution(oc)
+    validate_config(oc, use_reference_policy=need_reference_policy(oc), use_critic=need_critic(oc))
 
     # Verify default teacher falls back to student when omitted.
     self_cfg = policy.smoke_profile_config(profile, name=f"self-{profile}", student_model=tmp_path / "student")
@@ -603,47 +794,103 @@ def test_per_inner_readout_cadence_rejection_and_tracking(monkeypatch: pytest.Mo
     with pytest.raises(ValueError, match="heldout_cadence"):
         callbacks.PerInnerReadout(config={}, options={"heldout_cadence": "every_token"})
 
-    # Default outer cadence.
+    # Default outer cadence delegates cleanly to native EvaluationCoordinator.on_before_weight_sync.
+    before_sync_calls: list[tuple[str, int, object]] = []
+
+    def fake_super_before_sync(self, trainer, batch, outer):
+        before_sync_calls.append((self.heldout_cadence, outer, batch))
+        self.pending_outer = outer
+        self.before_sync = True
+        try:
+            return self.validate(trainer, live_payload_bytes=128)
+        finally:
+            self.before_sync = False
+
+    monkeypatch.setattr(EvaluationCoordinator, "on_before_weight_sync", fake_super_before_sync)
+
     outer_cb = callbacks.PerInnerReadout(config={}, options={"output": "out"})
     assert outer_cb.heldout_cadence == "outer"
     assert outer_cb.requires_optimizer_update_readout is False
     assert outer_cb.requires_full_vocab_readout is True
     assert captured_options[-1] == {"output": "out"}
 
-    # Outer cadence skips on_optimizer_update and runs on_before_weight_sync.
-    validate_calls: list[int] = []
+    validate_calls: list[tuple[int, int]] = []
     monkeypatch.setattr(
-        outer_cb,
+        EvaluationCoordinator,
         "validate",
-        lambda trainer, **kw: validate_calls.append(outer_cb.pending_outer) or {"ok": 1.0},
+        lambda self, trainer, live_payload_bytes=0, **kw: validate_calls.append(
+            (self.pending_outer, live_payload_bytes)
+        )
+        or {"ok": 1.0},
     )
     trainer_stub = SimpleNamespace(actor_optimizer_step=12, global_steps=3, reuse_controller=SimpleNamespace(current=4))
     assert outer_cb.on_optimizer_update(trainer_stub) == {}
-    assert outer_cb.on_before_weight_sync(trainer_stub, batch=None, outer=3) == {"ok": 1.0}
-    assert validate_calls == [3]
+    batch_sentinel = object()
+    assert outer_cb.on_before_weight_sync(trainer_stub, batch=batch_sentinel, outer=3) == {"ok": 1.0}
+    assert before_sync_calls == [("outer", 3, batch_sentinel)]
+    assert validate_calls == [(3, 128)]
 
-    # Inner cadence sets requires_optimizer_update_readout=True, skips on_before_weight_sync, finishes event.
+    # Inner cadence: on_before_weight_sync runs native trajectory/history lifecycle while suppressing
+    # duplicate outer validation, and on_optimizer_update tracks exact per-outer inner steps across
+    # changing or shortened reuse schedules!
     inner_cb = callbacks.PerInnerReadout(config={}, options={"heldout_cadence": "inner", "output": "out"})
     assert inner_cb.heldout_cadence == "inner"
     assert inner_cb.requires_optimizer_update_readout is True
     assert inner_cb.requires_full_vocab_readout is True
-    assert inner_cb.on_before_weight_sync(trainer_stub, batch=None, outer=3) == {}
 
+    validate_calls.clear()
+    before_sync_calls.clear()
     finished_events: list[dict] = []
     event_stub = SimpleNamespace(finish=lambda *, metadata: finished_events.append(metadata))
 
-    def fake_validate(trainer, **kw):
-        inner_cb.pending_events[inner_cb.pending_outer] = (event_stub, {"m": 1})
+    def fake_super_validate(self, trainer, **kw):
+        validate_calls.append((self.pending_outer, kw.get("live_payload_bytes", 0)))
+        self.pending_events[self.pending_outer] = (event_stub, {"step": self.pending_outer})
         return {"eval/rkl": 0.25}
 
-    monkeypatch.setattr(inner_cb, "validate", fake_validate)
-    metrics = inner_cb.on_optimizer_update(trainer_stub)
-    assert metrics["eval/rkl"] == 0.25
-    assert metrics["step/inner"] == 4.0
-    assert metrics["step/reuse"] == 4.0
-    assert metrics["step/rollout_batch"] == 3.0
-    assert 12 in inner_cb.completed
-    assert finished_events == [{"m": 1}]
+    monkeypatch.setattr(EvaluationCoordinator, "validate", fake_super_validate)
+
+    # Outer 1 has 3 inner updates (reuse=3), outer 2 has 2 inner updates (reuse=2),
+    # outer 3 has 1 shortened inner update (reuse=4): old `step % reuse` gave WRONG inner=2 at step=4!
+    observed_coords: list[tuple[float, float, float]] = []
+    schedule = [
+        (1, 1, 3),
+        (1, 2, 3),
+        (1, 3, 3),
+        (2, 4, 2),
+        (2, 5, 2),
+        (3, 6, 4),
+    ]
+    prev_outer = None
+    for outer_idx, opt_step, cur_reuse in schedule:
+        if prev_outer is not None and outer_idx != prev_outer:
+            # End of prior outer runs native on_before_weight_sync without duplicating validate().
+            before_count = len(validate_calls)
+            assert inner_cb.on_before_weight_sync(trainer_stub, batch=batch_sentinel, outer=prev_outer) == {}
+            assert len(validate_calls) == before_count
+        prev_outer = outer_idx
+        t_step = SimpleNamespace(
+            actor_optimizer_step=opt_step,
+            global_steps=outer_idx,
+            reuse_controller=SimpleNamespace(current=cur_reuse),
+        )
+        metrics = inner_cb.on_optimizer_update(t_step)
+        assert metrics["eval/rkl"] == 0.25
+        assert metrics["step/rollout_batch"] == float(outer_idx)
+        observed_coords.append((metrics["step/outer"], metrics["step/inner"], metrics["step/reuse"]))
+        assert opt_step in inner_cb.completed
+
+    assert inner_cb.on_before_weight_sync(trainer_stub, batch=batch_sentinel, outer=3) == {}
+    assert [c[1] for c in before_sync_calls] == [1, 2, 3]
+    assert observed_coords == [
+        (1.0, 1.0, 3.0),
+        (1.0, 2.0, 3.0),
+        (1.0, 3.0, 3.0),
+        (2.0, 1.0, 2.0),
+        (2.0, 2.0, 2.0),
+        (3.0, 1.0, 4.0),
+    ]
+    assert len(finished_events) == 6
 
     # _UpdateTracking remaps step to step/optimizer and falls back to step when absent.
     logged: list[tuple[dict, int, object]] = []
@@ -745,9 +992,10 @@ def test_resolve_python_env_overrides_and_reexec_flags(monkeypatch: pytest.Monke
     disabled_env = {**env, "MIRROROPD_DISABLE_LOCAL_VENV": "1"}
     assert runtime.resolve_python(env=disabled_env) == Path(sys.executable)
 
-    # Pre-populate matching local venv stamp so resolve_python returns dst without rsync.
+    # Pre-populate matching managed local venv stamp + ownership sentinel so resolve_python returns dst without rsync.
     (dst / "bin").mkdir(parents=True)
     (dst / "bin" / "python").write_text("#!/bin/sh\n", encoding="utf-8")
+    (dst / runtime.VENV_MANAGED_SENTINEL).write_text("mirroropd-managed-venv\n", encoding="utf-8")
     (dst / ".sync_stamp").write_text(runtime._build_venv_stamp(src) + "\n", encoding="utf-8")
     assert runtime.resolve_python(env=env) == dst / "bin" / "python"
 
@@ -790,7 +1038,92 @@ def test_runtime_cli_export_checks_export_source_receipt(monkeypatch: pytest.Mon
     assert export_calls == []
 
 
-def test_runtime_cli_train_checks_completion_binding(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+def test_ensure_local_venv_ownership_guard_blocks_unsafe_and_unmanaged_dst(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
+    src = tmp_path / "src_venv"
+    (src / "bin").mkdir(parents=True)
+    (src / "bin" / "python").write_text("#!/bin/sh\n", encoding="utf-8")
+    (src / "pyvenv.cfg").write_text("home = /usr/bin\n", encoding="utf-8")
+
+    rsync_calls: list[list[str]] = []
+
+    def fake_rsync(cmd: list[str], **kwargs) -> None:
+        rsync_calls.append(list(cmd))
+        dst_dir = Path(cmd[-1])
+        (dst_dir / "bin").mkdir(parents=True, exist_ok=True)
+        (dst_dir / "bin" / "python").write_text("#!/bin/sh\n", encoding="utf-8")
+
+    monkeypatch.setattr(runtime.subprocess, "run", fake_rsync)
+
+    # 1. Existing non-empty unmanaged destination MUST raise ValueError BEFORE rsync is invoked!
+    unmanaged = tmp_path / "user_data"
+    unmanaged.mkdir()
+    (unmanaged / "precious.txt").write_text("keep-me", encoding="utf-8")
+    with pytest.raises(ValueError, match="unmanaged non-empty"):
+        runtime.ensure_local_venv(src=src, dst=unmanaged)
+    assert rsync_calls == []
+    assert (unmanaged / "precious.txt").read_text(encoding="utf-8") == "keep-me"
+
+    # 2. Overlapping src / dst MUST be rejected BEFORE rsync!
+    nested_parent = tmp_path / "venv_parent"
+    nested_src = nested_parent / "src_venv"
+    (nested_src / "bin").mkdir(parents=True)
+    (nested_src / "bin" / "python").write_text("#!/bin/sh\n", encoding="utf-8")
+    for bad_dst in (nested_src, nested_src / "nested", nested_parent):
+        with pytest.raises(ValueError, match="overlapping"):
+            runtime.ensure_local_venv(src=nested_src, dst=bad_dst)
+    assert rsync_calls == []
+
+    # 3. Root, /tmp, home, repo root, workspace root, store root MUST be rejected BEFORE rsync!
+    for dangerous in (
+        Path("/"),
+        Path("/tmp"),
+        Path.home(),
+        paths.REPO_ROOT,
+        paths.workspace_root(),
+        paths.store_root(),
+    ):
+        with pytest.raises(ValueError, match="unsafe MIRROROPD_VENV_DST"):
+            runtime.ensure_local_venv(src=src, dst=dangerous)
+    assert rsync_calls == []
+
+    # 4. Symlink destination and regular file destination MUST be rejected BEFORE rsync!
+    real_dir = tmp_path / "real_target"
+    real_dir.mkdir()
+    link_dst = tmp_path / "link_dst"
+    link_dst.symlink_to(real_dir)
+    with pytest.raises(ValueError, match="symlink"):
+        runtime.ensure_local_venv(src=src, dst=link_dst)
+    file_dst = tmp_path / "regular_file"
+    file_dst.write_text("x", encoding="utf-8")
+    with pytest.raises(ValueError, match="non-directory"):
+        runtime.ensure_local_venv(src=src, dst=file_dst)
+    assert rsync_calls == []
+
+    # 5. Non-existent or empty destination writes sentinel + protects sentinel from --delete!
+    fresh_dst = tmp_path / "managed_venv"
+    synced = runtime.ensure_local_venv(src=src, dst=fresh_dst)
+    assert synced == fresh_dst.resolve()
+    assert (fresh_dst / runtime.VENV_MANAGED_SENTINEL).is_file()
+    assert (fresh_dst / ".sync_stamp").is_file()
+    assert len(rsync_calls) == 1
+    assert f"--filter=P {runtime.VENV_MANAGED_SENTINEL}" in rsync_calls[0]
+
+    # Second call hits cached stamp without re-running rsync.
+    assert runtime.ensure_local_venv(src=src, dst=fresh_dst) == fresh_dst.resolve()
+    assert len(rsync_calls) == 1
+
+    # Stale stamp on managed dir IS allowed to re-sync cleanly!
+    (fresh_dst / ".sync_stamp").write_text("old-stamp\n", encoding="utf-8")
+    assert runtime.ensure_local_venv(src=src, dst=fresh_dst) == fresh_dst.resolve()
+    assert len(rsync_calls) == 2
+
+
+def test_runtime_cli_train_delegates_skip_strictly_to_run_train(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
     monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
     exp_dir = paths.model_dir("rt-smoke", tmp=True)
     cfg_yaml = tmp_path / "smoke.yaml"
@@ -798,6 +1131,7 @@ def test_runtime_cli_train_checks_completion_binding(monkeypatch: pytest.MonkeyP
         "trainer:\n"
         "  logger: [console]\n"
         "  total_training_steps: 2\n"
+        "  save_freq: -1\n"
         f"  default_local_dir: {exp_dir}/ckpts\n"
         f"  rollout_data_dir: {exp_dir}/rollouts\n",
         encoding="utf-8",
@@ -805,23 +1139,207 @@ def test_runtime_cli_train_checks_completion_binding(monkeypatch: pytest.MonkeyP
 
     from examples.mirroropd.launchers import train
 
-    train_calls: list[tuple[str, dict]] = []
-    monkeypatch.setattr(train, "run_train", lambda name, cfg, **kw: train_calls.append((name, dict(cfg))) or exp_dir)
-
-    # Stale/bare TRAIN_COMPLETE must NOT cause skip.
-    exp_dir.mkdir(parents=True)
-    (exp_dir / checkpoints.TRAIN_COMPLETE_FILENAME).write_text('{"final_update": 2}\n', encoding="utf-8")
-    assert (
-        runtime.main(["--no-local-venv", "train", "--name", "rt-smoke", "--tmp", "--config-yaml", str(cfg_yaml)]) == 0
-    )
-    assert len(train_calls) == 1
-
-    # Valid binding causes --skip-if-done to skip cleanly.
-    train_calls.clear()
+    # 1. runtime.py MUST NOT perform a premature skip before train.run_train()!
     composed = policy.compose_training_config(cfg_yaml)
     binding = checkpoints.train_complete_binding("rt-smoke", composed, 2)
     checkpoints.write_train_complete(exp_dir, binding=binding)
+
+    delegated: list[dict] = []
+
+    def spy_run_train(name, cfg=None, **kw):
+        delegated.append({"name": name, "cfg": cfg, **kw})
+        return exp_dir
+
+    monkeypatch.setattr(train, "run_train", spy_run_train)
     assert (
         runtime.main(["--no-local-venv", "train", "--name", "rt-smoke", "--tmp", "--config-yaml", str(cfg_yaml)]) == 0
     )
-    assert train_calls == []
+    assert len(delegated) == 1
+    assert delegated[0]["config_yaml"] == cfg_yaml
+    assert delegated[0]["skip_if_done"] is True
+
+    # 2. End-to-end with real train.run_train(): valid binding skips inside run_train without launching subprocess,
+    #    while policy-violating overrides STILL fail even though TRAIN_COMPLETE exists!
+    monkeypatch.undo()
+    monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
+    monkeypatch.setattr(train, "_git_commit", lambda: "abc123")
+    launch_calls: list[list[str]] = []
+    monkeypatch.setattr(train.subprocess, "run", lambda cmd, **kw: launch_calls.append(list(cmd)))
+
+    assert (
+        runtime.main(["--no-local-venv", "train", "--name", "rt-smoke", "--tmp", "--config-yaml", str(cfg_yaml)]) == 0
+    )
+    assert launch_calls == []
+
+    # Policy violation is NOT bypassed by an existing TRAIN_COMPLETE marker!
+    with pytest.raises(ValueError, match="swanlab"):
+        runtime.main(
+            [
+                "--no-local-venv",
+                "train",
+                "--name",
+                "rt-smoke",
+                "--tmp",
+                "--config-yaml",
+                str(cfg_yaml),
+                "trainer.logger=[console,swanlab]",
+            ]
+        )
+
+    # --no-skip-if-done forces launch.
+    assert (
+        runtime.main(
+            [
+                "--no-local-venv",
+                "train",
+                "--name",
+                "rt-smoke",
+                "--tmp",
+                "--no-skip-if-done",
+                "--config-yaml",
+                str(cfg_yaml),
+            ]
+        )
+        == 0
+    )
+    assert len(launch_calls) == 1
+
+
+def test_runtime_cli_eval_requires_authoritative_identity_bound_skip(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from examples.mirroropd.launchers import eval as evaluation
+    from verl.experimental.rollout_policy.identity import checkpoint_identity
+    from verl.trainer.evaluation.config import DatasetSpec, GenerationProtocol
+    from verl.trainer.evaluation.standalone import input_binding
+
+    monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
+    monkeypatch.setenv("DATA_ROOT", str(tmp_path / "data"))
+
+    hf = _make_hf_model(tmp_path / "hf")
+    bench = paths.benchmarks_root()
+    bench.mkdir(parents=True)
+    proto = GenerationProtocol(max_new_tokens=16, stop_token_ids=(151643, 151645))
+    ds_spec = DatasetSpec("MATH-500", "math", str(bench / "MATH-500.parquet"), "math", 1, "math")
+    (bench / "math5_questions.json").write_text(
+        json.dumps(
+            {
+                "questions": [{"id": "q0", "dataset": "MATH-500", "domain": "math", "prompt_ids": [1, 2]}],
+                "datasets": {"MATH-500": ds_spec.__dict__},
+                "protocols": {"math": proto.metadata()},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    out_dir = paths.eval_dir("rt-eval", 16, "math5_n32", tmp=True)
+    out_dir.mkdir(parents=True)
+
+    eval_calls: list[dict] = []
+    monkeypatch.setattr(evaluation, "run_eval", lambda **kw: eval_calls.append(kw) or out_dir)
+
+    # 1. Stale summary.json alone MUST NEVER trigger skip!
+    (out_dir / "summary.json").write_text(json.dumps({"acc": 0.9}), encoding="utf-8")
+    assert (
+        runtime.main(
+            [
+                "--no-local-venv",
+                "eval",
+                "--model",
+                str(hf),
+                "--suite",
+                "math5_n32",
+                "--name",
+                "rt-eval",
+                "--step",
+                "16",
+                "--tmp",
+            ]
+        )
+        == 0
+    )
+    assert len(eval_calls) == 1
+
+    # 2. Populate complete authoritative eval bound to current HF weights -> skip succeeds!
+    eval_calls.clear()
+    _, ds, ps, qhash = evaluation.load_suite_questions("math5_n32")
+    model_id = checkpoint_identity(hf)
+    inputs = {"model": model_id, "questions": qhash, "canonical": True, "primary_sample0": []}
+    (out_dir / "inputs.json").write_text(json.dumps(input_binding(inputs, ds, ps)), encoding="utf-8")
+    key = ("MATH-500", "q0", 0)
+    rid = evaluation.canonical_row_id(model_id, key)
+    (out_dir / "responses.jsonl").write_text(
+        json.dumps(
+            {
+                "id": rid,
+                "dataset": "MATH-500",
+                "source_id": "q0",
+                "sample_index": 0,
+                "seed": proto.sample_seed(*key),
+                "protocol_id": proto.protocol_id,
+                "response_ids": [5],
+                "response_tokens": 1,
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (out_dir / "scores.jsonl").write_text(
+        json.dumps(
+            {
+                "id": rid,
+                "dataset": "MATH-500",
+                "source_id": "q0",
+                "sample_index": 0,
+                "score": 1.0,
+                "canonical_score": 1.0,
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    (out_dir / "metrics.json").write_text(json.dumps({"acc": 1.0}), encoding="utf-8")
+    (out_dir / "summary.json").write_text(json.dumps({"acc": 1.0}), encoding="utf-8")
+    (out_dir / "complete.json").write_text(json.dumps({"expected": 1, "responses": 1, "scores": 1}), encoding="utf-8")
+
+    assert (
+        runtime.main(
+            [
+                "--no-local-venv",
+                "eval",
+                "--model",
+                str(hf),
+                "--suite",
+                "math5_n32",
+                "--name",
+                "rt-eval",
+                "--step",
+                "16",
+                "--tmp",
+            ]
+        )
+        == 0
+    )
+    assert eval_calls == []
+
+    # 3. Mutating weights at the SAME checkpoint path MUST invalidate skip!
+    (hf / "model.safetensors").write_bytes(b"new-changed-weights")
+    assert (
+        runtime.main(
+            [
+                "--no-local-venv",
+                "eval",
+                "--model",
+                str(hf),
+                "--suite",
+                "math5_n32",
+                "--name",
+                "rt-eval",
+                "--step",
+                "16",
+                "--tmp",
+            ]
+        )
+        == 0
+    )
+    assert len(eval_calls) == 1

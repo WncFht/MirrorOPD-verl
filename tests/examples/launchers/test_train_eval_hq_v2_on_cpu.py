@@ -6,6 +6,10 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
+import sys
+import threading
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -101,6 +105,10 @@ def _formal_cfg(exp_name: str, *, save_freq: int = 1, update_budget: dict[str, A
     trainer_cfg: dict[str, Any] = {
         "logger": ["console", "swanlab"],
         "use_v1": True,
+        "val_before_train": True,
+        "resume_mode": "disable",
+        "test_freq": -1,
+        "v1": {"trainer_mode": "sync"},
         "save_freq": save_freq,
         "default_local_dir": str(exp_dir / "ckpts"),
         "rollout_data_dir": str(exp_dir / "rollouts"),
@@ -118,8 +126,29 @@ def _formal_cfg(exp_name: str, *, save_freq: int = 1, update_budget: dict[str, A
         trainer_cfg["update_budget"] = update_budget
     return {
         "trainer": trainer_cfg,
-        "actor_rollout_ref": {"model": {"path": "student"}},
+        "distillation": {"execution_mode": "shared_sync"},
+        "actor_rollout_ref": {"model": {"path": "student"}, "rollout": {"n": 1}},
     }
+
+
+@contextmanager
+def _readonly_model_dir(root: Path):
+    """Mark ``root`` and all files inside it read-only (0o555/0o444), restoring write bits on exit."""
+    files = [p for p in root.rglob("*") if p.is_file()]
+    dirs = [root, *[p for p in root.rglob("*") if p.is_dir()]]
+    try:
+        for f in files:
+            os.chmod(f, 0o444)
+        for d in sorted(dirs, key=lambda p: len(p.parts), reverse=True):
+            os.chmod(d, 0o555)
+        yield root
+    finally:
+        for d in sorted(dirs, key=lambda p: len(p.parts)):
+            if d.exists():
+                os.chmod(d, 0o755)
+        for f in files:
+            if f.exists():
+                os.chmod(f, 0o644)
 
 
 # ---------------------------------------------------------------------------
@@ -222,7 +251,7 @@ def test_train_config_mutual_exclusion_and_yaml_hydra_composition(
             env={"SWANLAB_API_KEY": "k"},
         )
 
-    # Valid YAML preserves Hydra defaults, searchpath, interpolation, and overrides.
+    # Valid YAML dry-run writes ZERO files into exp_dir (P0-4)!
     out = train.run_train(
         "yaml-exp",
         config_yaml=yaml_cfg,
@@ -230,9 +259,42 @@ def test_train_config_mutual_exclusion_and_yaml_hydra_composition(
         dry_run=True,
         env={"SWANLAB_API_KEY": "k"},
     )
-    saved = OmegaConf.load(out / "config.yaml")
-    assert saved.data.seed == 99
-    assert saved.trainer.use_v1 is True
+    assert out == exp_dir
+    assert not exp_dir.exists()
+
+    # Actual launch preserves Hydra defaults/searchpath/interpolation/overrides inside per-attempt launch_config.yaml
+    # and NEVER overwrites an immutable exp_dir/config.yaml!
+    exp_dir.mkdir(parents=True)
+    immutable_input = exp_dir / "config.yaml"
+    immutable_bytes = yaml_cfg.read_bytes()
+    immutable_input.write_bytes(immutable_bytes)
+
+    launched_cfgs: list[tuple[Path, dict[str, Any]]] = []
+
+    def fake_launch(cmd: list[str], **kw: Any) -> None:
+        cfg_dir_arg = Path(cmd[cmd.index("--config-path") + 1])
+        cfg_name_arg = cmd[cmd.index("--config-name") + 1]
+        launch_file = cfg_dir_arg / f"{cfg_name_arg}.yaml"
+        assert cfg_dir_arg.parent == exp_dir / "attempts"
+        assert cfg_name_arg == "launch_config"
+        launched_cfgs.append((launch_file, OmegaConf.to_container(OmegaConf.load(launch_file), resolve=True)))
+        Path(kw["env"]["MIRROROPD_RUN_RECEIPT"]).write_text(
+            json.dumps({"mode": "cloud", "uploaded": True, "url": "https://swanlab.cn/run/yaml", "rows": 1}),
+            encoding="utf-8",
+        )
+
+    monkeypatch.setattr(train, "_git_commit", lambda: "abc123")
+    monkeypatch.setattr(train.subprocess, "run", fake_launch)
+    train.run_train(
+        "yaml-exp",
+        config_yaml=immutable_input,
+        overrides=["base_seed=99"],
+        env={"SWANLAB_API_KEY": "k"},
+    )
+    assert immutable_input.read_bytes() == immutable_bytes
+    assert len(launched_cfgs) == 1
+    assert launched_cfgs[0][1]["data"]["seed"] == 99
+    assert launched_cfgs[0][1]["trainer"]["use_v1"] is True
 
 
 def test_train_ray_env_cleaning_plugin_probing_and_selective_py_executable(
@@ -254,8 +316,9 @@ def test_train_ray_env_cleaning_plugin_probing_and_selective_py_executable(
     captured: list[tuple[list[str], dict[str, str], dict[str, Any]]] = []
 
     def fake_run(cmd: list[str], **kw: Any) -> None:
-        exp_dir = Path(cmd[cmd.index("--config-path") + 1])
-        cfg_written = OmegaConf.to_container(OmegaConf.load(exp_dir / "config.yaml"), resolve=True)
+        cfg_dir_arg = Path(cmd[cmd.index("--config-path") + 1])
+        cfg_name_arg = cmd[cmd.index("--config-name") + 1]
+        cfg_written = OmegaConf.to_container(OmegaConf.load(cfg_dir_arg / f"{cfg_name_arg}.yaml"), resolve=True)
         captured.append((list(cmd), dict(kw["env"]), cfg_written))
 
     monkeypatch.setattr(train.subprocess, "run", fake_run)
@@ -331,7 +394,9 @@ def test_train_per_attempt_receipt_rejects_stale_and_verifies_checkpoints_and_bi
 
     def fake_run_no_receipt(cmd: list[str], **kw: Any) -> None:
         driver_receipt = Path(kw["env"]["MIRROROPD_RUN_RECEIPT"])
-        written_cfg = OmegaConf.to_container(OmegaConf.load(exp_dir / "config.yaml"), resolve=True)
+        cfg_dir_arg = Path(cmd[cmd.index("--config-path") + 1])
+        cfg_name_arg = cmd[cmd.index("--config-name") + 1]
+        written_cfg = OmegaConf.to_container(OmegaConf.load(cfg_dir_arg / f"{cfg_name_arg}.yaml"), resolve=True)
         ray_receipt = Path(written_cfg["ray_kwargs"]["ray_init"]["runtime_env"]["env_vars"]["MIRROROPD_RUN_RECEIPT"])
         assert driver_receipt == ray_receipt
         assert driver_receipt != stale_receipt
@@ -406,14 +471,76 @@ def test_train_per_attempt_receipt_rejects_stale_and_verifies_checkpoints_and_bi
     assert rerun_calls == [1]
 
 
+def test_train_preserves_immutable_run_dir_config_across_dry_run_and_retries(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import yaml
+
+    monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
+    monkeypatch.setattr(train, "_git_commit", lambda: "cafe1234")
+    exp_name = "immutable-retry-exp"
+    exp_dir = paths.model_dir(exp_name, tmp=False).resolve()
+    exp_dir.mkdir(parents=True)
+
+    cfg = _formal_cfg(exp_name, save_freq=-1)
+    cfg["trainer"]["total_training_steps"] = 4
+    cfg_path = exp_dir / "config.yaml"
+    original_bytes = yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True).encode("utf-8")
+    cfg_path.write_bytes(original_bytes)
+
+    # 1. Dry-run writes ZERO files and leaves exp_dir/config.yaml byte-identical.
+    before_entries = sorted(p.name for p in exp_dir.iterdir())
+    train.run_train(exp_name, config_yaml=cfg_path, dry_run=True, env={"SWANLAB_API_KEY": "k"})
+    assert sorted(p.name for p in exp_dir.iterdir()) == before_entries
+    assert cfg_path.read_bytes() == original_bytes
+
+    # 2. Failed attempt 1 writes per-attempt launch_config.yaml, NEVER modifies exp_dir/config.yaml.
+    seen_attempts: list[tuple[Path, str]] = []
+
+    def fake_fail_then_succeed(cmd: list[str], **kw: Any) -> None:
+        attempt_dir = Path(cmd[cmd.index("--config-path") + 1])
+        assert cmd[cmd.index("--config-name") + 1] == "launch_config"
+        assert (attempt_dir / "launch_config.yaml").is_file()
+        meta = json.loads((exp_dir / "meta.json").read_text(encoding="utf-8"))
+        seen_attempts.append((attempt_dir, meta["config_sha256"]))
+        if len(seen_attempts) == 1:
+            raise RuntimeError("simulated transient failure")
+        Path(kw["env"]["MIRROROPD_RUN_RECEIPT"]).write_text(
+            json.dumps({"mode": "cloud", "uploaded": True, "url": "https://swanlab.cn/run/ok", "rows": 4}),
+            encoding="utf-8",
+        )
+
+    monkeypatch.setattr(train.subprocess, "run", fake_fail_then_succeed)
+    with pytest.raises(RuntimeError, match="transient failure"):
+        train.run_train(exp_name, config_yaml=cfg_path, env={"SWANLAB_API_KEY": "k"})
+    assert cfg_path.read_bytes() == original_bytes
+
+    # 3. Retry attempt 2 produces identical config_sha256 & TRAIN_COMPLETE binding, still leaving config.yaml untouched!
+    train.run_train(exp_name, config_yaml=cfg_path, env={"SWANLAB_API_KEY": "k"})
+    assert cfg_path.read_bytes() == original_bytes
+    assert len(seen_attempts) == 2
+    assert seen_attempts[0][0] != seen_attempts[1][0]
+    assert seen_attempts[0][1] == seen_attempts[1][1]
+    assert train.is_train_complete(exp_dir, exp_name=exp_name, config=cfg)
+
+    # 4. Attempt 3 skips cleanly against untouched immutable config.yaml!
+    monkeypatch.setattr(train.subprocess, "run", lambda *a, **kw: pytest.fail("should skip verified complete run"))
+    train.run_train(exp_name, config_yaml=cfg_path, env={"SWANLAB_API_KEY": "k"})
+    assert cfg_path.read_bytes() == original_bytes
+
+
 @pytest.mark.parametrize("profile", sorted(policy.SMOKE_PROFILES))
 def test_train_cli_tmp_smoke_profiles_use_pkg_reward(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, profile: str
 ) -> None:
+    from verl.trainer.ppo.utils import need_critic, need_reference_policy
+    from verl.utils.config import validate_config
+
     monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
     student = _make_hf_dir(tmp_path / "student")
     teacher = _make_hf_dir(tmp_path / "teacher")
 
+    # Dry-run validates without writing any files into exp_dir!
     rc = train.main(
         [
             "run",
@@ -431,14 +558,49 @@ def test_train_cli_tmp_smoke_profiles_use_pkg_reward(
     )
     assert rc == 0
     exp_dir = paths.model_dir(f"smoke-{profile}", tmp=True)
-    saved = OmegaConf.to_container(OmegaConf.load(exp_dir / "config.yaml"), resolve=True)
+    assert not exp_dir.exists()
+
+    # Actual launch writes complete canonical PPO launch_config.yaml under attempts/<attempt_id>/!
+    launched: list[dict[str, Any]] = []
+
+    def fake_run(cmd: list[str], **kw: Any) -> None:
+        cfg_dir = Path(cmd[cmd.index("--config-path") + 1])
+        cfg_name = cmd[cmd.index("--config-name") + 1]
+        launched.append(OmegaConf.to_container(OmegaConf.load(cfg_dir / f"{cfg_name}.yaml"), resolve=True))
+
+    monkeypatch.setattr(train, "_git_commit", lambda: "abc123")
+    monkeypatch.setattr(train.subprocess, "run", fake_run)
+    rc2 = train.main(
+        [
+            "run",
+            "--name",
+            f"smoke-{profile}",
+            "--tmp",
+            "--smoke-profile",
+            profile,
+            "--model-path",
+            str(student),
+            "--teacher-model-path",
+            str(teacher),
+        ]
+    )
+    assert rc2 == 0
+    assert len(launched) == 1
+    saved = launched[0]
+    assert not (exp_dir / "config.yaml").exists()
     assert saved["trainer"]["logger"] == ["console"]
     assert saved["reward"]["custom_reward_function"] == {
         "path": policy.REWARD_PKG_PATH,
         "name": policy.REWARD_FUNC_NAME,
     }
+    assert "reward_model" in saved["reward"]
+    assert "full_determinism" in saved["actor_rollout_ref"]["rollout"]
+    assert "transfer_queue" in saved
     assert saved["actor_rollout_ref"]["model"]["path"] == str(student)
     assert saved["distillation"]["teacher_models"]["teacher_model"]["model_path"] == str(teacher)
+
+    oc = OmegaConf.create(saved)
+    validate_config(oc, use_reference_policy=need_reference_policy(oc), use_critic=need_critic(oc))
 
     # --smoke-profile without --tmp MUST be rejected!
     with pytest.raises(SystemExit):
@@ -538,7 +700,18 @@ def test_is_eval_complete_read_only_slot3_seed_content_id_and_suite_all(
     model_id, rows, scores = _populate_complete_eval_dir(out_all, hf=hf, suite="all")
     assert len(rows) == 3  # 2 math5 + 1 ood3
     assert evaluation.is_eval_complete(out_all, suite="all", model=hf) is True
+    assert evaluation.is_eval_complete(out_all, suite="all", expected_model=model_id) is True
+    # P0-5: omitting expected model identity MUST return False by default (never blindly trust inputs.json)!
+    assert evaluation.is_eval_complete(out_all, suite="all") is False
+    assert evaluation.is_eval_complete(out_all, suite="all", expected_model="different-model-digest") is False
     assert evaluation.eval_status(out_all)["state"] == "graded"
+
+    # Changing weights at the SAME checkpoint path MUST invalidate skip!
+    orig_weights = (hf / "model.safetensors").read_bytes()
+    (hf / "model.safetensors").write_bytes(b"changed-weights-v2")
+    assert evaluation.is_eval_complete(out_all, suite="all", model=hf) is False
+    (hf / "model.safetensors").write_bytes(orig_weights)
+    assert evaluation.is_eval_complete(out_all, suite="all", model=hf) is True
 
     # Partial suite (math5_n32) MUST NOT pass --suite all!
     out_math = tmp_path / "eval_math"
@@ -657,7 +830,9 @@ def test_immutable_model_manifest_single_hash_and_drift_detection(
     assert [entry[0] for entry in inventory] == ["config.json", "model.safetensors", "tokenizer_config.json"]
     assert all(len(entry) == 4 for entry in inventory)
 
-    # 1. With immutable=True + matching manifest, checkpoint_identity is NOT re-called!
+    # P0-6: A writable HF directory is NEVER immutable, even if caller passes immutable=True!
+    assert evaluation.is_immutable_model_dir(hf) is False
+
     hash_calls: list[Path] = []
     real_cid = evaluation.checkpoint_identity
 
@@ -666,16 +841,25 @@ def test_immutable_model_manifest_single_hash_and_drift_detection(
         return real_cid(path)
 
     monkeypatch.setattr(evaluation, "checkpoint_identity", spy_cid)
-    reused_id, reused_inv = evaluation.resolve_model_identity(
-        hf, immutable_manifest=(model_id, inventory), immutable=True
-    )
-    assert reused_id == model_id and reused_inv == inventory
-    assert hash_calls == []
-
-    # 2. When immutability is NOT guaranteed (immutable=False), ALWAYS recompute full content hash!
-    fresh_id, _ = evaluation.resolve_model_identity(hf, immutable_manifest=(model_id, inventory), immutable=False)
-    assert fresh_id == model_id
+    mutable_id, _ = evaluation.resolve_model_identity(hf, immutable_manifest=(model_id, inventory), immutable=True)
+    assert mutable_id == model_id
     assert len(hash_calls) == 1
+
+    # 1. With an explicitly read-only published model dir + immutable=True + matching manifest,
+    #    checkpoint_identity is NOT re-called!
+    hash_calls.clear()
+    with _readonly_model_dir(hf):
+        assert evaluation.is_immutable_model_dir(hf) is True
+        reused_id, reused_inv = evaluation.resolve_model_identity(
+            hf, immutable_manifest=(model_id, inventory), immutable=True
+        )
+        assert reused_id == model_id and reused_inv == inventory
+        assert hash_calls == []
+
+        # 2. When immutable=False, ALWAYS recompute full content hash even for read-only dir!
+        fresh_id, _ = evaluation.resolve_model_identity(hf, immutable_manifest=(model_id, inventory), immutable=False)
+        assert fresh_id == model_id
+        assert len(hash_calls) == 1
 
     # 3. Any file drift (even same-size atomic inode replacement!) raises immediately!
     tmp_weights = hf / "model.safetensors.new"
@@ -683,20 +867,26 @@ def test_immutable_model_manifest_single_hash_and_drift_detection(
     os.replace(tmp_weights, hf / "model.safetensors")
     with pytest.raises(ValueError, match="drifted"):
         evaluation.verify_model_manifest(hf, inventory)
-    with pytest.raises(ValueError, match="drifted"):
-        evaluation.resolve_model_identity(hf, immutable_manifest=(model_id, inventory), immutable=True)
+    with _readonly_model_dir(hf):
+        with pytest.raises(ValueError, match="drifted"):
+            evaluation.resolve_model_identity(hf, immutable_manifest=(model_id, inventory), immutable=True)
 
-    # 4. run_eval detects drift occurring during evaluate_checkpoint!
+    # 4. run_eval detects drift occurring during evaluate_checkpoint (including same-size same-mtime
+    #    in-place tampering on mutable models via full content rehash)!
     monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
-    monkeypatch.setenv("DATA_ROOT", str(tmp_path / "data"))
     hf2, data_root = _build_all_suite_fixture(tmp_path / "run_eval_case")
     monkeypatch.setenv("DATA_ROOT", str(data_root))
     mid2, inv2 = evaluation.compute_immutable_model_manifest(hf2)
 
-    def mutating_eval(**kwargs: Any) -> None:
-        (hf2 / "model.safetensors").write_bytes(b"corrupted-mid-eval")
+    def mutating_eval_inplace(**kwargs: Any) -> None:
+        wpath = hf2 / "model.safetensors"
+        st = wpath.stat()
+        # Overwrite same byte length IN-PLACE and restore mtime_ns so inode/size/mtime all match!
+        with wpath.open("r+b") as fh:
+            fh.write(b"XF-WEIGHTS")
+        os.utime(wpath, ns=(st.st_atime_ns, st.st_mtime_ns))
 
-    monkeypatch.setattr(evaluation, "evaluate_checkpoint", mutating_eval)
+    monkeypatch.setattr(evaluation, "evaluate_checkpoint", mutating_eval_inplace)
     with pytest.raises(ValueError, match="drifted"):
         evaluation.run_eval(
             model=hf2,
@@ -707,3 +897,61 @@ def test_immutable_model_manifest_single_hash_and_drift_detection(
             immutable=True,
             immutable_manifest=(mid2, inv2),
         )
+
+
+def test_direct_run_eval_and_seed_from_donor_acquire_common_writer_lock(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
+    hf, data_root = _build_all_suite_fixture(tmp_path / "lock_case")
+    monkeypatch.setenv("DATA_ROOT", str(data_root))
+    out_dir = paths.eval_dir("locked-eval", 8, "math5_n32", tmp=False)
+    lock_file = evaluation.eval_lock_path(out_dir)
+
+    probe = (
+        "import fcntl, sys; "
+        "fh = open(sys.argv[1], 'a+'); "
+        "\ntry:\n"
+        "    fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)\n"
+        "    sys.exit(0)\n"
+        "except BlockingIOError:\n"
+        "    sys.exit(2)\n"
+    )
+
+    entered = threading.Event()
+    release = threading.Event()
+
+    def blocked_evaluate_checkpoint(**kwargs: Any) -> None:
+        # While inside run_eval (including nested seed_from_donor), the common flock MUST be held!
+        entered.set()
+        release.wait(timeout=10)
+
+    monkeypatch.setattr(evaluation, "evaluate_checkpoint", blocked_evaluate_checkpoint)
+
+    # Create a valid donor so run_eval also exercises reentrant locking into seed_from_donor!
+    donor = tmp_path / "donor"
+    _populate_complete_eval_dir(donor, hf=hf, suite="math5_n32")
+
+    worker = threading.Thread(
+        target=lambda: evaluation.run_eval(
+            model=hf,
+            suite="math5_n32",
+            name="locked-eval",
+            step=8,
+            phase="score",
+            seed_from=donor,
+        )
+    )
+    worker.start()
+    assert entered.wait(timeout=10)
+    try:
+        res = subprocess.run([sys.executable, "-c", probe, str(lock_file)], check=False)
+        assert res.returncode == 2
+    finally:
+        release.set()
+        worker.join(timeout=10)
+    assert not worker.is_alive()
+
+    # Lock is cleanly released after run_eval exits.
+    res_after = subprocess.run([sys.executable, "-c", probe, str(lock_file)], check=False)
+    assert res_after.returncode == 0

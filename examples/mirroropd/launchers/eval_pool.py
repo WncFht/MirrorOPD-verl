@@ -36,6 +36,8 @@ LONG_CHUNK = 32
 LONG_SEQUENCES = 128
 LONG_CAP = 24576
 RETRIES = 2
+DEFAULT_WORKER_IDLE_TIMEOUT_S = 1800.0
+DEFAULT_WORKER_POLL_INTERVAL_S = 1.0
 
 _FRAME_HEADER = struct.Struct("!I")
 _MAX_FRAME_BYTES = 64 * 1024 * 1024
@@ -150,10 +152,7 @@ def _rpc(address: tuple[str, int], payload: Mapping[str, Any]) -> Any:
         return client.call(payload)
 
 
-def eval_lock_path(out_dir: str | os.PathLike[str]) -> Path:
-    """Return the cross-process lock file path guarding ``out_dir`` without polluting ``out_dir``."""
-    resolved = Path(out_dir).expanduser().resolve()
-    return resolved.parent / f".{resolved.name}.eval_pool.lock"
+eval_lock_path = evaluation.eval_lock_path
 
 
 def chunk_size(remaining: int, gpus: int, max_chunk: int = MAX_CHUNK) -> int:
@@ -210,6 +209,7 @@ class Target:
     protocols: dict[str, Any] = field(default_factory=dict)
     inputs: dict[str, Any] = field(default_factory=dict)
     model_files: list[tuple[str, int, int, int]] = field(default_factory=list)
+    immutable_model: bool = False
     rows: dict[tuple[Any, ...], dict[str, Any]] = field(default_factory=dict)
     pending: list[tuple[Any, ...]] = field(default_factory=list)
     finalizing: bool = False
@@ -247,6 +247,7 @@ class Coordinator:
         self._attempt_seq = 0
         self._lease_seq = 0
         self._active_attempts: dict[str, int] = {}
+        self._attempt_last_activity: dict[tuple[str, int], float] = {}
         self._finished_leases: dict[str, tuple[str, int, int]] = {}
         self.terminal_error: RuntimeError | None = None
 
@@ -260,12 +261,61 @@ class Coordinator:
             for index in list(self.writers):
                 self._close_writer(index)
 
+    def _touch_attempt_locked(self, worker_id: str, attempt_id: int) -> None:
+        self._attempt_last_activity[(worker_id, attempt_id)] = time.monotonic()
+
+    def touch_attempt(self, worker_id: str, attempt_id: int) -> None:
+        """Record fresh RPC/heartbeat activity for ``(worker_id, attempt_id)``."""
+        with self.lock:
+            self._touch_attempt_locked(worker_id, attempt_id)
+
+    def attempt_last_activity(self, worker_id: str, attempt_id: int) -> float | None:
+        with self.lock:
+            return self._attempt_last_activity.get((worker_id, attempt_id))
+
+    def has_active_leases(self, worker_id: str, attempt_id: int | None = None) -> bool:
+        with self.lock:
+            return any(
+                lease.worker_id == worker_id and (attempt_id is None or lease.attempt_id == attempt_id)
+                for lease in self.leases.values()
+            )
+
+    def is_attempt_idle(self, worker_id: str, attempt_id: int, *, timeout_s: float) -> bool:
+        with self.lock:
+            last = self._attempt_last_activity.get((worker_id, attempt_id))
+            if last is None:
+                return False
+            return (time.monotonic() - last) >= timeout_s
+
     def register_attempt(self, worker_id: str) -> int:
         """Issue a monotonically increasing ``attempt_id`` fence for ``worker_id``."""
         with self.lock:
             self._attempt_seq += 1
             self._active_attempts[worker_id] = self._attempt_seq
+            self._touch_attempt_locked(worker_id, self._attempt_seq)
             return self._attempt_seq
+
+    def heartbeat(self, worker_id: str, *, attempt_id: int | None = None) -> dict[str, Any]:
+        with self.lock:
+            if self.terminal_error is not None:
+                raise self.terminal_error
+            eff_attempt = self._resolve_attempt_locked(worker_id, attempt_id)
+            self._touch_attempt_locked(worker_id, eff_attempt)
+            return {"ok": True, "attempt_id": eff_attempt}
+
+    def abort_attempt(
+        self,
+        worker_id: str,
+        *,
+        attempt_id: int | None = None,
+        reason: str = "Worker aborted",
+    ) -> dict[str, Any]:
+        with self.lock:
+            eff_attempt = self._resolve_attempt_locked(worker_id, attempt_id)
+            self._touch_attempt_locked(worker_id, eff_attempt)
+            if self.terminal_error is None:
+                self.terminal_error = RuntimeError(reason)
+            return {"ok": True}
 
     def _resolve_attempt_locked(self, worker_id: str, attempt_id: int | None) -> int:
         active = self._active_attempts.get(worker_id)
@@ -316,6 +366,7 @@ class Coordinator:
             if self.terminal_error is not None:
                 raise self.terminal_error
             eff_attempt = self._resolve_attempt_locked(worker_id, attempt_id)
+            self._touch_attempt_locked(worker_id, eff_attempt)
             target = self.targets[target_index]
             if not target.pending:
                 return None
@@ -349,6 +400,7 @@ class Coordinator:
             if self.terminal_error is not None:
                 raise self.terminal_error
             lease = self._verify_lease_fence_locked(lease_id, attempt_id)
+            self._touch_attempt_locked(lease.worker_id, lease.attempt_id)
             if key not in lease.slots:
                 raise ValueError("Worker returned a slot outside its lease")
             target = self.targets[lease.target_index]
@@ -416,8 +468,10 @@ class Coordinator:
                     raise StaleAttemptError(
                         f"Stale attempt_id={attempt_id} for finished lease {lease_id}; active={active}"
                     )
+                self._touch_attempt_locked(worker_id, finished_attempt)
                 return {"ok": True, "duplicate": True}
             lease = self._verify_lease_fence_locked(lease_id, attempt_id)
+            self._touch_attempt_locked(lease.worker_id, lease.attempt_id)
             self._requeue_leases_locked([lease])
             return {"ok": True, "duplicate": False}
 
@@ -496,6 +550,14 @@ class _Handler(socketserver.StreamRequestHandler):
                         if target_idx is not None and hasattr(server, "_bind_handler_target"):
                             server._bind_handler_target(target_idx, bound_targets)
                         result = server.coordinator.finish(request["lease"], attempt_id=attempt_id)
+                    elif operation == "heartbeat":
+                        result = server.coordinator.heartbeat(request["worker"], attempt_id=attempt_id)
+                    elif operation == "abort":
+                        result = server.coordinator.abort_attempt(
+                            request["worker"],
+                            attempt_id=attempt_id,
+                            reason=str(request.get("reason", "Worker aborted")),
+                        )
                     else:
                         raise ValueError("Unknown coordinator operation")
                     _write_frame(self.wfile, result)
@@ -587,7 +649,7 @@ def _worker_main(
     questions, datasets, protocols, qhash = evaluation.load_suite_questions(target.suite)
 
     verified_inventory: list[tuple[str, int, int, int]] | None = None
-    if immutable_model and immutable_manifest is not None:
+    if immutable_model and immutable_manifest is not None and evaluation.is_immutable_model_dir(resolved):
         manifest_id, manifest_files = immutable_manifest
         model_id, verified_inventory = evaluation.resolve_model_identity(
             resolved,
@@ -596,6 +658,14 @@ def _worker_main(
         )
     else:
         model_id = checkpoint_identity(resolved)
+        if immutable_manifest is not None and model_id != immutable_manifest[0]:
+            raise ValueError(f"Pool worker checkpoint content drifted from controller manifest: {resolved}")
+
+    def _verify_model_integrity() -> None:
+        if verified_inventory is not None:
+            evaluation.verify_model_manifest(resolved, verified_inventory)
+        elif checkpoint_identity(resolved) != model_id:
+            raise ValueError(f"Pool worker model content drifted during generation: {resolved}")
 
     inputs = {"model": model_id, "questions": qhash, "canonical": True, "primary_sample0": []}
     if target.inputs and inputs != target.inputs:
@@ -609,9 +679,8 @@ def _worker_main(
     runtime_id = identity(runtime_record)
     engine = OfflineCheckpointEngine(resolved, tokenizer, generation)
     try:
-        # Post-load drift verification when reusing controller's immutable single-hash manifest.
-        if verified_inventory is not None:
-            evaluation.verify_model_manifest(resolved, verified_inventory)
+        # Post-load drift verification across both immutable manifests and mutable checkpoints.
+        _verify_model_integrity()
 
         started = time.monotonic()
         tokens = 0
@@ -626,11 +695,22 @@ def _worker_main(
                     payload = {**payload, "attempt_id": attempt_id}
                 return client.call(payload, retry_on_disconnect=retry_on_disconnect)
 
+            def verify_before_finish() -> None:
+                try:
+                    _verify_model_integrity()
+                except Exception as exc:
+                    try:
+                        send({"op": "abort", "worker": worker_id, "reason": str(exc)})
+                    except Exception:
+                        pass
+                    raise
+
             def requests():
                 while lease_data := send({"op": "claim", "worker": worker_id, "target": target_index}):
                     lease = lease_data["lease"]
                     batch = [tuple(key) for key in lease_data["slots"]]
                     if not batch:
+                        verify_before_finish()
                         send({"op": "finish", "lease": lease}, retry_on_disconnect=True)
                         continue
                     lease_remaining[lease] = len(batch)
@@ -668,12 +748,12 @@ def _worker_main(
                     lease_remaining[lease] -= 1
                     if lease_remaining[lease] == 0:
                         lease_remaining.pop(lease)
+                        # Verify model integrity BEFORE acknowledging lease completion so drift
+                        # invalidates the lease before target publication can proceed.
+                        verify_before_finish()
                         send({"op": "finish", "lease": lease}, retry_on_disconnect=True)
             finally:
                 stream.close()
-
-        if verified_inventory is not None:
-            evaluation.verify_model_manifest(resolved, verified_inventory)
     finally:
         engine.close()
 
@@ -706,7 +786,11 @@ def _worker_entry() -> None:
 
 def _score_target(payload: Mapping[str, Any]) -> None:
     os.environ["CUDA_VISIBLE_DEVICES"] = ""
-    out = evaluation.run_eval(**payload, phase="score", gpus=1)
+    kwargs = dict(payload)
+    lock_held = bool(kwargs.pop("_lock_held", False))
+    if lock_held:
+        kwargs["_lock_held"] = True
+    out = evaluation.run_eval(**kwargs, phase="score", gpus=1)
     if out is not None:
         required = ("complete.json", "metrics.json", "scores.jsonl", "summary.json")
         if not all((out / name).is_file() for name in required):
@@ -741,6 +825,7 @@ def _prepare(target: Target) -> None:
     target.output = out
     target.questions, target.datasets, target.protocols, target.inputs = questions, datasets, protocols, inputs
     target.model_files = file_inventory
+    target.immutable_model = evaluation.is_immutable_model_dir(resolved)
     response_path = out / "responses.jsonl"
     existing = records(response_path, repair=True)
     done, expected = validate_rows(existing, questions, datasets, protocols)
@@ -839,19 +924,97 @@ def _scores_complete(target: Target) -> bool:
         return False
 
 
-def run_pool(targets: Sequence[Target], *, gpus: int = 8, workers: int = 16, score: bool = True) -> None:
+def _terminate_process(proc: Any, *, grace_s: float = 5.0) -> None:
+    """Terminate a wedged or aborted worker subprocess cleanly, escalating to SIGKILL if needed."""
+    try:
+        if hasattr(proc, "terminate"):
+            proc.terminate()
+        elif hasattr(proc, "kill"):
+            proc.kill()
+    except OSError:
+        return
+    if hasattr(proc, "wait"):
+        try:
+            proc.wait(timeout=grace_s)
+            return
+        except (subprocess.TimeoutExpired, TypeError):
+            pass
+    try:
+        if hasattr(proc, "kill"):
+            proc.kill()
+        if hasattr(proc, "wait"):
+            proc.wait(timeout=grace_s)
+    except (OSError, subprocess.TimeoutExpired, TypeError):
+        pass
+
+
+def _wait_for_worker_attempt(
+    proc: Any,
+    *,
+    coordinator: Coordinator,
+    worker_id: str,
+    attempt_id: int,
+    worker_idle_timeout_s: float,
+    poll_interval_s: float,
+) -> tuple[int, bool]:
+    """Bounded worker supervision: kill & flag workers wedged beyond ``worker_idle_timeout_s``."""
+    if not hasattr(proc, "poll"):
+        return int(proc.wait()), False
+
+    while True:
+        code = proc.poll()
+        if code is not None:
+            return int(code), False
+        if coordinator.terminal_error is not None:
+            _terminate_process(proc)
+            final = proc.poll()
+            return int(final) if final is not None else -15, False
+        if coordinator.is_attempt_idle(worker_id, attempt_id, timeout_s=worker_idle_timeout_s):
+            _terminate_process(proc)
+            final = proc.poll()
+            return int(final) if final is not None else -9, True
+        try:
+            return int(proc.wait(timeout=poll_interval_s)), False
+        except subprocess.TimeoutExpired:
+            continue
+
+
+def _verify_target_before_publish(target: Target) -> None:
+    expected_model_id = target.inputs.get("model") if target.inputs else None
+    if not expected_model_id:
+        return
+    model_dir = Path(target.model).expanduser().resolve()
+    if not model_dir.is_dir() or not evaluation._has_hf_weights(model_dir):
+        return
+    if target.immutable_model and target.model_files and evaluation.is_immutable_model_dir(model_dir):
+        evaluation.verify_model_manifest(model_dir, target.model_files)
+    elif checkpoint_identity(model_dir) != expected_model_id:
+        raise ValueError(f"Target model content drifted before publication: {model_dir}")
+
+
+def run_pool(
+    targets: Sequence[Target],
+    *,
+    gpus: int = 8,
+    workers: int = 16,
+    score: bool = True,
+    worker_idle_timeout_s: float = DEFAULT_WORKER_IDLE_TIMEOUT_S,
+) -> None:
     if gpus < 1 or workers < 1 or not targets:
         raise ValueError("Pool requires targets, GPUs, and workers")
+    if worker_idle_timeout_s <= 0:
+        raise ValueError(f"worker_idle_timeout_s must be positive, got {worker_idle_timeout_s!r}")
     outputs = [_target_output_dir(t) for t in targets]
     if len(set(outputs)) != len(targets):
         raise ValueError("Duplicate evaluation output in pool")
     gpu_ids = evaluation._visible_gpu_ids(gpus)
+    poll_interval_s = min(DEFAULT_WORKER_POLL_INTERVAL_S, max(0.01, worker_idle_timeout_s / 10.0))
 
-    # Acquire cross-process Layer-1 flock in canonical sorted path order to avoid AB-BA deadlocks.
-    lock_paths = sorted({eval_lock_path(out) for out in outputs}, key=str)
+    # Acquire the common Layer-1 writer-exclusion lock in canonical sorted order (avoid AB-BA deadlocks).
+    sorted_outputs = sorted(outputs, key=lambda p: str(eval_lock_path(p)))
     with ExitStack() as stack:
-        for lock_file in lock_paths:
-            stack.enter_context(runtime.exclusive_lock(lock_file))
+        for out in sorted_outputs:
+            stack.enter_context(evaluation.eval_output_lock(out))
 
         coordinator = Coordinator(targets, gpus)
         score_procs: list[subprocess.Popen[Any]] = []
@@ -865,6 +1028,8 @@ def run_pool(targets: Sequence[Target], *, gpus: int = 8, workers: int = 16, sco
         def finalize_if_ready(target_index: int) -> None:
             target = targets[target_index]
             with coordinator.lock:
+                if coordinator.terminal_error is not None:
+                    raise coordinator.terminal_error
                 active = any(lease.target_index == target_index for lease in coordinator.leases.values())
                 if target.finalized or target.finalizing or target.pending or active:
                     return
@@ -875,6 +1040,9 @@ def run_pool(targets: Sequence[Target], *, gpus: int = 8, workers: int = 16, sco
                 if hasattr(server, "drain_handlers"):
                     server.drain_handlers(target_index=target_index)
                 with coordinator.lock:
+                    if coordinator.terminal_error is not None:
+                        target.finalizing = False
+                        raise coordinator.terminal_error
                     active = any(lease.target_index == target_index for lease in coordinator.leases.values())
                     if target.finalized or target.pending or active:
                         target.finalizing = False
@@ -886,6 +1054,7 @@ def run_pool(targets: Sequence[Target], *, gpus: int = 8, workers: int = 16, sco
                     target.finalizing = False
                 raise
 
+            _verify_target_before_publish(target)
             _publish(target)
             scored = score and target.initial_rows == len(target.rows) and _scores_complete(target)
             # CPU grading consumes the published file; release Python token lists for multi-target runs.
@@ -901,8 +1070,9 @@ def run_pool(targets: Sequence[Target], *, gpus: int = 8, workers: int = 16, sco
                 step=target.step,
                 tmp=target.tmp,
                 workers=workers,
+                _lock_held=True,
             )
-            if target.inputs.get("model") and target.model_files:
+            if target.immutable_model and target.inputs.get("model") and target.model_files:
                 payload["immutable"] = True
                 payload["immutable_manifest"] = [
                     target.inputs["model"],
@@ -961,7 +1131,7 @@ def run_pool(targets: Sequence[Target], *, gpus: int = 8, workers: int = 16, sco
                         "workers": workers,
                         "attempt_id": attempt_id,
                         "immutable_manifest": immutable_manifest,
-                        "immutable_model": immutable_manifest is not None,
+                        "immutable_model": bool(target.immutable_model and immutable_manifest is not None),
                     }
                     command = [
                         sys.executable,
@@ -971,13 +1141,27 @@ def run_pool(targets: Sequence[Target], *, gpus: int = 8, workers: int = 16, sco
                         json.dumps(payload),
                     ]
                     proc = subprocess.Popen(command, env=dict(os.environ, CUDA_VISIBLE_DEVICES=gpu))
-                    code = proc.wait()
+                    code, timed_out = _wait_for_worker_attempt(
+                        proc,
+                        coordinator=coordinator,
+                        worker_id=worker_id,
+                        attempt_id=attempt_id,
+                        worker_idle_timeout_s=worker_idle_timeout_s,
+                        poll_interval_s=poll_interval_s,
+                    )
                     coordinator.recover_worker(worker_id, attempt_id=attempt_id)
-                    if not code:
+                    if coordinator.terminal_error is not None:
+                        raise coordinator.terminal_error
+                    if not code and not timed_out:
                         break
                     worker_failures += 1
                     if worker_failures > RETRIES:
-                        raise RuntimeError(f"GPU {gpu} evaluation worker exceeded retry limit")
+                        reason = (
+                            f"timed out after {worker_idle_timeout_s}s idle"
+                            if timed_out
+                            else f"exited with code {code}"
+                        )
+                        raise RuntimeError(f"GPU {gpu} evaluation worker exceeded retry limit ({reason})")
                 finalize_if_ready(target_index)
 
         try:
@@ -1027,6 +1211,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--target", action="append", type=_parse_target, default=[])
     parser.add_argument("--tmp", action="store_true")
     parser.add_argument("--workers", type=int, default=16)
+    parser.add_argument("--worker-idle-timeout", type=float, default=DEFAULT_WORKER_IDLE_TIMEOUT_S)
     parser.add_argument("--worker-payload")
     parser.add_argument("--score-payload")
     args = parser.parse_args(argv)
@@ -1042,7 +1227,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         targets.extend(Target(**item) for item in payload)
     for target in targets:
         target.tmp = target.tmp or args.tmp
-    run_pool(targets, gpus=args.gpus, workers=args.workers)
+    run_pool(targets, gpus=args.gpus, workers=args.workers, worker_idle_timeout_s=args.worker_idle_timeout)
     return 0
 
 

@@ -7,7 +7,9 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from collections.abc import Mapping, Sequence
+import threading
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from functools import partial
 from pathlib import Path
@@ -47,6 +49,71 @@ ImmutableModelManifest = tuple[str, list[FileInventoryEntry]]
 # Keep canonical alias for callers/tests inspecting checkpoint helpers on eval.
 _has_hf_weights = checkpoints.has_hf_weights
 model_inventory = checkpoints.model_inventory
+
+
+class _ReentrantOutputLock:
+    """Thread-reentrant wrapper around one Layer-1 cross-process ``runtime.exclusive_lock``."""
+
+    def __init__(self, lock_path: Path) -> None:
+        self.lock_path = lock_path
+        self._rlock = threading.RLock()
+        self._depth = 0
+        self._cm: Any = None
+
+    def acquire(self) -> None:
+        self._rlock.acquire()
+        try:
+            if self._depth == 0:
+                cm = runtime.exclusive_lock(self.lock_path)
+                cm.__enter__()
+                self._cm = cm
+            self._depth += 1
+        except BaseException:
+            self._rlock.release()
+            raise
+
+    def release(self) -> None:
+        try:
+            self._depth -= 1
+            if self._depth == 0 and self._cm is not None:
+                cm = self._cm
+                self._cm = None
+                cm.__exit__(None, None, None)
+        finally:
+            self._rlock.release()
+
+
+_OUTPUT_LOCKS_GUARD = threading.Lock()
+_OUTPUT_LOCKS: dict[Path, _ReentrantOutputLock] = {}
+
+
+def eval_lock_path(out_dir: str | os.PathLike[str]) -> Path:
+    """Return the cross-process lock file path guarding ``out_dir`` without polluting ``out_dir``."""
+    resolved = Path(out_dir).expanduser().resolve()
+    return resolved.parent / f".{resolved.name}.eval_pool.lock"
+
+
+@contextmanager
+def eval_output_lock(
+    out_dir: str | os.PathLike[str],
+    *,
+    _lock_held: bool = False,
+) -> Iterator[Path]:
+    """Acquire the common writer-exclusion lock for ``out_dir`` (reentrant within one thread)."""
+    lock_path = eval_lock_path(out_dir)
+    if _lock_held:
+        yield lock_path
+        return
+    with _OUTPUT_LOCKS_GUARD:
+        entry = _OUTPUT_LOCKS.get(lock_path)
+        if entry is None:
+            entry = _ReentrantOutputLock(lock_path)
+            _OUTPUT_LOCKS[lock_path] = entry
+    entry.acquire()
+    try:
+        yield lock_path
+    finally:
+        entry.release()
 
 
 def extra_metrics(
@@ -105,6 +172,52 @@ def _file_inventory_tuples(model_dir: str | os.PathLike[str]) -> list[FileInvent
     return _normalize_inventory(model_inventory(model_dir))
 
 
+def is_immutable_model_dir(model_dir: str | os.PathLike[str]) -> bool:
+    """Return True iff ``model_dir`` is explicitly published read-only with verified weights.
+
+    Arbitrary writable directories are NEVER treated as immutable even when an inventory exists:
+    both the root directory, all intermediate subdirectories, and every model/tokenizer file
+    must have all write permission bits cleared (``mode & 0o222 == 0``). If ``export_source.json``
+    is present, it must also be read-only and bound to unchanged source shards when present.
+    """
+    from verl.experimental.rollout_policy.identity import checkpoint_files
+
+    try:
+        root = Path(model_dir).expanduser().resolve()
+        if not root.is_dir() or not _has_hf_weights(root):
+            return False
+        if (root.stat().st_mode & 0o222) != 0:
+            return False
+        files = checkpoint_files(root)
+        if not files:
+            return False
+        for file_path in files:
+            resolved_file = file_path.resolve()
+            if not resolved_file.is_file() or (resolved_file.stat().st_mode & 0o222) != 0:
+                return False
+            parent = file_path.parent.resolve()
+            while parent != root and parent.is_relative_to(root):
+                if (parent.stat().st_mode & 0o222) != 0:
+                    return False
+                parent = parent.parent
+        receipt = root / "export_source.json"
+        if receipt.exists():
+            if not receipt.is_file() or (receipt.stat().st_mode & 0o222) != 0:
+                return False
+            payload = json.loads(receipt.read_text(encoding="utf-8"))
+            if not isinstance(payload, dict) or not isinstance(payload.get("source"), str):
+                return False
+            files_map = payload.get("files")
+            if not isinstance(files_map, dict) or not files_map:
+                return False
+            src_path = Path(payload["source"])
+            if src_path.exists() and not checkpoints.is_hf_export_complete(src_path, root):
+                return False
+        return True
+    except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
+        return False
+
+
 def compute_immutable_model_manifest(model_dir: str | os.PathLike[str]) -> ImmutableModelManifest:
     """Compute authoritative content identity and ``(rel_path, size, mtime_ns, inode)`` inventory."""
     root = Path(model_dir).expanduser().resolve()
@@ -136,14 +249,61 @@ def resolve_model_identity(
     immutable_manifest: tuple[str, Sequence[Sequence[str | int]]] | None = None,
     immutable: bool = False,
 ) -> ImmutableModelManifest:
-    """Reuse controller-computed identity ONLY when immutability is explicitly guaranteed; else re-hash."""
-    if immutable and immutable_manifest is not None:
+    """Reuse controller-computed identity ONLY for verified read-only immutable dirs; else re-hash."""
+    if immutable and immutable_manifest is not None and is_immutable_model_dir(model_dir):
         model_id, expected_inventory = immutable_manifest
         if not isinstance(model_id, str) or not model_id:
             raise ValueError("Immutable model manifest requires a non-empty model_identity")
         verified = verify_model_manifest(model_dir, expected_inventory)
         return model_id, verified
-    return compute_immutable_model_manifest(model_dir)
+
+    fresh_id, fresh_inventory = compute_immutable_model_manifest(model_dir)
+    if immutable and immutable_manifest is not None:
+        expected_id, _ = immutable_manifest
+        if not isinstance(expected_id, str) or not expected_id:
+            raise ValueError("Immutable model manifest requires a non-empty model_identity")
+        if fresh_id != expected_id:
+            raise ValueError(f"Model content drifted from expected manifest: {Path(model_dir).expanduser().resolve()}")
+    return fresh_id, fresh_inventory
+
+
+def resolve_expected_model_identity(
+    model_path: str | os.PathLike[str],
+    *,
+    export_dir: Path | None = None,
+) -> str | None:
+    """Strictly read-only model content identity resolver (never triggers HF export or mutates disk)."""
+    try:
+        raw = str(model_path)
+        candidate = Path(raw).expanduser()
+        if not candidate.exists():
+            if candidate.name.startswith("u"):
+                candidate = checkpoints.resolve_checkpoint(candidate)
+            elif not candidate.is_absolute() and not raw.startswith((".", "~")):
+                try:
+                    registry.model_entry(raw)
+                except ValueError:
+                    return None
+                candidate = registry.available_model(raw)
+            else:
+                return None
+        candidate = candidate.resolve()
+
+        if _has_hf_weights(candidate):
+            return checkpoint_identity(candidate)
+
+        hf_candidates: list[Path] = []
+        if export_dir is not None:
+            hf_candidates.append(Path(export_dir).expanduser().absolute())
+        canonical_hf = checkpoints.canonical_hf_dir(candidate)
+        if canonical_hf not in hf_candidates:
+            hf_candidates.append(canonical_hf)
+        for target_hf in hf_candidates:
+            if checkpoints.is_hf_export_complete(candidate, target_hf):
+                return checkpoint_identity(target_hf.resolve())
+        return None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
 
 
 def resolve_model_path(model_path: str | os.PathLike[str], *, export_dir: Path | None = None) -> Path:
@@ -382,6 +542,8 @@ def is_eval_complete(
     suite: str | None = None,
     model: str | os.PathLike[str] | None = None,
     model_identity: str | None = None,
+    expected_model: str | None = None,
+    require_expected_model: bool = True,
     questions: Sequence[Mapping[str, Any]] | None = None,
     datasets: Mapping[str, DatasetSpec] | None = None,
     protocols: Mapping[str, GenerationProtocol] | None = None,
@@ -389,9 +551,11 @@ def is_eval_complete(
 ) -> bool:
     """Authoritative, strictly read-only evaluation completion gate.
 
-    Never mutates disk or repairs truncated files. Verifies ``inputs.json`` binding,
-    every expected unique canonical 3-slot, per-row ``seed``/``sample_index``/content-derived ID,
-    exact matching ``scores.jsonl`` slots and IDs, and ``complete.json``/``metrics.json``/``summary.json``.
+    Never mutates disk or repairs truncated files. Requires an explicit expected model identity
+    (via ``expected_model``, ``model_identity``, or ``model``) by default so stale evaluations
+    from changed weights can NEVER falsely skip. Verifies ``inputs.json`` binding, every expected
+    unique canonical 3-slot, per-row ``seed``/``sample_index``/content-derived ID, exact matching
+    ``scores.jsonl`` slots and IDs, and ``complete.json``/``metrics.json``/``summary.json``.
     """
     dest = Path(out_dir).expanduser().resolve()
     if not dest.is_dir():
@@ -423,14 +587,26 @@ def is_eval_complete(
             if questions_hash is None:
                 questions_hash = loaded_qhash
 
-        expected_model_id = model_identity
-        if expected_model_id is None and model is not None:
-            expected_model_id = checkpoint_identity(Path(model).expanduser().resolve())
+        if expected_model is not None and model_identity is not None and expected_model != model_identity:
+            return False
+        expected_model_id = expected_model if expected_model is not None else model_identity
+        if model is not None:
+            model_dir = Path(model).expanduser().resolve()
+            if not _has_hf_weights(model_dir):
+                return False
+            computed_model_id = checkpoint_identity(model_dir)
+            if expected_model_id is not None and computed_model_id != expected_model_id:
+                return False
+            expected_model_id = computed_model_id
         if expected_model_id is None:
+            if require_expected_model:
+                return False
             raw_saved_model = saved_inputs.get("model")
             if not isinstance(raw_saved_model, str) or not raw_saved_model:
                 return False
             expected_model_id = raw_saved_model
+        if not isinstance(expected_model_id, str) or not expected_model_id:
+            return False
 
         expected_qhash = questions_hash if questions_hash is not None else saved_inputs.get("questions")
         if not isinstance(expected_qhash, str) or not expected_qhash:
@@ -571,44 +747,45 @@ def seed_from_donor(
         protocols=protocols,
     )
 
-    target.mkdir(parents=True, exist_ok=True)
-    _check_output_binding(target, binding)
-    target_file = target / "responses.jsonl"
-    existing = records(target_file, repair=False) if target_file.exists() else []
-    existing_ids, expected_target_slots = _validate_canonical_rows(
-        existing,
-        model_identity=inputs["model"],
-        questions=questions,
-        datasets=datasets,
-        protocols=protocols,
-    )
+    with eval_output_lock(target):
+        target.mkdir(parents=True, exist_ok=True)
+        _check_output_binding(target, binding)
+        target_file = target / "responses.jsonl"
+        existing = records(target_file, repair=False) if target_file.exists() else []
+        existing_ids, expected_target_slots = _validate_canonical_rows(
+            existing,
+            model_identity=inputs["model"],
+            questions=questions,
+            datasets=datasets,
+            protocols=protocols,
+        )
 
-    imported: list[dict[str, Any]] = []
-    seen_slots = set(existing_ids)
-    for row in donor_rows:
-        key = slot3(row)
-        if key not in expected_target_slots or key in seen_slots:
-            continue
-        # Original donor row identity was verified above and already matches canonical_row_id(inputs["model"], key).
-        imported.append(dict(row))
-        seen_slots.add(key)
+        imported: list[dict[str, Any]] = []
+        seen_slots = set(existing_ids)
+        for row in donor_rows:
+            key = slot3(row)
+            if key not in expected_target_slots or key in seen_slots:
+                continue
+            # Original donor row identity was verified above and already matches canonical_row_id(inputs["model"], key).
+            imported.append(dict(row))
+            seen_slots.add(key)
 
-    combined = [*existing, *imported]
-    validate_rows(combined, questions, datasets, protocols)
-    _validate_canonical_rows(
-        combined,
-        model_identity=inputs["model"],
-        questions=questions,
-        datasets=datasets,
-        protocols=protocols,
-    )
-    dump(target / "inputs.json", binding)
-    temporary = target_file.with_suffix(".jsonl.tmp")
-    temporary.write_text(
-        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in combined),
-        encoding="utf-8",
-    )
-    os.replace(temporary, target_file)
+        combined = [*existing, *imported]
+        validate_rows(combined, questions, datasets, protocols)
+        _validate_canonical_rows(
+            combined,
+            model_identity=inputs["model"],
+            questions=questions,
+            datasets=datasets,
+            protocols=protocols,
+        )
+        dump(target / "inputs.json", binding)
+        temporary = target_file.with_suffix(".jsonl.tmp")
+        temporary.write_text(
+            "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in combined),
+            encoding="utf-8",
+        )
+        os.replace(temporary, target_file)
     return len(imported)
 
 
@@ -634,111 +811,117 @@ def run_eval(
     shard: tuple[int, int] | None = None,
     immutable_manifest: tuple[str, Sequence[Sequence[str | int]]] | None = None,
     immutable: bool = False,
+    _lock_held: bool = False,
 ) -> Path:
     """Evaluate a checkpoint or HF model and write summary.json, scores.jsonl, and meta.json."""
     os.environ.setdefault("VLLM_WORKER_MULTIPROC_METHOD", "spawn")
     if gpus < 1:
         raise ValueError(f"gpus must be >= 1, got {gpus}")
     out_dir = paths.eval_dir(name, step, suite, tmp=tmp)
-    out_dir.mkdir(parents=True, exist_ok=True)
 
-    resolved_model = resolve_model_path(
-        model, export_dir=checkpoints.canonical_hf_dir(paths.ckpt_dir(name, step, tmp=tmp))
-    )
-    if not _has_hf_weights(resolved_model):
-        raise ValueError(f"Incomplete HF model: {resolved_model}")
-    if not os.environ.get("VLLM_PLUGINS"):
-        plugins = runtime.detect_vllm_plugins(resolved_model)
-        if plugins:
-            os.environ["VLLM_PLUGINS"] = plugins
+    with eval_output_lock(out_dir, _lock_held=_lock_held):
+        out_dir.mkdir(parents=True, exist_ok=True)
 
-    model_id, inventory = resolve_model_identity(
-        resolved_model,
-        immutable_manifest=immutable_manifest,
-        immutable=immutable,
-    )
-    questions, datasets, protocols, questions_hash = load_suite_questions(suite)
-    inputs = {
-        "model": model_id,
-        "questions": questions_hash,
-        "canonical": True,
-        "primary_sample0": [],
-    }
-    binding = input_binding(inputs, datasets, protocols)
-    _check_output_binding(out_dir, binding)
-    if seed_from is not None and shard is None:
-        seed_from_donor(
-            seed_from,
-            out_dir,
+        resolved_model = resolve_model_path(
+            model, export_dir=checkpoints.canonical_hf_dir(paths.ckpt_dir(name, step, tmp=tmp))
+        )
+        if not _has_hf_weights(resolved_model):
+            raise ValueError(f"Incomplete HF model: {resolved_model}")
+        if not os.environ.get("VLLM_PLUGINS"):
+            plugins = runtime.detect_vllm_plugins(resolved_model)
+            if plugins:
+                os.environ["VLLM_PLUGINS"] = plugins
+
+        is_verified_immutable = bool(immutable and is_immutable_model_dir(resolved_model))
+        model_id, inventory = resolve_model_identity(
             resolved_model,
+            immutable_manifest=immutable_manifest,
+            immutable=immutable,
+        )
+        questions, datasets, protocols, questions_hash = load_suite_questions(suite)
+        inputs = {
+            "model": model_id,
+            "questions": questions_hash,
+            "canonical": True,
+            "primary_sample0": [],
+        }
+        binding = input_binding(inputs, datasets, protocols)
+        _check_output_binding(out_dir, binding)
+        if seed_from is not None and shard is None:
+            seed_from_donor(
+                seed_from,
+                out_dir,
+                resolved_model,
+                questions=questions,
+                datasets=datasets,
+                protocols=protocols,
+                inputs=inputs,
+            )
+        if shard is None:
+            existing_created_at: str | None = None
+            meta_path = out_dir / "meta.json"
+            if meta_path.is_file():
+                try:
+                    old_meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                    if isinstance(old_meta, dict) and isinstance(old_meta.get("created_at"), str):
+                        existing_created_at = old_meta["created_at"]
+                except (OSError, json.JSONDecodeError):
+                    pass
+            dump(
+                meta_path,
+                {
+                    "name": name,
+                    "step": str(step),
+                    "suite": suite,
+                    "model_path": str(resolved_model),
+                    "model_identity": model_id,
+                    "model_files": [list(entry) for entry in inventory],
+                    "created_at": existing_created_at or datetime.now(timezone.utc).isoformat(),
+                },
+            )
+        if gpus > 1 and shard is None and phase in {"all", "generate"}:
+            from examples.mirroropd.launchers.eval_pool import Target, run_pool
+
+            run_pool(
+                [Target(name, str(step), str(resolved_model), suite, tmp=tmp)],
+                gpus=gpus,
+                workers=workers,
+                score=phase == "all",
+            )
+            return out_dir
+
+        if phase == "score":
+            os.environ["CUDA_VISIBLE_DEVICES"] = ""
+
+        grading = GradingConfig(
+            workers=workers,
+            pending_limit=192,
+            start_method="forkserver" if phase == "score" else "spawn",
+            math_start_method="fork" if phase == "score" else None,
+            lcb_input_mib=512,
+        )
+        evaluate_checkpoint(
+            model=str(resolved_model),
             questions=questions,
             datasets=datasets,
             protocols=protocols,
+            output=out_dir,
             inputs=inputs,
+            phase=phase,
+            grading=grading,
+            grade_one=partial(grade_sample, datasets=datasets, protocols=protocols, canonical=True),
+            extra_metrics=partial(extra_metrics, canonical=True, primary_sample0=[]),
+            shard=shard,
+            generation=BF16_FAST_GENERATION,
         )
-    if shard is None:
-        existing_created_at: str | None = None
-        meta_path = out_dir / "meta.json"
-        if meta_path.is_file():
-            try:
-                old_meta = json.loads(meta_path.read_text(encoding="utf-8"))
-                if isinstance(old_meta, dict) and isinstance(old_meta.get("created_at"), str):
-                    existing_created_at = old_meta["created_at"]
-            except (OSError, json.JSONDecodeError):
-                pass
-        dump(
-            meta_path,
-            {
-                "name": name,
-                "step": str(step),
-                "suite": suite,
-                "model_path": str(resolved_model),
-                "model_identity": model_id,
-                "model_files": [list(entry) for entry in inventory],
-                "created_at": existing_created_at or datetime.now(timezone.utc).isoformat(),
-            },
-        )
-    if gpus > 1 and shard is None and phase in {"all", "generate"}:
-        from examples.mirroropd.launchers.eval_pool import Target, run_pool
 
-        run_pool(
-            [Target(name, str(step), str(resolved_model), suite, tmp=tmp)],
-            gpus=gpus,
-            workers=workers,
-            score=phase == "all",
-        )
-        return out_dir
-
-    if phase == "score":
-        os.environ["CUDA_VISIBLE_DEVICES"] = ""
-
-    grading = GradingConfig(
-        workers=workers,
-        pending_limit=192,
-        start_method="forkserver" if phase == "score" else "spawn",
-        math_start_method="fork" if phase == "score" else None,
-        lcb_input_mib=512,
-    )
-    evaluate_checkpoint(
-        model=str(resolved_model),
-        questions=questions,
-        datasets=datasets,
-        protocols=protocols,
-        output=out_dir,
-        inputs=inputs,
-        phase=phase,
-        grading=grading,
-        grade_one=partial(grade_sample, datasets=datasets, protocols=protocols, canonical=True),
-        extra_metrics=partial(extra_metrics, canonical=True, primary_sample0=[]),
-        shard=shard,
-        generation=BF16_FAST_GENERATION,
-    )
-
-    verify_model_manifest(resolved_model, inventory)
-    metrics_path = out_dir / "metrics.json"
-    summary_path = out_dir / "summary.json"
-    if shard is None and metrics_path.is_file():
-        dump(summary_path, json.loads(metrics_path.read_text(encoding="utf-8")))
+        verify_model_manifest(resolved_model, inventory)
+        if not is_verified_immutable and checkpoint_identity(resolved_model) != model_id:
+            raise ValueError(f"Mutable model content drifted during evaluation: {resolved_model}")
+        metrics_path = out_dir / "metrics.json"
+        summary_path = out_dir / "summary.json"
+        if shard is None and metrics_path.is_file():
+            dump(summary_path, json.loads(metrics_path.read_text(encoding="utf-8")))
     return out_dir
 
 
@@ -762,11 +945,13 @@ def main(argv: Sequence[str] | None = None) -> int:
     shard = (args.shard_index, args.num_shards) if args.shard_index is not None else None
     if args.skip_if_done and shard is None and args.phase == "all":
         out_dir = paths.eval_dir(args.name, args.step, args.suite, tmp=args.tmp)
-        resolved = resolve_model_path(
+        resolved_model_id = resolve_expected_model_identity(
             args.model,
             export_dir=checkpoints.canonical_hf_dir(paths.ckpt_dir(args.name, args.step, tmp=args.tmp)),
         )
-        if is_eval_complete(out_dir, suite=args.suite, model=resolved):
+        if resolved_model_id is not None and is_eval_complete(
+            out_dir, suite=args.suite, expected_model=resolved_model_id
+        ):
             print(f"[eval] skip eval (authoritatively verified): {out_dir}")
             return 0
     run_eval(

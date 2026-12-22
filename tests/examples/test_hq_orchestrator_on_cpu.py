@@ -346,6 +346,32 @@ def test_resume_export_skip_requires_hf_and_export_source_json(monkeypatch, tmp_
     )
     assert [t["name"] for t in tasks_after_drift] == ["export", "eval_generate", "eval_score"]
 
+    # P0-5 regression 1: Missing HF export MUST NEVER be skipped even if a complete historical eval exists!
+    (hf80 / "model.safetensors").unlink()
+    tasks_missing_export = hq.build_workflow_tasks(
+        exp_name=exp,
+        steps=[80],
+        mode="eval_only",
+        suite="math5_n32",
+        include_train=False,
+        skip_completed=True,
+    )
+    assert [t["name"] for t in tasks_missing_export] == ["export", "eval_generate", "eval_score"]
+
+    # P0-5 regression 2: Bound HF export with CHANGED weights at the same path skips export ONLY
+    # and MUST NOT skip eval_generate/eval_score based on stale historical eval!
+    (hf80 / "model.safetensors").write_bytes(b"re-exported-changed-weights")
+    assert checkpoints.is_hf_export_complete(ckpt80, hf80)
+    tasks_changed_weights = hq.build_workflow_tasks(
+        exp_name=exp,
+        steps=[80],
+        mode="eval_only",
+        suite="math5_n32",
+        include_train=False,
+        skip_completed=True,
+    )
+    assert [t["name"] for t in tasks_changed_weights] == ["eval_generate", "eval_score"]
+
 
 def test_gpu_guard_discovery_never_mutates_import_path(monkeypatch, tmp_path):
     cluster_pkg = tmp_path / "cluster_tools" / "gpu_guard"

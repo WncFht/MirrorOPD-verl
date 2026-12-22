@@ -48,9 +48,14 @@ class PerInnerReadout(EvaluationCoordinator):
         self.heldout_cadence = heldout_cadence
         self.requires_optimizer_update_readout = heldout_cadence == "inner"
         self.requires_full_vocab_readout = True
+        self._current_outer_step: int | None = None
+        self._inner_step: int = 0
+        self._suppress_outer_validate: bool = False
         super().__init__(config=config, options=opts)
 
     def validate(self, trainer: Any, **kwargs: Any) -> dict[str, Any]:
+        if self._suppress_outer_validate:
+            return {}
         logger = getattr(trainer, "logger", None)
         if logger is not None and not isinstance(logger, _UpdateTracking):
             trainer.logger = _UpdateTracking(logger)
@@ -58,17 +63,27 @@ class PerInnerReadout(EvaluationCoordinator):
 
     def on_before_weight_sync(self, trainer: Any, batch: Any, outer: int) -> dict[str, Any]:
         if self.heldout_cadence == "outer":
-            self.pending_outer = outer
-            self.before_sync = True
-            try:
-                return self.validate(trainer)
-            finally:
-                self.before_sync = False
-        return {}
+            return super().on_before_weight_sync(trainer, batch, outer)
+        # Preserve the full native coordinator trajectory/history lifecycle at outer boundaries
+        # while avoiding duplicate validation already performed at each inner optimizer update.
+        self._current_outer_step = None
+        self._inner_step = 0
+        self._suppress_outer_validate = True
+        try:
+            return super().on_before_weight_sync(trainer, batch, outer)
+        finally:
+            self._suppress_outer_validate = False
 
     def on_optimizer_update(self, trainer: Any) -> dict[str, Any]:
         if not self.requires_optimizer_update_readout:
             return {}
+        outer_step = int(trainer.global_steps)
+        if self._current_outer_step != outer_step:
+            self._current_outer_step = outer_step
+            self._inner_step = 1
+        else:
+            self._inner_step += 1
+
         step = trainer.actor_optimizer_step
         self.pending_outer = step
         self.before_sync = True
@@ -82,10 +97,10 @@ class PerInnerReadout(EvaluationCoordinator):
             self.completed.add(step)
         reuse_controller = getattr(trainer, "reuse_controller", None)
         if reuse_controller is not None:
-            current_reuse = reuse_controller.current
-            metrics["step/inner"] = float(step % current_reuse or current_reuse)
-            metrics["step/reuse"] = float(current_reuse)
-        metrics["step/rollout_batch"] = float(trainer.global_steps)
+            metrics["step/reuse"] = float(reuse_controller.current)
+        metrics["step/inner"] = float(self._inner_step)
+        metrics["step/outer"] = float(outer_step)
+        metrics["step/rollout_batch"] = float(outer_step)
         return metrics
 
     def on_readout(self, trainer: Any, outer: int) -> dict[str, Any]:
@@ -97,4 +112,11 @@ class PerInnerReadout(EvaluationCoordinator):
             and self.store.manifest()["status"] == "active"
         ):
             self.store.finish(metadata={"completed_updates": budget.total, "rollout_batches": trainer.global_steps})
+        elif (
+            self.requires_optimizer_update_readout
+            and outer == trainer.total_training_steps
+            and trainer.actor_optimizer_step in self.completed
+            and self.store.manifest()["status"] == "active"
+        ):
+            self.store.finish(metadata={"completed_outer": outer, "optimizer_steps": trainer.actor_optimizer_step})
         return metrics

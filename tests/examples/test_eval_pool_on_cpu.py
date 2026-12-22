@@ -10,7 +10,9 @@ import os
 import subprocess
 import sys
 import threading
+import time
 import types
+from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -58,6 +60,25 @@ def _make_hf_dir(root: Path, content: bytes = b"weights") -> Path:
     (root / "config.json").write_text('{"model_type": "qwen3"}', encoding="utf-8")
     (root / "model.safetensors").write_bytes(content)
     return root
+
+
+@contextmanager
+def _readonly_dir(root: Path):
+    files = [p for p in root.rglob("*") if p.is_file()]
+    dirs = [root, *[p for p in root.rglob("*") if p.is_dir()]]
+    try:
+        for f in files:
+            os.chmod(f, 0o444)
+        for d in sorted(dirs, key=lambda p: len(p.parts), reverse=True):
+            os.chmod(d, 0o555)
+        yield root
+    finally:
+        for d in sorted(dirs, key=lambda p: len(p.parts)):
+            if d.exists():
+                os.chmod(d, 0o755)
+        for f in files:
+            if f.exists():
+                os.chmod(f, 0o644)
 
 
 def _fixture(tmp_path: Path, *, model_dir: Path | None = None) -> eval_pool.Target:
@@ -158,6 +179,14 @@ def test_resume_preserves_valid_rows_meta_and_only_queues_missing(monkeypatch, t
     assert saved_meta["created_at"] == "2026-01-02T03:04:05+00:00"
     assert saved_meta["model_files"] == checkpoints.model_inventory(hf)
     assert target.model_files == [tuple(entry) for entry in checkpoints.model_inventory(hf)]
+    # P0-6: writable HF dir MUST NOT be auto-marked immutable_model=True!
+    assert target.immutable_model is False
+
+    # Read-only published HF dir IS marked immutable_model=True.
+    with _readonly_dir(hf):
+        target_ro = _fixture(tmp_path / "eval", model_dir=hf)
+        eval_pool._prepare(target_ro)
+        assert target_ro.immutable_model is True
 
 
 def test_atomic_publication_enforces_canonical_content_row_id(monkeypatch, tmp_path):
@@ -356,17 +385,25 @@ def test_worker_uses_persistent_tcp_mocked_engine_and_writes_canonical_row(monke
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     try:
-        eval_pool._worker_main(
-            {"name": "n", "step": "1", "model": str(hf), "suite": "math5_n32", "tmp": False, "inputs": target.inputs},
-            server.server_address,
-            "gpu0-target0",
-            0,
-            "0",
-            1,
-            attempt_id=attempt_id,
-            immutable_manifest=[model_id, [list(e) for e in file_inventory]],
-            immutable_model=True,
-        )
+        with _readonly_dir(hf):
+            eval_pool._worker_main(
+                {
+                    "name": "n",
+                    "step": "1",
+                    "model": str(hf),
+                    "suite": "math5_n32",
+                    "tmp": False,
+                    "inputs": target.inputs,
+                },
+                server.server_address,
+                "gpu0-target0",
+                0,
+                "0",
+                1,
+                attempt_id=attempt_id,
+                immutable_manifest=[model_id, [list(e) for e in file_inventory]],
+                immutable_model=True,
+            )
         server.drain_handlers()
     finally:
         server.shutdown()
@@ -1026,6 +1063,210 @@ def test_long_admission_is_bounded_without_changing_sampling(tmp_path):
     assert cfg.max_model_len == 32768 and cfg.kv_cache_dtype == "auto"
     assert eval_pool._pool_generation({"p": Protocol()}).request_window == 512
     assert target.protocols["math"].max_new_tokens == 24576
+
+
+def test_worker_verifies_model_drift_before_sending_finish_ack(monkeypatch, tmp_path):
+    """P0-6: Post-generation model drift MUST be caught BEFORE sending final lease finish ACK."""
+    hf = _make_hf_dir(tmp_path / "hf")
+    model_id, file_inventory = evaluation.compute_immutable_model_manifest(hf)
+    question = {"id": "q1", "dataset": "D", "domain": "math", "prompt_ids": [1]}
+    protocol = Protocol()
+    dataset = Dataset()
+    rpc_ops: list[str] = []
+
+    class Tokenizer:
+        eos_token = "eos"
+        pad_token = "pad"
+
+        @classmethod
+        def from_pretrained(cls, *_args, **_kwargs):
+            return cls()
+
+        def decode(self, ids, **_kwargs):
+            return str(ids)
+
+    class DriftDuringGenEngine:
+        def __init__(self, model_dir, *_args):
+            self.model_dir = Path(model_dir)
+
+        def generate(self, stream):
+            for _, key, *_ in stream:
+                # Mutate weights during generation before the final row finishes!
+                (self.model_dir / "model.safetensors").write_bytes(b"drifted-mid-generation")
+                yield key, SimpleNamespace(token_ids=[7], finish_reason="stop", stop_reason=None)
+
+        def close(self):
+            pass
+
+    out_dir = tmp_path / "out"
+    out_dir.mkdir()
+    target = _fixture(out_dir, model_dir=hf)
+    target.inputs = {"model": model_id, "questions": "qh", "canonical": True, "primary_sample0": []}
+    target.pending = [("D", "q1", 0)]
+    coord = eval_pool.Coordinator([target], 1)
+    attempt_id = coord.register_attempt("gpu0-target0")
+
+    class TrackingHandler(eval_pool._Handler):
+        def handle(self) -> None:
+            server = self.server
+            bound_targets: set[int] = set()
+            server._enter_handler()
+            try:
+                while True:
+                    ok, request = eval_pool._read_frame(self.rfile, allow_eof=True)
+                    if not ok:
+                        break
+                    rpc_ops.append(request["op"])
+                    op = request["op"]
+                    att = request.get("attempt_id")
+                    if op == "claim":
+                        server._bind_handler_target(request["target"], bound_targets)
+                        res = server.coordinator.request(request["target"], request["worker"], attempt_id=att)
+                    elif op == "row":
+                        res = server.coordinator.accept_row(request["lease"], request["row"], attempt_id=att)
+                    elif op == "finish":
+                        res = server.coordinator.finish(request["lease"], attempt_id=att)
+                    elif op == "abort":
+                        res = server.coordinator.abort_attempt(
+                            request["worker"], attempt_id=att, reason=request.get("reason", "abort")
+                        )
+                    else:
+                        res = {"error": "unknown"}
+                    eval_pool._write_frame(self.wfile, res)
+            except (ConnectionError, EOFError, BrokenPipeError, OSError):
+                pass
+            finally:
+                server._exit_handler(bound_targets)
+
+    server = eval_pool._Server(("127.0.0.1", 0), TrackingHandler)
+    server.coordinator = coord
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    monkeypatch.setitem(sys.modules, "transformers", types.SimpleNamespace(AutoTokenizer=Tokenizer))
+    monkeypatch.setattr(eval_pool, "OfflineCheckpointEngine", DriftDuringGenEngine)
+    monkeypatch.setattr(eval_pool.evaluation, "resolve_model_path", lambda model: Path(model))
+    monkeypatch.setattr(
+        eval_pool.evaluation,
+        "load_suite_questions",
+        lambda _: ([question], {"D": dataset}, {"math": protocol}, "qh"),
+    )
+    try:
+        with pytest.raises(ValueError, match="drifted"):
+            eval_pool._worker_main(
+                {
+                    "name": "n",
+                    "step": "1",
+                    "model": str(hf),
+                    "suite": "math5_n32",
+                    "tmp": False,
+                    "inputs": target.inputs,
+                },
+                server.server_address,
+                "gpu0-target0",
+                0,
+                "0",
+                1,
+                attempt_id=attempt_id,
+                immutable_manifest=[model_id, [list(e) for e in file_inventory]],
+                immutable_model=False,
+            )
+        server.drain_handlers()
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+        coord.close()
+
+    # finish MUST NEVER have been sent; abort poisoned coordinator before publication!
+    assert "finish" not in rpc_ops
+    assert "abort" in rpc_ops
+    assert coord.terminal_error is not None
+    assert "drifted" in str(coord.terminal_error)
+    assert len(coord.leases) == 1
+
+
+def test_wedged_worker_timeout_kills_process_and_recovers_leases(monkeypatch, tmp_path):
+    """P1-8: Bounded supervision kills a live wedged worker past worker_idle_timeout_s and recovers slots."""
+    target = _fixture(tmp_path)
+    target.pending = [("D", "q1", 0), ("D", "q1", 1)]
+    target.output = tmp_path
+
+    # Pure-stdlib framed client avoids slow ML library import overhead so timeout tests run fast & deterministically.
+    wedged_script = tmp_path / "fake_worker.py"
+    wedged_script.write_text(
+        "import json, socket, struct, sys, time\n"
+        "HDR = struct.Struct('!I')\n"
+        "def rpc(stream, obj):\n"
+        "    body = json.dumps(obj).encode('utf-8')\n"
+        "    stream.write(HDR.pack(len(body)) + body)\n"
+        "    stream.flush()\n"
+        "    (n,) = HDR.unpack(stream.read(HDR.size))\n"
+        "    return json.loads(stream.read(n).decode('utf-8'))\n"
+        "p = json.loads(sys.argv[1])\n"
+        "attempt = p['attempt_id']\n"
+        "sock = socket.create_connection((p['address'][0], int(p['address'][1])), timeout=10)\n"
+        "stream = sock.makefile('rwb')\n"
+        "try:\n"
+        "    if attempt == 1:\n"
+        "        rpc(stream, {'op': 'claim', 'worker': p['worker_id'], 'target': 0, 'attempt_id': attempt})\n"
+        "        time.sleep(60)\n"
+        "    else:\n"
+        "        claim = {'op': 'claim', 'worker': p['worker_id'], 'target': 0, 'attempt_id': attempt}\n"
+        "        while lease := rpc(stream, claim):\n"
+        "            for key in lease['slots']:\n"
+        "                row = {\n"
+        "                    'dataset': key[0], 'source_id': key[1], 'sample_index': key[2],\n"
+        "                    'id': f'row-{key[2]}', 'seed': key[2], 'protocol_id': 'p',\n"
+        "                    'response_ids': [1], 'response_tokens': 1,\n"
+        "                }\n"
+        "                rpc(stream, {'op': 'row', 'lease': lease['lease'], 'attempt_id': attempt, 'row': row})\n"
+        "            rpc(stream, {'op': 'finish', 'lease': lease['lease'], 'attempt_id': attempt})\n"
+        "finally:\n"
+        "    stream.close()\n"
+        "    sock.close()\n",
+        encoding="utf-8",
+    )
+
+    real_popen = subprocess.Popen
+    spawned_attempts: list[int] = []
+
+    def spawn_fake_worker(command, env=None, **kwargs):
+        payload_json = command[-1]
+        payload = json.loads(payload_json)
+        spawned_attempts.append(payload["attempt_id"])
+        return real_popen([sys.executable, "-S", str(wedged_script), payload_json], env=env, **kwargs)
+
+    monkeypatch.setattr(eval_pool, "_prepare", lambda _: None)
+    monkeypatch.setattr(
+        eval_pool,
+        "validate_rows",
+        lambda rows, *_: ({eval_pool._slot(r) for r in rows}, {("D", "q1", 0), ("D", "q1", 1)}),
+    )
+    monkeypatch.setattr(eval_pool.evaluation, "_visible_gpu_ids", lambda _: ["0"])
+    monkeypatch.setattr(eval_pool.subprocess, "Popen", spawn_fake_worker)
+
+    started = time.monotonic()
+    eval_pool.run_pool([target], gpus=1, score=False, worker_idle_timeout_s=0.4)
+    elapsed = time.monotonic() - started
+
+    assert elapsed < 10.0
+    assert len(spawned_attempts) == 2
+    assert spawned_attempts[0] == 1 and spawned_attempts[1] > spawned_attempts[0]
+    saved_rows = [json.loads(line) for line in (tmp_path / "responses.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert {eval_pool._slot(r) for r in saved_rows} == {("D", "q1", 0), ("D", "q1", 1)}
+
+
+def test_coordinator_heartbeat_refreshes_attempt_activity(tmp_path):
+    target = _fixture(tmp_path)
+    target.pending = [("D", "q1", 0)]
+    coord = eval_pool.Coordinator([target], 1)
+    att = coord.register_attempt("w0")
+    t0 = coord.attempt_last_activity("w0", att)
+    assert t0 is not None
+    time.sleep(0.05)
+    assert coord.is_attempt_idle("w0", att, timeout_s=0.04) is True
+    assert coord.heartbeat("w0", attempt_id=att) == {"ok": True, "attempt_id": att}
+    assert coord.is_attempt_idle("w0", att, timeout_s=0.04) is False
 
 
 def test_pool_rechecks_summary_and_score_ids(tmp_path):

@@ -392,8 +392,50 @@ def _formal_evaluation_config(run_dir: Path, custom: Mapping[str, Any] | None = 
         "datasets": [],
         "protocols": {},
         "accuracy_enabled": False,
+        "final_export": False,
         "schedules": {"banks": {"at": [0], "every": 1, "start": 1}},
     }
+
+
+def _resolve_resume_fork_hf(
+    resume_from: str | os.PathLike[str],
+    *,
+    require_exists: bool = False,
+) -> str:
+    """Resolve ``--resume-from <ckpt>`` to an HF model dir for fresh-fork continuation.
+
+    Native ``EvaluationCoordinator`` strictly requires ``resume_mode='disable'`` and
+    ``val_before_train=True``, so continuation from an earlier checkpoint forks cleanly from
+    its exported HF weights as a fresh run.
+    """
+    from examples.mirroropd.launchers import checkpoints
+
+    src = Path(resume_from).expanduser()
+    if not src.exists():
+        if src.name.startswith("u"):
+            try:
+                src = checkpoints.resolve_checkpoint(src)
+            except (FileNotFoundError, ValueError) as exc:
+                if require_exists:
+                    raise FileNotFoundError(f"Resume checkpoint not found: {resume_from}") from exc
+                return str(src)
+        elif require_exists:
+            raise FileNotFoundError(f"Resume checkpoint not found: {src}")
+        else:
+            return str(src)
+
+    resolved = src.resolve()
+    if checkpoints.has_hf_weights(resolved):
+        return str(resolved)
+
+    ckpt_dir = checkpoints.resolve_checkpoint(resolved)
+    hf_dir = checkpoints.canonical_hf_dir(ckpt_dir)
+    if checkpoints.is_hf_export_complete(ckpt_dir, hf_dir) or checkpoints.has_hf_weights(hf_dir):
+        return str(hf_dir.resolve())
+    raise ValueError(
+        f"Fresh-fork continuation compatible with EvaluationCoordinator requires an exported HF checkpoint at "
+        f"{hf_dir}; export {ckpt_dir} first via `examples.mirroropd.launchers.train export`"
+    )
 
 
 def build_p0_arm_config(
@@ -402,6 +444,7 @@ def build_p0_arm_config(
     mode: str = "formal",
     exp_name_override: str | None = None,
     init_hf_path: str | os.PathLike[str] | None = None,
+    resume_from: str | os.PathLike[str] | None = None,
     teacher_path: str | os.PathLike[str] | None = None,
     train_file: str | os.PathLike[str] | None = None,
     total_updates: int = 48,
@@ -418,6 +461,8 @@ def build_p0_arm_config(
     - Composes directly from canonical ``verl/trainer/config/ppo_trainer.yaml``.
     - Uses ``pkg://verl.utils.reward_score.one_shot_opd:reward_func`` and
       ``examples.mirroropd.assets.registry.rollout_model_path``.
+    - Formal fresh & fresh-fork continuation runs set ``trainer.val_before_train=True`` and
+      ``trainer.resume_mode='disable'`` to satisfy native ``EvaluationCoordinator`` preconditions.
     - Keeps SwanLab cloud upload enabled for ``mode='formal'``; disables SwanLab only in explicit
       ``mode='tmp'`` smoke/diagnostic runs.
     """
@@ -426,6 +471,8 @@ def build_p0_arm_config(
 
     if mode not in {"formal", "tmp"}:
         raise ValueError(f"Unsupported mode {mode!r}; expected 'formal' or 'tmp'")
+    if init_hf_path is not None and resume_from is not None:
+        raise ValueError("Specify either init_hf_path or resume_from, not both")
     if ppo_epochs <= 0:
         raise ValueError(f"ppo_epochs must be positive, got {ppo_epochs}")
     if total_updates <= 0 or total_updates % ppo_epochs != 0:
@@ -443,7 +490,10 @@ def build_p0_arm_config(
     is_tmp = mode == "tmp"
     exp_name = exp_name_override or arm.exp_name
     run_dir = paths.model_dir(exp_name, tmp=is_tmp).resolve()
-    resolved_init = str(Path(init_hf_path).expanduser() if init_hf_path is not None else Path(arm.init_hf_path))
+    if resume_from is not None:
+        resolved_init = _resolve_resume_fork_hf(resume_from)
+    else:
+        resolved_init = str(Path(init_hf_path).expanduser() if init_hf_path is not None else Path(arm.init_hf_path))
     resolved_teacher = str(Path(teacher_path).expanduser() if teacher_path is not None else teacher_model())
     resolved_train = str(Path(train_file).expanduser() if train_file is not None else default_train_parquet())
 
@@ -628,8 +678,10 @@ def build_p0_arm_config(
     else:
         raise ValueError(f"Unsupported objective_kind: {arm.objective_kind!r}")
 
-    # Trainer schedule: preserve full FSDP2 model+optimizer+extra at every save step
+    # Trainer schedule: preserve full FSDP2 model+optimizer+extra at every save step.
+    # Native EvaluationCoordinator strictly requires val_before_train=True and resume_mode="disable".
     save_every = min(sorted_saves)
+    eval_block = None if is_tmp else _formal_evaluation_config(run_dir, evaluation)
     tr = cfg["trainer"]
     tr.update(
         {
@@ -640,8 +692,9 @@ def build_p0_arm_config(
             "total_training_steps": int(total_updates),
             "save_freq": int(save_every),
             "test_freq": -1,
-            "val_before_train": False,
-            "resume_mode": "auto",
+            "val_before_train": eval_block is not None,
+            "resume_mode": "disable",
+            "resume_from_path": None,
             "project_name": "MirrorOPD",
             "experiment_name": exp_name,
             "default_local_dir": str(run_dir / "ckpts"),
@@ -664,7 +717,7 @@ def build_p0_arm_config(
                 "min_drop": 1.0e-8,
             },
             "logger": ["console"] if is_tmp else ["console", "swanlab", "file"],
-            "evaluation": None if is_tmp else _formal_evaluation_config(run_dir, evaluation),
+            "evaluation": eval_block,
         }
     )
 
@@ -762,17 +815,30 @@ def cmd_prepare_runs(args: argparse.Namespace) -> list[dict[str, Any]]:
     suffix = f"-{args.run_suffix.strip()}" if args.run_suffix.strip() else ""
     resolved_hq_dir = Path(args.hq_dir).expanduser() if args.hq_dir else default_hq_dir()
 
+    resume_from_raw = str(getattr(args, "resume_from", "") or "").strip()
+    resume_from_arg: str | None = resume_from_raw or None
+    if resume_from_arg is not None:
+        if len(arms) != 1:
+            raise ValueError("--resume-from requires selecting a single P0 arm via --arms <arm>")
+        if not args.run_suffix.strip():
+            raise ValueError("--resume-from requires a non-empty --run-suffix for fresh-fork continuation")
+
     manifest: list[dict[str, Any]] = []
     sub_stamp = f"sub-{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
     for arm in arms:
-        if not args.dry_run and not Path(arm.init_hf_path).is_dir():
-            raise FileNotFoundError(f"Init HF checkpoint missing for {arm.arm_key}: {arm.init_hf_path}")
+        if resume_from_arg is not None:
+            resolved_resume_hf = _resolve_resume_fork_hf(resume_from_arg, require_exists=not args.dry_run)
+        else:
+            resolved_resume_hf = None
+            if not args.dry_run and not Path(arm.init_hf_path).is_dir():
+                raise FileNotFoundError(f"Init HF checkpoint missing for {arm.arm_key}: {arm.init_hf_path}")
         exp_name = f"{arm.exp_name}{suffix}"
         run_dir = paths.model_dir(exp_name, tmp=is_tmp).resolve()
         cfg = build_p0_arm_config(
             arm,
             mode=mode,
             exp_name_override=exp_name,
+            resume_from=resolved_resume_hf,
             teacher_path=args.teacher_model or None,
             train_file=args.train_file or None,
             total_updates=args.total_updates,
@@ -832,7 +898,9 @@ def cmd_prepare_runs(args: argparse.Namespace) -> list[dict[str, Any]]:
             "exp_name": exp_name,
             "mode": mode,
             "objective_kind": arm.objective_kind,
-            "init_hf_path": arm.init_hf_path,
+            "init_hf_path": cfg["actor_rollout_ref"]["model"]["path"],
+            "continuation_mode": "fresh_fork" if resume_from_arg is not None else "fresh",
+            "resume_from": resume_from_arg,
             "config_yaml": str(cfg_path),
             "workflow_toml": str(toml_path),
             "save_steps": norm_saves,
@@ -1362,6 +1430,14 @@ def build_parser() -> argparse.ArgumentParser:
         help="Explicit diagnostic run under tmp_root (disables SwanLab upload)",
     )
     p_prep.add_argument("--run-suffix", default="", help="Optional suffix for fresh experiment directories")
+    p_prep.add_argument(
+        "--resume-from",
+        default="",
+        help=(
+            "Optional HF dir or exported FSDP checkpoint for fresh-fork continuation "
+            "compatible with EvaluationCoordinator"
+        ),
+    )
     p_prep.add_argument("--teacher-model", default="", help="Optional override path for teacher model")
     p_prep.add_argument("--train-file", default="", help="Optional override path for training prompt parquet")
     p_prep.add_argument(
