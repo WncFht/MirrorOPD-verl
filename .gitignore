@@ -362,3 +362,10 @@ outputs
 /examples/mirroropd/docs/paper/archive/01-token-transfer/data/geometry/frozen_groups.csv
 /examples/mirroropd/docs/paper/paper1-offline-warmup-opd/reports/s1-steps.csv
 
+# Frozen local live HQ scripts containing legacy credentials (verified by SHA-256 in test_architecture_on_cpu.py).
+/examples/mirroropd/tools/run_math5_n32_eval.py
+/examples/mirroropd/tools/run_ood3_eval.py
+/examples/mirroropd/tools/run_remaining_queue_u160.py
+/examples/mirroropd/tools/run_vanish_vs_tv_u240.py
+
+
