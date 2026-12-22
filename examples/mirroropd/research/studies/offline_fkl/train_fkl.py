@@ -1,0 +1,807 @@
+# Copyright 2026 MirrorOPD-verl contributors
+# SPDX-License-Identifier: Apache-2.0
+"""P1 offline FSDP2 full-vocabulary forward-KL trainer (audit-hardened).
+
+Reuses MirrorOPD's:
+- verl.models.transformers.full_vocab.install_full_vocab_adapter
+- verl.trainer.distillation.forward_vocab.full_forward_kl_result (precompute_fused)
+- examples.mirroropd.paths.load_swanlab_key (formal SwanLab enforcement)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import random
+import shutil
+import tempfile
+import time
+from contextlib import nullcontext
+from pathlib import Path
+from typing import Any, Sequence
+
+import torch
+import torch.distributed as dist
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+from examples.mirroropd import paths
+from examples.mirroropd.research.studies.offline_fkl.dataset import (
+    TrajectoryStore,
+    build_global_index_batches,
+    pack_rank_microbatches,
+    partition_indices_lpt,
+)
+from verl.models.transformers.full_vocab import install_full_vocab_adapter
+from verl.trainer.distillation.forward_vocab import full_forward_kl_result
+from verl.trainer.distillation.reverse_vocab import full_reverse_kl_result
+
+
+def _dist_ready() -> bool:
+    return dist.is_available() and dist.is_initialized()
+
+
+def _rank() -> int:
+    return dist.get_rank() if _dist_ready() else 0
+
+
+def _world_size() -> int:
+    return dist.get_world_size() if _dist_ready() else 1
+
+
+def _init_distributed() -> tuple[int, int, int, torch.device]:
+    if "RANK" in os.environ and "WORLD_SIZE" in os.environ:
+        rank = int(os.environ["RANK"])
+        world_size = int(os.environ["WORLD_SIZE"])
+        local_rank = int(os.environ.get("LOCAL_RANK", rank))
+        use_cuda = torch.cuda.is_available()
+        if use_cuda:
+            # Set CUDA device BEFORE NCCL init_process_group.
+            torch.cuda.set_device(local_rank)
+            device = torch.device("cuda", local_rank)
+        else:
+            device = torch.device("cpu")
+        backend = "nccl" if use_cuda else "gloo"
+        if not dist.is_initialized():
+            dist.init_process_group(backend=backend)
+        return rank, world_size, local_rank, device
+    device = torch.device("cuda", 0) if torch.cuda.is_available() else torch.device("cpu")
+    return 0, 1, 0, device
+
+
+def build_packed_inputs(
+    records: Sequence[dict[str, Any]],
+    *,
+    device: torch.device,
+    pad_token_id: int,
+    packed: bool,
+) -> tuple[dict[str, torch.Tensor], torch.Tensor]:
+    """Construct model inputs and flat indices of valid response prediction positions.
+
+    For `ids = prompt_ids + response_ids` (lengths P, R):
+    response token `response_ids[j]` is predicted by the hidden state at index `P - 1 + j`.
+    """
+    if not records:
+        ids = torch.tensor([[pad_token_id]], dtype=torch.long, device=device)
+        pos = torch.tensor([[0]], dtype=torch.long, device=device)
+        if packed:
+            return {"input_ids": ids, "position_ids": pos}, torch.empty(0, dtype=torch.long, device=device)
+        mask = torch.tensor([[1]], dtype=torch.long, device=device)
+        return {"input_ids": ids, "attention_mask": mask, "position_ids": pos}, torch.empty(
+            0, dtype=torch.long, device=device
+        )
+
+    if packed:
+        flat_ids: list[int] = []
+        flat_pos: list[int] = []
+        pred_indices: list[int] = []
+        offset = 0
+        for rec in records:
+            p_ids = rec["prompt_ids"]
+            r_ids = rec["response_ids"]
+            r_mask = rec["response_mask"]
+            seq = p_ids + r_ids
+            p_len = len(p_ids)
+            flat_ids.extend(seq)
+            flat_pos.extend(range(len(seq)))
+            for j, m in enumerate(r_mask):
+                if m:
+                    pred_indices.append(offset + p_len - 1 + j)
+            offset += len(seq)
+        inputs = {
+            "input_ids": torch.tensor([flat_ids], dtype=torch.long, device=device),
+            "position_ids": torch.tensor([flat_pos], dtype=torch.long, device=device),
+        }
+        return inputs, torch.tensor(pred_indices, dtype=torch.long, device=device)
+
+    seqs = [rec["prompt_ids"] + rec["response_ids"] for rec in records]
+    max_len = max(len(s) for s in seqs)
+    bsz = len(seqs)
+    input_ids = torch.full((bsz, max_len), pad_token_id, dtype=torch.long, device=device)
+    attn_mask = torch.zeros((bsz, max_len), dtype=torch.long, device=device)
+    pos_ids = torch.zeros((bsz, max_len), dtype=torch.long, device=device)
+    pred_indices = []
+    for row_idx, (rec, seq) in enumerate(zip(records, seqs, strict=True)):
+        seq_len = len(seq)
+        input_ids[row_idx, :seq_len] = torch.tensor(seq, dtype=torch.long, device=device)
+        attn_mask[row_idx, :seq_len] = 1
+        pos_ids[row_idx, :seq_len] = torch.arange(seq_len, dtype=torch.long, device=device)
+        p_len = len(rec["prompt_ids"])
+        for j, m in enumerate(rec["response_mask"]):
+            if m:
+                pred_indices.append(row_idx * max_len + p_len - 1 + j)
+    inputs = {"input_ids": input_ids, "attention_mask": attn_mask, "position_ids": pos_ids}
+    return inputs, torch.tensor(pred_indices, dtype=torch.long, device=device)
+
+
+def _select_hidden(last_hidden: torch.Tensor, pred_indices: torch.Tensor) -> torch.Tensor:
+    flat = last_hidden.reshape(-1, last_hidden.shape[-1])
+    if len(pred_indices) == 0:
+        return flat[:0]
+    return flat.index_select(0, pred_indices)
+
+
+def compute_microbatch_fkl(
+    student: torch.nn.Module,
+    teacher_backbone: torch.nn.Module,
+    teacher_head_weight: torch.Tensor,
+    model_inputs: dict[str, torch.Tensor],
+    pred_indices: torch.Tensor,
+    *,
+    loss_scale: float,
+    backend: str,
+    loss_type: str = "fkl",
+    token_chunk: int = 512,
+    use_autocast_bf16: bool = False,
+) -> tuple[torch.Tensor, torch.Tensor, float]:
+    """Run frozen teacher hidden extraction + student full-vocab FKL forward.
+
+    Returns `(scaled_loss, diag_vec, teacher_seconds)` with zero host sync inside the loop.
+    """
+    device = model_inputs["input_ids"].device
+    t_start = time.monotonic()
+    with torch.no_grad():
+        teacher_out = teacher_backbone(**model_inputs, use_cache=False, return_dict=True)
+        ht = _select_hidden(teacher_out.last_hidden_state, pred_indices).detach()
+    teacher_seconds = time.monotonic() - t_start
+
+    diag_vec = torch.zeros(4, dtype=torch.float64, device=device)
+
+    def _on_student_hidden(last_hidden: torch.Tensor, head: torch.nn.Module) -> torch.Tensor:
+        hs = _select_hidden(last_hidden, pred_indices)
+
+        def _compute(h: torch.Tensor, w: torch.Tensor) -> torch.Tensor:
+            with torch.autocast(device_type=h.device.type, enabled=False):
+                if loss_type == "rkl":
+                    res = full_reverse_kl_result(
+                        h,
+                        w.to(h.dtype),
+                        ht.to(h.dtype),
+                        teacher_head_weight.to(h.dtype),
+                        backend=backend,
+                        token_chunk=token_chunk,
+                    )
+                else:
+                    res = full_forward_kl_result(
+                        h,
+                        w.to(h.dtype),
+                        ht.to(h.dtype),
+                        teacher_head_weight.to(h.dtype),
+                        backend=backend,
+                        token_chunk=token_chunk,
+                        teacher_support="equal",
+                    )
+            if res.objective_rows is not None and len(res.objective_rows):
+                if loss_type == "rkl":
+                    diag_vec[1] = res.objective_rows.detach().double().sum()
+                else:
+                    diag_vec[0] = res.objective_rows.detach().double().sum()
+                    diag_vec[1] = res.token_diagnostics["full_kl"].detach().double().sum()
+                    diag_vec[2] = res.token_diagnostics["student_entropy"].detach().double().sum()
+                    diag_vec[3] = res.token_diagnostics["teacher_entropy"].detach().double().sum()
+            return res.loss_sum * loss_scale
+
+        return head(hs, full_vocab_callback=_compute)
+
+    amp_ctx = torch.autocast(device_type="cuda", dtype=torch.bfloat16) if use_autocast_bf16 else nullcontext()
+    with amp_ctx:
+        scaled_loss = student(**model_inputs, use_cache=False, full_vocab_callback=_on_student_hidden)
+    return scaled_loss, diag_vec, teacher_seconds
+
+
+def _wrap_fsdp2(
+    model: torch.nn.Module, *, bf16_mixed: bool = True, reshard_after_forward: bool = False
+) -> torch.nn.Module:
+    from torch.distributed.fsdp import MixedPrecisionPolicy, fully_shard
+
+    mp = (
+        MixedPrecisionPolicy(param_dtype=torch.bfloat16, reduce_dtype=torch.float32)
+        if bf16_mixed and torch.cuda.is_available()
+        else None
+    )
+    layers = getattr(model, "layers", None)
+    if layers is None:
+        layers = getattr(getattr(model, "model", None), "layers", None)
+    if layers is not None:
+        for layer in layers:
+            fully_shard(layer, mp_policy=mp, reshard_after_forward=reshard_after_forward)
+    fully_shard(model, mp_policy=mp, reshard_after_forward=reshard_after_forward)
+    return model
+
+
+def save_hf_checkpoint(
+    student: torch.nn.Module,
+    tokenizer: Any,
+    output_dir: Path,
+    step: int,
+    *,
+    use_fsdp2: bool,
+) -> Path:
+    """Export an evaluation-ready BF16 HF checkpoint (handles tied embeddings cleanly)."""
+    ckpt_root = output_dir / "ckpts" / f"u{step}"
+    hf_dir = ckpt_root / "hf"
+    if use_fsdp2 and _dist_ready():
+        from torch.distributed.checkpoint.state_dict import StateDictOptions, get_model_state_dict
+
+        state_dict = get_model_state_dict(
+            student,
+            options=StateDictOptions(full_state_dict=True, cpu_offload=True),
+        )
+    else:
+        state_dict = {k: v.detach().cpu() for k, v in student.state_dict().items()}
+
+    if _rank() == 0:
+        ckpt_root.mkdir(parents=True, exist_ok=True)
+        staging = Path(tempfile.mkdtemp(prefix=".hf.", dir=ckpt_root))
+        try:
+            bf16_sd = {k: v.to(torch.bfloat16) if v.is_floating_point() else v for k, v in state_dict.items()}
+            if getattr(student.config, "tie_word_embeddings", False) and "model.embed_tokens.weight" in bf16_sd:
+                bf16_sd.pop("lm_head.weight", None)
+            student.save_pretrained(staging, state_dict=bf16_sd, safe_serialization=True)
+            # Transformers 5.x overwrites config.dtype with model.dtype (fp32 master) inside save_pretrained();
+            # rewrite config.json explicitly to bfloat16 AFTER save_pretrained() so dtype="auto" loads BF16.
+            prev_torch_dtype = getattr(student.config, "torch_dtype", None)
+            prev_dtype = getattr(student.config, "dtype", None)
+            student.config.torch_dtype = torch.bfloat16
+            student.config.dtype = torch.bfloat16
+            try:
+                student.config.save_pretrained(staging)
+            finally:
+                student.config.torch_dtype = prev_torch_dtype
+                if prev_dtype is not None:
+                    student.config.dtype = prev_dtype
+            tokenizer.save_pretrained(staging)
+            if hf_dir.exists():
+                shutil.rmtree(hf_dir)
+            staging.rename(hf_dir)
+            (ckpt_root / "trainer_state.json").write_text(
+                json.dumps({"actor_optimizer_step": step, "format": "hf_bf16"}, indent=2) + "\n",
+                encoding="utf-8",
+            )
+        finally:
+            if staging.exists():
+                shutil.rmtree(staging, ignore_errors=True)
+    if _dist_ready():
+        dist.barrier()
+    return hf_dir
+
+
+def save_resume_state(
+    student: torch.nn.Module,
+    optimizer: torch.optim.Optimizer,
+    output_dir: Path,
+    step: int,
+    *,
+    use_fsdp2: bool,
+    fingerprint: dict[str, Any] | None = None,
+) -> Path:
+    """Persist versioned resumable model+optimizer state and atomically flip latest_resume.json."""
+    ckpts_root = output_dir / "ckpts"
+    resume_dir = ckpts_root / f"resume_u{step}"
+    staging_dir = ckpts_root / f".resume_u{step}.staging"
+    pointer_path = ckpts_root / "latest_resume.json"
+
+    prev_resume_name: str | None = None
+    if _rank() == 0:
+        if pointer_path.is_file():
+            prev_resume_name = json.loads(pointer_path.read_text(encoding="utf-8")).get("resume_dir")
+        if staging_dir.exists():
+            shutil.rmtree(staging_dir)
+        staging_dir.mkdir(parents=True, exist_ok=True)
+    if _dist_ready():
+        dist.barrier()
+
+    if use_fsdp2 and _dist_ready():
+        import torch.distributed.checkpoint as dcp
+        from torch.distributed.checkpoint.state_dict import get_state_dict
+
+        model_sd, optim_sd = get_state_dict(student, optimizer)
+        dcp.save({"model": model_sd, "optimizer": optim_sd}, checkpoint_id=str(staging_dir))
+    elif _rank() == 0:
+        torch.save({"model": student.state_dict(), "optimizer": optimizer.state_dict()}, staging_dir / "state.pt")
+
+    if _dist_ready():
+        dist.barrier()
+    if _rank() == 0:
+        if resume_dir.exists():
+            shutil.rmtree(resume_dir)
+        staging_dir.rename(resume_dir)
+        pointer_payload = {
+            "step": step,
+            "resume_dir": resume_dir.name,
+            "fingerprint": fingerprint or {},
+        }
+        tmp_ptr = ckpts_root / ".latest_resume.json.tmp"
+        tmp_ptr.write_text(json.dumps(pointer_payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        os.replace(tmp_ptr, pointer_path)
+        # Keep only the newly committed version and clean up older resume dirs AFTER pointer swap.
+        if prev_resume_name and prev_resume_name != resume_dir.name:
+            old_dir = ckpts_root / prev_resume_name
+            if old_dir.is_dir():
+                shutil.rmtree(old_dir, ignore_errors=True)
+    if _dist_ready():
+        dist.barrier()
+    return resume_dir
+
+
+def load_resume_state(
+    student: torch.nn.Module,
+    optimizer: torch.optim.Optimizer,
+    output_dir: Path,
+    *,
+    use_fsdp2: bool,
+    expected_fingerprint: dict[str, Any] | None = None,
+) -> int:
+    """Restore model+optimizer state from atomic latest_resume.json and verify fingerprint."""
+    ckpts_root = output_dir / "ckpts"
+    pointer_path = ckpts_root / "latest_resume.json"
+    meta = json.loads(pointer_path.read_text(encoding="utf-8"))
+    if expected_fingerprint is not None and meta.get("fingerprint") != expected_fingerprint:
+        raise RuntimeError(
+            f"Resume fingerprint mismatch in {pointer_path}: refusing to resume on different data/config.\n"
+            f"Saved:    {meta.get('fingerprint')}\nExpected: {expected_fingerprint}"
+        )
+    step = int(meta["step"])
+    resume_dir = ckpts_root / str(meta["resume_dir"])
+    if use_fsdp2 and _dist_ready():
+        import torch.distributed.checkpoint as dcp
+        from torch.distributed.checkpoint.state_dict import get_state_dict, set_state_dict
+
+        model_sd, optim_sd = get_state_dict(student, optimizer)
+        state = {"model": model_sd, "optimizer": optim_sd}
+        dcp.load(state, checkpoint_id=str(resume_dir))
+        set_state_dict(student, optimizer, model_state_dict=state["model"], optim_state_dict=state["optimizer"])
+    else:
+        payload = torch.load(resume_dir / "state.pt", map_location="cpu", weights_only=False)
+        student.load_state_dict(payload["model"])
+        optimizer.load_state_dict(payload["optimizer"])
+    if _dist_ready():
+        dist.barrier()
+    return step
+
+
+def resolve_save_steps(total_steps: int, save_every: int, explicit_steps: Sequence[int] | None) -> set[int]:
+    steps: set[int] = set()
+    if explicit_steps:
+        for raw in explicit_steps:
+            val = int(raw)
+            if val < 1 or val > total_steps:
+                raise ValueError(f"Explicit save step {val} out of valid range [1, {total_steps}]")
+            steps.add(val)
+        if total_steps >= 1:
+            steps.add(total_steps)
+    elif save_every > 0:
+        steps.update(range(save_every, total_steps + 1, save_every))
+        if total_steps >= 1:
+            steps.add(total_steps)
+    return steps
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    p = argparse.ArgumentParser(description="Offline FSDP2 Full-Vocab Forward-KL trainer (P1).")
+    p.add_argument("--student-model", required=True)
+    p.add_argument("--teacher-model", required=True)
+    p.add_argument("--trajectories-parquet", required=True)
+    p.add_argument("--output-dir", required=True)
+    p.add_argument("--global-batch-size", type=int, default=64)
+    p.add_argument("--max-token-len-per-gpu", type=int, default=65536)
+    p.add_argument("--epochs", type=int, default=1)
+    p.add_argument("--shuffle-seed", type=int, default=42)
+    p.add_argument("--loss", choices=("fkl", "rkl"), default="fkl", help="Full-vocab distillation objective")
+    p.add_argument("--lr", type=float, default=1e-6)
+    p.add_argument("--lr-schedule", choices=("constant", "linear", "cosine"), default="constant")
+    p.add_argument("--min-lr", type=float, default=0.0, help="Target LR at end of linear/cosine decay")
+    p.add_argument("--start-batch-idx", type=int, default=0, help="Skip first N global batches (e.g. cooldown branch)")
+    p.add_argument("--weight-decay", type=float, default=0.01)
+    p.add_argument(
+        "--embedding-eps",
+        type=float,
+        default=None,
+        help=(
+            "Optional AdamW eps override for embed_tokens/lm_head parameters (e.g. 1e-4 to suppress unseen-token drift)"
+        ),
+    )
+    p.add_argument("--grad-clip", type=float, default=1.0)
+    p.add_argument("--token-chunk-size", type=int, default=1024)
+    p.add_argument("--resume", action="store_true", help="Resume from <output-dir>/ckpts/latest_resume if present")
+    p.add_argument("--backend", choices=("auto", "precompute_fused", "precompute", "dense"), default="auto")
+    p.add_argument(
+        "--allow-dense-cuda", action="store_true", help="Explicitly permit dense logits on CUDA (debug only)"
+    )
+    p.add_argument("--shard-teacher", action="store_true", help="FSDP2-shard teacher backbone instead of BF16 replica")
+    p.add_argument("--save-every", type=int, default=160)
+    p.add_argument(
+        "--save-steps",
+        type=int,
+        nargs="*",
+        default=None,
+        help="Explicit save steps (e.g. 160 320 480 640 800 960 1058)",
+    )
+    p.add_argument("--max-steps", type=int, default=None, help="Optional cap for smoke testing")
+    p.add_argument("--no-gradient-checkpointing", action="store_true")
+    p.add_argument("--no-packed", action="store_true", help="Use padded 2D inputs instead of FA2 packed varlen")
+    p.add_argument("--formal", action="store_true", help="Enforce formal SwanLab online logging policy")
+    p.add_argument("--swanlab-project", default=None)
+    p.add_argument("--swanlab-name", default=None)
+    return p.parse_args(argv)
+
+
+def build_adamw_optimizer(
+    student: torch.nn.Module,
+    *,
+    lr: float,
+    weight_decay: float,
+    eps: float = 1e-8,
+    embedding_eps: float | None = None,
+    fused: bool = False,
+) -> torch.optim.AdamW:
+    """Build AdamW with optional larger eps on embed_tokens/lm_head (for unseen-token drift control)."""
+    if embedding_eps is None:
+        return torch.optim.AdamW(
+            student.parameters(),
+            lr=lr,
+            betas=(0.9, 0.999),
+            weight_decay=weight_decay,
+            eps=eps,
+            fused=fused,
+        )
+    if embedding_eps <= 0.0:
+        raise ValueError(f"embedding_eps must be positive, got {embedding_eps}")
+    seen: set[int] = set()
+    embed_params: list[torch.nn.Parameter] = []
+    other_params: list[torch.nn.Parameter] = []
+    for name, param in student.named_parameters():
+        if not param.requires_grad or id(param) in seen:
+            continue
+        seen.add(id(param))
+        if "embed_tokens" in name or "lm_head" in name:
+            embed_params.append(param)
+        else:
+            other_params.append(param)
+    if not embed_params or not other_params:
+        raise RuntimeError(
+            f"Expected both embedding and non-embedding trainable params when embedding_eps={embedding_eps}, "
+            f"got embed={len(embed_params)}, other={len(other_params)}"
+        )
+    param_groups = [
+        {"params": other_params, "lr": lr, "weight_decay": weight_decay, "eps": eps},
+        {"params": embed_params, "lr": lr, "weight_decay": weight_decay, "eps": embedding_eps},
+    ]
+    return torch.optim.AdamW(
+        param_groups,
+        lr=lr,
+        betas=(0.9, 0.999),
+        weight_decay=weight_decay,
+        eps=eps,
+        fused=fused,
+    )
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
+    rank, world_size, _, device = _init_distributed()
+    random.seed(args.shuffle_seed + rank)
+    torch.manual_seed(args.shuffle_seed + rank)
+
+    use_cuda = device.type == "cuda"
+    backend = ("precompute_fused" if use_cuda else "dense") if args.backend == "auto" else args.backend
+    if use_cuda and backend == "dense" and not args.allow_dense_cuda:
+        raise ValueError("Refusing dense full-vocab logits on CUDA without --allow-dense-cuda; use precompute_fused")
+
+    if args.formal:
+        if not args.swanlab_project:
+            raise ValueError("--formal runs require --swanlab-project")
+        if rank == 0:
+            os.environ["SWANLAB_API_KEY"] = paths.load_swanlab_key()
+            os.environ["SWANLAB_MODE"] = "cloud"
+
+    output_dir = Path(args.output_dir).expanduser().resolve()
+    if rank == 0:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        (output_dir / "train_config.json").write_text(
+            json.dumps(vars(args), indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+    if _dist_ready():
+        dist.barrier()
+
+    tokenizer = AutoTokenizer.from_pretrained(args.student_model, trust_remote_code=True)
+    pad_token_id = tokenizer.pad_token_id if tokenizer.pad_token_id is not None else (tokenizer.eos_token_id or 0)
+
+    store = TrajectoryStore(args.trajectories_parquet)
+    use_packed = (not args.no_packed) and use_cuda
+    attn_impl = "flash_attention_2" if use_packed else "sdpa"
+
+    # Load student in FP32 master weights (FSDP2 MixedPrecisionPolicy or single-GPU autocast uses BF16 compute).
+    student = AutoModelForCausalLM.from_pretrained(
+        args.student_model,
+        dtype=torch.float32,
+        attn_implementation=attn_impl,
+        trust_remote_code=True,
+    )
+    if not args.no_gradient_checkpointing:
+        student.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    install_full_vocab_adapter(student)
+
+    # Load frozen teacher in BF16 (full replica per GPU by default; zero FSDP comm overhead for 4B).
+    teacher_dtype = torch.bfloat16 if use_cuda else torch.float32
+    teacher = AutoModelForCausalLM.from_pretrained(
+        args.teacher_model,
+        dtype=teacher_dtype,
+        attn_implementation=attn_impl,
+        trust_remote_code=True,
+    )
+    teacher.eval()
+    teacher.requires_grad_(False)
+    teacher_head_weight = teacher.lm_head.weight.detach().to(device=device, dtype=teacher_dtype).clone()
+    teacher_backbone = teacher.model
+    del teacher
+
+    use_fsdp2 = use_cuda and world_size > 1
+    if use_fsdp2:
+        student = _wrap_fsdp2(student, bf16_mixed=True)
+        if args.shard_teacher:
+            teacher_backbone = _wrap_fsdp2(teacher_backbone, bf16_mixed=True)
+        else:
+            teacher_backbone = teacher_backbone.to(device)
+    else:
+        student = student.to(device)
+        teacher_backbone = teacher_backbone.to(device)
+
+    optimizer = build_adamw_optimizer(
+        student,
+        lr=args.lr,
+        weight_decay=args.weight_decay,
+        eps=1e-8,
+        embedding_eps=args.embedding_eps,
+        fused=use_cuda,
+    )
+    if args.embedding_eps is not None and rank == 0:
+        n_emb = sum(p.numel() for p in optimizer.param_groups[1]["params"])
+        print(
+            f"[train_fkl] AdamW embedding_eps={args.embedding_eps:g} on "
+            f"{len(optimizer.param_groups[1]['params'])} embedding tensors ({n_emb:,} params)",
+            flush=True,
+        )
+
+    resume_fingerprint = {
+        "student_model": str(Path(args.student_model).resolve()),
+        "teacher_model": str(Path(args.teacher_model).resolve()),
+        "trajectories_parquet": str(Path(args.trajectories_parquet).resolve()),
+        "num_rows": len(store),
+        "global_batch_size": args.global_batch_size,
+        "loss": args.loss,
+        "lr": args.lr,
+        "weight_decay": args.weight_decay,
+    }
+    if args.embedding_eps is not None:
+        resume_fingerprint["embedding_eps"] = args.embedding_eps
+    start_step = 0
+    pointer_path = output_dir / "ckpts" / "latest_resume.json"
+    if args.resume and pointer_path.is_file():
+        start_step = load_resume_state(
+            student,
+            optimizer,
+            output_dir,
+            use_fsdp2=use_fsdp2,
+            expected_fingerprint=resume_fingerprint,
+        )
+        if rank == 0:
+            print(f"[train_fkl] Resumed from step {start_step} ({pointer_path})", flush=True)
+
+    all_index_batches: list[list[int]] = []
+    for ep in range(args.epochs):
+        # Epoch 0 preserves the globally shuffled Parquet order from P0; subsequent epochs reshuffle.
+        ep_seed = None if ep == 0 else args.shuffle_seed + ep
+        all_index_batches.extend(
+            build_global_index_batches(len(store), global_batch_size=args.global_batch_size, shuffle_seed=ep_seed)
+        )
+    if args.max_steps is not None:
+        all_index_batches = all_index_batches[: args.max_steps]
+
+    total_steps = len(all_index_batches)
+    save_steps = resolve_save_steps(total_steps, args.save_every, args.save_steps)
+
+    swanlab_run = None
+    if rank == 0 and args.swanlab_project:
+        if not args.formal:
+            raise ValueError("--swanlab-project is only allowed with --formal (tmp/benchmark runs stay local)")
+        import swanlab
+
+        swanlab_run = swanlab.init(
+            project=args.swanlab_project,
+            experiment_name=args.swanlab_name,
+            config=vars(args),
+            mode="online",
+            on_online_error="raise",
+        )
+        if getattr(swanlab_run, "mode", None) != "online" or not getattr(swanlab_run, "url", None):
+            raise RuntimeError("SwanLab online initialization failed to produce an online URL")
+
+    metrics_path = output_dir / "metrics.jsonl"
+    metrics_fp = metrics_path.open("a", encoding="utf-8") if rank == 0 else None
+    use_single_gpu_autocast = use_cuda and not use_fsdp2
+    run_error: BaseException | None = None
+
+    try:
+        student.train()
+        run_started = time.monotonic()
+        cum_tokens = 0
+        active_start = max(start_step, args.start_batch_idx)
+        active_total = max(total_steps - active_start, 1)
+        for step_idx, global_indices in enumerate(all_index_batches, start=1):
+            if step_idx <= active_start:
+                continue
+            if args.lr_schedule == "constant":
+                current_lr = args.lr
+            else:
+                frac = (step_idx - active_start - 1) / max(active_total - 1, 1)
+                if args.lr_schedule == "linear":
+                    current_lr = args.lr + (args.min_lr - args.lr) * frac
+                else:
+                    current_lr = args.min_lr + 0.5 * (args.lr - args.min_lr) * (1.0 + math.cos(math.pi * frac))
+            for pg in optimizer.param_groups:
+                pg["lr"] = current_lr
+            t0 = time.monotonic()
+            rank_idx_buckets = partition_indices_lpt(global_indices, store.seq_lengths, world_size)
+            my_records = [store.get_record(i) for i in rank_idx_buckets[rank]]
+            my_mbs = pack_rank_microbatches(
+                my_records, max_token_len_per_gpu=args.max_token_len_per_gpu, padded=(not use_packed)
+            )
+            real_mb_count = len(my_mbs)
+
+            local_valid_tokens = sum(sum(r["response_mask"]) for r in my_records)
+            if _dist_ready():
+                tok_tensor = torch.tensor([local_valid_tokens], dtype=torch.long, device=device)
+                dist.all_reduce(tok_tensor, op=dist.ReduceOp.SUM)
+                global_valid_tokens = int(tok_tensor.item())
+                mb_tensor = torch.tensor([real_mb_count], dtype=torch.long, device=device)
+                dist.all_reduce(mb_tensor, op=dist.ReduceOp.MAX)
+                max_mb = int(mb_tensor.item())
+            else:
+                global_valid_tokens = local_valid_tokens
+                max_mb = real_mb_count
+
+            if global_valid_tokens == 0 or max_mb == 0:
+                raise RuntimeError(f"Empty global batch at step {step_idx}; refusing to skip optimizer step")
+
+            dummy_mbs = max_mb - real_mb_count
+            while len(my_mbs) < max_mb:
+                my_mbs.append([])
+
+            loss_scale = float(world_size) / float(global_valid_tokens)
+            optimizer.zero_grad(set_to_none=True)
+            diag_accum = torch.zeros(4, dtype=torch.float64, device=device)
+            teacher_s = 0.0
+
+            for mb_idx, mb_records in enumerate(my_mbs):
+                if use_fsdp2 and hasattr(student, "set_requires_gradient_sync"):
+                    student.set_requires_gradient_sync(mb_idx == max_mb - 1)
+                model_inputs, pred_indices = build_packed_inputs(
+                    mb_records, device=device, pad_token_id=pad_token_id, packed=use_packed
+                )
+                scaled_loss, diag_vec, t_sec = compute_microbatch_fkl(
+                    student,
+                    teacher_backbone,
+                    teacher_head_weight,
+                    model_inputs,
+                    pred_indices,
+                    loss_scale=loss_scale,
+                    backend=backend,
+                    loss_type=args.loss,
+                    token_chunk=args.token_chunk_size,
+                    use_autocast_bf16=use_single_gpu_autocast,
+                )
+                teacher_s += t_sec
+                scaled_loss.backward()
+                diag_accum += diag_vec
+
+            t_opt = time.monotonic()
+            grad_norm = float(torch.nn.utils.clip_grad_norm_(student.parameters(), args.grad_clip).item())
+            if not torch.isfinite(torch.tensor(grad_norm)):
+                raise RuntimeError(f"Non-finite grad_norm={grad_norm} at step {step_idx}")
+            optimizer.step()
+            optim_s = time.monotonic() - t_opt
+
+            if _dist_ready():
+                dist.all_reduce(diag_accum, op=dist.ReduceOp.SUM)
+            sum_fkl, sum_rkl, sum_sent, sum_tent = diag_accum.tolist()
+            cum_tokens += global_valid_tokens
+
+            dt = max(time.monotonic() - t0, 1e-6)
+            e2e_dt = max(time.monotonic() - run_started, 1e-6)
+            if use_cuda:
+                mem_t = torch.tensor(
+                    [
+                        torch.cuda.max_memory_allocated(device) / (1024**3),
+                        torch.cuda.max_memory_reserved(device) / (1024**3),
+                    ],
+                    dtype=torch.float64,
+                    device=device,
+                )
+                if _dist_ready():
+                    dist.all_reduce(mem_t, op=dist.ReduceOp.MAX)
+                peak_gib, peak_reserved_gib = mem_t.tolist()
+            else:
+                peak_gib, peak_reserved_gib = 0.0, 0.0
+            if rank == 0:
+                row = {
+                    "step": step_idx,
+                    "batch_size": len(global_indices),
+                    "valid_tokens": global_valid_tokens,
+                    "microbatches": max_mb,
+                    "dummy_mbs_rank0": dummy_mbs,
+                    "train_fkl": sum_fkl / global_valid_tokens,
+                    "train_rkl_diag": sum_rkl / global_valid_tokens,
+                    "student_entropy": sum_sent / global_valid_tokens,
+                    "teacher_entropy": sum_tent / global_valid_tokens,
+                    "grad_norm": grad_norm,
+                    "lr": current_lr,
+                    "step_seconds": dt,
+                    "teacher_seconds": teacher_s,
+                    "optim_seconds": optim_s,
+                    "tokens_per_second": global_valid_tokens / dt,
+                    "e2e_tokens_per_second": cum_tokens / e2e_dt,
+                    "peak_mem_gib": peak_gib,
+                    "peak_reserved_gib": peak_reserved_gib,
+                }
+                assert metrics_fp is not None
+                metrics_fp.write(json.dumps(row) + "\n")
+                metrics_fp.flush()
+                if swanlab_run is not None:
+                    swanlab_run.log(row, step=step_idx)
+                if step_idx == 1 or step_idx % 10 == 0 or step_idx in save_steps:
+                    print(
+                        f"[step {step_idx}/{total_steps}] fkl={row['train_fkl']:.4f} "
+                        f"rkl_diag={row['train_rkl_diag']:.4f} gnorm={grad_norm:.3f} "
+                        f"mb={max_mb} toks={global_valid_tokens} ({row['tokens_per_second']:.0f} tok/s)",
+                        flush=True,
+                    )
+
+            if step_idx in save_steps:
+                save_hf_checkpoint(student, tokenizer, output_dir, step_idx, use_fsdp2=use_fsdp2)
+                save_resume_state(
+                    student,
+                    optimizer,
+                    output_dir,
+                    step_idx,
+                    use_fsdp2=use_fsdp2,
+                    fingerprint=resume_fingerprint,
+                )
+    except BaseException as exc:
+        run_error = exc
+        raise
+    finally:
+        if metrics_fp is not None:
+            metrics_fp.close()
+        if swanlab_run is not None:
+            if run_error is not None:
+                swanlab_run.finish(state="crashed", error=str(run_error))
+            else:
+                swanlab_run.finish()
+        if _dist_ready():
+            dist.destroy_process_group()
+
+
+if __name__ == "__main__":
+    main()
