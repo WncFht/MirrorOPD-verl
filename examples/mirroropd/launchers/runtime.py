@@ -11,6 +11,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import threading
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from pathlib import Path
@@ -21,6 +22,10 @@ from examples.mirroropd import paths
 RAY_AMBIENT_EXACT_VARS = frozenset({"RAY_ADDRESS", "RAY_NAMESPACE", "RAY_JOB_ID"})
 RAY_ADDRESS_PREFIX = "RAY_ADDRESS_"
 VENV_MANAGED_SENTINEL = ".mirroropd-venv-managed"
+
+
+class _UnmanagedVenvDirError(ValueError):
+    """Raised when a virtualenv sync target is an existing unmanaged non-empty directory."""
 
 
 @contextmanager
@@ -39,6 +44,58 @@ def exclusive_lock(path: str | os.PathLike[str]) -> Iterator[Path]:
         handle.close()
 
 
+class _ReentrantLockEntry:
+    """Thread-reentrant wrapper around one cross-process :func:`exclusive_lock`."""
+
+    def __init__(self, lock_path: Path) -> None:
+        self.lock_path = lock_path
+        self._rlock = threading.RLock()
+        self._depth = 0
+        self._cm: Any = None
+
+    def acquire(self) -> None:
+        self._rlock.acquire()
+        try:
+            if self._depth == 0:
+                cm = exclusive_lock(self.lock_path)
+                cm.__enter__()
+                self._cm = cm
+            self._depth += 1
+        except BaseException:
+            self._rlock.release()
+            raise
+
+    def release(self) -> None:
+        try:
+            self._depth -= 1
+            if self._depth == 0 and self._cm is not None:
+                cm = self._cm
+                self._cm = None
+                cm.__exit__(None, None, None)
+        finally:
+            self._rlock.release()
+
+
+_REENTRANT_LOCKS_GUARD = threading.Lock()
+_REENTRANT_LOCKS: dict[Path, _ReentrantLockEntry] = {}
+
+
+@contextmanager
+def reentrant_exclusive_lock(path: str | os.PathLike[str]) -> Iterator[Path]:
+    """Acquire a cross-process exclusive ``flock`` on ``path`` that is reentrant within one thread."""
+    lock_path = Path(path).expanduser().resolve()
+    with _REENTRANT_LOCKS_GUARD:
+        entry = _REENTRANT_LOCKS.get(lock_path)
+        if entry is None:
+            entry = _ReentrantLockEntry(lock_path)
+            _REENTRANT_LOCKS[lock_path] = entry
+    entry.acquire()
+    try:
+        yield lock_path
+    finally:
+        entry.release()
+
+
 def default_venv_src(env: Mapping[str, str] | None = None) -> Path:
     """Resolve the shared project virtualenv source directory."""
     env_map = os.environ if env is None else env
@@ -54,7 +111,7 @@ def default_venv_dst(env: Mapping[str, str] | None = None) -> Path:
     raw = env_map.get("MIRROROPD_VENV_DST", "").strip()
     if raw:
         return Path(raw).expanduser()
-    return Path("/tmp/venv-vllm028")
+    return Path("/tmp/mirroropd-venv-vllm028")
 
 
 def _build_venv_stamp(src: Path) -> str:
@@ -143,7 +200,7 @@ def validate_venv_sync_paths(
             raise ValueError(f"Refusing non-directory MIRROROPD_VENV_DST: {dst_resolved}")
         sentinel = dst_resolved / VENV_MANAGED_SENTINEL
         if not sentinel.is_file() and any(dst_resolved.iterdir()):
-            raise ValueError(
+            raise _UnmanagedVenvDirError(
                 f"Refusing unmanaged non-empty MIRROROPD_VENV_DST={dst_resolved}; "
                 f"destination must not exist, be empty, or contain {VENV_MANAGED_SENTINEL}"
             )
@@ -221,8 +278,20 @@ def resolve_python(
     if env_map.get("MIRROROPD_DISABLE_LOCAL_VENV", "").strip().lower() in {"1", "true", "yes"}:
         return Path(sys.executable)
     src_path = default_venv_src(env_map) if src is None else Path(src).expanduser()
+    explicit_dst = dst is not None or bool(env_map.get("MIRROROPD_VENV_DST", "").strip())
     dst_path = default_venv_dst(env_map) if dst is None else Path(dst).expanduser()
-    venv_dir = ensure_local_venv(src=src_path, dst=dst_path)
+    try:
+        venv_dir = ensure_local_venv(src=src_path, dst=dst_path)
+    except ValueError as exc:
+        if explicit_dst or (not isinstance(exc, _UnmanagedVenvDirError) and "unmanaged non-empty" not in str(exc)):
+            raise
+        shared_py = src_path / "bin" / "python"
+        fallback = shared_py if shared_py.exists() else Path(sys.executable)
+        print(
+            f"[runtime] Warning: {exc}; falling back to {fallback} without modifying {dst_path}",
+            file=sys.stderr,
+        )
+        return fallback
     candidate = venv_dir / "bin" / "python"
     return candidate if candidate.exists() else Path(sys.executable)
 

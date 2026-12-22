@@ -329,8 +329,17 @@ def test_guardrail_7_hydra_callback_policy_whitelist_and_no_retired_fqns(
             "_target_": target,
             "output": str(store / "models/exp/eval"),
             "bootstrap": str(store / "models/exp/bootstrap"),
-            "datasets": [],
-            "protocols": {},
+            "datasets": [
+                {
+                    "name": "math500",
+                    "domain": "math",
+                    "path": str(store / "models/exp/math500.parquet"),
+                    "verifier": "math",
+                    "n": 1,
+                    "protocol": "public",
+                }
+            ],
+            "protocols": {"public": {"temperature": 1.0, "max_new_tokens": 512, "prompt_limit": 256}},
             "schedules": {"banks": {"at": [0], "every": 1, "start": 1}},
         }
         if extra_eval:

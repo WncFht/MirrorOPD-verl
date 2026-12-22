@@ -7,7 +7,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import threading
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -51,42 +50,6 @@ _has_hf_weights = checkpoints.has_hf_weights
 model_inventory = checkpoints.model_inventory
 
 
-class _ReentrantOutputLock:
-    """Thread-reentrant wrapper around one Layer-1 cross-process ``runtime.exclusive_lock``."""
-
-    def __init__(self, lock_path: Path) -> None:
-        self.lock_path = lock_path
-        self._rlock = threading.RLock()
-        self._depth = 0
-        self._cm: Any = None
-
-    def acquire(self) -> None:
-        self._rlock.acquire()
-        try:
-            if self._depth == 0:
-                cm = runtime.exclusive_lock(self.lock_path)
-                cm.__enter__()
-                self._cm = cm
-            self._depth += 1
-        except BaseException:
-            self._rlock.release()
-            raise
-
-    def release(self) -> None:
-        try:
-            self._depth -= 1
-            if self._depth == 0 and self._cm is not None:
-                cm = self._cm
-                self._cm = None
-                cm.__exit__(None, None, None)
-        finally:
-            self._rlock.release()
-
-
-_OUTPUT_LOCKS_GUARD = threading.Lock()
-_OUTPUT_LOCKS: dict[Path, _ReentrantOutputLock] = {}
-
-
 def eval_lock_path(out_dir: str | os.PathLike[str]) -> Path:
     """Return the cross-process lock file path guarding ``out_dir`` without polluting ``out_dir``."""
     resolved = Path(out_dir).expanduser().resolve()
@@ -104,16 +67,8 @@ def eval_output_lock(
     if _lock_held:
         yield lock_path
         return
-    with _OUTPUT_LOCKS_GUARD:
-        entry = _OUTPUT_LOCKS.get(lock_path)
-        if entry is None:
-            entry = _ReentrantOutputLock(lock_path)
-            _OUTPUT_LOCKS[lock_path] = entry
-    entry.acquire()
-    try:
-        yield lock_path
-    finally:
-        entry.release()
+    with runtime.reentrant_exclusive_lock(lock_path) as acquired:
+        yield acquired
 
 
 def extra_metrics(

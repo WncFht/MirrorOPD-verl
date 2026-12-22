@@ -384,7 +384,9 @@ def run_train(
     expected_binding = checkpoints.train_complete_binding(exp_name, effective_cfg, expected_final_update)
 
     if skip_if_done and not dry_run and checkpoints.is_train_complete(exp_dir, expected_binding=expected_binding):
-        print(f"[train] skip train (binding verified): {exp_dir / checkpoints.TRAIN_COMPLETE_FILENAME}")
+        ckpts_dir = Path(str(trainer["default_local_dir"])).expanduser().resolve()
+        checkpoints.verify_train_complete_artifacts(exp_dir, trainer, ckpts_dir)
+        print(f"[train] skip train (binding and checkpoints verified): {exp_dir / checkpoints.TRAIN_COMPLETE_FILENAME}")
         return exp_dir
 
     # Dry-run validates composition, policy, containment, and binding with ZERO disk side effects.

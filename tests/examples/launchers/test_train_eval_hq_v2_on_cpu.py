@@ -116,8 +116,17 @@ def _formal_cfg(exp_name: str, *, save_freq: int = 1, update_budget: dict[str, A
             "_target_": policy.COORDINATOR_TARGET,
             "output": str(exp_dir / "evaluation"),
             "bootstrap": str(exp_dir / "bootstrap"),
-            "datasets": [],
-            "protocols": {},
+            "datasets": [
+                {
+                    "name": "math500",
+                    "domain": "math",
+                    "path": str(exp_dir / "math500.parquet"),
+                    "verifier": "math",
+                    "n": 1,
+                    "protocol": "public",
+                }
+            ],
+            "protocols": {"public": {"temperature": 1.0, "max_new_tokens": 512, "prompt_limit": 256}},
             "accuracy_enabled": False,
             "schedules": {"banks": {"at": [0], "every": 1, "start": 1}},
         },
@@ -212,8 +221,18 @@ def test_train_config_mutual_exclusion_and_yaml_hydra_composition(
         f"    _target_: {policy.COORDINATOR_TARGET}\n"
         f"    output: {exp_dir / 'evaluation'}\n"
         f"    bootstrap: {exp_dir / 'bootstrap'}\n"
-        "    datasets: []\n"
-        "    protocols: {}\n"
+        "    datasets:\n"
+        "      - name: math500\n"
+        "        domain: math\n"
+        f"        path: {exp_dir / 'math500.parquet'}\n"
+        "        verifier: math\n"
+        "        n: 1\n"
+        "        protocol: public\n"
+        "    protocols:\n"
+        "      public:\n"
+        "        temperature: 1.0\n"
+        "        max_new_tokens: 512\n"
+        "        prompt_limit: 256\n"
         "    accuracy_enabled: false\n"
         "    schedules:\n"
         "      banks:\n"

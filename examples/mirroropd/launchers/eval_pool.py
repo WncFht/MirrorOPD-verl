@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import socket
 import socketserver
@@ -38,6 +39,7 @@ LONG_CAP = 24576
 RETRIES = 2
 DEFAULT_WORKER_IDLE_TIMEOUT_S = 1800.0
 DEFAULT_WORKER_POLL_INTERVAL_S = 1.0
+DEFAULT_SCORE_TIMEOUT_S = 1800.0
 
 _FRAME_HEADER = struct.Struct("!I")
 _MAX_FRAME_BYTES = 64 * 1024 * 1024
@@ -992,6 +994,76 @@ def _verify_target_before_publish(target: Target) -> None:
         raise ValueError(f"Target model content drifted before publication: {model_dir}")
 
 
+def _terminate_processes(procs: Sequence[Any], *, grace_s: float = 5.0) -> None:
+    """Terminate and reap all still-running subprocesses, escalating to SIGKILL after ``grace_s``."""
+    alive = [proc for proc in procs if not hasattr(proc, "poll") or proc.poll() is None]
+    for proc in alive:
+        try:
+            if hasattr(proc, "terminate"):
+                proc.terminate()
+            elif hasattr(proc, "kill"):
+                proc.kill()
+        except OSError:
+            pass
+    kill_deadline = time.monotonic() + grace_s
+    for proc in alive:
+        if hasattr(proc, "poll") and proc.poll() is not None:
+            continue
+        remaining = max(0.0, kill_deadline - time.monotonic())
+        if hasattr(proc, "wait"):
+            try:
+                proc.wait(timeout=remaining)
+                continue
+            except (subprocess.TimeoutExpired, TypeError):
+                pass
+        try:
+            if hasattr(proc, "kill"):
+                proc.kill()
+            if hasattr(proc, "wait"):
+                proc.wait(timeout=grace_s)
+        except (OSError, subprocess.TimeoutExpired, TypeError):
+            pass
+
+
+def _wait_for_score_procs(
+    score_procs: Sequence[Any],
+    *,
+    timeout_s: float = DEFAULT_SCORE_TIMEOUT_S,
+) -> list[int]:
+    """Wait for all CPU scoring subprocesses under one bounded wall-clock deadline."""
+    if not score_procs:
+        return []
+    deadline = time.monotonic() + timeout_s
+    codes: list[int] = []
+    timed_out = False
+    for proc in score_procs:
+        if not hasattr(proc, "poll"):
+            codes.append(int(proc.wait()))
+            continue
+        code = proc.poll()
+        if code is not None:
+            codes.append(int(code))
+            continue
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            timed_out = True
+            break
+        try:
+            codes.append(int(proc.wait(timeout=remaining)))
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            break
+    if timed_out:
+        grace_s = min(5.0, max(0.5, timeout_s))
+        _terminate_processes(score_procs, grace_s=grace_s)
+        remaining_count = len(score_procs) - len(codes)
+        raise RuntimeError(
+            f"CPU evaluation scoring timed out after {timeout_s}s "
+            f"({remaining_count}/{len(score_procs)} subprocess(es) unfinished)"
+        )
+    return codes
+
+
 def run_pool(
     targets: Sequence[Target],
     *,
@@ -999,11 +1071,14 @@ def run_pool(
     workers: int = 16,
     score: bool = True,
     worker_idle_timeout_s: float = DEFAULT_WORKER_IDLE_TIMEOUT_S,
+    score_timeout_s: float = DEFAULT_SCORE_TIMEOUT_S,
 ) -> None:
     if gpus < 1 or workers < 1 or not targets:
         raise ValueError("Pool requires targets, GPUs, and workers")
-    if worker_idle_timeout_s <= 0:
+    if not math.isfinite(worker_idle_timeout_s) or worker_idle_timeout_s <= 0:
         raise ValueError(f"worker_idle_timeout_s must be positive, got {worker_idle_timeout_s!r}")
+    if not math.isfinite(score_timeout_s) or score_timeout_s <= 0:
+        raise ValueError(f"score_timeout_s must be positive, got {score_timeout_s!r}")
     outputs = [_target_output_dir(t) for t in targets]
     if len(set(outputs)) != len(targets):
         raise ValueError("Duplicate evaluation output in pool")
@@ -1192,7 +1267,7 @@ def run_pool(
             server.server_close()
             thread.join(timeout=5.0)
             coordinator.close()
-            score_codes = [proc.wait() for proc in score_procs]
+            score_codes = _wait_for_score_procs(score_procs, timeout_s=score_timeout_s)
         if any(score_codes):
             raise RuntimeError(f"CPU evaluation scoring failed with exit codes: {score_codes}")
 
@@ -1212,6 +1287,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--tmp", action="store_true")
     parser.add_argument("--workers", type=int, default=16)
     parser.add_argument("--worker-idle-timeout", type=float, default=DEFAULT_WORKER_IDLE_TIMEOUT_S)
+    parser.add_argument("--score-timeout", type=float, default=DEFAULT_SCORE_TIMEOUT_S)
     parser.add_argument("--worker-payload")
     parser.add_argument("--score-payload")
     args = parser.parse_args(argv)
@@ -1227,7 +1303,13 @@ def main(argv: Sequence[str] | None = None) -> int:
         targets.extend(Target(**item) for item in payload)
     for target in targets:
         target.tmp = target.tmp or args.tmp
-    run_pool(targets, gpus=args.gpus, workers=args.workers, worker_idle_timeout_s=args.worker_idle_timeout)
+    run_pool(
+        targets,
+        gpus=args.gpus,
+        workers=args.workers,
+        worker_idle_timeout_s=args.worker_idle_timeout,
+        score_timeout_s=args.score_timeout,
+    )
     return 0
 
 

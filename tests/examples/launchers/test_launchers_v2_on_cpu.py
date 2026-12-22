@@ -27,8 +27,17 @@ def _formal_cfg(tmp_path: Path, *, target: str = policy.COORDINATOR_TARGET, extr
         "_target_": target,
         "output": str(tmp_path / "evaluation"),
         "bootstrap": str(tmp_path / "bootstrap"),
-        "datasets": [],
-        "protocols": {},
+        "datasets": [
+            {
+                "name": "MATH-500",
+                "domain": "math",
+                "path": str(tmp_path / "questions.parquet"),
+                "verifier": "math",
+                "n": 1,
+                "protocol": "public",
+            }
+        ],
+        "protocols": {"public": {"prompt_limit": 2048, "max_new_tokens": 4096}},
         "accuracy_enabled": False,
         "schedules": {"banks": {"at": [0], "every": 1, "start": 1}},
     }
@@ -474,6 +483,9 @@ def test_smoke_profile_config_and_real_pkg_reward_loader(
         "path": policy.REWARD_PKG_PATH,
         "name": policy.REWARD_FUNC_NAME,
     }
+    assert cfg["data"]["train_files"] == [str(paths.data_root() / "math" / "DAPO" / "train.parquet")]
+    assert cfg["data"]["val_files"] == [str(paths.data_root() / "math" / "MATH-500" / "test.parquet")]
+    assert all("gsm8k" not in str(p) for p in (*cfg["data"]["train_files"], *cfg["data"]["val_files"]))
     assert cfg["distillation"]["teacher_models"]["teacher_model"]["model_path"] == str(tmp_path / "teacher")
 
     # P0-3: Verify canonical PPO base composition and real verl PPO preflight contract!
@@ -1343,3 +1355,338 @@ def test_runtime_cli_eval_requires_authoritative_identity_bound_skip(
         == 0
     )
     assert len(eval_calls) == 1
+
+
+# ---------------------------------------------------------------------------
+# Wave 5 Round 2 Regression Tests: P0-A, P0-B, P0-E
+# ---------------------------------------------------------------------------
+
+
+def _make_tiny_real_hf_dir(root: Path, *, weights: bytes, hidden_size: int = 16) -> Path:
+    """Create a tiny real HF config + fast tokenizer + weights dir that loads on CPU without 4GB weights."""
+    from tokenizers import Tokenizer
+    from tokenizers.models import WordLevel
+    from tokenizers.pre_tokenizers import Whitespace
+    from transformers import PreTrainedTokenizerFast, Qwen2Config
+
+    root.mkdir(parents=True, exist_ok=True)
+    cfg = Qwen2Config(
+        vocab_size=32,
+        hidden_size=hidden_size,
+        intermediate_size=32,
+        num_hidden_layers=1,
+        num_attention_heads=2,
+        num_key_value_heads=2,
+        bos_token_id=0,
+        eos_token_id=1,
+        pad_token_id=2,
+        architectures=["Qwen2ForCausalLM"],
+    )
+    cfg.save_pretrained(root)
+    vocab = {"<bos>": 0, "<eos>": 1, "<pad>": 2, "<unk>": 3, "what": 4, "is": 5, "2": 6, "4": 7}
+    backend = Tokenizer(WordLevel(vocab=vocab, unk_token="<unk>"))
+    backend.pre_tokenizer = Whitespace()
+    tok = PreTrainedTokenizerFast(
+        tokenizer_object=backend,
+        bos_token="<bos>",
+        eos_token="<eos>",
+        pad_token="<pad>",
+        unk_token="<unk>",
+        chat_template="{% for m in messages %}{{ m['content'] }}{% endfor %}",
+    )
+    tok.save_pretrained(root)
+    (root / "model.safetensors").write_bytes(weights)
+    return root
+
+
+def test_p0a_real_evaluation_coordinator_lifecycle_policy_and_hq_bootstrap_dag(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from examples.mirroropd.launchers import hq as hq_launcher
+    from examples.mirroropd.research.studies.offline_fkl import p0_runs
+    from verl.trainer.evaluation.artifacts import GENERATION, ArtifactStore, identity
+    from verl.trainer.evaluation.bootstrap import finalize_bootstrap
+    from verl.trainer.evaluation.config import EvaluationConfig
+    from verl.trainer.evaluation.coordinator import read_questions
+    from verl.trainer.evaluation.generation_contract import engine_contract, prepared_generation_config
+    from verl.trainer.evaluation.identity import model_identity
+    from verl.trainer.evaluation.prepare import QUESTION
+    from verl.utils.config import omega_conf_to_dataclass
+    from verl.workers.config import HFModelConfig
+
+    store_dir = tmp_path / "store"
+    monkeypatch.setenv("MIRROROPD_STORE", str(store_dir))
+    monkeypatch.setenv("MODEL_ROOT", str(tmp_path / "models"))
+
+    # 1. Policy rejects empty datasets and overlapping/nested bootstrap & output paths.
+    empty_ds_cfg = _formal_cfg(store_dir, extra_eval={"datasets": [], "protocols": {}})
+    with pytest.raises(ValueError, match="at least one dataset"):
+        policy.validate_run_policy(empty_ds_cfg, mode="formal", env={"SWANLAB_MODE": "cloud"})
+
+    eval_out = store_dir / "evaluation"
+    for bad_boot in (eval_out, eval_out / "bootstrap", store_dir):
+        bad_overlap = _formal_cfg(store_dir, extra_eval={"output": str(eval_out), "bootstrap": str(bad_boot)})
+        with pytest.raises(ValueError, match="strictly disjoint"):
+            policy.validate_run_policy(bad_overlap, mode="formal", env={"SWANLAB_MODE": "cloud"})
+
+    # 2. Build tiny real student/teacher HF dirs and tiny prepared question parquet.
+    student_dir = _make_tiny_real_hf_dir(tmp_path / "student_hf", weights=b"student-weights-v1")
+    teacher_dir = _make_tiny_real_hf_dir(tmp_path / "teacher_hf", weights=b"teacher-weights-v1")
+    q_path = tmp_path / "tiny_math500.parquet"
+    q_row = {
+        "id": "q0",
+        "dataset": "MATH-500",
+        "domain": "math",
+        "prompt": [{"role": "user", "content": "what is 2"}],
+        "ground_truth": "4",
+        "stratum": "MATH-500",
+        "family": "f0",
+    }
+    pq.write_table(pa.Table.from_pylist([q_row], schema=QUESTION), q_path)
+
+    arm = p0_runs.select_p0_arms("weak_rkl")[0]
+    cfg = p0_runs.build_p0_arm_config(
+        arm,
+        mode="formal",
+        init_hf_path=student_dir,
+        teacher_path=teacher_dir,
+        validate_distillation=True,
+        validate_policy=True,
+    )
+    eval_cfg = cfg["trainer"]["evaluation"]
+    assert eval_cfg["datasets"]
+    assert Path(eval_cfg["bootstrap"]).resolve() != Path(eval_cfg["output"]).resolve()
+    assert not Path(eval_cfg["bootstrap"]).resolve().is_relative_to(Path(eval_cfg["output"]).resolve())
+
+    # 3. Before bootstrap exists, build_p0_hq_tasks emits bootstrap_initial -> bootstrap_teacher ->
+    #    bootstrap_finalize -> train -> export_u16/u32/u48.
+    cfg_yaml = tmp_path / "p0_formal.yaml"
+    tasks_pending = p0_runs.build_p0_hq_tasks(arm.exp_name, cfg_yaml, cfg, mode="formal", use_gpu_guard=True)
+    assert [t["name"] for t in tasks_pending] == [
+        "bootstrap_initial",
+        "bootstrap_teacher",
+        "bootstrap_finalize",
+        "train",
+        "export_u16",
+        "export_u32",
+        "export_u48",
+    ]
+    assert [t["id"] for t in tasks_pending] == [0, 1, 2, 3, 4, 5, 6]
+    assert [t["deps"] for t in tasks_pending] == [[], [0], [1], [2], [3], [3], [3]]
+    assert [t["gpus"] for t in tasks_pending] == [8, 8, 0, 8, 0, 0, 0]
+    assert "--producer" in tasks_pending[0]["command"] and "initial" in tasks_pending[0]["command"]
+    assert "--producer" in tasks_pending[1]["command"] and "teacher" in tasks_pending[1]["command"]
+    assert "--producer" in tasks_pending[2]["command"] and "finalize" in tasks_pending[2]["command"]
+    assert "gpu_guard" in tasks_pending[0]["command"] and "gpu_guard" in tasks_pending[1]["command"]
+    assert "gpu_guard" not in tasks_pending[2]["command"]
+    toml_text = hq_launcher.render_workflow_toml(arm.exp_name, tasks_pending, log_dir=tmp_path / "logs")
+    assert "bootstrap_initial" in toml_text and "bootstrap_finalize" in toml_text
+
+    # 4. Point datasets[0] to tiny temp parquet, populate initial & teacher artifacts, finalize via REAL
+    #    verl.trainer.evaluation.bootstrap.finalize_bootstrap, and instantiate REAL EvaluationCoordinator!
+    eval_cfg["datasets"][0]["path"] = str(q_path)
+    eval_cfg["datasets"][0]["panel_ids"] = ["q0"]
+    oc = OmegaConf.create(cfg)
+    options_dict = {k: v for k, v in eval_cfg.items() if k != "_target_"}
+    parsed = EvaluationConfig.parse(options_dict)
+    spec = parsed.datasets[0]
+    loaded_qs = read_questions(spec)
+    proto = parsed.protocols[spec.protocol]
+    input_model = omega_conf_to_dataclass(oc.actor_rollout_ref.model, dataclass_type=HFModelConfig)
+    teacher_model_cfg = HFModelConfig(path=str(teacher_dir))
+
+    boot_root = ArtifactStore.create(parsed.bootstrap, kind="evaluation_bootstrap", metadata={})
+    for child_name, role_model, role_path in (
+        ("initial", input_model, student_dir),
+        ("teacher", teacher_model_cfg, teacher_dir),
+    ):
+        contract = engine_contract(
+            prepared_generation_config(oc.actor_rollout_ref.rollout, role_model, input_model),
+            role_model,
+            input_model,
+        )
+        child_store = ArtifactStore.create(
+            boot_root.root / child_name,
+            kind="generation",
+            metadata={
+                "producer": child_name,
+                "model_identity": model_identity(str(role_path)),
+                "protocols": {k: v.metadata() for k, v in parsed.protocols.items()},
+                "engine_contract": contract,
+                "engine_contract_id": identity(contract),
+                "question_set_sha256": identity([(spec.name, spec.n, spec.protocol, loaded_qs)]),
+            },
+        )
+        child_store.write_rows(
+            "generations/part-00000.parquet",
+            [
+                {
+                    "id": f"{child_name}-row-0",
+                    "source_id": "q0",
+                    "outer": 0,
+                    "prompt_ids": [4, 5, 6],
+                    "response_ids": [7, 1],
+                    "response_mask": [True, True],
+                    "rollout_key": f"{child_name}:0",
+                    "min_global_steps": 0,
+                    "max_global_steps": 0,
+                    "data_source": spec.name,
+                    "finish_reason": "stop",
+                    "bank": child_name,
+                    "dataset": spec.name,
+                    "domain": spec.domain,
+                    "sample_index": 0,
+                    "protocol_id": proto.protocol_id,
+                    "seed": proto.sample_seed(spec.name, "q0", 0),
+                    "producer": child_name,
+                    "prompt_tokens": 3,
+                    "response_tokens": 2,
+                    "valid_tokens": 2,
+                    "generation_seconds": 0.01,
+                    "thinking_open": False,
+                }
+            ],
+            schema=GENERATION,
+        )
+        child_store.finish()
+
+    finalize_bootstrap(oc)
+    assert boot_root.manifest(complete=True)["status"] == "complete"
+
+    # Once completed bootstrap manifest exists, build_p0_hq_tasks skips bootstrap tasks!
+    tasks_ready = p0_runs.build_p0_hq_tasks(arm.exp_name, cfg_yaml, cfg, mode="formal", use_gpu_guard=True)
+    assert [t["name"] for t in tasks_ready] == ["train", "export_u16", "export_u32", "export_u48"]
+    assert [t["id"] for t in tasks_ready] == [0, 1, 2, 3]
+    assert [t["deps"] for t in tasks_ready] == [[], [0], [0], [0]]
+
+    # Instantiate REAL EvaluationCoordinator end-to-end on CPU!
+    coordinator = EvaluationCoordinator(config=oc, options=options_dict)
+    assert coordinator.store.manifest()["status"] == "active"
+    assert coordinator.bootstrap.root != coordinator.store.root
+    assert not coordinator.bootstrap.root.is_relative_to(coordinator.store.root)
+    assert not coordinator.store.root.is_relative_to(coordinator.bootstrap.root)
+    assert len(coordinator.fixed["public_initial"]) == 1
+    assert len(coordinator.fixed["public_teacher"]) == 1
+
+
+def test_p0b_default_venv_dst_and_resolve_python_unmanaged_fallback(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from examples.mirroropd.research.studies.offline_fkl import p0_runs
+
+    # 1. Default destination is dedicated managed path /tmp/mirroropd-venv-vllm028 and validates on this host.
+    assert runtime.default_venv_dst({}) == Path("/tmp/mirroropd-venv-vllm028")
+    validated_src, validated_dst = runtime.validate_venv_sync_paths(
+        runtime.default_venv_src({}),
+        runtime.default_venv_dst({}),
+    )
+    assert validated_dst == Path("/tmp/mirroropd-venv-vllm028").resolve()
+    assert validated_src == runtime.default_venv_src({}).resolve()
+
+    # 2. Unmanaged non-empty dir STILL fails closed in validate_venv_sync_paths, ensure_local_venv,
+    #    and EXPLICIT resolve_python (either dst= or MIRROROPD_VENV_DST=).
+    src = tmp_path / "shared_venv"
+    (src / "bin").mkdir(parents=True)
+    shared_py = src / "bin" / "python"
+    shared_py.write_text("#!/bin/sh\n", encoding="utf-8")
+    (src / "pyvenv.cfg").write_text("home = /usr/bin\n", encoding="utf-8")
+
+    unmanaged = tmp_path / "unmanaged_venv"
+    unmanaged.mkdir()
+    (unmanaged / "existing.txt").write_text("keep-me", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="unmanaged non-empty"):
+        runtime.validate_venv_sync_paths(src, unmanaged)
+    with pytest.raises(ValueError, match="unmanaged non-empty"):
+        runtime.ensure_local_venv(src=src, dst=unmanaged)
+    with pytest.raises(ValueError, match="unmanaged non-empty"):
+        runtime.resolve_python(src=src, dst=unmanaged, env={})
+    with pytest.raises(ValueError, match="unmanaged non-empty"):
+        runtime.resolve_python(env={"MIRROROPD_VENV_SRC": str(src), "MIRROROPD_VENV_DST": str(unmanaged)})
+    assert not (unmanaged / runtime.VENV_MANAGED_SENTINEL).exists()
+
+    # 3. Implicit default destination hitting an unmanaged non-empty dir warns and falls back safely
+    #    to shared interpreter WITHOUT modifying or claiming ownership of the unmanaged dir.
+    monkeypatch.setattr(runtime, "default_venv_dst", lambda env=None: unmanaged)
+    resolved = runtime.resolve_python(env={"MIRROROPD_VENV_SRC": str(src)})
+    captured = capsys.readouterr()
+    assert resolved == shared_py
+    assert "Warning" in captured.err
+    assert not (unmanaged / runtime.VENV_MANAGED_SENTINEL).exists()
+    assert (unmanaged / "existing.txt").read_text(encoding="utf-8") == "keep-me"
+
+    # When shared src python does not exist either, falls back to sys.executable.
+    missing_src = tmp_path / "missing_src"
+    assert runtime.resolve_python(env={"MIRROROPD_VENV_SRC": str(missing_src)}) == Path(sys.executable)
+    assert not (unmanaged / runtime.VENV_MANAGED_SENTINEL).exists()
+
+    # 4. p0_runs._default_py_executable() skips unmanaged dst and falls back to shared src or sys.executable.
+    (unmanaged / "bin").mkdir()
+    (unmanaged / "bin" / "python").write_text("#!/bin/sh\n", encoding="utf-8")
+    monkeypatch.setattr(runtime, "default_venv_src", lambda env=None: src)
+    assert p0_runs._default_py_executable() == str(shared_py)
+    (unmanaged / runtime.VENV_MANAGED_SENTINEL).write_text("mirroropd-managed-venv\n", encoding="utf-8")
+    assert p0_runs._default_py_executable() == str(unmanaged / "bin" / "python")
+
+
+def test_p0e_train_complete_revalidates_recovery_artifacts_before_skip(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from examples.mirroropd.launchers import train
+
+    monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
+    monkeypatch.setattr(train, "_git_commit", lambda: "abc123")
+    exp_name = "p0e-revalidate"
+    exp_dir = paths.model_dir(exp_name, tmp=True).resolve()
+    cfg = {
+        "trainer": {
+            "logger": ["console"],
+            "save_freq": 2,
+            "total_training_steps": 4,
+            "default_local_dir": str(exp_dir / "ckpts"),
+            "rollout_data_dir": str(exp_dir / "rollouts"),
+        }
+    }
+
+    # Produce valid scheduled checkpoints + terminal trainer_state.json and matching TRAIN_COMPLETE.
+    _make_model_only_ckpt(exp_dir / "ckpts" / "global_step_2", update=2, global_step=2)
+    terminal_ckpt = _make_full_ckpt(exp_dir / "ckpts" / "global_step_4", global_step=4, update=4, with_reuse=False)
+    binding = checkpoints.train_complete_binding(exp_name, cfg, 4)
+    marker = checkpoints.write_train_complete(exp_dir, binding=binding)
+    marker_bytes = marker.read_bytes()
+
+    launch_calls: list[list[str]] = []
+    monkeypatch.setattr(train.subprocess, "run", lambda cmd, **kw: launch_calls.append(list(cmd)))
+
+    # 1. Valid binding + intact scheduled checkpoints & terminal trainer_state.json -> skips cleanly!
+    assert train.run_train(exp_name, cfg, tmp=True, skip_if_done=True) == exp_dir
+    assert launch_calls == []
+
+    # 2. Corrupted terminal trainer_state.json -> MUST raise RuntimeError, NOT skip and NOT overwrite!
+    state_path = terminal_ckpt / "trainer_state.json"
+    orig_state = state_path.read_bytes()
+    state_path.write_text("{corrupt-json", encoding="utf-8")
+    with pytest.raises(RuntimeError, match="recovery artifact verification failed"):
+        train.run_train(exp_name, cfg, tmp=True, skip_if_done=True)
+    assert launch_calls == []
+    assert marker.read_bytes() == marker_bytes
+
+    # 3. Deleted terminal trainer_state.json -> MUST raise RuntimeError!
+    state_path.unlink()
+    with pytest.raises(RuntimeError, match="recovery artifact verification failed"):
+        train.run_train(exp_name, cfg, tmp=True, skip_if_done=True)
+    assert launch_calls == []
+    assert marker.read_bytes() == marker_bytes
+
+    # 4. Deleted terminal checkpoint directory -> MUST raise RuntimeError!
+    state_path.write_bytes(orig_state)
+    import shutil
+
+    shutil.rmtree(terminal_ckpt)
+    with pytest.raises(RuntimeError, match="recovery artifact verification failed"):
+        train.run_train(exp_name, cfg, tmp=True, skip_if_done=True)
+    assert launch_calls == []
+    assert marker.read_bytes() == marker_bytes

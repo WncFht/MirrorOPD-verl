@@ -9,6 +9,7 @@ or accelerator side effects on import.
 
 from __future__ import annotations
 
+import math
 import os
 from collections.abc import Mapping, Sequence
 from typing import Any
@@ -89,31 +90,34 @@ def extract_model_weight_sample(model: Any, hf_key: str, *, n: int = 8) -> Any:
     if hf_key in params:
         return params[hf_key].detach().reshape(-1)[:n].cpu()
 
-    for suffix, idx in ((".q_proj.weight", 0), (".k_proj.weight", 1), (".v_proj.weight", 2)):
-        if hf_key.endswith(suffix):
-            packed_key = hf_key[: -len(suffix)] + ".qkv_proj.weight"
-            if packed_key in params:
-                weight = params[packed_key].detach()
-                cfg = getattr(model, "config", None)
-                if cfg is None:
-                    return None
-                head_dim = getattr(cfg, "head_dim", None)
-                if head_dim is None:
-                    head_dim = int(cfg.hidden_size) // int(cfg.num_attention_heads)
-                q_rows = int(cfg.num_attention_heads) * int(head_dim)
-                kv_rows = int(cfg.num_key_value_heads) * int(head_dim)
-                offsets = (0, q_rows, q_rows + kv_rows)
-                lengths = (q_rows, kv_rows, kv_rows)
-                return weight[offsets[idx] : offsets[idx] + lengths[idx]].reshape(-1)[:n].cpu()
+    for kind in ("weight", "bias"):
+        for proj, idx in (("q_proj", 0), ("k_proj", 1), ("v_proj", 2)):
+            suffix = f".{proj}.{kind}"
+            if hf_key.endswith(suffix):
+                packed_key = hf_key[: -len(suffix)] + f".qkv_proj.{kind}"
+                if packed_key in params:
+                    tensor = params[packed_key].detach()
+                    cfg = getattr(model, "config", None)
+                    if cfg is None:
+                        return None
+                    head_dim = getattr(cfg, "head_dim", None)
+                    if head_dim is None:
+                        head_dim = int(cfg.hidden_size) // int(cfg.num_attention_heads)
+                    q_rows = int(cfg.num_attention_heads) * int(head_dim)
+                    kv_rows = int(cfg.num_key_value_heads) * int(head_dim)
+                    offsets = (0, q_rows, q_rows + kv_rows)
+                    lengths = (q_rows, kv_rows, kv_rows)
+                    return tensor[offsets[idx] : offsets[idx] + lengths[idx]].reshape(-1)[:n].cpu()
 
-    for suffix, idx in ((".gate_proj.weight", 0), (".up_proj.weight", 1)):
-        if hf_key.endswith(suffix):
-            packed_key = hf_key[: -len(suffix)] + ".gate_up_proj.weight"
-            if packed_key in params:
-                weight = params[packed_key].detach()
-                half = weight.shape[0] // 2
-                sliced = weight[:half] if idx == 0 else weight[half:]
-                return sliced.reshape(-1)[:n].cpu()
+        for proj, idx in (("gate_proj", 0), ("up_proj", 1)):
+            suffix = f".{proj}.{kind}"
+            if hf_key.endswith(suffix):
+                packed_key = hf_key[: -len(suffix)] + f".gate_up_proj.{kind}"
+                if packed_key in params:
+                    tensor = params[packed_key].detach()
+                    half = tensor.shape[0] // 2
+                    sliced = tensor[:half] if idx == 0 else tensor[half:]
+                    return sliced.reshape(-1)[:n].cpu()
 
     return None
 
@@ -389,27 +393,37 @@ class ResearchVLLMWorkerExtension:
                 "wrong_dtypes": wrong_dtypes[:10],
                 "checked": [],
                 "mismatches": ["empty_expected_samples"],
+                "failed_samples": [],
+                "max_abs_diff": 0.0,
             }
 
         checked: list[str] = []
         mismatches: list[str] = []
+        failed_samples: list[str] = []
+        max_abs_diff = 0.0
         for hf_key, exp_vals in expected_samples.items():
             vals_list = list(exp_vals)
             if not vals_list:
                 mismatches.append(f"{hf_key}:empty_sample")
+                failed_samples.append(hf_key)
                 continue
             got = extract_model_weight_sample(model, hf_key, n=len(vals_list))
             if got is None:
                 mismatches.append(f"{hf_key}:not_found")
+                failed_samples.append(hf_key)
                 continue
             exp_t = torch.tensor(vals_list, dtype=torch.float32).to(dtype=expected_dtype)
             if got.dtype != expected_dtype:
                 max_diff = float((got.float() - exp_t.float()).abs().max().item())
+                max_abs_diff = float("inf") if not math.isfinite(max_diff) else max(max_abs_diff, max_diff)
                 mismatches.append(f"{hf_key}:dtype={got.dtype}!=expected({expected_dtype}),max_diff={max_diff:.3e}")
+                failed_samples.append(hf_key)
                 continue
             if not torch.isfinite(got).all() or not torch.equal(got, exp_t):
                 max_diff = float((got.float() - exp_t.float()).abs().max().item())
+                max_abs_diff = float("inf") if not math.isfinite(max_diff) else max(max_abs_diff, max_diff)
                 mismatches.append(f"{hf_key}:max_diff={max_diff:.3e}")
+                failed_samples.append(hf_key)
             else:
                 checked.append(hf_key)
 
@@ -426,6 +440,8 @@ class ResearchVLLMWorkerExtension:
             "wrong_dtypes": wrong_dtypes[:10],
             "checked": checked,
             "mismatches": mismatches,
+            "failed_samples": failed_samples,
+            "max_abs_diff": max_abs_diff,
         }
 
     def reload_linear_weights(
@@ -512,6 +528,22 @@ class ResearchVLLMWorkerExtension:
                         ref_t = linear_combine_cast_cpu(base_t, delta_t, s, target_dtype)
                         ref_samples[sk] = [float(x) for x in ref_t.reshape(-1)[:8].float().tolist()]
 
+                # P1-5: Verify every packed QKV / GateUp subprojection slice independently,
+                # unless the caller explicitly passed an invalid empty expected_samples={}.
+                if expected_samples is None or len(expected_samples) > 0:
+                    deliverable_set = set(deliverable_keys)
+                    for sub_keys in packed_subprojections.values():
+                        for sub_key in sub_keys:
+                            if (
+                                sub_key in deliverable_set
+                                and sub_key not in ref_samples
+                                and extract_model_weight_sample(model, sub_key, n=8) is not None
+                            ):
+                                base_t = base_fh.get_tensor(sub_key).reshape(-1)[:8]
+                                delta_t = delta_fh.get_tensor(sub_key).reshape(-1)[:8] if delta_fh is not None else None
+                                ref_t = linear_combine_cast_cpu(base_t, delta_t, s, target_dtype)
+                                ref_samples[sub_key] = [float(x) for x in ref_t.float().tolist()]
+
                 def _iter_weights():
                     for key in deliverable_keys:
                         base_t = base_fh.get_tensor(key)
@@ -558,6 +590,8 @@ class ResearchVLLMWorkerExtension:
 
         tied_info_after = self.inspect_tied_aliases()
         ver = self.verify_loaded_weights(ref_samples, expected_dtype_str=expected_dtype_str)
+        all_packed_subkeys = {sub_key for sub_keys in packed_subprojections.values() for sub_key in sub_keys}
+        ver["packed_subprojection_samples_verified"] = sum(1 for key in ver["checked"] if key in all_packed_subkeys)
         ver["tied_aliases"] = tied_info_after["aliases"]
         ver["tied_ok"] = bool(ver["tied_ok"] and tied_info_after["tied_ptr_equal"])
         ver["ptr_changed"] = ptr_changed

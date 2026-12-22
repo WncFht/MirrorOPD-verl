@@ -645,6 +645,22 @@ def is_train_complete(
     )
 
 
+def verify_train_complete_artifacts(
+    exp_dir: str | os.PathLike[str],
+    trainer_cfg: Mapping[str, Any] | Any,
+    ckpts_dir: str | os.PathLike[str],
+) -> dict[str, Any]:
+    """Revalidate scheduled checkpoints and terminal recovery state before trusting ``TRAIN_COMPLETE``."""
+    exp_path = Path(exp_dir).expanduser().resolve()
+    ckpts_path = Path(ckpts_dir).expanduser().resolve()
+    try:
+        return verify_scheduled_checkpoints(trainer_cfg, ckpts_path)
+    except (ValueError, FileNotFoundError) as exc:
+        raise RuntimeError(
+            f"TRAIN_COMPLETE at {exp_path} matches config binding, but recovery artifact verification failed: {exc}"
+        ) from exc
+
+
 def _normalize_preserve_updates(values: Iterable[int] | None) -> frozenset[int]:
     if values is None:
         return frozenset()

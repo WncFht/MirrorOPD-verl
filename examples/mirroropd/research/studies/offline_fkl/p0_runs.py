@@ -55,10 +55,12 @@ TEACHER_ALIAS: str = "Qwen3-4B-Instruct-2507"
 
 ROLLOUT_MODEL_RESOLVER: str = "examples.mirroropd.assets.registry.rollout_model_path"
 CLEANED_DAPO_TRAIN_RELPATH: str = "runs/tim-aligned-full-vocab-50outer-20261122/questions/train.parquet"
+CLEANED_MATH500_EVAL_RELPATH: str = "runs/tim-aligned-full-vocab-50outer-20261122/questions/MATH-500.parquet"
 MATH_VAL_BENCHMARKS: tuple[str, ...] = ("MATH-500", "AMC23", "AIME24", "AIME25", "AIME26")
 
 __all__ = [
     "CLEANED_DAPO_TRAIN_RELPATH",
+    "CLEANED_MATH500_EVAL_RELPATH",
     "EOS_ALT_ID",
     "EOS_PRIMARY_ID",
     "INST_BASE_ALIAS",
@@ -78,6 +80,7 @@ __all__ = [
     "checkpoint_hf_path",
     "cmd_analyze_raw_rollouts",
     "cmd_prepare_runs",
+    "default_eval_parquet",
     "default_hq_dir",
     "default_p0_arm_specs",
     "default_pair_specs",
@@ -130,6 +133,10 @@ def b3_strong_hf() -> Path:
 
 def default_train_parquet() -> Path:
     return paths.REPO_ROOT / CLEANED_DAPO_TRAIN_RELPATH
+
+
+def default_eval_parquet() -> Path:
+    return paths.REPO_ROOT / CLEANED_MATH500_EVAL_RELPATH
 
 
 def default_val_parquets() -> list[Path]:
@@ -376,21 +383,86 @@ def _base_ppo_trainer_config() -> dict[str, Any]:
 def _default_py_executable() -> str:
     from examples.mirroropd.launchers import runtime
 
-    candidate = runtime.default_venv_dst() / "bin" / "python"
-    return str(candidate) if candidate.is_file() else sys.executable
+    dst_dir = runtime.default_venv_dst()
+    dst_py = dst_dir / "bin" / "python"
+    if dst_py.is_file() and (dst_dir / runtime.VENV_MANAGED_SENTINEL).is_file():
+        return str(dst_py)
+    src_py = runtime.default_venv_src() / "bin" / "python"
+    if src_py.is_file():
+        return str(src_py)
+    return sys.executable
 
 
-def _formal_evaluation_config(run_dir: Path, custom: Mapping[str, Any] | None = None) -> dict[str, Any]:
+@functools.lru_cache(maxsize=4)
+def _cached_eval_panel_ids(dataset_path_str: str, mtime_ns: int, size: int) -> tuple[str, ...]:
+    del mtime_ns, size
+    import pyarrow.parquet as pq
+
+    table = pq.read_table(dataset_path_str, columns=["id"])
+    return tuple(str(qid) for qid in table.column("id").to_pylist())
+
+
+def _load_eval_panel_ids(dataset_path: Path) -> list[str]:
+    if not dataset_path.is_file():
+        return []
+    st = dataset_path.stat()
+    return list(_cached_eval_panel_ids(str(dataset_path), st.st_mtime_ns, st.st_size))
+
+
+def _formal_evaluation_config(
+    run_dir: Path,
+    *,
+    bootstrap_dir: str | os.PathLike[str] | None = None,
+    seed: int = 42,
+    custom: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
     from examples.mirroropd.launchers import policy
 
     if custom is not None:
-        return copy.deepcopy(dict(custom))
+        result = copy.deepcopy(dict(custom))
+        if bootstrap_dir is not None:
+            result["bootstrap"] = str(Path(bootstrap_dir).expanduser().resolve())
+        return result
+    resolved_bootstrap = (
+        run_dir / "evaluation_bootstrap" if bootstrap_dir is None else Path(bootstrap_dir).expanduser().resolve()
+    )
+    dataset_path = default_eval_parquet()
+    panel_ids = _load_eval_panel_ids(dataset_path)
     return {
         "_target_": policy.COORDINATOR_TARGET,
         "output": str(run_dir / "evaluation"),
-        "bootstrap": str(run_dir / "evaluation" / "bootstrap"),
-        "datasets": [],
-        "protocols": {},
+        "bootstrap": str(resolved_bootstrap),
+        "datasets": [
+            {
+                "name": "MATH-500",
+                "domain": "math",
+                "path": str(dataset_path),
+                "verifier": "math",
+                "n": 1,
+                "protocol": "public",
+                "panel_ids": panel_ids,
+            }
+        ],
+        "protocols": {
+            "public": {
+                "model_family": "auto",
+                "temperature": 1.0,
+                "top_p": 0.95,
+                "top_k": -1,
+                "prompt_limit": 2048,
+                "max_new_tokens": 4096,
+                "stop_token_ids": [EOS_ALT_ID, EOS_PRIMARY_ID],
+                "seed": int(seed),
+                "answer_channel": "after_thinking",
+                "repetition_detection": {
+                    "min_pattern_size": 16,
+                    "max_pattern_size": 128,
+                    "min_count": 8,
+                },
+            }
+        },
+        "source_enabled": False,
+        "history_enabled": False,
         "accuracy_enabled": False,
         "final_export": False,
         "schedules": {"banks": {"at": [0], "every": 1, "start": 1}},
@@ -452,6 +524,7 @@ def build_p0_arm_config(
     ppo_epochs: int = 16,
     overrides: Sequence[str] = (),
     evaluation: Mapping[str, Any] | None = None,
+    eval_bootstrap: str | os.PathLike[str] | None = None,
     py_executable: str | None = None,
     validate_distillation: bool = True,
     validate_policy: bool = True,
@@ -681,7 +754,16 @@ def build_p0_arm_config(
     # Trainer schedule: preserve full FSDP2 model+optimizer+extra at every save step.
     # Native EvaluationCoordinator strictly requires val_before_train=True and resume_mode="disable".
     save_every = min(sorted_saves)
-    eval_block = None if is_tmp else _formal_evaluation_config(run_dir, evaluation)
+    eval_block = (
+        None
+        if is_tmp
+        else _formal_evaluation_config(
+            run_dir,
+            bootstrap_dir=eval_bootstrap,
+            seed=int(data["seed"]),
+            custom=evaluation,
+        )
+    )
     tr = cfg["trainer"]
     tr.update(
         {
@@ -776,6 +858,17 @@ def build_p0_arm_config(
     return cfg
 
 
+def _is_bootstrap_complete(bootstrap_dir: str | os.PathLike[str]) -> bool:
+    manifest_path = Path(bootstrap_dir).expanduser() / "manifest.json"
+    if not manifest_path.is_file():
+        return False
+    try:
+        payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return False
+    return isinstance(payload, dict) and payload.get("schema_version") == 1 and payload.get("status") == "complete"
+
+
 def build_p0_hq_tasks(
     exp_name: str,
     config_yaml: Path,
@@ -785,13 +878,13 @@ def build_p0_hq_tasks(
     use_gpu_guard: bool = True,
     priority: int = 0,
 ) -> list[dict[str, Any]]:
-    """Build canonical train + CPU HF export DAG via ``examples.mirroropd.launchers.hq``."""
+    """Build canonical bootstrap (formal when missing) + train + CPU HF export DAG via ``launchers.hq``."""
     from examples.mirroropd.launchers import hq as hq_launcher
 
     if mode not in {"formal", "tmp"}:
         raise ValueError(f"Unsupported mode {mode!r}; expected 'formal' or 'tmp'")
     normalized_saves = list(cfg["trainer"]["update_budget"]["save_at"])
-    return hq_launcher.build_workflow_tasks(
+    base_tasks = hq_launcher.build_workflow_tasks(
         exp_name=exp_name,
         steps=normalized_saves,
         mode="train_export",
@@ -801,6 +894,103 @@ def build_p0_hq_tasks(
         use_gpu_guard=use_gpu_guard,
         skip_completed=False,
     )
+    if mode != "formal":
+        return base_tasks
+
+    eval_cfg = cfg.get("trainer", {}).get("evaluation")
+    bootstrap_raw = eval_cfg.get("bootstrap") if isinstance(eval_cfg, Mapping) else None
+    if not bootstrap_raw or _is_bootstrap_complete(str(bootstrap_raw)):
+        return base_tasks
+
+    resolved_cfg_path = Path(config_yaml).expanduser().resolve()
+    log_dir = paths.model_dir(exp_name, tmp=False) / "logs" / "hq"
+    py = sys.executable
+    common_env = hq_launcher._worker_environment()
+    cpu_env = {**common_env, "CUDA_VISIBLE_DEVICES": ""}
+
+    bootstrap_tasks: list[dict[str, Any]] = [
+        {
+            "id": 0,
+            "name": "bootstrap_initial",
+            "command": hq_launcher._wrap_gpu_guard(
+                [
+                    py,
+                    "-m",
+                    "verl.trainer.evaluation.bootstrap",
+                    "--config",
+                    str(resolved_cfg_path),
+                    "--producer",
+                    "initial",
+                ],
+                log_path=log_dir / "bootstrap_initial.guard.log",
+                use_gpu_guard=use_gpu_guard,
+            ),
+            "cpus": 64,
+            "gpus": 8,
+            "deps": [],
+            "env": common_env,
+            "log": str(log_dir / "bootstrap_initial.log"),
+            "priority": priority,
+            "resources": {"cpus": 64, "gpus/nvidia": 8},
+        },
+        {
+            "id": 1,
+            "name": "bootstrap_teacher",
+            "command": hq_launcher._wrap_gpu_guard(
+                [
+                    py,
+                    "-m",
+                    "verl.trainer.evaluation.bootstrap",
+                    "--config",
+                    str(resolved_cfg_path),
+                    "--producer",
+                    "teacher",
+                ],
+                log_path=log_dir / "bootstrap_teacher.guard.log",
+                use_gpu_guard=use_gpu_guard,
+            ),
+            "cpus": 64,
+            "gpus": 8,
+            "deps": [0],
+            "env": common_env,
+            "log": str(log_dir / "bootstrap_teacher.log"),
+            "priority": priority,
+            "resources": {"cpus": 64, "gpus/nvidia": 8},
+        },
+        {
+            "id": 2,
+            "name": "bootstrap_finalize",
+            "command": [
+                py,
+                "-m",
+                "verl.trainer.evaluation.bootstrap",
+                "--config",
+                str(resolved_cfg_path),
+                "--producer",
+                "finalize",
+            ],
+            "cpus": 12,
+            "gpus": 0,
+            "deps": [1],
+            "env": cpu_env,
+            "log": str(log_dir / "bootstrap_finalize.log"),
+            "priority": priority,
+            "resources": {"cpus": 12},
+        },
+    ]
+
+    offset = len(bootstrap_tasks)
+    finalize_id = bootstrap_tasks[-1]["id"]
+    shifted_tasks: list[dict[str, Any]] = []
+    for task in base_tasks:
+        shifted = dict(task)
+        shifted["id"] = int(task["id"]) + offset
+        shifted_deps = [int(dep) + offset for dep in task.get("deps", ())]
+        if task.get("name") == "train":
+            shifted_deps = [finalize_id, *shifted_deps]
+        shifted["deps"] = shifted_deps
+        shifted_tasks.append(shifted)
+    return [*bootstrap_tasks, *shifted_tasks]
 
 
 def cmd_prepare_runs(args: argparse.Namespace) -> list[dict[str, Any]]:
@@ -845,6 +1035,7 @@ def cmd_prepare_runs(args: argparse.Namespace) -> list[dict[str, Any]]:
             save_steps=save_steps,
             ppo_epochs=args.ppo_epochs,
             overrides=args.override or (),
+            eval_bootstrap=getattr(args, "eval_bootstrap", "") or None,
             validate_distillation=True,
             validate_policy=True,
         )
@@ -1440,6 +1631,11 @@ def build_parser() -> argparse.ArgumentParser:
     )
     p_prep.add_argument("--teacher-model", default="", help="Optional override path for teacher model")
     p_prep.add_argument("--train-file", default="", help="Optional override path for training prompt parquet")
+    p_prep.add_argument(
+        "--eval-bootstrap",
+        default="",
+        help="Optional EvaluationCoordinator bootstrap directory (must be disjoint from run_dir/evaluation)",
+    )
     p_prep.add_argument(
         "--override", action="append", default=[], help="Extra Hydra override passed to launchers.policy"
     )

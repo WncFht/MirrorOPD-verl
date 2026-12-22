@@ -713,11 +713,13 @@ def load_rollouts_gz(
     expected_generator_role: str | None = None,
     expected_generator_model_identity: str | None = None,
     expected_generation_protocol: Mapping[str, Any] | None = None,
+    require_provenance: bool = False,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]] | None:
     """Load and validate a rollout ``.json.gz`` bank.
 
-    Raises ``ValueError`` (never returns ``None``) if ``expected_arithmetic`` or
-    explicit generator provenance checks disagree with ``rollout_stats``.
+    Raises ``ValueError`` (never returns ``None``) if ``require_provenance=True`` finds
+    missing/empty provenance metadata, or if ``expected_arithmetic`` or explicit generator
+    provenance checks disagree with ``rollout_stats``.
     """
     target = Path(path)
     if not target.is_file():
@@ -733,6 +735,17 @@ def load_rollouts_gz(
             return None
     except Exception:
         return None
+
+    if require_provenance:
+        raw_role = stats.get("generator_role")
+        if not isinstance(raw_role, str) or not raw_role.strip():
+            raise ValueError(f"Rollout bank {target} is missing generator_role provenance metadata")
+        raw_model_id = stats.get("generator_model_identity")
+        if not isinstance(raw_model_id, str) or not raw_model_id.strip():
+            raise ValueError(f"Rollout bank {target} is missing generator_model_identity provenance metadata")
+        raw_arith = stats.get("rollout_arithmetic")
+        if not isinstance(raw_arith, str) or not raw_arith.strip():
+            raise ValueError(f"Rollout bank {target} is missing rollout_arithmetic provenance metadata")
 
     if expected_arithmetic is not None:
         assert_matching_arithmetic(stats.get("rollout_arithmetic"), expected_arithmetic)

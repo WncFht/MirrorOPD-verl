@@ -172,6 +172,12 @@ def validate_run_policy(
             raise ValueError("formal runs forbid inner-update heldout reads unless allow_inner_readout=True")
 
     parsed = EvaluationConfig.parse(options)
+    if not parsed.datasets:
+        raise ValueError("formal runs require at least one dataset in trainer.evaluation.datasets")
+    boot = Path(parsed.bootstrap).expanduser().resolve()
+    out = Path(parsed.output).expanduser().resolve()
+    if boot == out or boot.is_relative_to(out) or out.is_relative_to(boot):
+        raise ValueError(f"formal trainer.evaluation.bootstrap ({boot}) and output ({out}) must be strictly disjoint")
     banks = parsed.schedules["banks"]
     if not (banks.due(0, 1) and banks.every == 1 and banks.start <= 1):
         raise ValueError("formal heldout banks must run initially and every outer")
@@ -442,6 +448,8 @@ def smoke_profile_config(
     profile_overrides: dict[str, Any] = {
         "hydra": {"run": {"dir": str(exp_dir / "logs")}},
         "data": {
+            "train_files": [str(paths.data_root() / "math" / "DAPO" / "train.parquet")],
+            "val_files": [str(paths.data_root() / "math" / "MATH-500" / "test.parquet")],
             "train_batch_size": 2 * n_gpus,
             "max_prompt_length": 256,
             "max_response_length": 128,

@@ -1283,3 +1283,138 @@ def test_pool_rechecks_summary_and_score_ids(tmp_path):
     assert not eval_pool._scores_complete(target)
     scores.write_text("".join(json.dumps(dict(_row(i), id="other")) + "\n" for i in range(3)), encoding="utf-8")
     assert not eval_pool._scores_complete(target)
+
+
+def test_p0c_main_module_reentrant_eval_output_lock_no_deadlock(monkeypatch, tmp_path):
+    """P0-C: Direct `python -m examples.mirroropd.launchers.eval --gpus N` must not self-deadlock."""
+    import importlib.util
+
+    eval_file = Path(evaluation.__file__).resolve()
+    spec = importlib.util.spec_from_file_location("__eval_main_sim__", eval_file)
+    assert spec is not None and spec.loader is not None
+    main_eval = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(main_eval)
+    assert main_eval is not evaluation
+
+    out_dir = tmp_path / "eval_out"
+    out_dir.mkdir()
+    lock_file = evaluation.eval_lock_path(out_dir)
+
+    probe = (
+        "import fcntl, sys; "
+        "fh = open(sys.argv[1], 'a+'); "
+        "\ntry:\n"
+        "    fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)\n"
+        "    sys.exit(0)\n"
+        "except BlockingIOError:\n"
+        "    sys.exit(2)\n"
+    )
+
+    # Acquiring via simulated __main__ eval module and re-acquiring via canonical eval module
+    # must succeed without deadlock while STILL blocking separate contender processes.
+    with main_eval.eval_output_lock(out_dir):
+        with evaluation.eval_output_lock(out_dir):
+            res = subprocess.run([sys.executable, "-c", probe, str(lock_file)], check=False)
+            assert res.returncode == 2
+        # Still held by outer __main__ lock until outer context exits.
+        res_outer = subprocess.run([sys.executable, "-c", probe, str(lock_file)], check=False)
+        assert res_outer.returncode == 2
+
+    # Released cleanly once outermost context exits.
+    res_free = subprocess.run([sys.executable, "-c", probe, str(lock_file)], check=False)
+    assert res_free.returncode == 0
+
+    # End-to-end simulation of `main_eval.run_eval(..., gpus=2)` delegating into `eval_pool.run_pool`
+    # which acquires `canonical_eval.eval_output_lock(out_dir)`.
+    hf = _make_hf_dir(tmp_path / "hf")
+    run_out = tmp_path / "eval_run_out"
+    monkeypatch.setattr(main_eval.paths, "eval_dir", lambda *args, **kwargs: run_out)
+    monkeypatch.setattr(main_eval.paths, "ckpt_dir", lambda *args, **kwargs: tmp_path)
+    monkeypatch.setattr(main_eval, "resolve_model_path", lambda model, **kwargs: Path(model))
+    monkeypatch.setattr(main_eval, "load_suite_questions", lambda _: ([], {}, {}, "questions"))
+    monkeypatch.setattr(main_eval, "_check_output_binding", lambda *_: None)
+
+    pool_entered = []
+
+    def fake_run_pool(targets, **kwargs):
+        with evaluation.eval_output_lock(run_out):
+            pool_entered.append((len(targets), kwargs["gpus"]))
+
+    monkeypatch.setattr(eval_pool, "run_pool", fake_run_pool)
+    assert main_eval.run_eval(model=str(hf), suite="all", name="p0c", step=16, phase="generate", gpus=2) == run_out
+    assert pool_entered == [(1, 2)]
+
+    # Lock is cleanly released after main_eval.run_eval returns.
+    res_after = subprocess.run(
+        [sys.executable, "-c", probe, str(evaluation.eval_lock_path(run_out))],
+        check=False,
+    )
+    assert res_after.returncode == 0
+
+
+def test_p1_cpu_scoring_timeout_terminates_hung_subprocess_and_raises(monkeypatch, tmp_path):
+    """P1: Bounded CPU scoring wait terminates hung scoring subprocesses and raises RuntimeError."""
+    target = _fixture(tmp_path)
+    target.rows = {eval_pool._slot(_row(i)): _row(i) for i in range(3)}
+    target.pending = []
+    target.output = tmp_path
+
+    with pytest.raises(ValueError, match="score_timeout_s must be positive"):
+        eval_pool.run_pool([target], gpus=1, score=False, score_timeout_s=0.0)
+    with pytest.raises(ValueError, match="score_timeout_s must be positive"):
+        eval_pool.run_pool([target], gpus=1, score=False, score_timeout_s=-5.0)
+
+    class Server:
+        server_address = ("127.0.0.1", 1)
+
+        def __init__(self, *_):
+            pass
+
+        def serve_forever(self):
+            pass
+
+        def shutdown(self):
+            pass
+
+        def server_close(self):
+            pass
+
+    real_popen = subprocess.Popen
+    spawned: list[subprocess.Popen] = []
+
+    def spawn_hung_score(command, env=None, **kwargs):
+        proc = real_popen([sys.executable, "-c", "import time; time.sleep(60)"], env=env, **kwargs)
+        spawned.append(proc)
+        return proc
+
+    monkeypatch.setattr(eval_pool, "_prepare", lambda _: None)
+    monkeypatch.setattr(
+        eval_pool,
+        "validate_rows",
+        lambda rows, *_: ({eval_pool._slot(r) for r in rows}, {("D", "q1", i) for i in range(3)}),
+    )
+    monkeypatch.setattr(eval_pool.evaluation, "_visible_gpu_ids", lambda _: ["0"])
+    monkeypatch.setattr(eval_pool, "_Server", Server)
+    monkeypatch.setattr(eval_pool.subprocess, "Popen", spawn_hung_score)
+
+    started = time.monotonic()
+    with pytest.raises(RuntimeError, match="CPU evaluation scoring timed out"):
+        eval_pool.run_pool([target], gpus=1, score=True, score_timeout_s=0.2)
+    elapsed = time.monotonic() - started
+
+    assert elapsed < 2.0
+    assert len(spawned) == 1
+    assert spawned[0].poll() is not None
+
+    # Non-zero exit code error behavior is preserved under bounded wait.
+    target2 = _fixture(tmp_path / "fail_score")
+    target2.output.mkdir()
+    target2.rows = {eval_pool._slot(_row(i)): _row(i) for i in range(3)}
+    target2.pending = []
+    monkeypatch.setattr(
+        eval_pool.subprocess,
+        "Popen",
+        lambda command, env=None, **kwargs: real_popen([sys.executable, "-c", "import sys; sys.exit(3)"], env=env),
+    )
+    with pytest.raises(RuntimeError, match="CPU evaluation scoring failed with exit codes: \\[3\\]"):
+        eval_pool.run_pool([target2], gpus=1, score=True, score_timeout_s=5.0)

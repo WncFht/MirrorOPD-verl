@@ -737,19 +737,32 @@ def test_p0_runs_4arm_config_policy_and_zero_legacy_fqn(monkeypatch: pytest.Monk
                 assert retired not in serialized, f"Retired FQN {retired!r} leaked into {arm.arm_key} ({mode})"
 
             tasks = p0_runs.build_p0_hq_tasks(arm.exp_name, tmp_path / f"{arm.arm_key}.yaml", cfg, mode=mode)
-            assert len(tasks) == 4
-            assert tasks[0]["gpus"] == 8
-            assert all(t["gpus"] == 0 and t["deps"] == [0] for t in tasks[1:])
-            cmd = tasks[0]["command"]
+            if mode == "formal":
+                assert len(tasks) == 7
+                assert [t["name"] for t in tasks[:4]] == [
+                    "bootstrap_initial",
+                    "bootstrap_teacher",
+                    "bootstrap_finalize",
+                    "train",
+                ]
+                assert tasks[0]["gpus"] == 8 and tasks[0]["deps"] == []
+                assert tasks[1]["gpus"] == 8 and tasks[1]["deps"] == [0]
+                assert tasks[2]["gpus"] == 0 and tasks[2]["deps"] == [1]
+                train_task = tasks[3]
+                assert train_task["gpus"] == 8 and train_task["deps"] == [2]
+                assert all(t["gpus"] == 0 and t["deps"] == [3] for t in tasks[4:])
+            else:
+                assert len(tasks) == 4
+                train_task = tasks[0]
+                assert train_task["gpus"] == 8 and train_task["deps"] == []
+                assert all(t["gpus"] == 0 and t["deps"] == [0] for t in tasks[1:])
+            cmd = train_task["command"]
             gg_idx = cmd.index("gpu_guard")
             assert cmd[gg_idx : gg_idx + 3] == ["gpu_guard", "run", "--log"]
             assert cmd[gg_idx + 3].endswith("train.guard.log")
             assert cmd[gg_idx + 4] == "--"
             inner_cmd = cmd[gg_idx + 5 :]
-            assert any(
-                m in inner_cmd
-                for m in ("examples.mirroropd.launchers.runtime", "examples.mirroropd.launchers.run_task")
-            )
+            assert "examples.mirroropd.launchers.runtime" in inner_cmd
 
     # Verify CLI prepare-runs writes immutable formal/diagnostic configs and guards TRAIN_COMPLETE.
     p0_runs.b3_weak_hf().mkdir(parents=True, exist_ok=True)

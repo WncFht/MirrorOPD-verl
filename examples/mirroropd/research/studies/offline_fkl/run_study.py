@@ -43,12 +43,15 @@ from examples.mirroropd.research.runtime.worker_pool import (
 )
 
 V4_SCHEMA = "native_operator_probe_v4"
+GENERATION_CONTRACT_VERSION = "v2_verified_provenance"
 
 __all__ = [
+    "GENERATION_CONTRACT_VERSION",
     "V4_SCHEMA",
     "assert_disjoint_panels",
     "build_parser",
     "build_response_pair_identity",
+    "build_stage4a_cell_identity",
     "cmd_calibrate",
     "cmd_cross_eval",
     "cmd_operators",
@@ -445,6 +448,33 @@ def _load_response_prompt_panels(
 
     assert_disjoint_panels(fit_prompts, confirm_prompts)
     return fit_prompts, fit_prompts_sha, confirm_prompts, canonical_json_digest(confirm_prompts)
+
+
+def build_stage4a_cell_identity(
+    *,
+    bank_sha256: str,
+    scorer_identity: str,
+    teacher_model_id: str,
+    arithmetic: str,
+    vocab_precision: str,
+    batch_size: int,
+    chunk_size: int,
+    impl_digest: str,
+) -> dict[str, Any]:
+    """Construct complete scientific identity binding for a Stage 4A cross-eval cell."""
+    bs = int(batch_size)
+    cs = int(chunk_size)
+    return {
+        "bk": str(bank_sha256),
+        "sc": str(scorer_identity),
+        "tm": str(teacher_model_id),
+        "arith": str(arithmetic),
+        "vp": str(vocab_precision),
+        "batch_size": bs,
+        "chunk_size": cs,
+        "exact_singleton": bool(bs == 1 or str(vocab_precision) == "fp64_ref"),
+        "impl": str(impl_digest),
+    }
 
 
 def build_response_pair_identity(
@@ -993,6 +1023,7 @@ def cmd_operators(args: argparse.Namespace) -> int:
                 extra_stats: dict[str, dict[str, Any]] = {}
                 for lbl, _ in ckpt_pairs:
                     gen_base = {
+                        "generation_contract": GENERATION_CONTRACT_VERSION,
                         "ckpt": ckpt_fps[lbl]["identity"],
                         "prompts": prompts_sha,
                         "max_new": int(args.max_new_tokens),
@@ -1014,6 +1045,9 @@ def cmd_operators(args: argparse.Namespace) -> int:
                             require_logprobs=True,
                             expected_job_id=bkey,
                             expected_arithmetic=arith,
+                            expected_generator_role="student",
+                            expected_generator_model_identity=ckpt_fps[lbl]["identity"],
+                            require_provenance=True,
                         )
                         if loaded is None:
                             if args.reuse_rollouts_from:
@@ -1040,6 +1074,13 @@ def cmd_operators(args: argparse.Namespace) -> int:
                                 bkey = f"{lbl}__{pd}__{pref}_{rt}"
                                 bp = roll_dir / f"{bkey}.json.gz"
                                 gsha = fingerprint({**gen_base, "pdir": dir_hashes[pd], "ds": sgn * d})
+                                pert_id = fingerprint(
+                                    {
+                                        "base": ckpt_fps[lbl]["identity"],
+                                        "delta": dir_hashes[pd],
+                                        "scale": float(sgn * d),
+                                    }
+                                )
                                 bank_paths[bkey], bank_reps[bkey] = str(bp), 0
                                 loaded = vllm_rollout.load_rollouts_gz(
                                     bp,
@@ -1050,19 +1091,15 @@ def cmd_operators(args: argparse.Namespace) -> int:
                                     expected_job_id=bkey,
                                     expected_delta_signed=sgn * d,
                                     expected_arithmetic=arith,
+                                    expected_generator_role="student",
+                                    expected_generator_model_identity=pert_id,
+                                    require_provenance=True,
                                 )
                                 if loaded is None:
                                     if args.reuse_rollouts_from:
                                         raise FileNotFoundError(
                                             f"--reuse-rollouts-from missing or mismatched archive: {bp}"
                                         )
-                                    pert_id = fingerprint(
-                                        {
-                                            "base": ckpt_fps[lbl]["identity"],
-                                            "delta": dir_hashes[pd],
-                                            "scale": float(sgn * d),
-                                        }
-                                    )
                                     roll_specs.append(
                                         _build_rollout_spec(
                                             job_id=bkey,
@@ -1613,6 +1650,7 @@ def cmd_cross_eval(args: argparse.Namespace) -> int:
                     bp = roll_dir / f"{lbl}.json.gz"
                     gsha = fingerprint(
                         {
+                            "generation_contract": GENERATION_CONTRACT_VERSION,
                             "ckpt": ckpt_fps[lbl]["identity"],
                             "prompts": prompts_sha,
                             "max_new": int(args.max_new_tokens),
@@ -1629,6 +1667,9 @@ def cmd_cross_eval(args: argparse.Namespace) -> int:
                             rep_idx=0,
                             expected_job_id=lbl,
                             expected_arithmetic=arith,
+                            expected_generator_role="student",
+                            expected_generator_model_identity=ckpt_fps[lbl]["identity"],
+                            require_provenance=True,
                         )
                         is None
                     ):
@@ -1689,14 +1730,16 @@ def cmd_cross_eval(args: argparse.Namespace) -> int:
                 scorer_items = []
                 for i, bk, fn in row_iter:
                     cid = fingerprint(
-                        {
-                            "bk": bank_shas[bk],
-                            "sc": ckpt_fps[slbl]["identity"],
-                            "tm": t_model_id,
-                            "arith": arith,
-                            "vp": args.vocab_precision,
-                            "impl": impl_fp["digest"],
-                        }
+                        build_stage4a_cell_identity(
+                            bank_sha256=bank_shas[bk],
+                            scorer_identity=ckpt_fps[slbl]["identity"],
+                            teacher_model_id=t_model_id,
+                            arithmetic=arith,
+                            vocab_precision=args.vocab_precision,
+                            batch_size=int(args.batch_size),
+                            chunk_size=int(args.chunk_size),
+                            impl_digest=impl_fp["digest"],
+                        )
                     )
                     cell_ids[(i, j)] = cid
                     scorer_items.append((i, j, bk, slbl, str(cells_dir / fn), cid))
@@ -2016,6 +2059,7 @@ def cmd_response(args: argparse.Namespace) -> int:
             )
             gsha_fit = fingerprint(
                 {
+                    "generation_contract": GENERATION_CONTRACT_VERSION,
                     "ckpt": student_identity,
                     "v": v_hash,
                     "eps": eps,
@@ -2028,6 +2072,7 @@ def cmd_response(args: argparse.Namespace) -> int:
             )
             gsha_confirm = fingerprint(
                 {
+                    "generation_contract": GENERATION_CONTRACT_VERSION,
                     "ckpt": student_identity,
                     "v": v_hash,
                     "eps": eps,
@@ -2050,6 +2095,11 @@ def cmd_response(args: argparse.Namespace) -> int:
                 pending: list[vllm_rollout.RolloutSpec] = []
                 for bn, ridx, ds in bdefs_list:
                     bp = rdir / f"{bn}.json.gz"
+                    gen_id = (
+                        fingerprint({"base": student_identity, "delta": v_hash, "scale": float(ds)})
+                        if abs(ds) > 0.0
+                        else student_identity
+                    )
                     if (
                         vllm_rollout.load_rollouts_gz(
                             bp,
@@ -2059,14 +2109,12 @@ def cmd_response(args: argparse.Namespace) -> int:
                             rep_idx=ridx,
                             expected_job_id=bn,
                             expected_arithmetic=arith,
+                            expected_generator_role="student",
+                            expected_generator_model_identity=gen_id,
+                            require_provenance=True,
                         )
                         is None
                     ):
-                        gen_id = (
-                            fingerprint({"base": student_identity, "delta": v_hash, "scale": float(ds)})
-                            if abs(ds) > 0.0
-                            else student_identity
-                        )
                         pending.append(
                             _build_rollout_spec(
                                 job_id=bn,
@@ -2559,6 +2607,7 @@ def _evaluate_chord_alphas(
         alpha_bank_paths[alpha] = str(bp)
         gsha = fingerprint(
             {
+                "generation_contract": GENERATION_CONTRACT_VERSION,
                 "alpha": float(alpha),
                 "state_a": state_a_sha,
                 "delta": delta_sha,
@@ -2567,6 +2616,11 @@ def _evaluate_chord_alphas(
                 "max_new": int(args.max_new_tokens),
                 "seed": int(args.rollout_seed),
             }
+        )
+        gen_id = (
+            fingerprint({"base": state_a_sha, "delta": delta_sha, "scale": float(alpha)})
+            if abs(alpha) > 0.0
+            else state_a_sha
         )
         if (
             vllm_rollout.load_rollouts_gz(
@@ -2577,14 +2631,12 @@ def _evaluate_chord_alphas(
                 rep_idx=0,
                 expected_job_id=f"chord_{atag}",
                 expected_arithmetic=arith,
+                expected_generator_role="student",
+                expected_generator_model_identity=gen_id,
+                require_provenance=True,
             )
             is None
         ):
-            gen_id = (
-                fingerprint({"base": state_a_sha, "delta": delta_sha, "scale": float(alpha)})
-                if abs(alpha) > 0.0
-                else state_a_sha
-            )
             roll_specs.append(
                 _build_rollout_spec(
                     job_id=f"chord_{atag}",

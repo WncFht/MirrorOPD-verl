@@ -764,6 +764,164 @@ def test_p0_1_and_p1_5_cold_restarted_worker_reload_empty_samples_and_subproject
         vllm_rollout.load_rollouts_gz(prov_path, "sha-b-0", expected_generator_model_identity="other-sha")
 
 
+def test_p1_5_consumed_but_ignored_packed_subprojection_caught(tmp_path: Path) -> None:
+    from safetensors.torch import save_file
+
+    class _MultiLayerPackedModel(nn.Module):
+        def __init__(self, *, num_layers: int = 4, vocab: int = 10, hidden: int = 4, intermediate: int = 6) -> None:
+            super().__init__()
+            self.config = SimpleNamespace(
+                tie_word_embeddings=True,
+                hidden_size=hidden,
+                num_attention_heads=2,
+                num_key_value_heads=1,
+                head_dim=hidden // 2,
+            )
+            self.model = nn.Module()
+            self.model.embed_tokens = nn.Embedding(vocab, hidden)
+            self.lm_head = nn.Linear(hidden, vocab, bias=False)
+            self.lm_head.weight = self.model.embed_tokens.weight
+
+            layers: list[nn.Module] = []
+            for _ in range(num_layers):
+                layer = nn.Module()
+                layer.self_attn = nn.Module()
+                layer.self_attn.qkv_proj = nn.Linear(hidden, 8, bias=True)
+                layer.mlp = nn.Module()
+                layer.mlp.gate_up_proj = nn.Linear(hidden, 2 * intermediate, bias=True)
+                layer.mlp.down_proj = nn.Linear(intermediate, hidden, bias=False)
+                layers.append(layer)
+            self.model.layers = nn.ModuleList(layers)
+            self.model.norm = nn.LayerNorm(hidden, elementwise_affine=True)
+            self.model.norm.bias = None
+            self.ignored_subprojections: set[str] = set()
+
+        def load_weights(self, weights):
+            loaded = set()
+            params = dict(self.named_parameters(remove_duplicate=False))
+            for name, tensor in weights:
+                if name in params:
+                    with torch.no_grad():
+                        params[name].copy_(tensor)
+                    loaded.add(name)
+                    continue
+                parts = name.split(".")
+                if len(parts) < 5 or parts[0] != "model" or parts[1] != "layers":
+                    raise KeyError(f"Unexpected weight {name}")
+                li = int(parts[2])
+                layer = self.model.layers[li]
+                kind = parts[-1]
+                proj = parts[-2]
+                if proj in ("q_proj", "k_proj", "v_proj"):
+                    packed_name = f"model.layers.{li}.self_attn.qkv_proj.{kind}"
+                    packed_param = getattr(layer.self_attn.qkv_proj, kind)
+                    # Consume the key and report the packed vLLM parameter name even when silently ignored!
+                    loaded.add(packed_name)
+                    if name in self.ignored_subprojections:
+                        continue
+                    sl = {"q_proj": slice(0, 4), "k_proj": slice(4, 6), "v_proj": slice(6, 8)}[proj]
+                    with torch.no_grad():
+                        packed_param[sl].copy_(tensor)
+                elif proj in ("gate_proj", "up_proj"):
+                    packed_name = f"model.layers.{li}.mlp.gate_up_proj.{kind}"
+                    packed_param = getattr(layer.mlp.gate_up_proj, kind)
+                    loaded.add(packed_name)
+                    if name in self.ignored_subprojections:
+                        continue
+                    sl = {"gate_proj": slice(0, 6), "up_proj": slice(6, 12)}[proj]
+                    with torch.no_grad():
+                        packed_param[sl].copy_(tensor)
+                else:
+                    raise KeyError(f"Unexpected weight {name}")
+            return loaded
+
+    def _make_state(base_val: float) -> dict[str, torch.Tensor]:
+        state: dict[str, torch.Tensor] = {
+            "model.embed_tokens.weight": torch.full((10, 4), base_val, dtype=torch.float32),
+            "model.norm.weight": torch.full((4,), base_val + 0.01, dtype=torch.float32),
+        }
+        for li in range(4):
+            off = base_val + 0.1 * li
+            state[f"model.layers.{li}.self_attn.q_proj.weight"] = torch.full((4, 4), off + 0.01, dtype=torch.float32)
+            state[f"model.layers.{li}.self_attn.k_proj.weight"] = torch.full((2, 4), off + 0.02, dtype=torch.float32)
+            state[f"model.layers.{li}.self_attn.v_proj.weight"] = torch.full((2, 4), off + 0.03, dtype=torch.float32)
+            state[f"model.layers.{li}.self_attn.q_proj.bias"] = torch.full((4,), off + 0.04, dtype=torch.float32)
+            state[f"model.layers.{li}.self_attn.k_proj.bias"] = torch.full((2,), off + 0.05, dtype=torch.float32)
+            state[f"model.layers.{li}.self_attn.v_proj.bias"] = torch.full((2,), off + 0.06, dtype=torch.float32)
+            state[f"model.layers.{li}.mlp.gate_proj.weight"] = torch.full((6, 4), off + 0.07, dtype=torch.float32)
+            state[f"model.layers.{li}.mlp.up_proj.weight"] = torch.full((6, 4), off + 0.08, dtype=torch.float32)
+            state[f"model.layers.{li}.mlp.gate_proj.bias"] = torch.full((6,), off + 0.09, dtype=torch.float32)
+            state[f"model.layers.{li}.mlp.up_proj.bias"] = torch.full((6,), off + 0.10, dtype=torch.float32)
+            state[f"model.layers.{li}.mlp.down_proj.weight"] = torch.full((4, 6), off + 0.11, dtype=torch.float32)
+        return state
+
+    state_a = _make_state(1.0)
+    state_b = _make_state(5.0)
+    delta = {k: torch.full_like(v, 0.25) for k, v in state_b.items()}
+    st_a = tmp_path / "ml_a.safetensors"
+    st_b = tmp_path / "ml_b.safetensors"
+    st_d = tmp_path / "ml_delta.safetensors"
+    save_file(state_a, str(st_a))
+    save_file(state_b, str(st_b))
+    save_file(delta, str(st_d))
+
+    model = _MultiLayerPackedModel(num_layers=4)
+    worker = _vllm_worker.ResearchVLLMWorkerExtension()
+    worker.model_runner = SimpleNamespace(model=model)
+
+    # Confirm clean reload verifies all 4 * 10 = 40 packed subprojections (weights + biases),
+    # even when the caller supplies only a minimal expected_samples mapping.
+    minimal_samples = {"model.embed_tokens.weight": [1.0] * 8}
+    init_rep = worker.reload_linear_weights(str(st_a), expected_samples=minimal_samples)
+    assert init_rep["ok"] is True, init_rep
+    assert init_rep["packed_subprojection_samples_verified"] == 40
+    assert init_rep["failed_samples"] == []
+    assert init_rep["max_abs_diff"] == 0.0
+
+    # Verify packed bias extraction directly
+    v_bias_sample = _vllm_worker.extract_model_weight_sample(model, "model.layers.1.self_attn.v_proj.bias", n=8)
+    assert v_bias_sample is not None
+    assert torch.equal(v_bias_sample, state_a["model.layers.1.self_attn.v_proj.bias"])
+
+    # Case 1: Silently ignore layer-0 k_proj.weight while consuming ALL keys & returning ALL vLLM param names
+    # Caller only supplied embed_tokens in expected_samples!
+    model.ignored_subprojections = {"model.layers.0.self_attn.k_proj.weight"}
+    rep_k = worker.reload_linear_weights(str(st_b), expected_samples={"model.embed_tokens.weight": [5.0] * 8})
+    assert rep_k["delivered_hf_keys_count"] == rep_k["expected_hf_keys_count"]
+    assert rep_k["missing_subprojections"] == []
+    assert rep_k["missing_hf_keys"] == []
+    assert rep_k["missing_vllm_params"] == []
+    assert rep_k["ok"] is False
+    assert "model.layers.0.self_attn.k_proj.weight" in rep_k["failed_samples"]
+    assert rep_k["max_abs_diff"] > 0.0
+    assert rep_k["packed_subprojection_samples_verified"] == 39
+
+    # Reset cleanly to state_a before testing an unsampled middle layer (layer 1 is NOT in select_weight_sample_keys!)
+    model.ignored_subprojections = set()
+    assert worker.reload_linear_weights(str(st_a))["ok"] is True
+    assert "model.layers.1.mlp.up_proj.weight" not in _vllm_worker.select_weight_sample_keys(sorted(state_b.keys()))
+
+    # Case 2: Silently ignore unsampled layer-1 up_proj.weight under linear combination (base + scale * delta)
+    model.ignored_subprojections = {"model.layers.1.mlp.up_proj.weight"}
+    rep_up = worker.reload_linear_weights(str(st_b), delta_safetensors_path=str(st_d), scale=2.0)
+    assert rep_up["delivered_hf_keys_count"] == rep_up["expected_hf_keys_count"]
+    assert rep_up["missing_vllm_params"] == []
+    assert rep_up["ok"] is False
+    assert "model.layers.1.mlp.up_proj.weight" in rep_up["failed_samples"]
+    assert rep_up["max_abs_diff"] > 0.0
+    assert rep_up["packed_subprojection_samples_verified"] == 39
+
+    # Case 3: Silently ignore packed bias on unsampled layer-1 v_proj.bias
+    model.ignored_subprojections = set()
+    assert worker.reload_linear_weights(str(st_a))["ok"] is True
+    model.ignored_subprojections = {"model.layers.1.self_attn.v_proj.bias"}
+    rep_bias = worker.reload_linear_weights(str(st_b))
+    assert rep_bias["ok"] is False
+    assert "model.layers.1.self_attn.v_proj.bias" in rep_bias["failed_samples"]
+    assert rep_bias["max_abs_diff"] > 0.0
+    assert rep_bias["packed_subprojection_samples_verified"] == 39
+
+
 # ---------------------------------------------------------------------------
 # 4. outer_training_8gpu Tests
 # ---------------------------------------------------------------------------
