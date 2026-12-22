@@ -172,6 +172,8 @@ def validate_run_policy(
             raise ValueError("formal runs forbid inner-update heldout reads unless allow_inner_readout=True")
 
     parsed = EvaluationConfig.parse(options)
+    if not parsed.datasets:
+        raise ValueError("formal runs require at least one dataset in trainer.evaluation.datasets")
     has_public_panel = any(len(d.panel_ids) > 0 for d in parsed.datasets)
     has_external_fixed = bool(parsed.fixed_banks)
     has_source_holdout = bool(parsed.source_enabled)
@@ -187,6 +189,13 @@ def validate_run_policy(
     banks = parsed.schedules["banks"]
     if not (banks.due(0, 1) and banks.every == 1 and banks.start <= 1):
         raise ValueError("formal heldout banks must run initially and every outer")
+    if has_source_holdout and not (has_public_panel or has_external_fixed):
+        source_sched = parsed.schedules["source"]
+        if not (source_sched.due(0, 1) and source_sched.every == 1 and source_sched.start <= 1):
+            raise ValueError(
+                "formal source-only heldout requires trainer.evaluation.schedules.source "
+                "to run initially and every outer"
+            )
 
     actor_ref = cfg.get("actor_rollout_ref")
     actor_cfg = actor_ref.get("actor") if isinstance(actor_ref, Mapping) else None

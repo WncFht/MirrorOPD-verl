@@ -882,6 +882,34 @@ def _is_bootstrap_complete(bootstrap_dir: str | os.PathLike[str]) -> bool:
     return _is_artifact_complete(bootstrap_dir)
 
 
+def _artifact_dir_has_entries(artifact_dir: Path) -> bool:
+    if not artifact_dir.exists():
+        return False
+    if not artifact_dir.is_dir():
+        return True
+    return any(entry.name != ".writer.lock" for entry in artifact_dir.iterdir())
+
+
+def _assert_clean_bootstrap_target(child_dir: Path, producer: str) -> None:
+    if not _artifact_dir_has_entries(child_dir):
+        return
+    status = "unknown"
+    manifest_path = child_dir / "manifest.json"
+    if manifest_path.is_file():
+        try:
+            payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if isinstance(payload, dict) and isinstance(payload.get("status"), str):
+                status = payload["status"]
+        except (OSError, json.JSONDecodeError):
+            status = "corrupt"
+    raise RuntimeError(
+        f"Cannot schedule bootstrap producer {producer!r}: target directory {child_dir} is already non-empty "
+        f"(status={status!r}), which native ArtifactStore.create() rejects. Preserve or archive the interrupted "
+        "artifact directory and either clean only that incomplete child or pass a fresh --eval-bootstrap root "
+        "before resubmitting."
+    )
+
+
 def build_p0_hq_tasks(
     exp_name: str,
     config_yaml: Path,
@@ -924,15 +952,35 @@ def build_p0_hq_tasks(
     common_env = hq_launcher._worker_environment()
     cpu_env = {**common_env, "CUDA_VISIBLE_DEVICES": ""}
 
-    producers: list[str] = ["initial", "teacher"]
-    if isinstance(eval_cfg, Mapping) and bool(eval_cfg.get("source_enabled", False)):
-        producers.append("source")
+    source_enabled = isinstance(eval_cfg, Mapping) and bool(eval_cfg.get("source_enabled", False))
+    accuracy_enabled = isinstance(eval_cfg, Mapping) and bool(eval_cfg.get("accuracy_enabled", True))
+    initial_complete = _is_artifact_complete(bootstrap_root / "initial")
+    teacher_complete = _is_artifact_complete(bootstrap_root / "teacher")
+    source_complete = _is_artifact_complete(bootstrap_root / "source")
+
+    # Native `bootstrap --producer initial` ALREADY generates `source` when `source_enabled=True`
+    # (see verl/trainer/evaluation/bootstrap.py:155-169). Only schedule a standalone `source`
+    # producer when `initial` is already complete and `source` is still missing.
+    producers_to_run: list[str] = []
+    if not initial_complete:
+        _assert_clean_bootstrap_target(bootstrap_root / "initial", "initial")
+        if accuracy_enabled:
+            _assert_clean_bootstrap_target(bootstrap_root / "initial-accuracy", "initial")
+        if source_enabled:
+            _assert_clean_bootstrap_target(bootstrap_root / "source", "initial")
+        producers_to_run.append("initial")
+    if not teacher_complete:
+        _assert_clean_bootstrap_target(bootstrap_root / "teacher", "teacher")
+        if accuracy_enabled:
+            _assert_clean_bootstrap_target(bootstrap_root / "teacher-accuracy", "teacher")
+        producers_to_run.append("teacher")
+    if source_enabled and initial_complete and not source_complete:
+        _assert_clean_bootstrap_target(bootstrap_root / "source", "source")
+        producers_to_run.append("source")
 
     bootstrap_tasks: list[dict[str, Any]] = []
     prev_id: int | None = None
-    for producer in producers:
-        if _is_artifact_complete(bootstrap_root / producer):
-            continue
+    for producer in producers_to_run:
         task_id = len(bootstrap_tasks)
         bootstrap_tasks.append(
             {
@@ -1027,8 +1075,10 @@ def cmd_prepare_runs(args: argparse.Namespace) -> list[dict[str, Any]]:
             "distinct arms have different initial model identities and cannot share one bootstrap root"
         )
 
-    manifest: list[dict[str, Any]] = []
-    sub_stamp = f"sub-{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
+    # Phase 1: Compose, validate policy, check cross-arm bootstrap collisions (including Hydra
+    # --override), verify immutability, and preflight HQ task graphs BEFORE writing or submitting.
+    prepared: list[tuple[P0ArmSpec, str, Path, Path, str, Path, list[dict[str, Any]], str]] = []
+    seen_bootstraps: dict[Path, str] = {}
     for arm in arms:
         if resume_from_arg is not None:
             resolved_resume_hf = _resolve_resume_fork_hf(resume_from_arg, require_exists=not args.dry_run)
@@ -1053,6 +1103,17 @@ def cmd_prepare_runs(args: argparse.Namespace) -> list[dict[str, Any]]:
             validate_distillation=True,
             validate_policy=True,
         )
+        eval_cfg = cfg.get("trainer", {}).get("evaluation")
+        if isinstance(eval_cfg, Mapping) and eval_cfg.get("bootstrap"):
+            resolved_boot = Path(str(eval_cfg["bootstrap"])).expanduser().resolve()
+            if resolved_boot in seen_bootstraps:
+                raise ValueError(
+                    f"Multiple arms resolved to the same trainer.evaluation.bootstrap={resolved_boot} "
+                    f"({seen_bootstraps[resolved_boot]!r} and {exp_name!r}); distinct arms have different "
+                    "initial model identities and require separate bootstrap directories"
+                )
+            seen_bootstraps[resolved_boot] = exp_name
+
         cfg_path = run_dir / "config.yaml"
         yaml_text = yaml.safe_dump(cfg, sort_keys=False, allow_unicode=True)
         if not args.dry_run:
@@ -1075,6 +1136,12 @@ def cmd_prepare_runs(args: argparse.Namespace) -> list[dict[str, Any]]:
             priority=args.priority,
         )
         toml_text = hq_launcher.render_workflow_toml(exp_name, tasks, log_dir=log_dir)
+        prepared.append((arm, exp_name, run_dir, cfg_path, yaml_text, log_dir, tasks, toml_text))
+
+    # Phase 2: Materialize configs/workflows and optionally submit to HQ.
+    manifest: list[dict[str, Any]] = []
+    sub_stamp = f"sub-{time.strftime('%Y%m%d-%H%M%S')}-{os.getpid()}"
+    for arm, exp_name, run_dir, cfg_path, yaml_text, log_dir, tasks, toml_text in prepared:
         toml_path = run_dir / "workflow.toml"
 
         submitted_cmd = None

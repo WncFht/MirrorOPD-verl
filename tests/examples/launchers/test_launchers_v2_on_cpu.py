@@ -1422,9 +1422,10 @@ def test_p0a_real_evaluation_coordinator_lifecycle_policy_and_hq_bootstrap_dag(
     monkeypatch.setenv("MIRROROPD_STORE", str(store_dir))
     monkeypatch.setenv("MODEL_ROOT", str(tmp_path / "models"))
 
-    # 1. Policy rejects empty datasets, existing dataset with empty panel_ids, and overlapping bootstrap/output.
+    # 1. Policy rejects empty datasets, existing dataset with empty panel_ids, source-only sparse cadence,
+    #    and overlapping bootstrap/output paths.
     empty_ds_cfg = _formal_cfg(store_dir, extra_eval={"datasets": [], "protocols": {}})
-    with pytest.raises(ValueError, match="non-empty effective heldout panel"):
+    with pytest.raises(ValueError, match="at least one dataset"):
         policy.validate_run_policy(empty_ds_cfg, mode="formal", env={"SWANLAB_MODE": "cloud"})
 
     empty_panel_cfg = _formal_cfg(store_dir)
@@ -1432,29 +1433,55 @@ def test_p0a_real_evaluation_coordinator_lifecycle_policy_and_hq_bootstrap_dag(
     with pytest.raises(ValueError, match="non-empty effective heldout panel"):
         policy.validate_run_policy(empty_panel_cfg, mode="formal", env={"SWANLAB_MODE": "cloud"})
 
-    # Explicit fixed_banks or source_enabled=True satisfies the non-empty effective heldout requirement.
+    # Native bootstrap requires non-empty datasets even when fixed_banks or source_enabled=True is set.
     fixed_banks_cfg = _formal_cfg(
         store_dir,
         extra_eval={
-            "datasets": [],
-            "protocols": {},
             "fixed_banks": {
                 "public_initial": str(store_dir / "ext_initial"),
                 "public_teacher": str(store_dir / "ext_teacher"),
             },
         },
     )
+    fixed_banks_cfg["trainer"]["evaluation"]["datasets"][0]["panel_ids"] = []
     policy.validate_run_policy(fixed_banks_cfg, mode="formal", env={"SWANLAB_MODE": "cloud"})
+
+    # Source-only heldout MUST run every outer (source.every=2 is rejected; every=1 is accepted).
+    source_sparse_cfg = _formal_cfg(
+        store_dir,
+        extra_eval={
+            "protocols": {
+                "public": {"prompt_limit": 2048, "max_new_tokens": 4096},
+                "source": {"prompt_limit": 2048, "max_new_tokens": 4096},
+            },
+            "source_enabled": True,
+            "source_file": str(store_dir / "source.parquet"),
+            "schedules": {
+                "banks": {"at": [0], "every": 1, "start": 1},
+                "source": {"at": [0], "every": 2, "start": 1},
+            },
+        },
+    )
+    source_sparse_cfg["trainer"]["evaluation"]["datasets"][0]["panel_ids"] = []
+    with pytest.raises(ValueError, match="schedules.source"):
+        policy.validate_run_policy(source_sparse_cfg, mode="formal", env={"SWANLAB_MODE": "cloud"})
 
     source_only_cfg = _formal_cfg(
         store_dir,
         extra_eval={
-            "datasets": [],
-            "protocols": {"source": {"prompt_limit": 2048, "max_new_tokens": 4096}},
+            "protocols": {
+                "public": {"prompt_limit": 2048, "max_new_tokens": 4096},
+                "source": {"prompt_limit": 2048, "max_new_tokens": 4096},
+            },
             "source_enabled": True,
             "source_file": str(store_dir / "source.parquet"),
+            "schedules": {
+                "banks": {"at": [0], "every": 1, "start": 1},
+                "source": {"at": [0], "every": 1, "start": 1},
+            },
         },
     )
+    source_only_cfg["trainer"]["evaluation"]["datasets"][0]["panel_ids"] = []
     policy.validate_run_policy(source_only_cfg, mode="formal", env={"SWANLAB_MODE": "cloud"})
 
     eval_out = store_dir / "evaluation"
@@ -1702,8 +1729,76 @@ def test_p0a1_p0a2_p1b1_round3_formal_panel_bootstrap_collision_and_binding_stab
     with pytest.raises(ValueError, match="single P0 arm"):
         p0_runs.cmd_prepare_runs(args_two)
 
-    # P0-A2 (2): Partially completed bootstrap retries skip completed child producers cleanly!
+    # P0-2 (Hydra --override collision): multi-arm sharing via --override MUST also be rejected before disk writes!
+    args_override_collision = p0_runs.build_parser().parse_args(
+        [
+            "prepare-runs",
+            "--arms",
+            "weak_rkl,strong_rkl",
+            "--override",
+            f"trainer.evaluation.bootstrap={shared_boot}",
+            "--dry-run",
+        ]
+    )
+    with pytest.raises(ValueError, match="same trainer.evaluation.bootstrap"):
+        p0_runs.cmd_prepare_runs(args_override_collision)
+
+    # P0-1 (source_enabled=True): fresh bootstrap MUST NOT schedule duplicate bootstrap_source
+    # (native bootstrap_initial already generates source); standalone bootstrap_source is scheduled
+    # ONLY when initial is already complete and source is missing!
+    source_boot = tmp_path / "source_bootstrap"
     arm = p0_runs.select_p0_arms("weak_rkl")[0]
+    cfg_src = p0_runs.build_p0_arm_config(
+        arm,
+        mode="formal",
+        eval_bootstrap=source_boot,
+        overrides=(
+            "trainer.evaluation.source_enabled=true",
+            f"+trainer.evaluation.source_file={tmp_path / 'src.parquet'}",
+            "+trainer.evaluation.protocols.source.prompt_limit=2048",
+            "+trainer.evaluation.protocols.source.max_new_tokens=4096",
+        ),
+        validate_distillation=True,
+        validate_policy=True,
+    )
+    cfg_src_yaml = tmp_path / "weak_rkl_src.yaml"
+    tasks_src_fresh = p0_runs.build_p0_hq_tasks(arm.exp_name, cfg_src_yaml, cfg_src, mode="formal")
+    assert [t["name"] for t in tasks_src_fresh[:4]] == [
+        "bootstrap_initial",
+        "bootstrap_teacher",
+        "bootstrap_finalize",
+        "train",
+    ]
+    assert "bootstrap_source" not in [t["name"] for t in tasks_src_fresh]
+
+    # Once initial is complete but source is missing, standalone bootstrap_source IS scheduled.
+    (source_boot / "initial").mkdir(parents=True, exist_ok=True)
+    (source_boot / "initial" / "manifest.json").write_text(
+        json.dumps({"schema_version": 1, "status": "complete"}), encoding="utf-8"
+    )
+    tasks_src_after_init = p0_runs.build_p0_hq_tasks(arm.exp_name, cfg_src_yaml, cfg_src, mode="formal")
+    assert [t["name"] for t in tasks_src_after_init[:4]] == [
+        "bootstrap_teacher",
+        "bootstrap_source",
+        "bootstrap_finalize",
+        "train",
+    ]
+    assert [t["deps"] for t in tasks_src_after_init[:4]] == [[], [0], [1], [2]]
+
+    # P1-1: Interrupted non-empty child artifact (status="active") MUST fail loudly before GPU allocation
+    # while preserving the existing directory untouched!
+    interrupted_boot = tmp_path / "interrupted_bootstrap"
+    (interrupted_boot / "initial").mkdir(parents=True, exist_ok=True)
+    active_manifest = interrupted_boot / "initial" / "manifest.json"
+    active_manifest.write_text(json.dumps({"schema_version": 1, "status": "active"}), encoding="utf-8")
+    cfg_interrupted = p0_runs.build_p0_arm_config(
+        arm, mode="formal", eval_bootstrap=interrupted_boot, validate_distillation=True, validate_policy=True
+    )
+    with pytest.raises(RuntimeError, match="already non-empty"):
+        p0_runs.build_p0_hq_tasks(arm.exp_name, tmp_path / "interrupted.yaml", cfg_interrupted, mode="formal")
+    assert active_manifest.is_file()
+
+    # P0-A2 (2): Partially completed bootstrap retries skip completed child producers cleanly!
     cfg = p0_runs.build_p0_arm_config(
         arm, mode="formal", eval_bootstrap=shared_boot, validate_distillation=True, validate_policy=True
     )
