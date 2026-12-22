@@ -1,6 +1,21 @@
+# LaTeX build intermediates and large binary fonts stay local.
+**/*.aux
+**/*.bbl
+**/*.blg
+**/*.fls
+**/*.fdb_latexmk
+**/*.out
+**/*.toc
+**/*.synctex.gz
+**/*.otf
+**/*.ttf
+
 # Rebuildable report exports. Keep the variants used by authored documents.
 **/*.pdf
+!/experiments/offline-fkl-warmup/figures/*.pdf
 **/*.svg
+!/paper/data/opd-history/cap-audit/longitudinal.pdf
+!/paper/data/opd-history/cap-audit/paired.pdf
 !/archive/experiments/shared-transfer-precision/figures/mdpo-inner.pdf
 !/archive/experiments/shared-transfer-precision/figures/polaris-transfer.pdf
 !/experiments/learning-signal/data/topd-e57-budget-20261104/topd-figure5.pdf

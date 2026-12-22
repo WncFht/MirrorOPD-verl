@@ -345,3 +345,20 @@ outputs
 
 # Repository-local experiment store is external data.
 /mirroropd_store/
+
+# Large local diagnostic dumps and raw CSV/HTML tables (2026-12-22 cleanup).
+/examples/mirroropd/docs/experiments/offline-fkl-warmup/data/gamma_feedback_probe_v2_results.json
+/examples/mirroropd/docs/experiments/offline-fkl-warmup/data/gamma_feedback_probe_v3_results.json
+/examples/mirroropd/docs/paper/cap-audit/cap-audit-tables.html
+/examples/mirroropd/docs/paper/data/opd-history/cap-audit/task_curves.csv
+/examples/mirroropd/docs/paper/data/opd-history/cap-audit/panels.csv
+/examples/mirroropd/docs/manuscript/kl-diagnostics/data/long.csv
+/examples/mirroropd/docs/manuscript/kl-diagnostics/data/branches.csv
+/examples/mirroropd/docs/paper/archive/01-token-transfer/data/current/current_roles.csv
+/examples/mirroropd/docs/paper/archive/02-budget/data/pass-by-task/pass_all.csv
+/examples/mirroropd/docs/paper/archive/01-token-transfer/data/backbone/layer_flow.csv
+/examples/mirroropd/docs/paper/archive/01-token-transfer/data/transfer/interventions.csv
+/examples/mirroropd/docs/paper/archive/01-token-transfer/data/current/rock_groups.csv
+/examples/mirroropd/docs/paper/archive/01-token-transfer/data/geometry/frozen_groups.csv
+/examples/mirroropd/docs/paper/paper1-offline-warmup-opd/reports/s1-steps.csv
+
