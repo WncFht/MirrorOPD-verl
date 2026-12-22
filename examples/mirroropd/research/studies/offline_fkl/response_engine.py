@@ -429,9 +429,19 @@ def evaluate_finite_step_response_certificate(
     elif confirm_zero_sep is False:
         out["confirmation_status"] = "unresolved_confirm_not_zero_separated"
         out["confirmation_passed"] = False
+    elif out.get("cross_energy_positive") is False:
+        out["confirmation_status"] = "failed_nonpositive_cross_energy"
+        out["confirmation_passed"] = False
+    elif out.get("finite_step_relative_to_W_euclid") is None or not math.isfinite(
+        float(out["finite_step_relative_to_W_euclid"])
+    ):
+        out["confirmation_status"] = "unresolved_invalid_residual"
+        out["confirmation_passed"] = False
     else:
-        out["confirmation_status"] = "confirmed"
-        out["confirmation_passed"] = True
+        # Never rubber-stamp residual magnitudes as "confirmed" without an empirical noise floor;
+        # callers must inspect finite_step_relative_to_W_* and scalar_finite_step_rel_gap_*.
+        out["confirmation_status"] = "evaluated"
+        out["confirmation_passed"] = None
 
     return out
 

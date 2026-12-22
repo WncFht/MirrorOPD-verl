@@ -421,10 +421,23 @@ def build_p0_arm_config(
             "max_model_len": 20480,
             "max_num_seqs": 64,
             "calculate_log_probs": True,
+            "log_prob_micro_batch_size": None,
+            "log_prob_micro_batch_size_per_gpu": None,
+            "log_prob_use_dynamic_bsz": True,
+            "log_prob_max_token_len_per_gpu": 32768,
             "skip_tokenizer_init": True,
             "n": 1,
         }
     )
+    if isinstance(actor_ref.get("ref"), dict):
+        actor_ref["ref"].update(
+            {
+                "log_prob_micro_batch_size": None,
+                "log_prob_micro_batch_size_per_gpu": None,
+                "log_prob_use_dynamic_bsz": True,
+                "log_prob_max_token_len_per_gpu": 32768,
+            }
+        )
     rollout["engine_kwargs"]["vllm"] = {
         "attention_config": {"backend": "TRITON_ATTN"},
         "hf_overrides": {"head_dtype": "float32"},
@@ -554,6 +567,12 @@ def build_p0_arm_config(
 
     if overrides:
         cfg = policy.compose_training_config(cfg, overrides=overrides)
+    if bool(cfg["actor_rollout_ref"]["actor"].get("use_dynamic_bsz", False)) != bool(
+        cfg["actor_rollout_ref"]["rollout"].get("log_prob_use_dynamic_bsz", False)
+    ):
+        raise ValueError(
+            "actor_rollout_ref.actor.use_dynamic_bsz must match actor_rollout_ref.rollout.log_prob_use_dynamic_bsz"
+        )
     if validate_distillation:
         from omegaconf import OmegaConf
 

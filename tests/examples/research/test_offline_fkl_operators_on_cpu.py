@@ -1805,9 +1805,25 @@ def test_stage4b_disjoint_panels_contraction_response_and_fit_gate(
         fit_ratio_ci={"resolved": True, "zero_separated": True, "r_v": {"estimate": 1.5}}, **ckw
     )
     assert cert_ok["eligible_for_certificate"] is True and cert_ok["finite_step_status"] == "evaluated"
-    assert cert_ok["confirmation_status"] == "confirmed" and cert_ok["confirmation_passed"] is True
+    assert cert_ok["confirmation_status"] == "evaluated" and cert_ok["confirmation_passed"] is None
     assert cert_ok["cross_energy"]["cross_energy_euclid"] == pytest.approx(ce["cross_energy_euclid"])
     assert cert_ok["cross_energy_positive"] is True
+
+    # Regression for Astra counterexample: huge residual + nonpositive cross energy must fail, never auto-confirm.
+    cert_bad = scoring.evaluate_finite_step_response_certificate(
+        z_candidate=_t([100.0, 0.0]),
+        w_k_source=_t([1.0, 0.0]),
+        c_k_of_z=_t([-2.0, 0.0]),
+        v_dir=_t([1.0, 0.0]),
+        r_v_scalar=0.1,
+        c_k_of_v=_t([0.0, 0.0]),
+        fit_ratio_ci={"resolved": True, "zero_separated": True, "r_v": {"estimate": 0.1}},
+        confirm_ratio_ci={"resolved": True, "zero_separated": True, "r_v": {"estimate": 0.1}},
+        cross_energy={"cross_energy_euclid": -1.0},
+    )
+    assert cert_bad["confirmation_status"] == "failed_nonpositive_cross_energy"
+    assert cert_bad["confirmation_passed"] is False
+    assert cert_bad["finite_step_relative_to_W_euclid"] == pytest.approx(101.0)
 
 
 def test_stage4b_pair_identity_verified_reload_and_streaming_load(
