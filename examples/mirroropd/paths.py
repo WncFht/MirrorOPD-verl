@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import tempfile
@@ -13,6 +14,15 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MIRROROPD_ROOT = Path(__file__).resolve().parent
+
+
+def file_sha256(path: str | os.PathLike[str], *, chunk_size: int = 1 << 20) -> str:
+    """Stream-compute the lowercase hex SHA-256 digest of a file."""
+    hasher = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        while chunk := handle.read(chunk_size):
+            hasher.update(chunk)
+    return hasher.hexdigest()
 
 
 def write_text_atomic(path: str | os.PathLike[str], content: str, *, encoding: str = "utf-8") -> Path:

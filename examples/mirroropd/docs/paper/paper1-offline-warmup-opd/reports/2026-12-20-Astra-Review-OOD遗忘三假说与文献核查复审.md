@@ -57,7 +57,7 @@ $$
 
 Helium 的总结需要区分 KL 的参照分布。[RL’s Razor](https://arxiv.org/abs/2509.04259) 的最小改动结论带有二元奖励、策略族和初始策略参照等条件。RLVR 的 KL 惩罚限制学生相对参考策略的偏离，蒸馏则直接追逐教师。[Retaining by Doing](https://arxiv.org/abs/2510.18874) 的混合模型提供一种解释，本仓没有测量旧技能和数学技能的模态分离。_Distillation Dynamics_ 确实报告大 LR 下 OOD 均值损失 11.2–14.0 pp，但其附录 C 的反例说的是改变 $\rho$ 时不存在对所有师生分布统一有效的半梯度稳定常数。原文随后给出有界对数比下的条件界。静态前缀上某一步出现尖峰、随后 IFEval 下跌，均非该定理的推论。
 
-**u320 的 7,413 也要改读。** [梯度方差报告](../../../experiments/offline-fkl-warmup/2026-12-18-OPD与离线FKL的泛函缩放律、噪声地板与滞后崩塌深度分析报告.md)对应的是 u320 权重在 64 题固定教师面板上的裁剪前梯度方差迹，原值 7,412.99，其中主干 7,371.27。实际第 320 步训练批的裁剪前范数仅 0.991，两种统计量不能互换。u1–160 的训练范数超过阈值 1 的次数为 FKL 9、RKL 153，全程为 9、603。换散度也改变了进入 Adam 的梯度序列。把面板尖峰写成那一步的异常更新或遗忘原因，缺少时间先后与干预证据。
+**u320 的 7,413 也要改读。** [梯度方差报告](../../../experiments/offline-fkl-warmup/README.md)对应的是 u320 权重在 64 题固定教师面板上的裁剪前梯度方差迹，原值 7,412.99，其中主干 7,371.27。实际第 320 步训练批的裁剪前范数仅 0.991，两种统计量不能互换。u1–160 的训练范数超过阈值 1 的次数为 FKL 9、RKL 153，全程为 9、603。换散度也改变了进入 Adam 的梯度序列。把面板尖峰写成那一步的异常更新或遗忘原因，缺少时间先后与干预证据。
 
 ## 二、补测离线 RKL 的权重几何
 
@@ -71,9 +71,9 @@ Helium 的总结需要区分 KL 的参照分布。[RL’s Razor](https://arxiv.o
 | FKL u1058 | 0.6205% | 0.8541% | 0.3991% | 1.4871% |               0.793° | 61.00% |
 | RKL u1058 | 0.5383% | 0.5936% | 0.1483% | 1.3136% |               0.762° | 60.07% |
 
-L27 取 `q_proj`、`o_proj` 和 `down_proj` 三矩阵各自前 16 个左奇异向量张成的子空间，对 48 个主角取均值。各点统一用 FP64 对 $WW^\top$ 做特征分解。FKL u1058 取[原探针](../../../experiments/offline-fkl-warmup/2026-12-19-IFEval遗忘机制的文献、微观解剖、权重几何与理论分析.md)的 3.53° 会混用最大角与均值，故表中统一重算为 0.793°。FKL u160 交叉核对为 0.341° 与原探针 0.343°。权重子空间角只描述权重变化，尚未测出 IFEval 激活旋转或哪条特征受损。
+L27 取 `q_proj`、`o_proj` 和 `down_proj` 三矩阵各自前 16 个左奇异向量张成的子空间，对 48 个主角取均值。各点统一用 FP64 对 $WW^\top$ 做特征分解。FKL u1058 取[原探针](../../../experiments/offline-fkl-warmup/ifeval-forgetting.md)的 3.53° 会混用最大角与均值，故表中统一重算为 0.793°。FKL u160 交叉核对为 0.341° 与原探针 0.343°。权重子空间角只描述权重变化，尚未测出 IFEval 激活旋转或哪条特征受损。
 
-- **总位移不能单独解释排序。** CSV 中 InstT u160 的 LR 提高十倍，全模型位移由 0.0522% 增至 0.2450%，放大 4.69 倍，嵌入从 0.0482% 增至 0.3501%。[原报告](../../../experiments/offline-fkl-warmup/2026-12-19-IFEval遗忘机制的文献、微观解剖、权重几何与理论分析.md)中 On-RKL 的全模型位移达 0.377%，却比 Off-FKL 多过 19 题。原二阶展开可用于平滑代理风险，需计入实际预条件方向和衰减。旧任务梯度近零、方向曲率为正且不变均未验证，严格判分也不可直接求 Hessian。不能从 LR 十倍推出损伤百倍。
+- **总位移不能单独解释排序。** CSV 中 InstT u160 的 LR 提高十倍，全模型位移由 0.0522% 增至 0.2450%，放大 4.69 倍，嵌入从 0.0482% 增至 0.3501%。[原报告](../../../experiments/offline-fkl-warmup/ifeval-forgetting.md)中 On-RKL 的全模型位移达 0.377%，却比 Off-FKL 多过 19 题。原二阶展开可用于平滑代理风险，需计入实际预条件方向和衰减。旧任务梯度近零、方向曲率为正且不变均未验证，严格判分也不可直接求 Hessian。不能从 LR 十倍推出损伤百倍。
 - **未见词漂移也不充分。** u160 两条离线臂的 L27 角很接近，RKL 的未见行位移小 76.4%，支持检查早期词表通道。到 RKL u320，未见行仍比 FKL u160 小一半以上，分数反低 1.85 pp。RKL 从 u320 到终点，未见行位移增至 2.78 倍，净多过 22 题。两条离线曲线都出现了位移继续增大、分数局部回升的现象。
 - **相关性依赖选点。** 用 Off-FKL 低 LR 的 u160、u320 和高 LR 的 u160，On-FKL、On-RKL 各取高低两档 u160，再加 HQ 553 教师 rollout 的 u160（66.73%），可复现 $r=-0.9739$。仅加入离线 RKL u160、u320，得到 $r=-0.8615$。再加入两个高 LR 离线终点，得到 $r=-0.5105$。这是对选点的敏感性分析，同轨迹重复测量、LR 共变和多指标筛选都限制解释。对在线模型沿用的是离线教师数据的未见集合，部分行在线上可能实际出现过。$r^2$ 不给出任何可挽回分数比例。
 
@@ -99,7 +99,7 @@ Han 表 A8 用 $c_t<1000$ 选行冻结，与逐步门控或提高 `eps` 比较�
 
 ### 正常停机与末尾风格各能解释多少
 
-[微观报告](../../../experiments/offline-fkl-warmup/2026-12-19-IFEval遗忘机制的文献、微观解剖、权重几何与理论分析.md)的 94 题来自 Off-FKL u160 将 LR 从 1e-6 提到 1e-5。复算为 283 题一直对、94 题转错、30 题转对、134 题一直错。94 题里 85 题正常停机、7 题触顶、2 题复读早停。**90.4% 说明大多数失分可以发生在正常结束的回答中，不能解释为 90.4% 都多写了教师寒暄。** 与 u0 比较时，分母改为 101 题，正常停机 90 题。
+[微观报告](../../../experiments/offline-fkl-warmup/ifeval-forgetting.md)的 94 题来自 Off-FKL u160 将 LR 从 1e-6 提到 1e-5。复算为 283 题一直对、94 题转错、30 题转对、134 题一直错。94 题里 85 题正常停机、7 题触顶、2 题复读早停。**90.4% 说明大多数失分可以发生在正常结束的回答中，不能解释为 90.4% 都多写了教师寒暄。** 与 u0 比较时，分母改为 101 题，正常停机 90 题。
 
 用[仓内严格判分器](../../../../../../verl/trainer/evaluation/vendor/ifeval/evaluation_lib.py)对 u0 以及 u160 的低 LR Off-FKL、高 LR Off-FKL 和高 LR Off-RKL 复评。四组全部 2,164 条的整题及逐题正确约束数与保存结果一致。再做两项事后诊断。
 
@@ -166,7 +166,7 @@ $$
 
 以 A1 的 Inst Off-FKL 1e-5 为基准，先到 u160。配对比较默认、A2 整表提高 `eps`、只对预先固定的未见行提高 `eps`。用全程固定教师训练集定义主掩码并固定到终点，去掉 tokenizer 不可用行和控制符。另按 u160 掩码报告敏感性，区分未来转为已见的行。三臂的数据顺序、归约、裁剪、初始化与其余超参相同。
 
-[离线训练实现](../../../../research/studies/offline_fkl/train_fkl.py)直接向 fused AdamW 传入全体学生参数和 `eps=1e-8`。[在线优化器配置](../../../../../../verl/workers/config/optimizer.py)中的 `embedding_eps` 不会自动接入这一入口。A2 需要按对象身份去重分组、核验分片后实际别名和逐组 `eps`，保留全局裁剪及原有矩状态。行级试验需在自适应分母处施加掩码，普通参数组不能切同一参数的行，简单缩放梯度会被二阶矩部分抵消。先用相同实现的全默认组验证可复现 A1。
+当时的旧离线训练实现（`48a3e2464:examples/mirroropd/research/studies/offline_fkl/train_fkl.py`；后续重构后的 [launchers/offline_train.py](../../../../launchers/offline_train.py) 已接入 `embedding_eps`）直接向 fused AdamW 传入全体学生参数和 `eps=1e-8`。[在线优化器配置](../../../../../../verl/workers/config/optimizer.py)中的 `embedding_eps` 当时不会自动接入这一入口。A2 需要按对象身份去重分组、核验分片后实际别名和逐组 `eps`，保留全局裁剪及原有矩状态。行级试验需在自适应分母处施加掩码，普通参数组不能切同一参数的行，简单缩放梯度会被二阶矩部分抵消。先用相同实现的全默认组验证可复现 A1。
 
 主读数为净恢复率和 Math5。同时记录未见与已见行的 $s$ 分位数、实际自适应步幅、L27 主角及固定旧前缀的 EOS 对全部续写的对数赔率。若仅未见行干预已取得整表大部分收益，支持该行集合的重要性。若位移大降而分数未回升，该通道单独不足。整表减行级仍含路径交互，不能直接叫作“主体份额”。可在同一前缀缓存 $h_0,h_1$，交叉代入新旧读出表，分辨当下读出变化和表示变化。该离线替换不能还原重新训练的因果效应。
 
@@ -190,4 +190,4 @@ A1–A6 均固定 Off-FKL，无法检验假说一的来源效应。用同一批�
 
 - 初始评分见仓库 `runs/qwen-full-rkl-opt-ablation-20261209/multidomain/u0-qwen3-1.7b-ood/results`，来源映射见`实验表生成器` (`ff7b2ecd0:examples/mirroropd/research/studies/coherence_plateau/exp_tables.py`)。其余原始文件以仓库同级 `mirroropd_store/models/` 为根。离线高 LR 目录为 `offline-full-{fkl,rkl}-qwen3-1.7b-inst-4x-lr1e5`，低 LR 为 `offline-full-fkl-qwen4b-4x-lr1e6`。取 `train_config.json`、`metrics.jsonl`、`diagnostics/coherence_heldout_results.json`、`ckpts/u*/hf` 与 `evals/u*/{ood3,math5_n32}/results`。在线评分按 [rates.csv](../../../experiments/learning-signal/loss-gradient/data/lr-accuracy-2026-12-16/rates.csv) 的 `ood_source` 定位。
 - 从 `scores.jsonl` 筛选 IFEval，按 `source_id` 连接 `questions.json` 的 `id`，用 `responses.jsonl` 中原种子和保存的 `answer` 按[原评分逻辑](../../../../../../verl/trainer/evaluation/accuracy.py)复核。Math5 对非 `stop` 的回答记零，五个子基准分别平均再等权平均。未使用训练或评测生成服务。
-- 从 `mirroropd_store/analyses/offline-fkl-qwen4b-4x/trajectories_shuffled.parquet` 按 `prompt_ids` 与经 `response_mask` 过滤的 `response_ids` 建桶。全程掩码和用于交叉核对的原始 SVD 来自[微观报告](../../../experiments/offline-fkl-warmup/2026-12-19-IFEval遗忘机制的文献、微观解剖、权重几何与理论分析.md)所链 JSON 同目录的 `token_masks.npz`、`probe_weights.py`、`weight_metrics_results.json`。u0 使用训练配置中的 `70d244cc` 版本，去重后 310 个张量、1,720,574,976 个参数。按 BF16 存储值转浮点做差、平方累加。192 步对照取 `mirroropd_store/analyses/optimizer_direct_metrics_200u_probe/results.json` 末步。原始大文件依赖本地证据目录。
+- 从 `mirroropd_store/analyses/offline-fkl-qwen4b-4x/trajectories_shuffled.parquet` 按 `prompt_ids` 与经 `response_mask` 过滤的 `response_ids` 建桶。全程掩码和用于交叉核对的原始 SVD 来自[微观报告](../../../experiments/offline-fkl-warmup/ifeval-forgetting.md)所链 JSON 同目录的 `token_masks.npz`、`probe_weights.py`、`weight_metrics_results.json`。u0 使用训练配置中的 `70d244cc` 版本，去重后 310 个张量、1,720,574,976 个参数。按 BF16 存储值转浮点做差、平方累加。192 步对照取 `mirroropd_store/analyses/optimizer_direct_metrics_200u_probe/results.json` 末步。原始大文件依赖本地证据目录。

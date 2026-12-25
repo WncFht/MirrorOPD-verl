@@ -238,7 +238,8 @@ def test_resolve_python_env_overrides_and_reexec_flags(monkeypatch: pytest.Monke
 def test_default_venv_dst_unmanaged_fallback_and_stable_py_executable(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    from examples.mirroropd.research.studies.offline_fkl import p0_runs
+    from examples.mirroropd.launchers import policy
+    from examples.mirroropd.research.studies.offline_fkl import p0_base_study
 
     monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
     monkeypatch.setenv("MODEL_ROOT", str(tmp_path / "models"))
@@ -279,15 +280,20 @@ def test_default_venv_dst_unmanaged_fallback_and_stable_py_executable(
     managed_dst = tmp_path / "managed_dst"
     monkeypatch.setattr(runtime, "default_venv_src", lambda env=None: src)
     monkeypatch.setattr(runtime, "default_venv_dst", lambda env=None: managed_dst)
-    arm = p0_runs.select_p0_arms("weak_rkl")[0]
+    runner = p0_base_study.RUNNER
+    arm = runner.select_online_arms("weak_rkl")[0]
 
-    assert p0_runs._default_py_executable() == str(shared_py)
-    cfg_cold = p0_runs.build_p0_arm_config(arm, mode="formal", validate_distillation=True, validate_policy=True)
-    bind_cold = checkpoints.train_complete_binding(arm.exp_name, cfg_cold, 48)
+    assert policy._default_py_executable() == str(shared_py)
+    exp_name, cfg_cold = runner.build_online_arm_config(
+        arm.key, mode="formal", validate_distillation=True, validate_policy=True
+    )
+    bind_cold = checkpoints.train_complete_binding(exp_name, cfg_cold, 48)
 
     managed_py = _make_venv(managed_dst, with_cfg=False, managed=True)
-    assert p0_runs._default_py_executable() == str(shared_py)
-    cfg_warm = p0_runs.build_p0_arm_config(arm, mode="formal", validate_distillation=True, validate_policy=True)
+    assert policy._default_py_executable() == str(shared_py)
+    _, cfg_warm = runner.build_online_arm_config(
+        arm.key, mode="formal", validate_distillation=True, validate_policy=True
+    )
     assert cfg_cold["ray_kwargs"]["ray_init"]["runtime_env"]["py_executable"] == str(shared_py)
     assert cfg_warm == cfg_cold and checkpoints.train_complete_binding(arm.exp_name, cfg_warm, 48) == bind_cold
 

@@ -246,3 +246,151 @@ def signed_ratio_ci(
         "n_draws": int(n),
         "alpha": alpha_f,
     }
+
+
+def signed_ratio_from_arrays(
+    num_est: float,
+    num_boot: Any,
+    den_est: float,
+    den_boot: Any,
+    *,
+    n_questions: int | None = None,
+    alpha: float = 0.05,
+    zero_tol: float = 1e-12,
+    rel_zero_tol: float = 1e-6,
+) -> dict[str, Any]:
+    """Fail-closed signed ratio summary supporting positive and negative denominators.
+
+    Marks the ratio resolved iff:
+      1. The denominator's ``(1 - alpha)`` bootstrap CI strictly excludes zero
+         (``den_ci_low > zero_tol`` or ``den_ci_high < -zero_tol``), AND
+      2. Zero bootstrap denominator draws flip sign or fall within
+         ``max(zero_tol, rel_zero_tol * |den_est|)`` of zero (preventing tail
+         singularities from exploding ``se``).
+    """
+    import numpy as np
+
+    alpha_f = float(alpha)
+    if not math.isfinite(alpha_f) or not (0.0 < alpha_f < 1.0):
+        raise ValueError(f"alpha must be finite in (0, 1), got {alpha!r}")
+    if not (math.isfinite(float(num_est)) and math.isfinite(float(den_est))):
+        return {
+            "estimate": None,
+            "se": None,
+            "ci95_low": None,
+            "ci95_high": None,
+            "resolved": False,
+            "zero_separated": False,
+            "denom_positive": None,
+            "den_ci_low": None,
+            "den_ci_high": None,
+            "tail_sign_flip_draws": 0,
+            "status": "nonfinite_estimate",
+        }
+    nb = np.asarray(num_boot, dtype=np.float64)
+    db = np.asarray(den_boot, dtype=np.float64)
+    if nb.ndim != 1 or db.ndim != 1 or nb.shape != db.shape or len(nb) < 2:
+        raise ValueError(f"Invalid bootstrap arrays in signed_ratio_from_arrays: {nb.shape} vs {db.shape}")
+    if not (np.isfinite(nb).all() and np.isfinite(db).all()):
+        return {
+            "estimate": None,
+            "se": None,
+            "ci95_low": None,
+            "ci95_high": None,
+            "resolved": False,
+            "zero_separated": False,
+            "denom_positive": bool(den_est > 0.0),
+            "den_ci_low": None,
+            "den_ci_high": None,
+            "tail_sign_flip_draws": 0,
+            "status": "nonfinite_bootstrap_samples",
+        }
+
+    q_lo, q_hi = alpha_f / 2.0, 1.0 - alpha_f / 2.0
+    den_lo, den_hi = [float(x) for x in np.quantile(db, [q_lo, q_hi])]
+    tol = max(0.0, float(zero_tol))
+    zero_sep = bool(den_lo > tol or den_hi < -tol)
+    den_positive = bool(den_est > 0.0)
+    eff_tol = max(tol, max(0.0, float(rel_zero_tol)) * abs(float(den_est)))
+    same_sign_safe = (db > eff_tol) if den_positive else (db < -eff_tol)
+    tail_flips = int(len(db) - int(np.sum(same_sign_safe)))
+
+    if n_questions is not None and n_questions < 2:
+        return {
+            "estimate": None,
+            "se": None,
+            "ci95_low": None,
+            "ci95_high": None,
+            "resolved": False,
+            "zero_separated": False,
+            "denom_positive": den_positive,
+            "den_ci_low": den_lo,
+            "den_ci_high": den_hi,
+            "tail_sign_flip_draws": tail_flips,
+            "status": "insufficient_clusters",
+        }
+    if not zero_sep or abs(float(den_est)) <= tol:
+        return {
+            "estimate": None,
+            "se": None,
+            "ci95_low": None,
+            "ci95_high": None,
+            "resolved": False,
+            "zero_separated": False,
+            "denom_positive": den_positive,
+            "den_ci_low": den_lo,
+            "den_ci_high": den_hi,
+            "tail_sign_flip_draws": tail_flips,
+            "status": "unresolved_denominator_not_separated_from_zero",
+        }
+
+    ci_positive = bool(den_lo > tol)
+    ci_consistent_safe = (db > eff_tol) if ci_positive else (db < -eff_tol)
+    tail_flips_ci = int(len(db) - int(np.sum(ci_consistent_safe)))
+    if tail_flips_ci > 0 or (den_positive != ci_positive):
+        return {
+            "estimate": None,
+            "se": None,
+            "ci95_low": None,
+            "ci95_high": None,
+            "resolved": False,
+            "zero_separated": False,
+            "denom_positive": ci_positive,
+            "den_ci_low": den_lo,
+            "den_ci_high": den_hi,
+            "tail_sign_flip_draws": tail_flips_ci,
+            "status": "unresolved_denominator_tail_sign_flip",
+        }
+
+    ratio_draws = nb / db
+    se_val = float(np.std(ratio_draws, ddof=1))
+    if ratio_draws.size < 2 or not np.isfinite(ratio_draws).all() or not math.isfinite(se_val):
+        return {
+            "estimate": None,
+            "se": None,
+            "ci95_low": None,
+            "ci95_high": None,
+            "resolved": False,
+            "zero_separated": False,
+            "denom_positive": ci_positive,
+            "den_ci_low": den_lo,
+            "den_ci_high": den_hi,
+            "tail_sign_flip_draws": tail_flips_ci,
+            "status": "unresolved_degenerate_ratio_draws",
+        }
+    ci_lo, ci_hi = [float(x) for x in np.quantile(ratio_draws, [q_lo, q_hi])]
+    return {
+        "estimate": float(num_est / den_est),
+        "se": se_val,
+        "ci95_low": ci_lo,
+        "ci95_high": ci_hi,
+        "resolved": True,
+        "zero_separated": True,
+        "denom_positive": ci_positive,
+        "den_ci_low": den_lo,
+        "den_ci_high": den_hi,
+        "tail_sign_flip_draws": 0,
+        "status": "resolved",
+        "n_boot_valid": int(ratio_draws.size),
+        "n_boot_total": int(len(nb)),
+    }

@@ -24,7 +24,6 @@ Semantic & Geometric Ledger:
 """
 
 import os
-import sys
 
 import matplotlib
 import numpy as np
@@ -32,11 +31,9 @@ import numpy as np
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-# Add figure-viz fvstyle to path
-FV_MPL_DIR = "/mnt/tidalfs-bdsz01/dataset/llm_dataset/zkn_data/fht_data/.agents/skills/figure-viz/assets/mpl"
-if FV_MPL_DIR not in sys.path:
-    sys.path.insert(0, FV_MPL_DIR)
-import fvstyle as fv  # noqa: E402
+from examples.mirroropd.research.core.plotting import load_style
+
+fv = load_style()
 
 OUT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -75,7 +72,7 @@ def save_and_audit(fig, stem, caption):
     fig.text(0.5, 0.012, caption, ha="center", va="bottom", fontsize=7.8, color=C_GRAY, style="italic")
     fig.canvas.draw()
     problems = fv.audit(fig)
-    err_cnt = sum(1 for p in problems if getattr(p, "severity", "") == "error")
+    err_cnt = sum(1 for p in problems if fv.problem_severity(p) == "error")
     print(f"[{stem}] audit findings: {len(problems)} (errors: {err_cnt})")
     for p in problems[:8]:
         print("  ", p)

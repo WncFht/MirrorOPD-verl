@@ -6,3 +6,4 @@ import Paper1Theory.Bistability
 import Paper1Theory.Stopping
 import Paper1Theory.UnifiedBridge
 import Paper1Theory.NonStationaryLR
+import Paper1Theory.NonStationaryScaling

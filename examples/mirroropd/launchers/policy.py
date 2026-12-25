@@ -4,8 +4,12 @@
 
 from __future__ import annotations
 
+import copy
+import functools
+import hashlib
 import json
 import os
+import sys
 import tempfile
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
@@ -17,6 +21,14 @@ from examples.mirroropd.launchers import runtime
 
 REWARD_PKG_PATH = "pkg://verl.utils.reward_score.one_shot_opd"
 REWARD_FUNC_NAME = "reward_func"
+ROLLOUT_MODEL_RESOLVER = "examples.mirroropd.assets.registry.rollout_model_path"
+EOS_PRIMARY_ID = 151645
+EOS_ALT_ID = 151643
+STOP_TOKEN_IDS: tuple[int, int] = (EOS_ALT_ID, EOS_PRIMARY_ID)
+CLEANED_DAPO_TRAIN_RELPATH = "runs/tim-aligned-full-vocab-50outer-20261122/questions/train.parquet"
+CLEANED_MATH500_EVAL_RELPATH = "runs/tim-aligned-full-vocab-50outer-20261122/questions/MATH-500.parquet"
+MATH_VAL_BENCHMARKS: tuple[str, ...] = ("MATH-500", "AMC23", "AIME24", "AIME25", "AIME26")
+TRAINING_PROFILES = frozenset({"tii_aligned", "native_fast"})
 
 COORDINATOR_TARGET = "verl.trainer.evaluation.coordinator.EvaluationCoordinator"
 PER_INNER_TARGET = "examples.mirroropd.launchers.callbacks.PerInnerReadout"
@@ -532,4 +544,475 @@ def smoke_profile_config(
     }
     cfg = compose_on_ppo_base(profile_overrides)
     validate_run_policy(cfg, mode="tmp")
+    return cfg
+
+
+def default_train_parquet() -> Path:
+    return paths.REPO_ROOT / CLEANED_DAPO_TRAIN_RELPATH
+
+
+def default_eval_parquet() -> Path:
+    return paths.REPO_ROOT / CLEANED_MATH500_EVAL_RELPATH
+
+
+def default_val_parquets() -> list[Path]:
+    return [paths.data_root() / "math" / bench / "test.parquet" for bench in MATH_VAL_BENCHMARKS]
+
+
+@functools.lru_cache(maxsize=1)
+def _base_ppo_trainer_config() -> dict[str, Any]:
+    return compose_training_config(paths.REPO_ROOT / "verl" / "trainer" / "config" / "ppo_trainer.yaml")
+
+
+@functools.lru_cache(maxsize=8)
+def _cached_eval_panel_ids(dataset_path_str: str, mtime_ns: int, size: int, count: int | None) -> tuple[str, ...]:
+    del mtime_ns, size
+    import pyarrow.parquet as pq
+
+    if count is None:
+        return tuple(str(qid) for qid in pq.read_table(dataset_path_str, columns=["id"]).column("id").to_pylist())
+    table = pq.read_table(dataset_path_str, columns=["id", "stratum"])
+    pairs = sorted(
+        zip(
+            (str(s) for s in table.column("stratum").to_pylist()),
+            (str(qid) for qid in table.column("id").to_pylist()),
+            strict=True,
+        )
+    )
+    if count >= len(pairs):
+        return tuple(qid for _, qid in pairs)
+    step = len(pairs) / float(count)
+    return tuple(pairs[int(i * step)][1] for i in range(count))
+
+
+def build_formal_eval_config(
+    run_dir: Path,
+    *,
+    dataset_path: str | os.PathLike[str] | None = None,
+    bootstrap_dir: str | os.PathLike[str] | None = None,
+    panel_size: int | None = None,
+    prompt_limit: int = 2048,
+    max_new_tokens: int = 4096,
+    enable_thinking: bool | None = None,
+    seed: int = 42,
+    custom: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build canonical ``EvaluationCoordinator`` config for formal online OPD runs."""
+    if custom is not None:
+        result = copy.deepcopy(dict(custom))
+        if bootstrap_dir is not None:
+            result["bootstrap"] = str(Path(bootstrap_dir).expanduser().resolve())
+        return result
+    eval_path = Path(dataset_path).expanduser().resolve() if dataset_path is not None else default_eval_parquet()
+    st = eval_path.stat()
+    panel_ids = list(_cached_eval_panel_ids(str(eval_path), st.st_mtime_ns, st.st_size, panel_size))
+    proto: dict[str, Any] = {
+        "model_family": "auto",
+        "temperature": 1.0,
+        "top_p": 0.95,
+        "top_k": -1,
+        "prompt_limit": int(prompt_limit),
+        "max_new_tokens": int(max_new_tokens),
+        "stop_token_ids": [EOS_ALT_ID, EOS_PRIMARY_ID],
+        "seed": int(seed),
+        "answer_channel": "after_thinking",
+        "repetition_detection": {"min_pattern_size": 16, "max_pattern_size": 128, "min_count": 8},
+    }
+    if enable_thinking is not None:
+        proto["template_kwargs"] = {"enable_thinking": bool(enable_thinking)}
+    return {
+        "_target_": COORDINATOR_TARGET,
+        "output": str(run_dir / "evaluation"),
+        "bootstrap": str(
+            run_dir / "evaluation_bootstrap" if bootstrap_dir is None else Path(bootstrap_dir).expanduser().resolve()
+        ),
+        "datasets": [
+            {
+                "name": "MATH-500",
+                "domain": "math",
+                "path": str(eval_path),
+                "verifier": "math",
+                "n": 1,
+                "protocol": "public",
+                "panel_ids": panel_ids,
+            }
+        ],
+        "protocols": {"public": proto},
+        "source_enabled": False,
+        "history_enabled": False,
+        "accuracy_enabled": False,
+        "final_export": False,
+        "schedules": {"banks": {"at": [0], "every": 1, "start": 1}},
+    }
+
+
+def _default_py_executable() -> str:
+    src_py = runtime.default_venv_src() / "bin" / "python"
+    return str(src_py) if src_py.is_file() else sys.executable
+
+
+def build_training_config(
+    *,
+    exp_name: str,
+    short_tag: str,
+    init_model_path: str | os.PathLike[str],
+    teacher_model_path: str | os.PathLike[str],
+    objective_kind: str = "rkl",
+    profile: str = "native_fast",
+    mode: str = "formal",
+    train_file: str | os.PathLike[str] | None = None,
+    val_files: Sequence[str | os.PathLike[str]] | None = None,
+    batch_size: int = 256,
+    total_updates: int = 48,
+    total_epochs: int = 1,
+    save_steps: Sequence[int] = (16, 32, 48),
+    ppo_epochs: int = 16,
+    lr: float = 1.0e-6,
+    data_seed: int = 42,
+    max_prompt_length: int = 4096,
+    max_response_length: int = 16384,
+    enable_thinking: bool = False,
+    evaluation: Mapping[str, Any] | None = None,
+    eval_bootstrap: str | os.PathLike[str] | None = None,
+    eval_dataset_path: str | os.PathLike[str] | None = None,
+    eval_panel_size: int | None = None,
+    eval_max_new_tokens: int = 4096,
+    shared_teacher_forward_prefetch: bool = False,
+    extra_env_vars: Mapping[str, str] | None = None,
+    overrides: Sequence[str] = (),
+    py_executable: str | None = None,
+    validate_distillation: bool = True,
+    validate_policy: bool = True,
+) -> dict[str, Any]:
+    """Compose a policy-validated MirrorOPD online distillation config from canonical ``ppo_trainer.yaml``."""
+    from verl.workers.config.rollout import validate_repetition_detection
+
+    if profile not in TRAINING_PROFILES:
+        raise ValueError(f"Unsupported training profile {profile!r}; expected one of {sorted(TRAINING_PROFILES)}")
+    if mode not in {"formal", "tmp"}:
+        raise ValueError(f"Unsupported mode {mode!r}; expected 'formal' or 'tmp'")
+    if ppo_epochs <= 0 or total_updates <= 0 or total_updates % ppo_epochs != 0:
+        raise ValueError(f"total_updates ({total_updates}) must be a positive multiple of ppo_epochs={ppo_epochs}")
+
+    sorted_saves = sorted({int(s) for s in save_steps})
+    if not sorted_saves or any(s <= 0 or s > total_updates or (s % ppo_epochs != 0) for s in sorted_saves):
+        raise ValueError(
+            f"All save_steps must be positive multiples of ppo_epochs={ppo_epochs} within [1, {total_updates}]"
+        )
+    if total_updates not in sorted_saves:
+        sorted_saves.append(total_updates)
+
+    is_tmp = mode == "tmp"
+    is_native = profile == "native_fast"
+    run_dir = paths.model_dir(exp_name, tmp=is_tmp).resolve()
+    resolved_train = str(Path(train_file).expanduser() if train_file is not None else default_train_parquet())
+    resolved_vals = [
+        str(Path(p).expanduser()) for p in (val_files if val_files is not None else default_val_parquets())
+    ]
+
+    cfg = copy.deepcopy(_base_ppo_trainer_config())
+    cfg["hydra"] = {"run": {"dir": str(run_dir / "logs")}}
+    cfg["rollout_model_resolver"] = ROLLOUT_MODEL_RESOLVER
+
+    cfg["data"].update(
+        {
+            "train_files": [resolved_train],
+            "val_files": resolved_vals,
+            "max_prompt_length": int(max_prompt_length),
+            "max_response_length": int(max_response_length),
+            "train_batch_size": int(batch_size),
+            "return_raw_chat": True,
+            "shuffle": True,
+            "seed": int(data_seed),
+            "filter_overlong_prompts": True,
+            "truncation": "error",
+            "apply_chat_template_kwargs": {"enable_thinking": bool(enable_thinking)},
+            "continuous_token": {"model_family": "qwen3"},
+        }
+    )
+
+    actor_ref = cfg["actor_rollout_ref"]
+    actor_ref["hybrid_engine"] = True
+    actor_ref["model"].update(
+        {
+            "path": str(Path(init_model_path).expanduser()),
+            "use_remove_padding": True,
+            "enable_gradient_checkpointing": True,
+        }
+    )
+
+    actor = actor_ref["actor"]
+    actor.update(
+        {
+            "strategy": "fsdp2",
+            "ppo_mini_batch_size": int(batch_size),
+            "ppo_micro_batch_size": None,
+            "ppo_micro_batch_size_per_gpu": 1,
+            "use_dynamic_bsz": True,
+            "ppo_max_token_len_per_gpu": 65536,
+            "ppo_epochs": int(ppo_epochs),
+            "shuffle": False,
+            "data_loader_seed": int(data_seed),
+            "use_kl_loss": False,
+            "entropy_coeff": 0.0,
+            "calculate_entropy": False,
+            "use_torch_compile": False,
+            "grad_clip": 1.0,
+        }
+    )
+    actor["optim"].update(
+        {
+            "optimizer": "AdamW",
+            "lr": float(lr),
+            "weight_decay": 0.01,
+            "betas": [0.9, 0.999],
+            "clip_grad": 1.0,
+            "lr_scheduler_type": "constant",
+            "override_optimizer_config": {"eps": 1.0e-8},
+        }
+    )
+    actor["fsdp_config"].update(
+        {
+            "param_offload": True,
+            "optimizer_offload": True,
+            "forward_only_cpu_offload": True,
+            "reshard_after_forward": False,
+            "model_dtype": "fp32",
+            "forward_precision": "bf16",
+            "forward_implementation": "native" if is_native else "vllm_aligned",
+        }
+    )
+    actor["checkpoint"].update(
+        {
+            "save_contents": ["model", "optimizer", "extra"],
+            "load_contents": ["model", "optimizer", "extra"],
+            "async_save": False,
+            "strict": True,
+            "preserve_hf_master_weights": True,
+        }
+    )
+
+    rep_cfg = validate_repetition_detection({"min_pattern_size": 16, "max_pattern_size": 128, "min_count": 8})
+    log_prob_max_tokens = 65536 if is_native else 32768
+    rollout = actor_ref["rollout"]
+    rollout.update(
+        {
+            "name": "vllm",
+            "mode": "async",
+            "n_gpus_per_node": 8,
+            "temperature": 1.0,
+            "top_k": -1,
+            "top_p": 1.0,
+            "repetition_detection": dict(rep_cfg) if rep_cfg is not None else None,
+            "full_determinism": not is_native,
+            "seed": 42,
+            "prompt_length": int(max_prompt_length),
+            "response_length": int(max_response_length),
+            "dtype": "bfloat16",
+            "gpu_memory_utilization": 0.80 if is_native else 0.78,
+            "stop_token_ids": [EOS_ALT_ID, EOS_PRIMARY_ID],
+            "enforce_eager": False,
+            "cudagraph_capture_sizes": [1, 2, 4, 8, 16, 32, 64],
+            "tensor_model_parallel_size": 1,
+            "max_num_batched_tokens": 16384,
+            "max_model_len": int(max_prompt_length) + int(max_response_length),
+            "max_num_seqs": 64,
+            "calculate_log_probs": not is_native,
+            "log_prob_micro_batch_size": None,
+            "log_prob_micro_batch_size_per_gpu": None,
+            "log_prob_use_dynamic_bsz": True,
+            "log_prob_max_token_len_per_gpu": log_prob_max_tokens,
+            "skip_tokenizer_init": True,
+            "n": 1,
+        }
+    )
+    if is_native:
+        rollout["routing_policy"] = "least_inflight"
+    if isinstance(actor_ref.get("ref"), dict):
+        actor_ref["ref"].update(
+            {
+                "log_prob_micro_batch_size": None,
+                "log_prob_micro_batch_size_per_gpu": None,
+                "log_prob_use_dynamic_bsz": True,
+                "log_prob_max_token_len_per_gpu": 32768,
+            }
+        )
+    rollout["engine_kwargs"]["vllm"] = (
+        {
+            "attention_config": {"backend": "FLASH_ATTN"},
+            "compilation_config": {"mode": 0, "cudagraph_mode": "FULL"},
+        }
+        if is_native
+        else {
+            "attention_config": {"backend": "TRITON_ATTN"},
+            "hf_overrides": {"head_dtype": "float32"},
+            "compilation_config": {"mode": 0, "cudagraph_mode": "FULL", "custom_ops": ["all"]},
+        }
+    )
+
+    cfg["reward"]["custom_reward_function"] = {"path": REWARD_PKG_PATH, "name": REWARD_FUNC_NAME}
+    cfg["algorithm"]["adv_estimator"] = "grpo"
+    cfg["algorithm"]["use_kl_in_reward"] = False
+
+    distill = cfg["distillation"]
+    distill.update({"enabled": True, "execution_mode": "shared_sync", "nnodes": 0, "n_gpus_per_node": 0})
+    shared_teacher_cfg: dict[str, Any] = {
+        "strategy": "fsdp2",
+        "forward_only": True,
+        "model_dtype": "bfloat16",
+        "mixed_precision": {"param_dtype": "bfloat16", "reduce_dtype": "float32"},
+        "param_offload": True,
+        "reshard_after_forward": True,
+        "use_dynamic_bsz": True,
+        "infer_max_token_len_per_gpu": 65536 if is_native else 32768,
+        "use_torch_compile": False,
+    }
+    if shared_teacher_forward_prefetch:
+        shared_teacher_cfg["forward_prefetch"] = True
+    distill["shared_teacher"].update(shared_teacher_cfg)
+    distill["teacher_models"]["teacher_model"]["model_path"] = str(Path(teacher_model_path).expanduser())
+
+    dl = distill["distillation_loss"]
+    dl.update(
+        {
+            "use_task_rewards": False,
+            "use_policy_gradient": False,
+            "policy_loss_mode": "vanilla",
+            "advantage_source": "current",
+        }
+    )
+    dl["full_vocab"].update(
+        {
+            "backend": "precompute_fused",
+            "token_chunk_size": 1024,
+            "vocab_chunk_size": 8192,
+            "async_write": True,
+            "prefetch": True,
+            "forward_teacher_support": "equal",
+            "termination_token_ids": [EOS_ALT_ID, EOS_PRIMARY_ID] if objective_kind == "term_rkl" else [],
+        }
+    )
+    if objective_kind in ("rkl", "term_rkl"):
+        dl["loss_mode"] = "mirror"
+        dl["mirror"] = {"objective": "mdpo", "estimator": "full_vocab", "kappa": 0, "eta": 1, "diagnostics": False}
+    elif objective_kind == "fkl":
+        dl["loss_mode"] = "full_forward_kl"
+        dl["mirror"] = None
+    else:
+        raise ValueError(f"Unsupported objective_kind: {objective_kind!r}")
+
+    save_every = min(sorted_saves)
+    eval_block = (
+        None
+        if is_tmp
+        else build_formal_eval_config(
+            run_dir,
+            dataset_path=eval_dataset_path,
+            bootstrap_dir=eval_bootstrap,
+            panel_size=eval_panel_size,
+            prompt_limit=min(2048, int(max_prompt_length)),
+            max_new_tokens=eval_max_new_tokens,
+            enable_thinking=True if enable_thinking else None,
+            seed=42,
+            custom=evaluation,
+        )
+    )
+    cfg["trainer"].update(
+        {
+            "use_v1": True,
+            "nnodes": 1,
+            "n_gpus_per_node": 8,
+            "total_epochs": int(total_epochs),
+            "total_training_steps": int(total_updates),
+            "save_freq": int(save_every),
+            "test_freq": -1,
+            "val_before_train": eval_block is not None,
+            "resume_mode": "disable",
+            "resume_from_path": None,
+            "project_name": "MirrorOPD",
+            "experiment_name": exp_name,
+            "default_local_dir": str(run_dir / "ckpts"),
+            "rollout_data_dir": str(run_dir / "rollouts"),
+            "validation_data_dir": str(run_dir / "validation"),
+            "checkpoint_callback_class": None,
+            "update_budget": {
+                "total": int(total_updates),
+                "eval_every": int(total_updates),
+                "save_every": int(save_every),
+                "save_at": sorted_saves,
+            },
+            "reuse_control": {
+                "mode": "fixed",
+                "minimum": 1,
+                "window": 5,
+                "patience": 2,
+                "threshold": 0.9,
+                "warmup_updates": 0,
+                "min_drop": 1.0e-8,
+            },
+            "logger": ["console"] if is_tmp else ["console", "swanlab", "file"],
+            "evaluation": eval_block,
+        }
+    )
+
+    short_hash = hashlib.sha256(exp_name.encode("utf-8")).hexdigest()[:6]
+    cache_root = f"/tmp/mirroropd-{short_tag}-{short_hash}"
+    env_vars: dict[str, str] = {
+        "PYTHONPATH": os.pathsep.join([str(paths.REPO_ROOT), str(paths.workspace_root() / "cluster_tools")]),
+        "WANDB_DIR": str(run_dir / "tracking"),
+        "VERL_FILE_LOGGER_PATH": str(run_dir / "metrics.jsonl"),
+        "SWANLAB_LOG_DIR": str(run_dir / "swanlog"),
+        "SWANLAB_MODE": "disabled" if is_tmp else "cloud",
+        "TRITON_CACHE_DIR": f"{cache_root}/triton",
+        "TORCHINDUCTOR_CACHE_DIR": f"{cache_root}/inductor",
+        "VLLM_CACHE_ROOT": f"{cache_root}/vllm",
+        "HF_DATASETS_CACHE": f"{cache_root}/datasets",
+        "VLLM_WORKER_MULTIPROC_METHOD": "spawn",
+        "TOKENIZERS_PARALLELISM": "false",
+        "OMP_NUM_THREADS": "1",
+        "MKL_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "PYTHONHASHSEED": "0",
+    }
+    if extra_env_vars:
+        env_vars.update({str(k): str(v) for k, v in extra_env_vars.items()})
+    cfg["ray_kwargs"]["ray_init"] = {
+        "num_cpus": 64,
+        "object_store_memory": 8589934592,
+        "_temp_dir": f"/dev/shm/{short_tag}_{short_hash}",
+        "include_dashboard": False,
+        "runtime_env": {
+            "py_executable": py_executable or _default_py_executable(),
+            "env_vars": env_vars,
+        },
+    }
+
+    if overrides:
+        cfg = compose_training_config(cfg, overrides=overrides)
+    if bool(cfg["actor_rollout_ref"]["actor"].get("use_dynamic_bsz", False)) != bool(
+        cfg["actor_rollout_ref"]["rollout"].get("log_prob_use_dynamic_bsz", False)
+    ):
+        raise ValueError(
+            "actor_rollout_ref.actor.use_dynamic_bsz must match actor_rollout_ref.rollout.log_prob_use_dynamic_bsz"
+        )
+    if validate_distillation:
+        from omegaconf import OmegaConf
+
+        from verl.utils.config import omega_conf_to_dataclass
+        from verl.workers.config.distillation import DistillationLossConfig
+
+        parsed_dl = omega_conf_to_dataclass(
+            OmegaConf.create(cfg["distillation"]["distillation_loss"]), DistillationLossConfig
+        )
+        if objective_kind == "term_rkl" and not {EOS_ALT_ID, EOS_PRIMARY_ID} <= set(
+            cfg["actor_rollout_ref"]["rollout"].get("stop_token_ids") or []
+        ):
+            raise ValueError("rollout.stop_token_ids does not cover termination_token_ids")
+        _ = parsed_dl.loss_settings
+    if validate_policy:
+        validate_run_policy(
+            cfg,
+            mode=mode,
+            env={"SWANLAB_MODE": cfg["ray_kwargs"]["ray_init"]["runtime_env"]["env_vars"]["SWANLAB_MODE"]},
+        )
     return cfg

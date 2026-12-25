@@ -23,6 +23,12 @@ from tests.examples._helpers import formal_cfg
 _STDLIB_ONLY_MODULES: tuple[str, ...] = (
     "examples.mirroropd.paths",
     "examples.mirroropd.assets.registry",
+    "examples.mirroropd.launchers.runtime",
+    "examples.mirroropd.launchers.policy",
+    "examples.mirroropd.launchers.offline_data",
+    "examples.mirroropd.launchers.offline_pool",
+    "examples.mirroropd.launchers.offline_train",
+    "examples.mirroropd.launchers.study_runner",
     "examples.mirroropd.research.core.io",
     "examples.mirroropd.research.core.artifacts",
     "examples.mirroropd.research.core.cache",
@@ -44,24 +50,24 @@ _STDLIB_ONLY_MODULES: tuple[str, ...] = (
     "examples.mirroropd.research.studies.diagnostics.tables",
     "examples.mirroropd.research.studies.diagnostics.inventory",
     "examples.mirroropd.research.studies.diagnostics.logs",
-    "examples.mirroropd.research.studies.offline_fkl._constants",
-    "examples.mirroropd.research.studies.offline_fkl._orchestration",
-    "examples.mirroropd.research.studies.offline_fkl.stats",
-    "examples.mirroropd.research.studies.offline_fkl.chord_analysis",
-    "examples.mirroropd.research.studies.offline_fkl.operators",
-    "examples.mirroropd.research.studies.offline_fkl.jvp_scoring",
-    "examples.mirroropd.research.studies.offline_fkl.response_engine",
-    "examples.mirroropd.research.studies.offline_fkl.calibration",
-    "examples.mirroropd.research.studies.offline_fkl.scoring",
-    "examples.mirroropd.research.studies.offline_fkl.pair_registry",
-    "examples.mirroropd.research.studies.offline_fkl.raw_rollout_audit",
-    "examples.mirroropd.research.studies.offline_fkl.p0_runs",
-    "examples.mirroropd.research.studies.offline_fkl.run_study",
-    "examples.mirroropd.research.studies.offline_fkl.dataset",
-    "examples.mirroropd.research.studies.offline_fkl.train_fkl",
-    "examples.mirroropd.research.studies.offline_fkl.tree_coverage_probe",
-    "examples.mirroropd.research.studies.offline_fkl.generate_teacher",
-    "examples.mirroropd.research.studies.offline_fkl.opd_scaling_predictor",
+    "examples.mirroropd.research.studies.diagnostics.raw_rollouts",
+    "examples.mirroropd.research.studies.offline_fkl.p0_base_study",
+    "examples.mirroropd.research.studies.offline_fkl.thinking_30b_study",
+    "examples.mirroropd.research.studies.offline_fkl.plotting.__main__",
+    "examples.mirroropd.research.studies.native_operators._constants",
+    "examples.mirroropd.research.studies.native_operators._orchestration",
+    "examples.mirroropd.research.studies.native_operators.stats",
+    "examples.mirroropd.research.studies.native_operators.chord_analysis",
+    "examples.mirroropd.research.studies.native_operators.operators",
+    "examples.mirroropd.research.studies.native_operators.jvp_scoring",
+    "examples.mirroropd.research.studies.native_operators.response_engine",
+    "examples.mirroropd.research.studies.native_operators.pair_registry",
+    "examples.mirroropd.research.studies.native_operators.stage_calibrate",
+    "examples.mirroropd.research.studies.native_operators.stage_operators",
+    "examples.mirroropd.research.studies.native_operators.stage_cross_eval",
+    "examples.mirroropd.research.studies.native_operators.stage_response",
+    "examples.mirroropd.research.studies.native_operators.stage_chord",
+    "examples.mirroropd.research.studies.native_operators.run_study",
 )
 _HEAVY_TOP_LEVEL_MODULES = (
     "torch",
@@ -77,7 +83,7 @@ _HEAVY_TOP_LEVEL_MODULES = (
     "verl",
     "gpu_guard",
 )
-_PURE_NUMPY_OFFLINE_FKL_FILES = ("operators.py", "stats.py", "chord_analysis.py")
+_PURE_NUMPY_NATIVE_OPERATOR_FILES = ("operators.py", "stats.py", "chord_analysis.py")
 _BACKEND_NO_STUDY_CONSTANTS_FILES = (
     "research/backends/vocab.py",
     "research/backends/_vocab_triton.py",
@@ -801,7 +807,7 @@ def _find_unresolved_intra_package_imports(
 def test_guardrail_8_mirroropd_ast_imports_and_curated_commands() -> None:
     from examples.mirroropd.research.__main__ import CURATED_COMMANDS, commands
 
-    assert len(CURATED_COMMANDS) >= 14
+    assert len(CURATED_COMMANDS) >= 13
     assert len(CURATED_COMMANDS) == len(set(CURATED_COMMANDS))
     assert set(CURATED_COMMANDS) <= set(commands().keys())
 
@@ -886,11 +892,11 @@ def test_guardrail_8_batch_stdlib_only_imports_and_module_hygiene() -> None:
         assert res.returncode == 0, f"{exe} -S batch import failed:\n{res.stderr}"
         assert res.stdout.strip() == f"STDLIB_OK:{len(_STDLIB_ONLY_MODULES)}"
 
-    # Verify offline_fkl pure-numpy analysis modules contain ZERO torch/cuda imports anywhere in AST.
-    offline_fkl_dir = MIRROROPD_ROOT / "research" / "studies" / "offline_fkl"
+    # Verify native_operators pure-numpy analysis modules contain ZERO torch/cuda imports anywhere in AST.
+    native_ops_dir = MIRROROPD_ROOT / "research" / "studies" / "native_operators"
     torch_violations: list[str] = []
-    for filename in _PURE_NUMPY_OFFLINE_FKL_FILES:
-        tree = ast.parse((offline_fkl_dir / filename).read_text(encoding="utf-8"))
+    for filename in _PURE_NUMPY_NATIVE_OPERATOR_FILES:
+        tree = ast.parse((native_ops_dir / filename).read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 for alias in node.names:
@@ -943,7 +949,7 @@ def test_guardrail_8_stdlib_only_research_discovery_and_cli_help() -> None:
     # Batch all --help checks inside a single python3 -S subprocess to avoid 20+ process startups.
     cli_checks: list[list[str]] = [[cmd, "--help"] for cmd in _CURATED_COMMANDS]
     for sub in ("calibrate", "operators", "cross-eval", "response", "scan-chord"):
-        cli_checks.append(["offline_fkl.run_study", sub, "--help"])
+        cli_checks.append(["native_operators.run_study", sub, "--help"])
     batch_help_script = (
         "import contextlib, io, json, runpy, sys\n"
         "for argv in json.loads(sys.argv[1]):\n"
@@ -956,9 +962,12 @@ def test_guardrail_8_stdlib_only_research_discovery_and_cli_help() -> None:
         "            assert exc.code in (0, None), f'{argv} exited {exc.code}'\n"
         "    out = buf.getvalue()\n"
         "    assert 'usage:' in out.lower(), f'Missing usage in {argv}: {out[:120]!r}'\n"
-        "    if argv == ['offline_fkl.p0_runs', '--help']:\n"
-        "        assert 'prepare-runs' in out and 'analyze-raw-rollouts' in out\n"
-        "        assert 'probe-local-gamma' not in out\n"
+        "    if argv == ['offline_fkl.p0_base_study', '--help']:\n"
+        "        assert 'prepare-runs' in out and 'list' in out\n"
+        "    if argv == ['offline_fkl.thinking_30b_study', '--help']:\n"
+        "        assert 'submit-offline' in out and 'submit-online' in out\n"
+        "    if argv == ['diagnostics.raw_rollouts', '--help']:\n"
+        "        assert '--runs' in out and '--out-json' in out\n"
         "print('HELP_OK')\n"
     )
     res_help = subprocess.run(
@@ -978,7 +987,7 @@ def test_guardrail_8_all_discovered_research_commands_import_cleanly() -> None:
 
     all_cmds = commands()
     extra_mods = sorted(mod for name, mod in all_cmds.items() if name not in _CURATED_COMMANDS)
-    assert len(extra_mods) >= 15, f"Expected >=15 extra plotting commands, found {len(extra_mods)}"
+    assert len(extra_mods) == 6, f"Expected 6 canonical figure commands, found {len(extra_mods)}: {extra_mods}"
     script = "import importlib, json, sys\nfor mod in json.loads(sys.argv[1]):\n    importlib.import_module(mod)\n"
     result = subprocess.run(
         [sys.executable, "-c", script, json.dumps(extra_mods)],

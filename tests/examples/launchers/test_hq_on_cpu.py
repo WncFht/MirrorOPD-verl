@@ -633,20 +633,21 @@ def test_hq_config_sha256_parity_single_compose_and_scheduler_env(monkeypatch, t
 
 
 def test_p0_runs_hq_bootstrap_dag_and_partial_resume(monkeypatch, tmp_path):
-    from examples.mirroropd.research.studies.offline_fkl import p0_runs
+    from examples.mirroropd.research.studies.offline_fkl import p0_base_study
 
     monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
     monkeypatch.setenv("MODEL_ROOT", str(tmp_path / "models"))
 
-    arm = p0_runs.select_p0_arms("weak_rkl")[0]
+    runner = p0_base_study.RUNNER
+    arm = runner.select_online_arms("weak_rkl")[0]
     boot_dir = tmp_path / "bootstrap"
-    cfg = p0_runs.build_p0_arm_config(
-        arm, mode="formal", eval_bootstrap=boot_dir, validate_distillation=True, validate_policy=True
+    exp_name, cfg = runner.build_online_arm_config(
+        arm.key, mode="formal", eval_bootstrap=boot_dir, validate_distillation=True, validate_policy=True
     )
     cfg_yaml = tmp_path / "weak_rkl.yaml"
 
     # Case 1: Fresh bootstrap -> initial(0) -> teacher(1) -> finalize(2) -> train(3) -> exports(4,5,6).
-    tasks_fresh = p0_runs.build_p0_hq_tasks(arm.exp_name, cfg_yaml, cfg, mode="formal", use_gpu_guard=True)
+    tasks_fresh = runner.build_online_hq_tasks(exp_name, cfg_yaml, cfg, mode="formal", use_gpu_guard=True)
     assert [t["name"] for t in tasks_fresh] == [
         "bootstrap_initial",
         "bootstrap_teacher",
@@ -663,12 +664,12 @@ def test_p0_runs_hq_bootstrap_dag_and_partial_resume(monkeypatch, tmp_path):
         assert "--producer" in tasks_fresh[idx]["command"] and prod in tasks_fresh[idx]["command"]
     assert "gpu_guard" in tasks_fresh[0]["command"] and "gpu_guard" in tasks_fresh[1]["command"]
     assert "gpu_guard" not in tasks_fresh[2]["command"]
-    toml_text = hq.render_workflow_toml(arm.exp_name, tasks_fresh, log_dir=tmp_path / "logs")
+    toml_text = hq.render_workflow_toml(exp_name, tasks_fresh, log_dir=tmp_path / "logs")
     assert "bootstrap_initial" in toml_text and "bootstrap_finalize" in toml_text
 
     # Case 2: initial complete -> teacher -> finalize -> train -> exports.
     _write_manifest(boot_dir / "initial")
-    tasks_after_init = p0_runs.build_p0_hq_tasks(arm.exp_name, cfg_yaml, cfg, mode="formal")
+    tasks_after_init = runner.build_online_hq_tasks(exp_name, cfg_yaml, cfg, mode="formal")
     assert [t["name"] for t in tasks_after_init[:3]] == ["bootstrap_teacher", "bootstrap_finalize", "train"]
     assert [t["deps"] for t in tasks_after_init[:3]] == [[], [0], [1]] and all(
         t["deps"] == [2] for t in tasks_after_init[3:]
@@ -676,7 +677,7 @@ def test_p0_runs_hq_bootstrap_dag_and_partial_resume(monkeypatch, tmp_path):
 
     # Case 3: initial + teacher complete -> finalize -> train -> exports.
     _write_manifest(boot_dir / "teacher")
-    tasks_after_both = p0_runs.build_p0_hq_tasks(arm.exp_name, cfg_yaml, cfg, mode="formal")
+    tasks_after_both = runner.build_online_hq_tasks(exp_name, cfg_yaml, cfg, mode="formal")
     assert [t["name"] for t in tasks_after_both[:2]] == ["bootstrap_finalize", "train"]
     assert [t["deps"] for t in tasks_after_both[:2]] == [[], [0]] and all(
         t["deps"] == [1] for t in tasks_after_both[2:]
@@ -684,23 +685,24 @@ def test_p0_runs_hq_bootstrap_dag_and_partial_resume(monkeypatch, tmp_path):
 
     # Case 4: top-level bootstrap complete -> train -> exports.
     _write_manifest(boot_dir)
-    tasks_done = p0_runs.build_p0_hq_tasks(arm.exp_name, cfg_yaml, cfg, mode="formal", use_gpu_guard=True)
+    tasks_done = runner.build_online_hq_tasks(exp_name, cfg_yaml, cfg, mode="formal", use_gpu_guard=True)
     assert [t["name"] for t in tasks_done] == ["train", "export_u16", "export_u32", "export_u48"]
     assert [t["id"] for t in tasks_done] == [0, 1, 2, 3] and [t["deps"] for t in tasks_done] == [[], [0], [0], [0]]
 
 
 def test_p0_runs_hq_bootstrap_source_and_interrupted_artifact_guards(monkeypatch, tmp_path):
-    from examples.mirroropd.research.studies.offline_fkl import p0_runs
+    from examples.mirroropd.research.studies.offline_fkl import p0_base_study
 
     monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
     monkeypatch.setenv("MODEL_ROOT", str(tmp_path / "models"))
-    arm = p0_runs.select_p0_arms("weak_rkl")[0]
+    runner = p0_base_study.RUNNER
+    arm = runner.select_online_arms("weak_rkl")[0]
 
     # 1. source_enabled=True: fresh bootstrap omits duplicate bootstrap_source;
     #    standalone bootstrap_source is scheduled ONLY when initial is complete and source is missing.
     source_boot = tmp_path / "source_bootstrap"
-    cfg_src = p0_runs.build_p0_arm_config(
-        arm,
+    exp_name, cfg_src = runner.build_online_arm_config(
+        arm.key,
         mode="formal",
         eval_bootstrap=source_boot,
         overrides=(
@@ -713,7 +715,7 @@ def test_p0_runs_hq_bootstrap_source_and_interrupted_artifact_guards(monkeypatch
         validate_policy=True,
     )
     cfg_src_yaml = tmp_path / "weak_rkl_src.yaml"
-    tasks_src_fresh = p0_runs.build_p0_hq_tasks(arm.exp_name, cfg_src_yaml, cfg_src, mode="formal")
+    tasks_src_fresh = runner.build_online_hq_tasks(exp_name, cfg_src_yaml, cfg_src, mode="formal")
     assert [t["name"] for t in tasks_src_fresh[:4]] == [
         "bootstrap_initial",
         "bootstrap_teacher",
@@ -723,7 +725,7 @@ def test_p0_runs_hq_bootstrap_source_and_interrupted_artifact_guards(monkeypatch
     assert "bootstrap_source" not in [t["name"] for t in tasks_src_fresh]
 
     _write_manifest(source_boot / "initial")
-    tasks_src_after_init = p0_runs.build_p0_hq_tasks(arm.exp_name, cfg_src_yaml, cfg_src, mode="formal")
+    tasks_src_after_init = runner.build_online_hq_tasks(exp_name, cfg_src_yaml, cfg_src, mode="formal")
     assert [t["name"] for t in tasks_src_after_init[:4]] == [
         "bootstrap_teacher",
         "bootstrap_source",
@@ -735,19 +737,19 @@ def test_p0_runs_hq_bootstrap_source_and_interrupted_artifact_guards(monkeypatch
     # 2. Interrupted non-empty child artifact (status="active") fails loudly while preserving the directory.
     interrupted_boot = tmp_path / "interrupted_bootstrap"
     active_manifest = _write_manifest(interrupted_boot / "initial", status="active")
-    cfg_interrupted = p0_runs.build_p0_arm_config(
-        arm, mode="formal", eval_bootstrap=interrupted_boot, validate_distillation=True, validate_policy=True
+    _, cfg_interrupted = runner.build_online_arm_config(
+        arm.key, mode="formal", eval_bootstrap=interrupted_boot, validate_distillation=True, validate_policy=True
     )
     with pytest.raises(RuntimeError, match="already non-empty"):
-        p0_runs.build_p0_hq_tasks(arm.exp_name, tmp_path / "interrupted.yaml", cfg_interrupted, mode="formal")
+        runner.build_online_hq_tasks(exp_name, tmp_path / "interrupted.yaml", cfg_interrupted, mode="formal")
     assert active_manifest.is_file()
 
     # 3. accuracy_enabled=True: incomplete initial-accuracy or missing teacher-accuracy fails fast before GPU work.
     acc_boot = tmp_path / "interrupted_acc_bootstrap"
     _write_manifest(acc_boot / "initial")
     _write_manifest(acc_boot / "initial-accuracy", status="active")
-    cfg_acc = p0_runs.build_p0_arm_config(
-        arm,
+    _, cfg_acc = runner.build_online_arm_config(
+        arm.key,
         mode="formal",
         eval_bootstrap=acc_boot,
         overrides=("trainer.evaluation.accuracy_enabled=true",),
@@ -755,9 +757,9 @@ def test_p0_runs_hq_bootstrap_source_and_interrupted_artifact_guards(monkeypatch
         validate_policy=True,
     )
     with pytest.raises(RuntimeError, match="initial-accuracy"):
-        p0_runs.build_p0_hq_tasks(arm.exp_name, tmp_path / "interrupted_acc.yaml", cfg_acc, mode="formal")
+        runner.build_online_hq_tasks(exp_name, tmp_path / "interrupted_acc.yaml", cfg_acc, mode="formal")
 
     _write_manifest(acc_boot / "initial-accuracy")
     _write_manifest(acc_boot / "teacher")
     with pytest.raises(RuntimeError, match="teacher-accuracy"):
-        p0_runs.build_p0_hq_tasks(arm.exp_name, tmp_path / "interrupted_acc.yaml", cfg_acc, mode="formal")
+        runner.build_online_hq_tasks(exp_name, tmp_path / "interrupted_acc.yaml", cfg_acc, mode="formal")

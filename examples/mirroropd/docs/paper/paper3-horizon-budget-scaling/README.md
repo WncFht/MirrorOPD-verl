@@ -1,6 +1,6 @@
 # Paper 3 投稿级论文蓝图与正文/附录架构稿：训练视界、预算反转与停止决策
 
-> **定位声明**：本文档为 MirrorOPD 系列 **Paper 3** 的完整中文投稿级论文蓝图与正文/附录架构稿，依据 [写作规范](../writing.md) 组织结构并整合仓内多预算审计（[cap-audit](../cap-audit/README.md)、[02-budget](../archive/02-budget/README.md)、[前缀重判](../archive/02-budget/训练长度调度与前缀重判.md)、[统一理论第 6 节](../theory/2026-12-17-后训练统一几何理论与证明.md#6-命题-4有效状态测度任务投影分解与双口径多预算分解)、[噪声地板报告](../../experiments/offline-fkl-warmup/2026-12-18-OPD与离线FKL的泛函缩放律、噪声地板与滞后崩塌深度分析报告.md)）与审计修订意见。
+> **定位声明**：本文档为 MirrorOPD 系列 **Paper 3** 的完整中文投稿级论文蓝图与正文/附录架构稿，依据 [写作规范](../writing.md) 组织结构并整合仓内多预算审计（[cap-audit](../cap-audit/README.md)、[02-budget](../archive/02-budget/README.md)、[前缀重判](../archive/02-budget/训练长度调度与前缀重判.md)、[统一理论第 6 节](../theory/2026-12-17-后训练统一几何理论与证明.md#6-命题-4有效状态测度任务投影分解与双口径多预算分解)、[实验总览](../../experiments/offline-fkl-warmup/README.md)）与审计修订意见。
 >
 > **核心主线**：Paper 3 研究**训练视界（Training Horizon / Cap）如何通过前缀重加权、条件停止规则与续写状态塑造推理策略**。固定 rollout 来源时，改变训练视界可以反转不同测试预算下的严格准确率排序；内部 SNR 最优视界需依赖显式信号饱和与方差模型；多预算分解与固定历史干预进一步区分了生存者组成、停止概率规则与续写策略的各自贡献。
 >

@@ -184,7 +184,7 @@ def _inject_ray_receipt(config: dict[str, Any], receipt_path: Path | None) -> No
     env_vars["MIRROROPD_RUN_RECEIPT"] = str(receipt_path)
 
 
-def _verify_swanlab_receipt(receipt_path: Path) -> dict[str, Any]:
+def verify_swanlab_receipt(receipt_path: Path) -> dict[str, Any]:
     """Verify the per-attempt SwanLab cloud upload receipt written by ``verl/utils/tracking.py``."""
     if not receipt_path.is_file():
         raise RuntimeError(f"SwanLab online upload receipt missing for this attempt: {receipt_path}")
@@ -430,7 +430,7 @@ def run_train(
         verified_url = swanlab_url or ""
         if not tmp:
             assert receipt_path is not None
-            receipt = _verify_swanlab_receipt(receipt_path)
+            receipt = verify_swanlab_receipt(receipt_path)
             verified_url = str(receipt["url"])
             meta["swanlab_url"] = verified_url
             runtime.write_json_atomic(exp_dir / "swanlab_receipt.json", receipt)

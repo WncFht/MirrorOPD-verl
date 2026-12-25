@@ -35,9 +35,11 @@ def _assert_policy_fails(cfg: dict, match: str, *, mode: str = "formal", env: di
 
 
 def _prepare_runs(*cli_args: str) -> list[dict]:
-    from examples.mirroropd.research.studies.offline_fkl import p0_runs
+    from examples.mirroropd.research.studies.offline_fkl import p0_base_study
 
-    return p0_runs.cmd_prepare_runs(p0_runs.build_parser().parse_args(["prepare-runs", *cli_args]))
+    return p0_base_study.RUNNER.prepare_online_runs(
+        p0_base_study.RUNNER.build_parser().parse_args(["prepare-runs", *cli_args])
+    )
 
 
 def _per_inner_eval_opts(tmp_path: Path):
@@ -311,7 +313,7 @@ def test_policy_evaluation_panel_source_cadence_and_disjoint_bootstrap(
 def test_p0_runs_formal_configs_and_fresh_fork_continuation_match_coordinator_contract(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from examples.mirroropd.research.studies.offline_fkl import p0_runs
+    from examples.mirroropd.research.studies.offline_fkl import p0_base_study
     from verl.trainer.evaluation.checkpoint import validate_checkpoint_policy
     from verl.trainer.evaluation.config import EvaluationConfig
     from verl.trainer.evaluation.generation_contract import require_current_generation
@@ -321,11 +323,14 @@ def test_p0_runs_formal_configs_and_fresh_fork_continuation_match_coordinator_co
 
     monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
     monkeypatch.setenv("MODEL_ROOT", str(tmp_path / "models"))
-    make_hf_dir(p0_runs.b3_weak_hf(), model_type="qwen2")
-    make_hf_dir(p0_runs.b3_strong_hf(), model_type="qwen2")
+    make_hf_dir(p0_base_study.b3_weak_hf(), model_type="qwen2")
+    make_hf_dir(p0_base_study.b3_strong_hf(), model_type="qwen2")
 
-    for arm in p0_runs.select_p0_arms("all"):
-        cfg = p0_runs.build_p0_arm_config(arm, mode="formal", validate_distillation=True, validate_policy=True)
+    runner = p0_base_study.RUNNER
+    for arm in runner.select_online_arms("all"):
+        _, cfg = runner.build_online_arm_config(
+            arm.key, mode="formal", validate_distillation=True, validate_policy=True
+        )
         assert cfg["trainer"]["val_before_train"] is True and cfg["trainer"]["resume_mode"] == "disable"
         assert cfg["trainer"]["resume_from_path"] is None and cfg["trainer"]["test_freq"] == -1
         assert cfg["actor_rollout_ref"]["rollout"]["n"] == 1
@@ -342,21 +347,23 @@ def test_p0_runs_formal_configs_and_fresh_fork_continuation_match_coordinator_co
         validate_checkpoint_policy(oc, final_export=parsed_eval.final_export)
 
         with pytest.raises(ValueError, match="resume_mode='disable'"):
-            p0_runs.build_p0_arm_config(arm, mode="formal", overrides=["trainer.resume_mode=auto"])
+            runner.build_online_arm_config(arm.key, mode="formal", overrides=["trainer.resume_mode=auto"])
         with pytest.raises(ValueError, match="val_before_train=True"):
-            p0_runs.build_p0_arm_config(arm, mode="formal", overrides=["trainer.val_before_train=false"])
+            runner.build_online_arm_config(arm.key, mode="formal", overrides=["trainer.val_before_train=false"])
 
     # Explicit --resume-from fresh-fork continuation: accepts HF or exported FSDP, rejects unexported FSDP.
     ckpt_dir = make_full_ckpt(tmp_path / "parent_run" / "ckpts" / "global_step_1", global_step=1, update=16)
-    arm0 = p0_runs.select_p0_arms("weak_rkl")[0]
+    arm0 = runner.select_online_arms("weak_rkl")[0]
     with pytest.raises(ValueError, match="exported HF checkpoint"):
-        p0_runs.build_p0_arm_config(arm0, mode="formal", exp_name_override="p0-fork", resume_from=ckpt_dir)
+        runner.build_online_arm_config(arm0.key, mode="formal", exp_name_override="p0-fork", resume_from=ckpt_dir)
 
     exported_hf = make_hf_dir(checkpoints.canonical_hf_dir(ckpt_dir), model_type="qwen2")
     (exported_hf / "export_source.json").write_text(
         json.dumps(checkpoints._export_manifest(ckpt_dir)), encoding="utf-8"
     )
-    fork_cfg = p0_runs.build_p0_arm_config(arm0, mode="formal", exp_name_override="p0-fork", resume_from=ckpt_dir)
+    _, fork_cfg = runner.build_online_arm_config(
+        arm0.key, mode="formal", exp_name_override="p0-fork", resume_from=ckpt_dir
+    )
     assert fork_cfg["actor_rollout_ref"]["model"]["path"] == str(exported_hf.resolve())
     assert fork_cfg["trainer"]["val_before_train"] is True and fork_cfg["trainer"]["resume_mode"] == "disable"
     assert fork_cfg["trainer"]["resume_from_path"] is None
@@ -376,30 +383,31 @@ def test_p0_runs_formal_panel_validation_collision_and_manifest_provenance(
     import pyarrow as pa
     import pyarrow.parquet as pq
 
-    from examples.mirroropd.research.studies.offline_fkl import p0_runs
+    from examples.mirroropd.research.studies.offline_fkl import p0_base_study
     from verl.trainer.evaluation.prepare import QUESTION
 
     monkeypatch.setenv("MIRROROPD_STORE", str(tmp_path / "store"))
     monkeypatch.setenv("MODEL_ROOT", str(tmp_path / "models"))
-    arm0 = p0_runs.select_p0_arms("weak_rkl")[0]
+    runner = p0_base_study.RUNNER
+    arm0 = runner.select_online_arms("weak_rkl")[0]
 
     # Missing or empty eval parquet MUST fail loudly during formal preparation.
     with monkeypatch.context() as mp:
-        mp.setattr(p0_runs, "default_eval_parquet", lambda: tmp_path / "does_not_exist.parquet")
+        mp.setattr(policy, "default_eval_parquet", lambda: tmp_path / "does_not_exist.parquet")
         with pytest.raises(FileNotFoundError):
-            p0_runs.build_p0_arm_config(arm0, mode="formal", validate_distillation=True, validate_policy=True)
+            runner.build_online_arm_config(arm0.key, mode="formal", validate_distillation=True, validate_policy=True)
 
     empty_pq = tmp_path / "empty_panel.parquet"
     pq.write_table(pa.Table.from_pylist([], schema=QUESTION), empty_pq)
     with monkeypatch.context() as mp:
-        mp.setattr(p0_runs, "default_eval_parquet", lambda: empty_pq)
+        mp.setattr(policy, "default_eval_parquet", lambda: empty_pq)
         with pytest.raises(ValueError, match="panel"):
-            p0_runs.build_p0_arm_config(arm0, mode="formal", validate_distillation=True, validate_policy=True)
+            runner.build_online_arm_config(arm0.key, mode="formal", validate_distillation=True, validate_policy=True)
 
     # Multi-arm bootstrap sharing via --eval-bootstrap or --override MUST be rejected before touching disk.
     shared_boot = tmp_path / "shared_bootstrap"
     for arms_arg in ("all", "weak_rkl,strong_rkl"):
-        with pytest.raises(ValueError, match="single P0 arm"):
+        with pytest.raises(ValueError, match="single arm"):
             _prepare_runs("--arms", arms_arg, "--eval-bootstrap", str(shared_boot), "--dry-run")
     with pytest.raises(ValueError, match=r"trainer\.evaluation\.bootstrap"):
         _prepare_runs(
@@ -407,8 +415,8 @@ def test_p0_runs_formal_panel_validation_collision_and_manifest_provenance(
         )
 
     # 4-arm prepare-runs records each arm's own init_hf_path & save_steps matching its serialized YAML.
-    p0_runs.b3_weak_hf().mkdir(parents=True, exist_ok=True)
-    p0_runs.b3_strong_hf().mkdir(parents=True, exist_ok=True)
+    p0_base_study.b3_weak_hf().mkdir(parents=True, exist_ok=True)
+    p0_base_study.b3_strong_hf().mkdir(parents=True, exist_ok=True)
     manifest_out = tmp_path / "four_arm_manifest.json"
     four_manifest = _prepare_runs("--arms", "all", "--run-suffix", "prov", "--manifest-out", str(manifest_out))
     assert len(four_manifest) == 4 and json.loads(manifest_out.read_text(encoding="utf-8"))["arms"] == four_manifest
@@ -427,7 +435,7 @@ def test_evaluation_coordinator_bootstrap_finalize_and_cpu_instantiation(
     import pyarrow as pa
     import pyarrow.parquet as pq
 
-    from examples.mirroropd.research.studies.offline_fkl import p0_runs
+    from examples.mirroropd.research.studies.offline_fkl import p0_base_study
     from verl.trainer.evaluation.artifacts import GENERATION, ArtifactStore, identity
     from verl.trainer.evaluation.bootstrap import finalize_bootstrap
     from verl.trainer.evaluation.config import EvaluationConfig
@@ -455,9 +463,10 @@ def test_evaluation_coordinator_bootstrap_finalize_and_cpu_instantiation(
     )
     pq.write_table(pa.Table.from_pylist([q_row], schema=QUESTION), q_path)
 
-    arm = p0_runs.select_p0_arms("weak_rkl")[0]
-    cfg = p0_runs.build_p0_arm_config(
-        arm,
+    runner = p0_base_study.RUNNER
+    arm = runner.select_online_arms("weak_rkl")[0]
+    _, cfg = runner.build_online_arm_config(
+        arm.key,
         mode="formal",
         init_hf_path=student_dir,
         teacher_path=teacher_dir,

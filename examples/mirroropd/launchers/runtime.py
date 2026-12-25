@@ -8,17 +8,28 @@ import argparse
 import fcntl
 import hashlib
 import json
+import math
+import multiprocessing
 import os
+import queue
+import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import threading
-from collections.abc import Iterator, Mapping, Sequence
+import time
+import traceback
+from collections.abc import Callable, Iterator, Mapping, MutableMapping, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 from examples.mirroropd import paths
+
+_POOL_MISSING = object()
+_GPU_TOKEN_RE = re.compile(r"^(?:\d+|(?:MIG-)?GPU-[A-Za-z0-9-]+)$")
+_HIDDEN_GPU_SENTINELS = frozenset({"-1", "NoDevFiles"})
 
 RAY_AMBIENT_EXACT_VARS = frozenset({"RAY_ADDRESS", "RAY_NAMESPACE", "RAY_JOB_ID"})
 RAY_ADDRESS_PREFIX = "RAY_ADDRESS_"
@@ -400,9 +411,11 @@ def resolve_python(
     return candidate if candidate.exists() else Path(sys.executable)
 
 
-def clean_ray_env(env: dict[str, str] | Mapping[str, str], *, local_guard: bool = False) -> dict[str, str]:
+def clean_ray_env(
+    env: MutableMapping[str, str] | Mapping[str, str], *, local_guard: bool = False
+) -> MutableMapping[str, str]:
     """Strip ambient Ray cluster variables unless explicit ``local_guard=True`` is active."""
-    result = env if isinstance(env, dict) else dict(env)
+    result: MutableMapping[str, str] = env if isinstance(env, MutableMapping) else dict(env)
     if not local_guard:
         for key in list(result):
             if key in RAY_AMBIENT_EXACT_VARS or key.startswith(RAY_ADDRESS_PREFIX):
@@ -522,7 +535,19 @@ def _build_parser() -> argparse.ArgumentParser:
 
     p_eval = sub.add_parser("eval", help="Delegate single-target evaluation to launchers.eval")
     p_eval.add_argument("--model", type=Path, required=True)
-    p_eval.add_argument("--suite", choices=["math5_n32", "ood3", "all"], required=True)
+    p_eval.add_argument(
+        "--suite",
+        choices=[
+            "math5_n32",
+            "ood3",
+            "all",
+            "math5_thinking_32k",
+            "math5_thinking_32k_curve",
+            "ood3_thinking_32k",
+            "all_thinking_32k",
+        ],
+        required=True,
+    )
     p_eval.add_argument("--name", required=True)
     p_eval.add_argument("--step", required=True)
     p_eval.add_argument("--phase", choices=["all", "generate", "score"], default="all")
@@ -541,7 +566,288 @@ def _build_parser() -> argparse.ArgumentParser:
     p_pool.add_argument("--score-timeout", type=float, default=None)
     p_pool.add_argument("--tmp", action="store_true")
 
+    p_boot = sub.add_parser("bootstrap", help="Run verl.trainer.evaluation.bootstrap inside node-local venv")
+    p_boot.add_argument("--config", type=Path, required=True)
+    p_boot.add_argument("--producer", choices=("initial", "teacher", "source", "finalize"), required=True)
+    p_boot.add_argument("--tensor-parallel", type=int, default=1)
+    p_boot.add_argument("--resume-generation", type=Path, default=None)
+
     return parser
+
+
+def default_hq_dir() -> Path | None:
+    """Resolve the active HyperQueue server directory from env, cluster_tools state, or workspace default."""
+    env_dir = os.environ.get("HQ_SERVER_DIR", "").strip()
+    if env_dir:
+        return Path(env_dir).expanduser()
+    state_root = paths.workspace_root() / "cluster_tools" / "state"
+    if state_root.is_dir():
+        candidates = sorted(p for p in state_root.glob("*/hq") if p.is_dir())
+        if candidates:
+            return candidates[0]
+    candidate = paths.workspace_root() / ".hq-server"
+    return candidate if candidate.exists() else None
+
+
+def resolve_visible_gpu_tokens(
+    requested: int | None = None,
+    *,
+    env_value: str | None = None,
+) -> list[str]:
+    """Parse ``CUDA_VISIBLE_DEVICES`` (indices or GPU UUIDs) and validate count if requested."""
+    if requested is not None:
+        if isinstance(requested, bool) or not isinstance(requested, int) or requested < 0:
+            raise ValueError(f"requested must be an integer >= 0, got {requested!r}")
+        if requested == 0:
+            return []
+
+    raw = os.environ.get("CUDA_VISIBLE_DEVICES") if env_value is None else env_value
+    if raw is None:
+        if requested is None:
+            return []
+        return [str(i) for i in range(requested)]
+
+    stripped = raw.strip()
+    if not stripped or stripped in _HIDDEN_GPU_SENTINELS:
+        if requested is not None:
+            raise RuntimeError(f"Requested {requested} GPUs but CUDA_VISIBLE_DEVICES hides all devices ({raw!r})")
+        return []
+
+    tokens = [tok.strip() for tok in stripped.split(",") if tok.strip()]
+    if any(tok in _HIDDEN_GPU_SENTINELS for tok in tokens):
+        if requested is not None:
+            raise RuntimeError(f"Requested {requested} GPUs but CUDA_VISIBLE_DEVICES hides devices ({raw!r})")
+        return []
+    for tok in tokens:
+        if not _GPU_TOKEN_RE.match(tok):
+            raise ValueError(f"Invalid GPU token {tok!r} in CUDA_VISIBLE_DEVICES={raw!r}")
+    if len(set(tokens)) != len(tokens):
+        raise ValueError(f"Duplicate GPU tokens in CUDA_VISIBLE_DEVICES: {tokens}")
+    if requested is not None:
+        if len(tokens) < requested:
+            raise RuntimeError(f"Requested {requested} GPUs but CUDA_VISIBLE_DEVICES has only {len(tokens)}: {tokens}")
+        return tokens[:requested]
+    return tokens
+
+
+def _pool_worker_entry(index: int, worker_fn: Callable[[Any], Any], payload: Any, result_queue: Any) -> None:
+    try:
+        value = worker_fn(payload)
+    except BaseException as exc:
+        tb = traceback.format_exc()
+        try:
+            result_queue.put((index, False, f"{type(exc).__name__}: {exc}", tb))
+        finally:
+            result_queue.close()
+            result_queue.join_thread()
+        raise SystemExit(1) from exc
+    result_queue.put((index, True, value, None))
+    result_queue.close()
+    result_queue.join_thread()
+
+
+def _terminate_and_reap(procs: Sequence[Any], term_timeout: float = 5.0) -> None:
+    started = [proc for proc in procs if proc.pid is not None]
+    for proc in started:
+        if proc.is_alive():
+            proc.terminate()
+    deadline = time.monotonic() + max(0.0, float(term_timeout))
+    for proc in started:
+        if proc.is_alive():
+            proc.join(timeout=max(0.0, deadline - time.monotonic()))
+        else:
+            proc.join(timeout=0.0)
+    for proc in started:
+        if proc.is_alive():
+            proc.kill()
+            proc.join(timeout=5.0)
+
+
+def _normalize_pool_env_overrides(
+    env_overrides: Mapping[str, str | None] | Sequence[Mapping[str, str | None] | None] | None,
+    count: int,
+) -> list[Mapping[str, str | None] | None]:
+    if env_overrides is None:
+        return [None] * count
+    if isinstance(env_overrides, Mapping):
+        return [env_overrides] * count
+    overrides_list = list(env_overrides)
+    if len(overrides_list) != count:
+        raise ValueError(f"env_overrides length ({len(overrides_list)}) must match payloads length ({count})")
+    for idx, entry in enumerate(overrides_list):
+        if entry is not None and not isinstance(entry, Mapping):
+            raise TypeError(f"env_overrides[{idx}] must be a mapping or None, got {type(entry).__name__}")
+    return overrides_list
+
+
+def _drain_pool_results(
+    result_queue: Any,
+    results: dict[int, Any],
+    *,
+    timeout: float | None = None,
+) -> tuple[int, str, str] | None:
+    first_call = True
+    while True:
+        try:
+            if first_call and timeout is not None and timeout > 0.0:
+                idx, ok, value, tb = result_queue.get(timeout=timeout)
+            else:
+                idx, ok, value, tb = result_queue.get_nowait()
+        except queue.Empty:
+            return None
+        first_call = False
+        if not ok:
+            return idx, str(value), str(tb or "")
+        results[idx] = value
+
+
+def run_pool_fail_fast(
+    worker_fn: Callable[[Any], Any],
+    payloads: Sequence[Any],
+    *,
+    env_overrides: Mapping[str, str | None] | Sequence[Mapping[str, str | None] | None] | None = None,
+    start_method: str = "spawn",
+    poll_interval: float = 0.05,
+    task_queue: Any = None,
+    term_timeout: float = 5.0,
+) -> list[Any]:
+    """Run one worker process per payload with fail-fast termination and guaranteed env restoration."""
+    payload_list = list(payloads)
+    if not payload_list:
+        return []
+    if not math.isfinite(poll_interval) or poll_interval <= 0.0:
+        raise ValueError(f"poll_interval must be finite and > 0, got {poll_interval!r}")
+    if not math.isfinite(term_timeout) or term_timeout < 0.0:
+        raise ValueError(f"term_timeout must be finite and >= 0, got {term_timeout!r}")
+
+    per_worker_env = _normalize_pool_env_overrides(env_overrides, len(payload_list))
+    ctx = multiprocessing.get_context(start_method)
+    result_queue = ctx.Queue()
+    procs = [
+        ctx.Process(target=_pool_worker_entry, args=(idx, worker_fn, payload, result_queue), name=f"worker-{idx}")
+        for idx, payload in enumerate(payload_list)
+    ]
+
+    started_procs: list[Any] = []
+    results: dict[int, Any] = {}
+    succeeded = False
+    queues = [result_queue] + ([task_queue] if task_queue is not None else [])
+
+    try:
+        for proc, overrides in zip(procs, per_worker_env, strict=True):
+            saved: dict[str, Any] = {}
+            try:
+                if overrides:
+                    for key, value in overrides.items():
+                        saved[key] = os.environ.get(key, _POOL_MISSING)
+                        if value is None:
+                            os.environ.pop(key, None)
+                        else:
+                            os.environ[key] = str(value)
+                proc.start()
+                started_procs.append(proc)
+            finally:
+                for key, old_value in saved.items():
+                    if old_value is _POOL_MISSING:
+                        os.environ.pop(key, None)
+                    else:
+                        os.environ[key] = old_value
+
+        while any(proc.is_alive() for proc in started_procs):
+            failure = _drain_pool_results(result_queue, results)
+            if failure is not None:
+                idx, err, tb = failure
+                raise RuntimeError(f"Worker {idx} failed: {err}\n{tb}".rstrip())
+            for idx, proc in enumerate(started_procs):
+                if not proc.is_alive() and proc.exitcode not in (0, None):
+                    failure = _drain_pool_results(result_queue, results, timeout=0.05)
+                    if failure is not None:
+                        f_idx, err, tb = failure
+                        raise RuntimeError(f"Worker {f_idx} failed (exitcode={proc.exitcode}): {err}\n{tb}".rstrip())
+                    raise RuntimeError(f"Worker {idx} ({proc.name}) failed early with exitcode={proc.exitcode}")
+            time.sleep(poll_interval)
+
+        deadline = time.monotonic() + 1.0
+        while len(results) < len(payload_list):
+            failure = _drain_pool_results(result_queue, results, timeout=0.05)
+            if failure is not None:
+                idx, err, tb = failure
+                raise RuntimeError(f"Worker {idx} failed: {err}\n{tb}".rstrip())
+            if time.monotonic() >= deadline or any(proc.exitcode not in (0, None) for proc in started_procs):
+                break
+
+        for proc in started_procs:
+            proc.join()
+
+        bad = [(idx, proc.name, proc.exitcode) for idx, proc in enumerate(started_procs) if proc.exitcode != 0]
+        if bad:
+            failure = _drain_pool_results(result_queue, results)
+            if failure is not None:
+                idx, err, tb = failure
+                raise RuntimeError(f"Worker {idx} failed: {err}\n{tb}".rstrip())
+            raise RuntimeError(f"Worker failure: {bad}")
+
+        if len(results) != len(payload_list):
+            missing = [idx for idx in range(len(payload_list)) if idx not in results]
+            raise RuntimeError(f"Workers exited without returning results for indices: {missing}")
+
+        succeeded = True
+        return [results[idx] for idx in range(len(payload_list))]
+    finally:
+        if not succeeded:
+            for q in queues:
+                q.cancel_join_thread()
+                q.close()
+            _terminate_and_reap(started_procs, term_timeout=term_timeout)
+        else:
+            for q in queues:
+                q.close()
+                q.join_thread()
+
+
+def run_bootstrap(
+    *,
+    config: Path,
+    producer: str,
+    tensor_parallel: int = 1,
+    resume_generation: Path | None = None,
+) -> int:
+    """Invoke ``verl.trainer.evaluation.bootstrap`` with node-local ``py_executable`` rewritten cleanly."""
+    import yaml
+
+    clean_ray_env(os.environ)
+    apply_runtime_env(plugin_target=config)
+    os.environ.setdefault("VLLM_USE_V2_MODEL_RUNNER", "1")
+    cfg_data = yaml.safe_load(Path(config).read_text(encoding="utf-8"))
+    rt_env = ((cfg_data.get("ray_kwargs") or {}).get("ray_init") or {}).get("runtime_env")
+    if isinstance(rt_env, dict):
+        rt_env["py_executable"] = str(Path(sys.executable).expanduser().absolute())
+        env_vars = rt_env.setdefault("env_vars", {})
+        if isinstance(env_vars, dict):
+            env_vars.setdefault("VLLM_USE_V2_MODEL_RUNNER", "1")
+    with tempfile.TemporaryDirectory(prefix="mirroropd-boot-") as tmp_dir:
+        local_cfg = Path(tmp_dir) / "config.yaml"
+        local_cfg.write_text(yaml.safe_dump(cfg_data, sort_keys=False, allow_unicode=True), encoding="utf-8")
+        boot_argv = [
+            "verl.trainer.evaluation.bootstrap",
+            "--config",
+            str(local_cfg),
+            "--producer",
+            producer,
+            "--tensor-parallel",
+            str(int(tensor_parallel)),
+        ]
+        if resume_generation is not None:
+            boot_argv.extend(["--resume-generation", str(Path(resume_generation).expanduser().resolve())])
+        from verl.trainer.evaluation import bootstrap as verl_bootstrap
+
+        prev_argv = sys.argv
+        sys.argv = boot_argv
+        try:
+            verl_bootstrap.main()
+        finally:
+            sys.argv = prev_argv
+    return 0
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -609,6 +915,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             pool_args.append("--tmp")
         eval_pool.main(pool_args)
         return 0
+
+    if args.action == "bootstrap":
+        return run_bootstrap(
+            config=args.config,
+            producer=args.producer,
+            tensor_parallel=args.tensor_parallel,
+            resume_generation=args.resume_generation,
+        )
 
     if args.action == "train":
         config_source = args.config_yaml or args.config_json

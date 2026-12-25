@@ -1,4 +1,4 @@
-# [统一理论专著 PDF（TeX 源）](../theory/theory_main.tex) · [中文讲解与文献对照](../theory/THEORY_GUIDE_ZH.md)
+# [理论总览（SSOT）](../theory/README.md) · [统一理论专著 PDF（TeX 源）](../theory/theory_main.tex) · [中文讲解与文献对照](../theory/THEORY_GUIDE_ZH.md)
 
 ## 实验与探针
 
@@ -21,6 +21,6 @@
 
 ## 数据与复算
 
-- **路由与停机** [标定脚本](calibrate_thm1_llm.py) · [Math5 读数](thm1_math5.json) · [冻结预测](thm1_hq_predictions.json) · [标定图](thm1_llm.png) · [双 KL 相图](opd-loss-folds.png)
+- **路由与停机** [标定脚本](calibrate_thm1_llm.py) · [Math5 读数](thm1_math5.json) · [冻结预测](thm1_hq_predictions.json) · [标定图](thm1_llm.png) · [双 KL 相图](../theory/figures/opd-loss-folds.png)
 - **配对与风险** [分析脚本](pair_rollout.py) · [41 对曲线](pair_rollout_results/pairs.csv) · [轨迹重放](pair_rollout_results/replay.csv) · [前缀覆盖](pair_rollout_results/prefix.csv) · [诊断图](pair_rollout_results/diagnostics.png)
 - **移动河谷仿真** [脚本](sim_river_valley_ntk.py) · [数值](sim_river_valley_ntk.json) · [图](fig_sim_river_valley_ntk.png)

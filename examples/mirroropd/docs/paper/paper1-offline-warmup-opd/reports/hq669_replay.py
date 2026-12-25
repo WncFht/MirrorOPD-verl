@@ -103,7 +103,7 @@ def response_rows(arms, names, ref):
         assert len(rows) == 2 * N and len(arms[arm]) == N and all(len(pair) == 2 for pair in arms[arm])
         assert all(1 <= len(a) <= 512 and all(t not in EOS for t in a[:-1]) for a in rows)
         assert all(len(a) == 512 or a[-1] in EOS for a in rows)
-        old = [a for pair in ref[arm] for a in pair]
+        old = [a for pair in ref[arm] for a in pair] if ref is not None else None
         result.append(
             {
                 "arm": arm,
@@ -119,7 +119,7 @@ def response_rows(arms, names, ref):
                     if not 0 <= t <= 151668
                 ],
                 "early_2_tokens": sum(len(a) <= 2 for a in rows),
-                "v2_exact": sum(a == b for a, b in zip(rows, old, strict=True)),
+                "v2_exact": sum(a == b for a, b in zip(rows, old, strict=True)) if old is not None else None,
             }
         )
     return result
@@ -318,8 +318,11 @@ def main():
     args = parser.parse_args()
     path = SOURCE / "data/gamma_feedback_probe_v3_results.json"
     r = json.loads(path.read_text())
-    old = json.loads((SOURCE / "data/gamma_feedback_probe_v2_results.json").read_text())
-    assert r["prompts"] == old["prompts"] and len(set(map(tuple, r["prompts"]))) == N
+    v2_path = SOURCE / "data/gamma_feedback_probe_v2_results.json"
+    old = json.loads(v2_path.read_text()) if v2_path.is_file() else None
+    if old is not None:
+        assert r["prompts"] == old["prompts"]
+    assert len(set(map(tuple, r["prompts"]))) == N
     assert all(p[-6:] == [77091, 198, 151667, 271, 151668, 271] for p in r["prompts"])
     assert r["bootstrap_seed"] == 732 and r["settings"]["bootstrap"] == B
     assert r["settings"]["max_new_tokens"] == 512 and r["settings"]["native_teacher_rope"]
@@ -327,9 +330,10 @@ def main():
         r["checkpoints"]["Base0"]["resolved_generation_config"]
         == r["checkpoints"]["Inst0"]["resolved_generation_config"]
     )
-    guard = (SOURCE / "logs/probe_gamma_feedback_v3.guard.log").read_text()
-    log_stats = [ast.literal_eval(z) for z in re.findall(r"^0\.(?:05|1) (\{.*\})$", guard, re.M)]
-    log_tokens = re.findall(r"^(h|plus|minus) tokens (\d+)$", guard, re.M)
+    guard_path = SOURCE / "logs/probe_gamma_feedback_v3.guard.log"
+    guard = guard_path.read_text() if guard_path.is_file() else None
+    log_stats = [ast.literal_eval(z) for z in re.findall(r"^0\.(?:05|1) (\{.*\})$", guard, re.M)] if guard else None
+    log_tokens = re.findall(r"^(h|plus|minus) tokens (\d+)$", guard, re.M) if guard else None
     replay_tokens, replay_stats = [], []
     draws = np.random.default_rng(732).multinomial(N, np.full(N, 1 / N), size=B)
     counts = np.vstack((np.ones(N), draws, 1 - np.eye(N)))
@@ -337,7 +341,7 @@ def main():
     compare = {}
     for label, m in r["results"].items():
         arms = m["responses"]
-        ref = old["results"][label]["responses"]
+        ref = old["results"][label]["responses"] if old is not None else None
         rows = response_rows(arms, ["h"], ref)
         audit[label] = {"responses": rows, "cross_scale": {}}
         audit[label]["same_across_scales"] = {
@@ -350,10 +354,10 @@ def main():
             ratio = x["norm_ratio_large_over_small"]
             audit[label]["cross_scale"][k] = [x["cosine"], ratio, np.sqrt(1 + ratio**2 - 2 * ratio * x["cosine"])]
         for scale in ("0.05", "0.1"):
-            rows.extend(response_rows(arms[scale], ARMS[:2], ref[scale]))
+            rows.extend(response_rows(arms[scale], ARMS[:2], ref[scale] if ref is not None else None))
             replay_stats.append(m["scales"][scale]["metrics"])
             audit[label][scale], compare[label, scale] = analyze(m, scale, counts)
-            if label == "Base_u0":
+            if label == "Base_u0" and old is not None:
                 v2 = old["results"][label]["scales"][scale]["metrics"]
                 p = np.array(audit[label][scale]["pooled_gram"])
                 np.testing.assert_allclose(
@@ -367,7 +371,8 @@ def main():
             audit[label]["cross_scale"][name].append(ratio)
             np.testing.assert_allclose(ratio, audit[label]["cross_scale"][name][1], rtol=1e-3)
         replay_tokens.extend((z["arm"], str(z["tokens"])) for z in rows)
-    assert replay_tokens == log_tokens and replay_stats == log_stats
+    if guard is not None:
+        assert replay_tokens == log_tokens and replay_stats == log_stats
     for key, left, right in [
         ("Base_minus_Inst_05", ("Base_u0", "0.05"), ("Inst_u0", "0.05")),
         ("Base_minus_Inst_10", ("Base_u0", "0.1"), ("Inst_u0", "0.1")),

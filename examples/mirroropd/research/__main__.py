@@ -9,12 +9,10 @@ import sys
 from pathlib import Path
 
 CURATED_COMMANDS = (
-    "offline_fkl.run_study",
-    "offline_fkl.p0_runs",
-    "offline_fkl.generate_teacher",
-    "offline_fkl.train_fkl",
-    "offline_fkl.tree_coverage_probe",
-    "offline_fkl.opd_scaling_predictor",
+    "native_operators.run_study",
+    "offline_fkl.p0_base_study",
+    "offline_fkl.thinking_30b_study",
+    "offline_fkl.plotting",
     "coherence_plateau.coherence",
     "coherence_plateau.token_analysis",
     "coherence_plateau.optimizer_replay",
@@ -23,6 +21,7 @@ CURATED_COMMANDS = (
     "diagnostics.tables",
     "diagnostics.inventory",
     "diagnostics.logs",
+    "diagnostics.raw_rollouts",
 )
 
 

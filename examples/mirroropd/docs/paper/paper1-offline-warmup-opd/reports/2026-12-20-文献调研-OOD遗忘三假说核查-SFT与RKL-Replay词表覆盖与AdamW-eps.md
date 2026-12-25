@@ -79,7 +79,7 @@ _CFA_[^kumar-cfa]（Kumar et al.，2026，`arXiv:2611.39202`）对“RL post-tra
 | **FKL 散度方向**（mass-covering）        | 梯度 $\pi_S(v)-\pi_T(v)\in[-1,1]$ 有界，对 rollout 漂移 Lipschitz 稳定                                                  | 低 LR 下最稳定，且域内 `Pass@10` 与后续 RLVR 起点质量往往优于 RKL[^piskorz-dynamics]；在 RLVR 锚定项中优于 RKL[^li-dphrl] | 强制覆盖全词表教师分布，在多模态基座 + 窄域/高词表缺口数据上更容易把概率质量抽离旧模态并放大小梯度未见词漂移                                                                                                                                        |
 | **学习率与步数闸门**                     | 控制累计步长 $A_T=\sum \eta_k$ 与更新相对通用文本输入子空间的落点                                                       | 低 LR 足以让 SFT/FKL 在 Science/ToolUse 等任务上把遗忘压到 `<3 pp`[^joshi-retention][^piskorz-dynamics]                   | 任何目标函数在越过曲率悬崖后均会崩塌；_RL's Razor_ 的 KL 规律本身在**跨优化器**比较下失效（`2612.02912` 中 held-out 优化器 $R^2 \le 0.11$）[^jin-kfac]                                                                                              |
 
-此外，Jin 等人[^jin-heals]（`arXiv:2509.12235`）指出 SFT → RL 流程中“RL 看起来更泛化”常源于**修复效应**：OOD 性能在 SFT 早期见顶后下降，后续 RL 仅在有限 SFT 检查点窗口内修复被奇异向量旋转损伤的 OOD 能力，并未超越早期 SFT 峰值。这与本仓观察到的“早期 `u160` 下 `Off-RKL`（`62.29%`）比 `Off-FKL`（`57.86%`）高 `+4.43 pp`，但满 epoch `u1058` 下 `Off-RKL` 经历 `u320` 方差尖刺后跌回 `60.07%`，与 `Off-FKL`（`61.00%`）汇合”高度吻合（来源：仓内报告 `2026-12-19-IFEval遗忘机制的文献、微观解剖、权重几何与理论分析.md`）。
+此外，Jin 等人[^jin-heals]（`arXiv:2509.12235`）指出 SFT → RL 流程中“RL 看起来更泛化”常源于**修复效应**：OOD 性能在 SFT 早期见顶后下降，后续 RL 仅在有限 SFT 检查点窗口内修复被奇异向量旋转损伤的 OOD 能力，并未超越早期 SFT 峰值。这与本仓观察到的“早期 `u160` 下 `Off-RKL`（`62.29%`）比 `Off-FKL`（`57.86%`）高 `+4.43 pp`，但满 epoch `u1058` 下 `Off-RKL` 经历 `u320` 方差尖刺后跌回 `60.07%`，与 `Off-FKL`（`61.00%`）汇合”高度吻合（来源：仓内报告 `ifeval-forgetting.md`）。
 
 ## 二、假说 2 核查：Replay 光“见过剩余词表”够不够
 
@@ -179,7 +179,7 @@ Han、Song 与 Park[^han-silence]（2026，`arXiv:2610.09835`）系统测量了 
 
 ## 四、与本仓实测的对照及正交判别实验建议
 
-结合仓内已有实测（[IFEval 遗忘机制报告](../../../experiments/offline-fkl-warmup/2026-12-19-IFEval遗忘机制的文献、微观解剖、权重几何与理论分析.md)），三条假说在 `Qwen3-1.7B Inst`（共享词表，`71.9%` / `109,266` 个未见词）math-only 蒸馏场景下的位置已经清晰：
+结合仓内已有实测（[IFEval 遗忘机制报告](../../../experiments/offline-fkl-warmup/ifeval-forgetting.md)），三条假说在 `Qwen3-1.7B Inst`（共享词表，`71.9%` / `109,266` 个未见词）math-only 蒸馏场景下的位置已经清晰：
 
 1. **为什么假说 1 在 `u160` 看似成立、在 `u1058` 失效**：仓内 `Off-RKL 1e-5` 在 `u160` 守住 `62.29%`（领先同配方 `Off-FKL` `+4.43 pp`），与 _Retaining by Doing_[^chen-retaining] 的多模态寻模保护一致；但跑满 `u1058` 后 `Off-RKL` 在 `u320` 伴随梯度方差尖刺跌至 `56.01%` 并最终汇合到 `60.07%`（vs `Off-FKL 61.00%`），恰恰对应 _Distillation Dynamics_[^piskorz-dynamics] 定理 C.2（RKL 无分布无关梯度界）与学习率主导律，以及 `lr=1e-6` 下全部方法稳守 `u0`（`69.87%`）±2 pp 的实证。
 2. **为什么假说 2 不能靠“造词凑齐 151,936 词”解决**：仓内 94 道 IFEval `1→0` 遗忘题中 `90.4%` 正常停机，崩塌集中在引号包裹（`-34.15 pp`）、禁逗号（`-28.79 pp`）、全小写（`-23.08 pp`）、纯 JSON（`-11.76 pp`），且典型死法是合规正文后多出教师对话习惯 `"Note: ..."` 或 `"Let me know if..."`。这是**已见词分布/风格覆写 + `L27` 奇异框架旋转**叠加**未见词输出头漂移**的复合病理，单靠“把未见词见一遍”既达不到 `K=1,000` 的有效正梯度阈值，也触碰不到主体旋转与结尾风格约束。

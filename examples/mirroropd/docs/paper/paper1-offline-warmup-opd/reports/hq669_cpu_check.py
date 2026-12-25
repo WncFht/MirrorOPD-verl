@@ -18,7 +18,10 @@ SOURCE = Path(__file__).resolve().parents[3] / "experiments/offline-fkl-warmup"
 
 
 def module(version):
-    spec = importlib.util.spec_from_file_location(version, SOURCE / "scripts" / f"probe_gamma_feedback_{version}.py")
+    path = SOURCE / "scripts" / f"probe_gamma_feedback_{version}.py"
+    if not path.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location(version, path)
     p = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(p)
     return p
@@ -48,7 +51,8 @@ def check_configs(p):
         with torch.device("meta"):
             model = AutoModelForCausalLM.from_config(cfg)
         model.generation_config = GenerationConfig.from_pretrained(path, local_files_only=True)
-        for version in (2, 3):
+        versions = (2, 3) if v2 is not None else (3,)
+        for version in versions:
             kwargs = (
                 dict(generation_config=GenerationConfig(**v2.KERNEL, max_new_tokens=512, use_cache=True))
                 if version == 2

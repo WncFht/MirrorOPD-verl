@@ -13,7 +13,7 @@ import os
 import subprocess
 import sys
 import uuid
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -34,6 +34,37 @@ def _hq_python() -> str:
     return str(shared) if shared.exists() else sys.executable
 
 
+def hq_python() -> str:
+    """Public accessor for the shared cross-node HQ Python executable."""
+    return _hq_python()
+
+
+def default_hq_dir() -> Path | None:
+    """Resolve the active HyperQueue server directory via pure-stdlib ``launchers.runtime``."""
+    return runtime.default_hq_dir()
+
+
+def is_artifact_complete(artifact_dir: str | os.PathLike[str]) -> bool:
+    """Return True iff ``artifact_dir/manifest.json`` exists with schema_version==1 and status=='complete'."""
+    manifest_path = Path(artifact_dir).expanduser() / "manifest.json"
+    if not manifest_path.is_file():
+        return False
+    try:
+        payload = json.loads(manifest_path.read_text(encoding="utf-8"))
+        return isinstance(payload, dict) and payload.get("schema_version") == 1 and payload.get("status") == "complete"
+    except (OSError, json.JSONDecodeError):
+        return False
+
+
+def assert_clean_bootstrap_target(child_dir: Path, producer: str) -> None:
+    """Refuse scheduling a bootstrap producer over a non-empty incomplete directory."""
+    if child_dir.exists() and (not child_dir.is_dir() or any(e.name != ".writer.lock" for e in child_dir.iterdir())):
+        raise RuntimeError(
+            f"Cannot schedule bootstrap producer {producer!r}: {child_dir} is already non-empty; "
+            "clean that incomplete child or pass a fresh --eval-bootstrap root."
+        )
+
+
 def _max_cpu_worker_cpus(max_worker_cpus: int | None = None) -> int:
     if max_worker_cpus is not None:
         return int(max_worker_cpus)
@@ -48,6 +79,9 @@ def _max_cpu_worker_cpus(max_worker_cpus: int | None = None) -> int:
 
 def _unique_stamp() -> str:
     return f"{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}_{uuid.uuid4().hex[:8]}"
+
+
+unique_stamp = _unique_stamp
 
 
 def _load_toml(path: Path) -> dict[str, Any]:
@@ -577,6 +611,296 @@ def build_workflow_tasks(
     return tasks
 
 
+def wrap_gpu_guard(cmd: list[str], *, log_path: Path, use_gpu_guard: bool = True) -> list[str]:
+    return _wrap_gpu_guard(cmd, log_path=log_path, use_gpu_guard=use_gpu_guard)
+
+
+def worker_environment() -> dict[str, str]:
+    return _worker_environment()
+
+
+def eval_pool_task(
+    *,
+    task_id: int,
+    name: str,
+    targets: Sequence[str],
+    deps: Sequence[int],
+    log_dir: Path,
+    priority: int,
+    tmp: bool = False,
+    gpus: int = 8,
+    cpus: int = 64,
+    workers: int = 32,
+    use_gpu_guard: bool = True,
+) -> dict[str, Any]:
+    """Build one multi-GPU ``runtime eval-pool`` HQ task dictionary."""
+    cmd = [_hq_python(), "-m", RUNTIME_MODULE, "eval-pool", "--gpus", str(gpus), "--workers", str(workers)]
+    for target in targets:
+        cmd.extend(["--target", target])
+    if tmp:
+        cmd.append("--tmp")
+    return {
+        "id": task_id,
+        "name": name,
+        "command": _wrap_gpu_guard(cmd, log_path=log_dir / f"{name}.guard.log", use_gpu_guard=use_gpu_guard),
+        "cpus": cpus,
+        "gpus": gpus,
+        "deps": list(deps),
+        "env": _worker_environment(),
+        "log": str(log_dir / f"{name}.log"),
+        "priority": priority,
+        "resources": {"cpus": cpus, "gpus/nvidia": gpus},
+    }
+
+
+def append_tiered_eval_tasks(
+    tasks: list[dict[str, Any]],
+    *,
+    next_id: int,
+    exp_name: str,
+    run_dir: Path,
+    save_steps: Sequence[int],
+    milestone_steps: set[int],
+    milestone_suites: Sequence[str],
+    curve_suite: str | None,
+    deps: Sequence[int],
+    log_dir: Path,
+    arm_priority: int,
+    milestone_task_name: str = "eval_milestones",
+    curve_task_name: str = "eval_curve",
+    curve_priority_offset: int = 15,
+    tmp: bool = False,
+    use_gpu_guard: bool = True,
+) -> int:
+    """Append decoupled milestone + intermediate-curve eval-pool tasks to ``tasks``."""
+    milestones = [int(s) for s in save_steps if int(s) in milestone_steps]
+    intermediates = [int(s) for s in save_steps if int(s) not in milestone_steps]
+
+    if milestones and milestone_suites:
+        milestone_targets = [
+            f"{exp_name}:{s}:{run_dir / 'ckpts' / f'u{s}' / 'hf'}:{suite}"
+            for s in milestones
+            for suite in milestone_suites
+        ]
+        tasks.append(
+            eval_pool_task(
+                task_id=next_id,
+                name=milestone_task_name,
+                targets=milestone_targets,
+                deps=deps,
+                log_dir=log_dir,
+                priority=max(1, arm_priority - 1),
+                tmp=tmp,
+                use_gpu_guard=use_gpu_guard,
+            )
+        )
+        next_id += 1
+
+    if intermediates and curve_suite:
+        curve_targets = [f"{exp_name}:{s}:{run_dir / 'ckpts' / f'u{s}' / 'hf'}:{curve_suite}" for s in intermediates]
+        tasks.append(
+            eval_pool_task(
+                task_id=next_id,
+                name=curve_task_name,
+                targets=curve_targets,
+                deps=deps,
+                log_dir=log_dir,
+                priority=max(1, arm_priority - curve_priority_offset),
+                tmp=tmp,
+                use_gpu_guard=use_gpu_guard,
+            )
+        )
+        next_id += 1
+    return next_id
+
+
+def prepend_bootstrap_tasks(
+    base_tasks: Sequence[dict[str, Any]],
+    *,
+    exp_name: str,
+    config_yaml: Path,
+    cfg: Mapping[str, Any],
+    mode: str = "formal",
+    use_gpu_guard: bool = True,
+    priority: int = 0,
+    bootstrap_via_runtime: bool = False,
+    teacher_tp: int = 1,
+    teacher_resume: Path | None = None,
+    extra_env: Mapping[str, str] | None = None,
+) -> list[dict[str, Any]]:
+    """Prepend ``verl.trainer.evaluation.bootstrap`` producer tasks ahead of ``train`` when incomplete."""
+    eval_cfg = cfg.get("trainer", {}).get("evaluation") if mode == "formal" else None
+    bootstrap_raw = eval_cfg.get("bootstrap") if isinstance(eval_cfg, Mapping) else None
+    if not bootstrap_raw or is_artifact_complete(bootstrap_raw):
+        return [copy.deepcopy(t) for t in base_tasks]
+
+    bootstrap_root = Path(str(bootstrap_raw)).expanduser()
+    resolved_cfg_path = Path(config_yaml).expanduser().resolve()
+    log_dir = paths.model_dir(exp_name, tmp=False) / "logs" / "hq"
+    py = _hq_python()
+    common_env = _worker_environment()
+    if extra_env:
+        common_env = {**common_env, **{str(k): str(v) for k, v in extra_env.items()}}
+    cpu_env = {**common_env, "CUDA_VISIBLE_DEVICES": ""}
+
+    source_enabled = bool(eval_cfg.get("source_enabled", False))
+    accuracy_enabled = bool(eval_cfg.get("accuracy_enabled", True))
+    initial_complete = is_artifact_complete(bootstrap_root / "initial")
+    teacher_complete = is_artifact_complete(bootstrap_root / "teacher")
+
+    producers_to_run: list[str] = []
+    if not initial_complete:
+        assert_clean_bootstrap_target(bootstrap_root / "initial", "initial")
+        if accuracy_enabled:
+            assert_clean_bootstrap_target(bootstrap_root / "initial-accuracy", "initial")
+        if source_enabled:
+            assert_clean_bootstrap_target(bootstrap_root / "source", "initial")
+        producers_to_run.append("initial")
+    elif accuracy_enabled and not is_artifact_complete(bootstrap_root / "initial-accuracy"):
+        raise RuntimeError(f"Missing required accuracy artifact {bootstrap_root / 'initial-accuracy'}")
+    if not teacher_complete:
+        assert_clean_bootstrap_target(bootstrap_root / "teacher", "teacher")
+        if accuracy_enabled:
+            assert_clean_bootstrap_target(bootstrap_root / "teacher-accuracy", "teacher")
+        producers_to_run.append("teacher")
+    elif accuracy_enabled and not is_artifact_complete(bootstrap_root / "teacher-accuracy"):
+        raise RuntimeError(f"Missing required accuracy artifact {bootstrap_root / 'teacher-accuracy'}")
+    if source_enabled and initial_complete and not is_artifact_complete(bootstrap_root / "source"):
+        assert_clean_bootstrap_target(bootstrap_root / "source", "source")
+        producers_to_run.append("source")
+
+    bootstrap_tasks: list[dict[str, Any]] = []
+    prev_id: int | None = None
+    for producer in producers_to_run:
+        tid = len(bootstrap_tasks)
+        if bootstrap_via_runtime:
+            b_cmd = [
+                py,
+                "-m",
+                RUNTIME_MODULE,
+                "bootstrap",
+                "--config",
+                str(resolved_cfg_path),
+                "--producer",
+                producer,
+                "--tensor-parallel",
+                str(int(teacher_tp) if producer == "teacher" else 1),
+            ]
+            if producer == "teacher" and teacher_resume is not None:
+                b_cmd.extend(["--resume-generation", str(teacher_resume.expanduser().resolve())])
+        else:
+            b_cmd = [
+                py,
+                "-m",
+                "verl.trainer.evaluation.bootstrap",
+                "--config",
+                str(resolved_cfg_path),
+                "--producer",
+                producer,
+            ]
+            if producer == "teacher" and int(teacher_tp) > 1:
+                b_cmd.extend(["--tensor-parallel", str(int(teacher_tp))])
+            if producer == "teacher" and teacher_resume is not None:
+                b_cmd.extend(["--resume-generation", str(teacher_resume.expanduser().resolve())])
+        bootstrap_tasks.append(
+            {
+                "id": tid,
+                "name": f"bootstrap_{producer}",
+                "command": _wrap_gpu_guard(
+                    b_cmd, log_path=log_dir / f"bootstrap_{producer}.guard.log", use_gpu_guard=use_gpu_guard
+                ),
+                "cpus": 64,
+                "gpus": 8,
+                "deps": [prev_id] if prev_id is not None else [],
+                "env": common_env,
+                "log": str(log_dir / f"bootstrap_{producer}.log"),
+                "priority": priority,
+                "resources": {"cpus": 64, "gpus/nvidia": 8},
+            }
+        )
+        prev_id = tid
+
+    finalize_id = len(bootstrap_tasks)
+    finalize_cmd = (
+        [
+            py,
+            "-m",
+            RUNTIME_MODULE,
+            "bootstrap",
+            "--config",
+            str(resolved_cfg_path),
+            "--producer",
+            "finalize",
+        ]
+        if bootstrap_via_runtime
+        else [
+            py,
+            "-m",
+            "verl.trainer.evaluation.bootstrap",
+            "--config",
+            str(resolved_cfg_path),
+            "--producer",
+            "finalize",
+        ]
+    )
+    bootstrap_tasks.append(
+        {
+            "id": finalize_id,
+            "name": "bootstrap_finalize",
+            "command": finalize_cmd,
+            "cpus": 12,
+            "gpus": 0,
+            "deps": [prev_id] if prev_id is not None else [],
+            "env": cpu_env,
+            "log": str(log_dir / "bootstrap_finalize.log"),
+            "priority": priority,
+            "resources": {"cpus": 12},
+        }
+    )
+
+    offset = len(bootstrap_tasks)
+    shifted_tasks: list[dict[str, Any]] = []
+    for task in base_tasks:
+        shifted = copy.deepcopy(task)
+        shifted["id"] = int(task["id"]) + offset
+        shifted_deps = [int(dep) + offset for dep in task.get("deps", ())]
+        if task.get("name") == "train":
+            shifted_deps = [finalize_id, *shifted_deps]
+        shifted["deps"] = shifted_deps
+        shifted_tasks.append(shifted)
+    return [*bootstrap_tasks, *shifted_tasks]
+
+
+def submit_named_workflow(
+    job_name: str,
+    tasks: Sequence[dict[str, Any]],
+    *,
+    work_dir: Path,
+    hq_dir: Path | None = None,
+    dry_run: bool = False,
+) -> Path:
+    """Render an HQ workflow TOML under ``work_dir/logs/hq/`` and optionally submit it."""
+    log_dir = work_dir / "logs" / "hq"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    toml_text = render_workflow_toml(job_name, tasks, log_dir=log_dir)
+    toml_path = log_dir / (f"{job_name}.dry_run.toml" if dry_run else f"{job_name}.toml")
+    runtime.write_text_atomic(toml_path, toml_text)
+    if not dry_run:
+        resolved_hq_dir = hq_dir if hq_dir is not None else default_hq_dir()
+        if resolved_hq_dir is None:
+            raise RuntimeError("HQ server directory not found")
+        receipt_dir = log_dir / f"submit_{_unique_stamp()}"
+        submit_workflow(
+            toml_path,
+            hq_dir=resolved_hq_dir,
+            dry_run=False,
+            tasks=tasks,
+            exp_name=job_name,
+            receipt_dir=receipt_dir,
+        )
+    return toml_path
+
+
 def _step_dir(exp_name: str, step: int, *, tmp: bool = False) -> Path:
     """Return the published update alias or locate its native checkpoint directory."""
     alias = paths.ckpt_dir(exp_name, step, tmp=tmp)
@@ -842,14 +1166,22 @@ def _receipt_tasks(hq_dir: Path, uid: str, detail: dict[str, Any]) -> tuple[Path
 
 
 def _parse_runtime_action(cmd: Sequence[str]) -> str:
-    """Recognize canonical ``examples.mirroropd.launchers.runtime`` commands (with optional gpu_guard wrap)."""
+    """Recognize canonical launcher commands (with optional gpu_guard wrap)."""
     unwrapped = list(cmd)
     if unwrapped[1:4] == ["-m", "gpu_guard", "run"] and unwrapped[4:5] == ["--log"] and unwrapped[6:7] == ["--"]:
         unwrapped = unwrapped[7:]
+    if unwrapped[1:3] == ["-m", "verl.trainer.evaluation.bootstrap"]:
+        return "bootstrap"
     if unwrapped[1:3] != ["-m", RUNTIME_MODULE] or len(unwrapped) < 4:
         raise SystemExit("Refusing unknown launcher command")
     action_idx = 4 if unwrapped[3] == "--no-local-venv" else 3
-    if len(unwrapped) <= action_idx or unwrapped[action_idx] not in {"train", "export", "eval", "eval-pool"}:
+    if len(unwrapped) <= action_idx or unwrapped[action_idx] not in {
+        "train",
+        "export",
+        "eval",
+        "eval-pool",
+        "bootstrap",
+    }:
         raise SystemExit("Refusing unknown launcher command")
     return unwrapped[action_idx]
 
@@ -1090,7 +1422,7 @@ def _add_common_submit_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--name", default=None, help="Experiment name")
     parser.add_argument("--steps", default=None, help="Comma-separated positive update steps, e.g. 80 or 80,160,240")
     parser.add_argument("--mode", choices=sorted(VALID_MODES), default="train_eval")
-    parser.add_argument("--suite", choices=["math5_n32", "ood3", "all"], default="all")
+    parser.add_argument("--suite", choices=list(evaluation.VALID_SUITES), default="all")
     parser.add_argument("--eval-gpus", type=int, default=8)
     parser.add_argument("--priority", type=int, default=0)
     parser.add_argument("--config-json", type=Path, default=None)
@@ -1115,7 +1447,7 @@ def _submit_eval_pool(args: argparse.Namespace) -> int:
         if len(target.split(":")) != 4:
             raise SystemExit(f"Invalid --target {target!r}; expected name:step:model:suite")
         name, step, model, suite = target.split(":")
-        if not model or suite not in {"all", "math5_n32", "ood3"}:
+        if not model or suite not in set(evaluation.VALID_SUITES):
             raise SystemExit(f"Missing model or invalid suite in {target!r}")
         output = paths.eval_dir(name, step, suite, tmp=args.tmp).resolve()
         if output in outputs:

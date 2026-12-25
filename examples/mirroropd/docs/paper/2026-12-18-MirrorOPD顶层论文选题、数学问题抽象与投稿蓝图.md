@@ -1,6 +1,6 @@
 # MirrorOPD 顶层论文选题、数学问题抽象与投稿蓝图（重构版）
 
-2026-12-19（基于 `2026-12-18/19` 多轮数学与实证审计全面重构） · 资产索引：[科学问题追踪表](../experiments/offline-fkl-warmup/2026-12-19-OPD核心科学问题与理论解释追踪表.md) · [泛函缩放与平台机理报告](../experiments/offline-fkl-warmup/2026-12-18-OPD与离线FKL的泛函缩放律、噪声地板与滞后崩塌深度分析报告.md) · [稳态与非稳态文献深度综述](../experiments/offline-fkl-warmup/2026-12-19-稳态缩放律与非稳态OPD动力学理论文献深度综述.md) · [后训练统一几何理论与证明](theory/2026-12-17-后训练统一几何理论与证明.md) · [写作规范](writing.md)
+2026-12-19（基于 `2026-12-18/19` 多轮数学与实证审计全面重构） · 资产索引：[离线预热与非稳态实验总览](../experiments/offline-fkl-warmup/README.md) · [非稳态幂律与外推审计](../experiments/offline-fkl-warmup/nonstationary-scaling.md) · [Paper 1 理论总览](paper1-offline-warmup-opd/theory/README.md) · [后训练统一几何理论与证明](theory/2026-12-17-后训练统一几何理论与证明.md) · [写作规范](writing.md)
 
 本文面向顶会/顶刊投稿（ICML / NeurIPS / IEEE Trans. / SIAM），严格遵循 [writing.md](writing.md) 中的 **20 句优化/控制引言模板** 与 **Zhuang Liu Lab 写作准则**（读者优先、零过度声称、明确假设、Related Work 置于 Conclusion 之前、1 位小数精简精度、正面呈现反例与失败案例）。全文先按最新经审计通过的**三层条件统一理论**盘点实证与反例资产，再梳理四条正交范式与防撞车边界，对比三个论文方案，并给出最推荐方案的 **Abstract 草案、20 句 Introduction 骨架、完整章节布局（含图表与 P0 判决实验映射）**。
 

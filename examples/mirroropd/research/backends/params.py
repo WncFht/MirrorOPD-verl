@@ -19,6 +19,7 @@ Zero third-party imports or CUDA initialization occur at module import time.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import json
 import math
@@ -32,6 +33,7 @@ from tempfile import NamedTemporaryFile
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
+from examples.mirroropd.launchers import policy
 from examples.mirroropd.research.core.artifacts import file_hash
 
 if TYPE_CHECKING:
@@ -54,6 +56,7 @@ __all__ = [
     "export_frozen_adam_diag_from_fsdp",
     "gather_fsdp2_dtensor",
     "hash_state_dict",
+    "inspect_fsdp_adamw_preconditioner",
     "is_blas_row_major_3d",
     "linear_combine_cast",
     "load_fsdp_optimizer_moments",
@@ -1712,3 +1715,180 @@ def apply_linear_weights_inplace(
 def snapshot_weights_cpu(model: Any) -> dict[str, torch.Tensor]:
     """Snapshot all canonical model parameters as cloned FP32/native CPU tensors (DTensor-safe)."""
     return {name: dtensor_local(param).detach().cpu().clone() for name, param in model.named_parameters()}
+
+
+def inspect_fsdp_adamw_preconditioner(
+    fsdp_ckpt_dir: str | Path,
+    directions_f32: Mapping[str, Mapping[str, torch.Tensor]] | None = None,
+    *,
+    dir_shm_map: Mapping[str, str | Path] | None = None,
+    save_base_safetensors_path: Path | None = None,
+    compute_device: str | torch.device = "cpu",
+    eos_primary_id: int = policy.EOS_PRIMARY_ID,
+    eos_alt_id: int = policy.EOS_ALT_ID,
+    config: Any = None,
+    tie_word_embeddings: bool | None = None,
+) -> dict[str, Any]:
+    """Audit FSDP2 AdamW preconditioner & directional alignment (strict key checks + ||u||_2 cosine norm)."""
+    import torch
+
+    if directions_f32 is None and dir_shm_map is None:
+        raise ValueError("Provide either directions_f32 or dir_shm_map")
+
+    root = Path(fsdp_ckpt_dir).expanduser()
+    actor_dir = root / "actor" if (root / "actor").is_dir() else root
+    dir_names = list(directions_f32.keys()) if directions_f32 is not None else list(dir_shm_map.keys())  # type: ignore[union-attr]
+
+    resolved_tied = _resolve_tie_policy(root, config=config, tie_word_embeddings=tie_word_embeddings)
+    if resolved_tied is None and dir_names:
+        if directions_f32 is not None:
+            sample_keys = set(directions_f32[dir_names[0]].keys())
+        else:
+            from safetensors import safe_open
+
+            assert dir_shm_map is not None
+            with safe_open(str(dir_shm_map[dir_names[0]]), framework="pt", device="cpu") as fh:
+                sample_keys = set(fh.keys())
+        if EMBED_KEY in sample_keys and LM_HEAD_KEY not in sample_keys:
+            resolved_tied = True
+        elif EMBED_KEY in sample_keys and LM_HEAD_KEY in sample_keys:
+            resolved_tied = False
+
+    weights_f32 = load_state_dict_f32_cpu(root, config=config, tie_word_embeddings=resolved_tied)
+    if save_base_safetensors_path is not None:
+        save_state_dict_safetensors_atomic(weights_f32, Path(save_base_safetensors_path), compute_hash=False)
+    moments = load_fsdp_optimizer_moments(root, config=config, tie_word_embeddings=resolved_tied)
+
+    dev = torch.device(compute_device)
+    _z = lambda: torch.zeros((), dtype=torch.float64, device=dev)
+    u_norm2_t = {dn: _z() for dn in dir_names}
+    u_p_u_t = {dn: _z() for dn in dir_names}
+    u_p_u_bb_t = {dn: _z() for dn in dir_names}
+    u_p_u_emb_t = {dn: _z() for dn in dir_names}
+    u_dot_pnm_t = {dn: _z() for dn in dir_names}
+    u_dot_disp_t = {dn: _z() for dn in dir_names}
+    u_dot_m_t = {dn: _z() for dn in dir_names}
+
+    pnm_norm2_t, disp_norm2_t, m_norm2_t = _z(), _z(), _z()
+    pnm_dot_m_t, disp_dot_m_t, p_bb_sum_t, p_emb_sum_t = _z(), _z(), _z(), _z()
+    p_bb_cnt = p_emb_cnt = 0.0
+    e45_p_mean_t: torch.Tensor | None = None
+    e43_p_mean_t: torch.Tensor | None = None
+    optim_keys = set(moments.exp_avg.keys())
+    tied_dedup = EMBED_KEY in moments.exp_avg and LM_HEAD_KEY not in moments.exp_avg
+
+    with contextlib.ExitStack() as stack, torch.no_grad():
+        dir_handles: dict[str, tuple[Any, set[str]]] = {}
+        if directions_f32 is None:
+            from safetensors import safe_open
+
+            assert dir_shm_map is not None
+            for dn in dir_names:
+                fh = stack.enter_context(safe_open(str(dir_shm_map[dn]), framework="pt", device="cpu"))
+                dir_handles[dn] = (fh, set(fh.keys()))
+
+        for dn in dir_names:
+            avail_keys = set(directions_f32[dn].keys()) if directions_f32 is not None else dir_handles[dn][1]
+            missing = sorted(optim_keys - avail_keys)
+            if missing:
+                raise KeyError(f"Direction {dn!r} missing required optimizer key(s): {missing[:5]}")
+            extra = sorted(avail_keys - optim_keys - ({LM_HEAD_KEY} if tied_dedup else set()))
+            if extra:
+                raise KeyError(f"Direction {dn!r} contains unexpected extra key(s): {extra[:5]}")
+
+        for clean_k, exp_avg in moments.exp_avg.items():
+            hp = moments.hparams[clean_k]
+            step_num = moments.steps[clean_k]
+            bc1 = 1.0 - (hp["beta1"] ** max(1, step_num))
+            bc2 = 1.0 - (hp["beta2"] ** max(1, step_num))
+
+            w64 = weights_f32[clean_k].to(device=dev, dtype=torch.float64)
+            m64 = exp_avg.to(device=dev, dtype=torch.float64)
+            v64 = moments.exp_avg_sq[clean_k].to(device=dev, dtype=torch.float64)
+            p_diag = 1.0 / (torch.sqrt(v64 / bc2) + hp["eps"])
+
+            m_hat = m64 / bc1
+            precond_neg_m = -m_hat * p_diag
+            full_disp = -hp["lr"] * (m_hat * p_diag + hp["weight_decay"] * w64)
+
+            pnm_norm2_t.add_((precond_neg_m * precond_neg_m).sum())
+            disp_norm2_t.add_((full_disp * full_disp).sum())
+            m_norm2_t.add_((m_hat * m_hat).sum())
+            pnm_dot_m_t.add_((precond_neg_m * (-m_hat)).sum())
+            disp_dot_m_t.add_((full_disp * (-m_hat)).sum())
+
+            mb, _ = classify_param_group(clean_k)
+            if mb == "emb":
+                p_emb_sum_t.add_(p_diag.sum())
+                p_emb_cnt += float(p_diag.numel())
+                if "embed_tokens" in clean_k and p_diag.ndim == 2 and p_diag.shape[0] > max(eos_primary_id, eos_alt_id):
+                    e45_p_mean_t = p_diag[eos_primary_id].mean()
+                    e43_p_mean_t = p_diag[eos_alt_id].mean()
+            else:
+                p_bb_sum_t.add_(p_diag.sum())
+                p_bb_cnt += float(p_diag.numel())
+
+            for dn in dir_names:
+                u_t = (
+                    directions_f32[dn][clean_k]
+                    if directions_f32 is not None
+                    else dir_handles[dn][0].get_tensor(clean_k)
+                )
+                if tuple(u_t.shape) != tuple(p_diag.shape):
+                    raise RuntimeError(
+                        f"Direction shape mismatch on {clean_k}: dir={tuple(u_t.shape)} vs optim={tuple(p_diag.shape)}"
+                    )
+                u64 = u_t.to(device=dev, dtype=torch.float64)
+                u_norm2_t[dn].add_((u64 * u64).sum())
+                val_upu = ((u64 * u64) * p_diag).sum()
+                u_p_u_t[dn].add_(val_upu)
+                (u_p_u_emb_t if mb == "emb" else u_p_u_bb_t)[dn].add_(val_upu)
+                u_dot_pnm_t[dn].add_((u64 * precond_neg_m).sum())
+                u_dot_disp_t[dn].add_((u64 * full_disp).sum())
+                u_dot_m_t[dn].add_((u64 * (-m_hat)).sum())
+
+    pnm_norm = math.sqrt(max(1e-30, float(pnm_norm2_t.item())))
+    disp_norm = math.sqrt(max(1e-30, float(disp_norm2_t.item())))
+    m_norm = math.sqrt(max(1e-30, float(m_norm2_t.item())))
+    first_hp = next(iter(moments.hparams.values()))
+    if dev.type == "cuda":
+        torch.cuda.empty_cache()
+
+    by_dir_out: dict[str, dict[str, float]] = {}
+    for dn in dir_names:
+        u_n2 = float(u_norm2_t[dn].item())
+        if not math.isfinite(u_n2) or u_n2 <= 0.0:
+            raise ValueError(f"Direction {dn!r} has non-positive or non-finite squared norm: {u_n2}")
+        u_norm = math.sqrt(u_n2)
+        by_dir_out[dn] = {
+            "u_norm": u_norm,
+            "u_P_u": float(u_p_u_t[dn].item()),
+            "u_P_u_backbone": float(u_p_u_bb_t[dn].item()),
+            "u_P_u_emb": float(u_p_u_emb_t[dn].item()),
+            "cos_preconditioned_neg_momentum_u": float(u_dot_pnm_t[dn].item()) / (pnm_norm * u_norm),
+            "cos_idealized_post_update_adamw_direction_u": float(u_dot_disp_t[dn].item()) / (disp_norm * u_norm),
+            "cos_neg_mhat_u": float(u_dot_m_t[dn].item()) / (m_norm * u_norm),
+        }
+
+    return {
+        "ckpt_dir": str(root),
+        "n_shards": len(list(actor_dir.glob("optim_world_size_*_rank_*.pt"))),
+        "n_dedup_params": len(moments.exp_avg),
+        "tied_lm_head_deduplicated": tied_dedup,
+        "adam_step": int(moments.meta["adam_step"]),
+        "mapping_mode": str(moments.meta["mapping_mode"]),
+        "lr": float(first_hp["lr"]),
+        "weight_decay": float(first_hp["weight_decay"]),
+        "betas": [float(first_hp["beta1"]), float(first_hp["beta2"])],
+        "eps": float(first_hp["eps"]),
+        "cos_preconditioned_neg_momentum_vs_neg_mhat": float(pnm_dot_m_t.item()) / (pnm_norm * m_norm),
+        "cos_idealized_post_update_adamw_direction_vs_neg_mhat": float(disp_dot_m_t.item()) / (disp_norm * m_norm),
+        "preconditioned_neg_momentum_norm": pnm_norm,
+        "idealized_post_update_adamw_direction_norm": disp_norm,
+        "neg_mhat_norm": m_norm,
+        "mean_p_diag_backbone": float(p_bb_sum_t.item()) / max(1.0, p_bb_cnt),
+        "mean_p_diag_emb": float(p_emb_sum_t.item()) / max(1.0, p_emb_cnt),
+        "mean_p_diag_e45": float(e45_p_mean_t.item()) if e45_p_mean_t is not None else None,
+        "mean_p_diag_e43": float(e43_p_mean_t.item()) if e43_p_mean_t is not None else None,
+        "by_direction": by_dir_out,
+    }

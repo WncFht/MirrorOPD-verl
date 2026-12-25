@@ -20,7 +20,7 @@
 
 ### 作业与数据
 
-作业记录（`../../../experiments/offline-fkl-warmup/logs/probe_gamma_feedback_v3.out`）中 `ERbOYp:669:0` 的状态为 `complete`，返回码 0，单卡负载约 100.6 分钟。标准错误（`../../../experiments/offline-fkl-warmup/logs/probe_gamma_feedback_v3.err`）只有 `pynvml` 弃用提醒。模型输出在 guard 日志（`../../../experiments/offline-fkl-warmup/logs/probe_gamma_feedback_v3.guard.log`），未见 665 的参数覆写警告。实际参数为
+作业记录（历史提交 `48a3e2464` 归档 `probe_gamma_feedback_v3.out`）中 `ERbOYp:669:0` 的状态为 `complete`，返回码 0，单卡负载约 100.6 分钟。标准错误（`probe_gamma_feedback_v3.err`）只有 `pynvml` 弃用提醒。模型输出在 guard 日志（`probe_gamma_feedback_v3.guard.log`），未见 665 的参数覆写警告。实际参数为
 
 ```text
 --n-prompts 32 --max-new-tokens 512 --batch-size 16 --bootstrap 2000 --centers 0 --native-teacher-rope
@@ -54,7 +54,7 @@
 
 ### 与 665 的关系
 
-将 [665 的 JSON](../../../experiments/offline-fkl-warmup/data/gamma_feedback_probe_v2_results.json) 与 669 按臂、尺度、题号、种子逐 token 对照，**Base 有 320/320 条回答完全相同，Inst 为 0/320**。Base 可以在同一批历史上比较估计方法。以 0.10 为例，按旧法合并 token 分母，从新 Gram 恢复出原始交叉项 329.4、余弦 0.427。改为分半交叉后得到 311.5。两次测量不能算两份独立支持。
+将历史提交 `48a3e2464` 归档的 665 JSON（`gamma_feedback_probe_v2_results.json`）与 669 按臂、尺度、题号、种子逐 token 对照，**Base 有 320/320 条回答完全相同，Inst 为 0/320**。Base 可以在同一批历史上比较估计方法。以 0.10 为例，按旧法合并 token 分母，从新 Gram 恢复出原始交叉项 329.4、余弦 0.427。改为分半交叉后得到 311.5。两次测量不能算两份独立支持。
 
 [665 审计](2026-12-19-HQ665-GammaH探针v2统计审计报告.md) 所讨论的空差分校正依赖噪声可移植的假设。旧法 Base 两尺度的校正比值为 1.43、1.38，Inst 为 0.81、0.00。669 的对应分半比值为 0、1.04 和 0、0。Inst 同时换了解码分布和估计方法，无法把差异单独归因于其中一个改动。
 
