@@ -3,7 +3,7 @@
 import pytest
 import torch
 
-from verl.utils.stable_logprobs import selected_logprobs
+from verl.utils.stable_logprobs import selected_logprobs, selected_logprobs_and_vjp
 from verl.utils.torch_functional import logprobs_from_logits, logprobs_from_logits_v2
 
 
@@ -49,3 +49,30 @@ def test_undefined_distribution_does_not_become_zero_loss():
     z = torch.tensor([[-torch.inf, -torch.inf], [torch.inf, 0.0]], requires_grad=True)
     value = selected_logprobs(z, torch.zeros(2, dtype=torch.long))
     assert not torch.isfinite(value).any()
+
+
+def test_selected_logprobs_and_vjp_preserves_confident_gradient_and_matches_autograd():
+    z = torch.tensor([[18.0, 0.0, 0.0], [1.2, -0.5, 0.3]], dtype=torch.float32) + 64.0
+    labels = torch.tensor([0, 2], dtype=torch.long)
+    weights = torch.tensor([-1.5, 2.25], dtype=torch.float32)
+    lp, grad = selected_logprobs_and_vjp(z, labels, lambda v: weights, fused=False, inplace=False)
+
+    z_ref = z.clone().requires_grad_(True)
+    lp_ref = selected_logprobs(z_ref, labels, fused=False)
+    (grad_ref,) = torch.autograd.grad(lp_ref, z_ref, grad_outputs=weights)
+    torch.testing.assert_close(lp, lp_ref.detach(), atol=0.0, rtol=0.0)
+    torch.testing.assert_close(grad, grad_ref, atol=0.0, rtol=0.0)
+    assert grad[0, 0].item() < 0.0  # -1.5 * (1 - p) < 0, never cancelled to 0.0
+
+    lp0, grad0 = selected_logprobs_and_vjp(
+        torch.empty(0, 5, dtype=torch.bfloat16), torch.empty(0, dtype=torch.long), lambda v: v
+    )
+    assert lp0.shape == (0,) and lp0.dtype == torch.float32 and grad0.shape == (0, 5)
+    assert (
+        selected_logprobs(torch.empty(0, 5, dtype=torch.bfloat16), torch.empty(0, dtype=torch.long)).dtype
+        == torch.float32
+    )
+    with torch.inference_mode():
+        lp_inf, grad_inf = selected_logprobs_and_vjp(z, labels, lambda v: weights, fused=False, inplace=False)
+    torch.testing.assert_close(lp_inf, lp, atol=0.0, rtol=0.0)
+    torch.testing.assert_close(grad_inf, grad, atol=0.0, rtol=0.0)

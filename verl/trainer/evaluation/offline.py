@@ -29,10 +29,13 @@ class OfflineGenerationConfig:
     kv_cache_dtype: str = "auto"
     scheduling_order: str = "shuffled"
     safetensors_load_strategy: str | None = None
+    tensor_parallel_size: int = 1
 
     def __post_init__(self):
         if min(self.max_num_seqs, self.max_num_batched_tokens, self.request_window, self.max_model_len) < 1:
             raise ValueError("Evaluation transport budgets must be positive")
+        if type(self.tensor_parallel_size) is not int or self.tensor_parallel_size < 1:
+            raise ValueError("tensor_parallel_size must be a positive integer")
         if self.request_window < self.max_num_seqs or not 0 < self.gpu_memory_utilization < 1:
             raise ValueError("Invalid request window or GPU memory fraction")
         if self.compilation_mode not in {0, 3}:
@@ -69,6 +72,7 @@ class OfflineCheckpointEngine:
         self.llm = LLM(
             model=str(model),
             dtype="bfloat16",
+            tensor_parallel_size=config.tensor_parallel_size,
             kv_cache_dtype=config.kv_cache_dtype,
             max_model_len=config.max_model_len,
             max_num_seqs=config.max_num_seqs,

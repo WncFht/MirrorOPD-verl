@@ -10,6 +10,7 @@ import os
 import re
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import datetime, timezone
 from functools import partial
 from pathlib import Path
@@ -41,6 +42,33 @@ BF16_FAST_GENERATION = OfflineGenerationConfig(
     kv_cache_dtype="auto",
     scheduling_order="grouped_lpt",
 )
+
+VALID_SUITES: tuple[str, ...] = (
+    "math5_n32",
+    "ood3",
+    "all",
+    "math5_thinking_32k",
+    "math5_thinking_32k_curve",
+    "ood3_thinking_32k",
+    "all_thinking_32k",
+)
+
+
+def generation_config_for_protocols(
+    protocols: Mapping[str, GenerationProtocol],
+    *,
+    base: OfflineGenerationConfig = BF16_FAST_GENERATION,
+) -> OfflineGenerationConfig:
+    """Size ``max_model_len`` cleanly for 32K thinking protocols while keeping 24K defaults unchanged."""
+    if not protocols:
+        return base
+    max_new = max(p.max_new_tokens for p in protocols.values())
+    if max_new < base.max_model_len:
+        return base
+    # Qwen3-1.7B native context is 40960; cap at 40960 so prompt + 32768 response fits without truncation.
+    needed = max(base.max_model_len, min(40960, max(p.prompt_limit + p.max_new_tokens for p in protocols.values())))
+    return replace(base, max_model_len=needed)
+
 
 FileInventoryEntry = tuple[str, int, int, int]
 ImmutableModelManifest = tuple[str, list[FileInventoryEntry]]
@@ -445,7 +473,7 @@ def _load_suite_payload(
 def load_suite_questions(
     suite: str,
 ) -> tuple[list[dict[str, Any]], dict[str, DatasetSpec], dict[str, GenerationProtocol], str]:
-    """Load benchmark questions from ``paths.benchmarks_root()/{math5,ood3}_questions.json``."""
+    """Load benchmark questions from ``paths.benchmarks_root()/{math5,ood3}[_thinking_32k]_questions.json``."""
     root = paths.benchmarks_root()
     if suite == "math5_n32":
         files = [root / "math5_questions.json"]
@@ -453,6 +481,14 @@ def load_suite_questions(
         files = [root / "ood3_questions.json"]
     elif suite == "all":
         files = [root / "math5_questions.json", root / "ood3_questions.json"]
+    elif suite == "math5_thinking_32k":
+        files = [root / "math5_thinking_32k_questions.json"]
+    elif suite == "math5_thinking_32k_curve":
+        files = [root / "math5_thinking_32k_curve_questions.json"]
+    elif suite == "ood3_thinking_32k":
+        files = [root / "ood3_thinking_32k_questions.json"]
+    elif suite == "all_thinking_32k":
+        files = [root / "math5_thinking_32k_questions.json", root / "ood3_thinking_32k_questions.json"]
     else:
         raise ValueError(f"Unknown evaluation suite: {suite!r}")
 
@@ -946,7 +982,7 @@ def run_eval(
             grade_one=partial(grade_sample, datasets=datasets, protocols=protocols, canonical=True),
             extra_metrics=partial(extra_metrics, canonical=True, primary_sample0=[]),
             shard=shard,
-            generation=BF16_FAST_GENERATION,
+            generation=generation_config_for_protocols(protocols),
         )
 
         verify_model_manifest(resolved_model, inventory)
@@ -962,7 +998,7 @@ def run_eval(
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="MirrorOPD canonical evaluation CLI")
     parser.add_argument("--model", required=True, help="HF model, registry alias, or FSDP checkpoint directory")
-    parser.add_argument("--suite", choices=["math5_n32", "ood3", "all"], required=True)
+    parser.add_argument("--suite", choices=list(VALID_SUITES), required=True)
     parser.add_argument("--name", required=True, help="Experiment name")
     parser.add_argument("--step", required=True, help="Checkpoint step label (e.g. 0, 80, u80)")
     parser.add_argument("--phase", choices=["all", "generate", "score"], default="all")

@@ -7,11 +7,13 @@ from functools import partial
 import torch
 
 from verl.trainer.distillation.execution import resolve_execution, validate_fused_backend
-from verl.trainer.distillation.results import FullKLResult
+from verl.trainer.distillation.objectives import sampled_policy_terms
+from verl.trainer.distillation.results import FullKLResult, FullVocabObjectiveResult
 from verl.trainer.distillation.rows import dense_rows, precompute_kl_rows, termination_equivalent_kl_rows
 from verl.trainer.distillation.termination import TerminationActionMap
-from verl.trainer.distillation.vjp import add_product, precompute_rows
+from verl.trainer.distillation.vjp import add_product, precompute, precompute_rows
 from verl.utils.linear import project
+from verl.utils.stable_logprobs import selected_logprobs, selected_logprobs_and_vjp
 
 
 @torch.no_grad()
@@ -295,3 +297,110 @@ def prepare_reverse(hs, ws, ht, wt, hq, wq, *, row_kernel):
     values, dz = output[:2]
     raw = output[2] if len(output) > 2 else values
     return values, dz, raw, hs.new_empty((len(hs), 0)), None
+
+
+def sampled_reverse_kl_result(
+    hs,
+    ws,
+    ht,
+    wt,
+    target_ids,
+    *,
+    backend="precompute_fused",
+    token_chunk=512,
+) -> FullVocabObjectiveResult:
+    """Sampled-token reverse-KL surrogate (Semi-OPD Eq. 3) with chunked cancellation-free PrecomputedVJP.
+
+    For each position i with sampled token y_i:
+        A_i = stop_grad(log p_T(y_i | s_i) - log p_S(y_i | s_i))
+        L_i = -A_i * log p_S(y_i | s_i)
+
+    Reuses `verl.utils.stable_logprobs` (fused Triton CUDA kernels with in-place VJP on GPU, exact
+    target-vs-others margin on CPU/FP64), `sampled_policy_terms(..., mode="reinforce")`, and `PrecomputedVJP`.
+    """
+    if backend not in ("precompute_fused", "precompute", "dense"):
+        raise ValueError(f"Unsupported sampled reverse-KL backend: {backend!r}")
+    if hs.ndim != 2 or ht.ndim != 2 or ws.ndim != 2 or wt.ndim != 2:
+        raise ValueError("sampled reverse KL expects 2-D hidden states and heads")
+    if target_ids.ndim != 1 or len(target_ids) != len(hs):
+        raise ValueError("sampled reverse KL expects 1-D target_ids aligned with hs")
+    if target_ids.dtype != torch.long:
+        raise ValueError(f"sampled reverse KL expects int64 target_ids, got {target_ids.dtype}")
+    if len(hs) != len(ht) or hs.shape[1] != ws.shape[1] or ht.shape[1] != wt.shape[1]:
+        raise ValueError("sampled reverse KL hidden/head shapes are incompatible")
+    if not len(ws) or len(ws) > len(wt):
+        raise ValueError("sampled reverse KL requires non-empty student vocab covered by teacher vocab")
+    if type(token_chunk) is not int or token_chunk <= 0:
+        raise ValueError("sampled reverse KL token_chunk must be a positive int")
+    validate_fused_backend(backend, hs)
+
+    dtype = torch.float64 if hs.dtype == torch.float64 else torch.float32
+    if len(hs) == 0:
+        total = (hs.sum() * 0 + ws.reshape(-1)[:1].sum() * 0).to(dtype)
+        empty = hs.new_empty(0, dtype=dtype).detach()
+        return FullVocabObjectiveResult(
+            loss_sum=total,
+            token_objective=empty,
+            token_diagnostics={"k1_rkl": empty, "pos_adv": empty},
+            objective_rows=empty,
+            local_objective_sum=total.detach(),
+        )
+
+    valid_targets = (target_ids >= 0) & (target_ids < len(ws))
+    torch._assert_async(valid_targets.all(), "sampled reverse KL target_ids outside student vocabulary")
+    use_fused = backend == "precompute_fused"
+
+    def _program(h_s, w_s, h_t, w_t, _hq, _wq):
+        n = len(h_s)
+        grad_dtype = torch.float32 if h_s.dtype == torch.float16 else h_s.dtype
+        total = h_s.new_zeros((), dtype=dtype)
+        obj_rows = h_s.new_empty(n, dtype=dtype)
+        k1_rows = h_s.new_empty(n, dtype=dtype)
+        pos_adv_rows = h_s.new_empty(n, dtype=dtype)
+        dh = torch.zeros_like(h_s, dtype=dtype)
+        dw = torch.zeros_like(w_s, dtype=dtype)
+
+        for start in range(0, n, token_chunk):
+            stop = min(start + token_chunk, n)
+            hs_c = h_s[start:stop]
+            ht_c = h_t[start:stop]
+            y_c = target_ids[start:stop]
+
+            zt = project(ht_c, w_t)
+            lt_y = selected_logprobs(zt, y_c, fused=use_fused).to(dtype)
+            del zt
+
+            zp = project(hs_c, w_s)
+
+            def _upstream(lp_raw, lt_ref=lt_y):
+                # d(-A * log p_S(y)) / d(log p_S(y)) = -A = log p_S(y) - log p_T(y)
+                return (lp_raw.to(dtype) - lt_ref).to(lp_raw.dtype)
+
+            lp_raw, grad_z = selected_logprobs_and_vjp(zp, y_c, _upstream, fused=use_fused, inplace=True)
+            del zp
+
+            lp_y = lp_raw.to(dtype)
+            adv = (lt_y - lp_y).detach()
+            obj_c, _, _ = sampled_policy_terms(lp_y, lp_y, adv, mode="reinforce")
+
+            total.add_(obj_c.sum())
+            obj_rows[start:stop] = obj_c
+            k1_rows[start:stop] = -adv
+            pos_adv_rows[start:stop] = (adv > 0).to(dtype)
+
+            dz = grad_z.to(grad_dtype)
+            del grad_z
+            add_product(dh[start:stop], dz, w_s)
+            add_product(dw, dz.T, hs_c)
+            del dz
+
+        return (total, obj_rows, k1_rows, pos_adv_rows), dh, dw
+
+    total, obj_rows, k1_rows, pos_adv_rows = precompute(hs, ws, ht.detach(), wt.detach(), program=_program)
+    return FullVocabObjectiveResult(
+        loss_sum=total,
+        token_objective=obj_rows,
+        token_diagnostics={"k1_rkl": k1_rows, "pos_adv": pos_adv_rows},
+        objective_rows=obj_rows,
+        local_objective_sum=total.detach(),
+    )

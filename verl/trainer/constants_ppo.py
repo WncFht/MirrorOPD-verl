@@ -141,6 +141,7 @@ def get_ppo_ray_runtime_env(config=None):
     for key in (
         "LD_LIBRARY_PATH",
         "VLLM_DISABLE_COMPILE_CACHE",
+        "VLLM_USE_V2_MODEL_RUNNER",
         "PYTHONHASHSEED",
         "CUBLAS_WORKSPACE_CONFIG",
         "CUBLASLT_WORKSPACE_SIZE",

@@ -54,7 +54,7 @@ def _long_pool(protocols: Mapping[str, Any]) -> bool:
 
 def _pool_generation(protocols: Mapping[str, Any]) -> Any:
     """Limit the unstealable tail on long-context runs, preserving the actual sampling protocol."""
-    base = evaluation.BF16_FAST_GENERATION
+    base = evaluation.generation_config_for_protocols(protocols)
     if _long_pool(protocols):
         live = min(LONG_SEQUENCES, base.max_num_seqs)
         window = min(base.request_window, live + LONG_CHUNK)
